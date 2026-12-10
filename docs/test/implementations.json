@@ -9,11 +9,13 @@
   },
   "download-worker/test/service.test.mjs": {
     "cases": [
-      "WKH-005"
+      "WKH-005",
+      "WRH-004"
     ],
     "selectors": [
       "verifyEnvelope memoizes RSA-3072 CryptoKey per publicKey and evicts invalid keys",
-      "standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs"
+      "standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs",
+      "exactKeys rejects comma-delimited key collisions and host lists trim surrounding whitespace"
     ]
   },
   "internal/advice/advice_test.go": {
@@ -9915,23 +9917,28 @@
   "relay-worker/src/fcm.test.ts": {
     "cases": [
       "WKH-003",
-      "LAN-001"
+      "LAN-001",
+      "WRH-002"
     ],
     "selectors": [
       "client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502",
-      "LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata"
+      "LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata",
+      "FCM omits null options/badge and rejects non-string fields and non-integer numbers with 400"
     ]
   },
   "relay-worker/src/index.test.ts": {
     "cases": [
       "WKH-003",
-      "LAN-001"
+      "LAN-001",
+      "WRH-002"
     ],
     "selectors": [
       "relay validates APNs hex tokens strictly and accepts POST / alongside POST /push",
       "relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout",
       "relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits",
-      "LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance"
+      "LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",
+      "waitingCategory and Live Activity validate options, reject arrays, omit empty objects, and floor timestamps",
+      "relay returns 503 when APNS config is incomplete, keys JWT cache by credentials, and caps APNs error bodies at 4 KiB"
     ]
   },
   "relay-worker/test/pbt.spec.ts": {
@@ -9973,10 +9980,12 @@
   },
   "relay/relay_test.go": {
     "cases": [
-      "WKH-004"
+      "WKH-004",
+      "WRH-003"
     ],
     "selectors": [
-      "TestRelayParityAndAPNSTokenValidation"
+      "TestRelayParityAndAPNSTokenValidation",
+      "TestRelayUnconfiguredIOSAndHealthMethods"
     ]
   },
   "scripts/android_ci_results.py": {
@@ -10700,23 +10709,28 @@
   },
   "tunnel-worker/src/index.test.ts": {
     "cases": [
-      "WKH-002"
+      "WKH-002",
+      "WRH-001"
     ],
     "selectors": [
       "POST /direct/servers requires matching device secret to disclose current and code-reserved servers",
       "POST /direct/revoke enforces constant-time admin/sync bearer auth and removes minted accounts",
       "Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses",
-      "reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls"
+      "reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls",
+      "POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg"
     ]
   },
   "tunnel-worker/test/lifecycle.spec.ts": {
     "cases": [
-      "WKH-001"
+      "WKH-001",
+      "WRH-001"
     ],
     "selectors": [
       "DirectRegistry SQLite coordinator serializes concurrent redeem, move, servers, authfile, and revoke without KV 429 loss",
       "DirectRegistry hydrates legacy registry:v1 once, omits authfile claim before initialization, and survives reconstruction",
-      "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount"
+      "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount",
+      "entry fails closed with 503 when REG_SECRET is unset or empty and rejects mismatched x-gtmux-reg",
+      "entry strips stale content-length and content-encoding headers when forwarding Direct POST bodies"
     ]
   },
   "tunnel-worker/test/pbt.spec.ts": {

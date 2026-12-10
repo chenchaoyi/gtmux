@@ -269,6 +269,54 @@ func TestRelayParityAndAPNSTokenValidation(t *testing.T) {
 	}
 }
 
+func TestRelayUnconfiguredIOSAndHealthMethods(t *testing.T) {
+	s := &relayServer{token: "secret", pushers: map[string]Pusher{}}
+	h := s.handler()
+
+	// Bad iOS token still fails with 400 before checking pusher configuration.
+	if rr := post(t, h, `{"token":"not-hex","platform":"ios"}`, "secret"); rr.Code != http.StatusBadRequest {
+		t.Fatalf("invalid iOS token when unconfigured = %d, want 400", rr.Code)
+	}
+	// Valid iOS token (explicit or default platform) returns 503 when APNs is unconfigured.
+	for _, path := range []string{"/", "/push"} {
+		for _, body := range []string{
+			`{"token":"` + validTestToken + `","platform":"ios","title":"hi"}`,
+			`{"token":"` + validTestToken + `","title":"hi"}`,
+		} {
+			req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+			req.Header.Set("Authorization", "Bearer secret")
+			rr := httptest.NewRecorder()
+			h.ServeHTTP(rr, req)
+			if rr.Code != http.StatusServiceUnavailable || !strings.Contains(rr.Body.String(), "ios push is not configured") {
+				t.Fatalf("POST %s unconfigured ios = %d %s, want 503", path, rr.Code, rr.Body.String())
+			}
+		}
+	}
+	// Unknown platforms still return 400.
+	if rr := post(t, h, `{"token":"synthetic","platform":"harmony"}`, "secret"); rr.Code != http.StatusBadRequest {
+		t.Fatalf("unknown platform = %d, want 400", rr.Code)
+	}
+
+	// /health accepts GET (with JSON body) and HEAD (empty body), and rejects other methods with 405.
+	getRR := httptest.NewRecorder()
+	h.ServeHTTP(getRR, httptest.NewRequest(http.MethodGet, "/health", nil))
+	if getRR.Code != http.StatusOK || !strings.Contains(getRR.Body.String(), `"ok"`) {
+		t.Fatalf("GET /health = %d %s", getRR.Code, getRR.Body.String())
+	}
+	headRR := httptest.NewRecorder()
+	h.ServeHTTP(headRR, httptest.NewRequest(http.MethodHead, "/health", nil))
+	if headRR.Code != http.StatusOK || headRR.Body.Len() != 0 {
+		t.Fatalf("HEAD /health = %d len=%d, want 200 empty", headRR.Code, headRR.Body.Len())
+	}
+	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete} {
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, httptest.NewRequest(method, "/health", nil))
+		if rr.Code != http.StatusMethodNotAllowed || rr.Header().Get("Allow") != "GET, HEAD" {
+			t.Fatalf("%s /health = %d Allow=%q, want 405 GET, HEAD", method, rr.Code, rr.Header().Get("Allow"))
+		}
+	}
+}
+
 // mustP8 marshals an EC key into PKCS#8 PEM (the .p8 format Apple issues).
 func mustP8(t *testing.T, key *ecdsa.PrivateKey) []byte {
 	t.Helper()

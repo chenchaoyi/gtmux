@@ -1,0 +1,59 @@
+{
+  "id": "workers-relay-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-10",
+    "decision": "Approve workers and relay hardening test design (WRH-001 through WRH-004) covering tunnel-worker fail-closed REG_SECRET auth and DO header sanitization, relay-worker FCM/APNs validation and parity hardening, Go relay unconfigured-iOS 503 and /health method enforcement, and download-worker exactKeys and host-list trimming before modifying any test code",
+    "notes": "Self-reviewed by the agent implementation owner prior to editing tests (not independent user or peer approval). Covers fail-closed authentication, forwarded header hygiene, strict input validation, credential-scoped JWT caching, bounded upstream error reads, Go/Worker parity, and delimiter-safe schema matching."
+  },
+  "cases": [
+    {
+      "id": "WRH-001",
+      "layer": "L2",
+      "description": "tunnel-worker fails closed with HTTP 503 when REG_SECRET is unset or empty, validates x-gtmux-reg with constant-time sameSecret, and strips stale content-length/content-encoding headers when forwarding re-serialized JSON to DIRECT_REGISTRY",
+      "setup": "Configure tunnel-worker unit fixtures and workerd entry fixtures with missing/empty vs populated REG_SECRET, valid and mismatched x-gtmux-reg headers, and Direct POST requests carrying stale Content-Length (e.g. 0 on empty /direct/servers or mismatched length on formatted JSON) and Content-Encoding headers.",
+      "action": "Send POST /provision and POST /standard/recover with empty/missing REG_SECRET and with missing/wrong/matching x-gtmux-reg values; send Direct POST requests through entry.ts to both an instrumented DIRECT_REGISTRY stub and the real DirectRegistry Durable Object.",
+      "expected": "Unset or empty REG_SECRET returns 503 without accepting empty headers or invoking provider/DO work; wrong or missing x-gtmux-reg returns 401 while exact match succeeds; and forwarded DIRECT_REGISTRY requests preserve Authorization/Content-Type while omitting content-length and content-encoding so re-serialized JSON bodies are never truncated or mis-decoded.",
+      "planned_files": [
+        "tunnel-worker/src/index.test.ts",
+        "tunnel-worker/test/lifecycle.spec.ts"
+      ]
+    },
+    {
+      "id": "WRH-002",
+      "layer": "L2",
+      "description": "relay-worker hardens FCM null/type validation and APNs options, Live Activity payloads, 503 missing-config responses, credential-keyed JWT caching, and 4 KiB error body bounds",
+      "setup": "Construct synthetic ECDSA P-256 APNs keys (two distinct key pairs / ids / teams), FCM credentials, and mocked fetch responses returning >4 KiB APNs error bodies in relay-worker unit tests.",
+      "action": "Exercise fcmMessage/sendFCM with JSON null options/badge and non-string/non-integer fields; exercise buildApnsRequest/buildLiveActivityAps/worker.fetch with fractional/NaN/non-integer options, array and empty {} Live Activity attributes/alert, fractional staleDate/dismissalDate, missing APNS_* env vars, rotated APNS credentials within the 50-minute JWT cache window, and oversized (>4 KiB) APNs error bodies on alert and Live Activity paths.",
+      "expected": "FCM omits null options/badge and returns 400 (never 502) on non-string fields or non-integer options/badge; APNs rejects non-integer options with 400 and never emits AGENT_WAITING_NaN or AGENT_WAITING_2.5; Live Activity rejects array attributes/alert with 400, omits empty {} objects, and floors staleDate/dismissalDate to integer seconds; missing APNS_* env vars return 503 before network I/O; rotating APNS_KEY/APNS_KEY_ID/APNS_TEAM_ID immediately signs a new JWT matching the new credentials; and APNs error detail is capped at 4096 bytes.",
+      "planned_files": [
+        "relay-worker/src/fcm.test.ts",
+        "relay-worker/src/index.test.ts"
+      ]
+    },
+    {
+      "id": "WRH-003",
+      "layer": "L2",
+      "description": "Go self-host relay returns 503 for unconfigured iOS APNs and restricts /health to GET and HEAD",
+      "setup": "Instantiate Go relayServer handlers with no iOS pusher configured (while optionally configuring Android or neither) and with standard test bearers.",
+      "action": "POST valid and invalid iOS APNs tokens plus unknown platforms to /push and / when s.pushers[\"ios\"] is nil; issue GET, HEAD, POST, PUT, and DELETE requests to /health.",
+      "expected": "Invalid iOS APNs tokens still fail with 400 bad token, valid iOS tokens with nil iOS pusher return 503 ios push is not configured (matching Android 503 parity), and unknown platforms remain 400; /health returns 200 for GET (JSON body) and HEAD (empty body) and 405 with Allow: GET, HEAD for non-GET/HEAD methods.",
+      "planned_files": [
+        "relay/relay_test.go"
+      ]
+    },
+    {
+      "id": "WRH-004",
+      "layer": "L2",
+      "description": "download-worker validates object keys element-by-element without comma-join collisions and trims whitespace in PUBLISH_HOSTS and DOWNLOAD_HOSTS",
+      "setup": "Configure download-worker handler fixtures with synthetic RSA-3072 keys, whitespace-padded comma-separated PUBLISH_HOSTS and DOWNLOAD_HOSTS, and signed/unsigned metadata objects containing comma-injected keys.",
+      "action": "Submit envelopes and manifests with comma-containing keys (e.g. {\"payload,signature\":\"x\"} or asset {\"sha256,size\":\"x\"}) to verifyEnvelope/publish, and issue PUT /publish/* and GET /gtmux/* requests against hosts listed with surrounding spaces and empty comma entries.",
+      "expected": "Comma-injected keys fail closed with HTTP 422 because exactKeys checks key count and element-by-element equality; valid hostnames configured with surrounding whitespace or empty segments in PUBLISH_HOSTS and DOWNLOAD_HOSTS are accepted while unlisted hosts still return 404.",
+      "planned_files": [
+        "download-worker/test/service.test.mjs"
+      ]
+    }
+  ],
+  "seal": "efff65db8a9c02e7b7ac99799e11f9fe3cc9c3fc77125a5c1e4f428d14ea27ae"
+}

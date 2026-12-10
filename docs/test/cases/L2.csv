@@ -6,8 +6,9 @@ LEG-f0de792d23c8,L2,Worker,download-worker/test/service.test.mjs,101,test,publis
 LEG-43437c4aac58,L2,Worker,download-worker/test/service.test.mjs,109,test,"GET/HEAD, conditional reads, ranges and If-Range are consistent",False,legacy-not-retrospectively-reviewed
 LEG-acf4b90662e1,L2,Worker,download-worker/test/service.test.mjs,126,test,stable promotion uses an atomic conditional write,False,legacy-not-retrospectively-reviewed
 LEG-e6e66ce49ff1,L2,Worker,download-worker/test/service.test.mjs,135,test,metadata and artifact publication is bounded,False,legacy-not-retrospectively-reviewed
-MAP-927e831516e1,L2,Worker,download-worker/test/service.test.mjs,141,reviewed-selector,verifyEnvelope memoizes RSA-3072 CryptoKey per publicKey and evicts invalid keys,False,WKH-005
-MAP-43c4ce167e8d,L2,Worker,download-worker/test/service.test.mjs,161,reviewed-selector,standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs,False,WKH-005
+MAP-927e831516e1,L2,Worker,download-worker/test/service.test.mjs,141,reviewed-selector,verifyEnvelope memoizes RSA-3072 CryptoKey per publicKey and evicts invalid keys,False,"WKH-005,WRH-004"
+MAP-43c4ce167e8d,L2,Worker,download-worker/test/service.test.mjs,161,reviewed-selector,standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs,False,"WKH-005,WRH-004"
+MAP-626c77303652,L2,Worker,download-worker/test/service.test.mjs,212,reviewed-selector,exactKeys rejects comma-delimited key collisions and host lists trim surrounding whitespace,False,"WKH-005,WRH-004"
 MAP-62f498f7d987,L2,reviewed implementation,internal/agentclient/expected_target_test.go,9,reviewed-selector,TestASC004ExpectedHarnessIdentityRefusesBeforePreparingInput,False,ASC-004
 MAP-dbf0d0012d6d,L2,reviewed implementation,internal/agentclient/input_archive_bootstrap_test.go,14,reviewed-selector,TestSPL026ArchiveBootstrapSurvivesProcessExit,False,SPL-026
 MAP-c85de4153666,L2,reviewed implementation,internal/agentclient/input_archive_bootstrap_test.go,32,reviewed-selector,TestSPL026ArchiveBootstrapExitChild,False,SPL-026
@@ -2884,8 +2885,9 @@ LEG-18bbe205ead8,L2,Worker,relay-worker/src/fcm.test.ts,8,test,`FCM contract: ${
 LEG-71aba9531bf9,L2,Worker,relay-worker/src/fcm.test.ts,34,test,"Android never falls through to APNs, including missing FCM config",False,legacy-not-retrospectively-reviewed
 LEG-d69d7e5c069d,L2,Worker,relay-worker/src/fcm.test.ts,45,test,"unsupported activities, oversized bodies and malformed credentials fail closed",False,legacy-not-retrospectively-reviewed
 LEG-5337b4735cca,L2,Worker,relay-worker/src/fcm.test.ts,72,test,"FCM signs scoped RS256 assertions, caches OAuth and normalizes revoked tokens",False,legacy-not-retrospectively-reviewed
-MAP-dd004a40f53a,L2,Worker,relay-worker/src/fcm.test.ts,51,reviewed-selector,client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502,False,"WKH-003,LAN-001"
-MAP-9a1490022c80,L2,Worker,relay-worker/src/fcm.test.ts,9,reviewed-selector,"LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata",False,"WKH-003,LAN-001"
+MAP-dd004a40f53a,L2,Worker,relay-worker/src/fcm.test.ts,51,reviewed-selector,client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502,False,"WKH-003,LAN-001,WRH-002"
+MAP-9a1490022c80,L2,Worker,relay-worker/src/fcm.test.ts,9,reviewed-selector,"LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata",False,"WKH-003,LAN-001,WRH-002"
+MAP-1ac846e86425,L2,Worker,relay-worker/src/fcm.test.ts,104,reviewed-selector,FCM omits null options/badge and rejects non-string fields and non-integer numbers with 400,False,"WKH-003,LAN-001,WRH-002"
 LEG-b0f696691fdf,L2,Worker,relay-worker/src/index.test.ts,18,test,waiting alert → quick-reply category + mutable-content + routing fields,False,legacy-not-retrospectively-reviewed
 LEG-5e51c3095d37,L2,Worker,relay-worker/src/index.test.ts,42,test,non-waiting alert (done) → NO quick-reply category,False,legacy-not-retrospectively-reviewed
 LEG-5c4318bf80af,L2,Worker,relay-worker/src/index.test.ts,49,test,"silent badge-sync → content-available only, background priority, no alert",False,legacy-not-retrospectively-reviewed
@@ -2894,10 +2896,12 @@ LEG-640cea680e02,L2,Worker,relay-worker/src/index.test.ts,69,test,empty optional
 LEG-14d8300f2e11,L2,Worker,relay-worker/src/index.test.ts,79,test,live activity → timestamp + event + content-state + stale-date,False,legacy-not-retrospectively-reviewed
 LEG-4069af73c90d,L2,Worker,relay-worker/src/index.test.ts,92,test,live activity without a stale-date omits the key (no undefined leak),False,legacy-not-retrospectively-reviewed
 LEG-27fc550de261,L2,Worker,relay-worker/src/index.test.ts,155,test,relay rejects missing configuration and oversized or invalid objects before provider work,False,legacy-not-retrospectively-reviewed
-MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,173,reviewed-selector,relay validates APNs hex tokens strictly and accepts POST / alongside POST /push,False,"WKH-003,LAN-001"
-MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,225,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,"WKH-003,LAN-001"
-MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,260,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,"WKH-003,LAN-001"
-MAP-5c97d57199a5,L2,Worker,relay-worker/src/index.test.ts,98,reviewed-selector,"LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",False,"WKH-003,LAN-001"
+MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,173,reviewed-selector,relay validates APNs hex tokens strictly and accepts POST / alongside POST /push,False,"WKH-003,LAN-001,WRH-002"
+MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,225,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,"WKH-003,LAN-001,WRH-002"
+MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,260,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,"WKH-003,LAN-001,WRH-002"
+MAP-5c97d57199a5,L2,Worker,relay-worker/src/index.test.ts,98,reviewed-selector,"LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",False,"WKH-003,LAN-001,WRH-002"
+MAP-9150aff61271,L2,Worker,relay-worker/src/index.test.ts,307,reviewed-selector,"waitingCategory and Live Activity validate options, reject arrays, omit empty objects, and floor timestamps",False,"WKH-003,LAN-001,WRH-002"
+MAP-219d1c7aaf39,L2,Worker,relay-worker/src/index.test.ts,383,reviewed-selector,"relay returns 503 when APNS config is incomplete, keys JWT cache by credentials, and caps APNs error bodies at 4 KiB",False,"WKH-003,LAN-001,WRH-002"
 MAP-1a75ebe38e44,L2,worker:js,relay-worker/test/pbt.spec.ts,68,reviewed-selector,"PBT-024 normalizeRelayClientIP collapses IPv6 /64, bracketed, zone-ID, and IPv4-mapped forms idempotently with tunnel-worker parity",False,PBT-024
 MAP-39c553d175fb,L2,worker:js,relay-worker/test/pbt.spec.ts,176,reviewed-selector,PBT-024 allowIPRequest enforces true LRU eviction under 4096-IP map saturation without resetting active rate-limited callers,False,PBT-024
 LEG-dfdc728c020a,L2,Go core / CLI / server,relay/apns_contract_test.go,53,Test,TestGoRelayRetiresAPNSGoneThroughRealClient,False,legacy-not-retrospectively-reviewed
@@ -2916,7 +2920,8 @@ LEG-e04c0b1b373e,L2,Go core / CLI / server,relay/relay_test.go,49,Test,TestRelay
 LEG-830df1204b31,L2,Go core / CLI / server,relay/relay_test.go,131,Test,TestAPNSPush,False,legacy-not-retrospectively-reviewed
 LEG-3adbdca9096b,L2,Go core / CLI / server,relay/relay_test.go,161,Test,TestAPNSSilentBadge,False,legacy-not-retrospectively-reviewed
 LEG-72ab23403100,L2,Go core / CLI / server,relay/relay_test.go,197,Test,TestAPNSPushError,False,legacy-not-retrospectively-reviewed
-MAP-69f30d171c6b,L2,Go core / CLI / server,relay/relay_test.go,211,reviewed-selector,TestRelayParityAndAPNSTokenValidation,False,WKH-004
+MAP-69f30d171c6b,L2,Go core / CLI / server,relay/relay_test.go,211,reviewed-selector,TestRelayParityAndAPNSTokenValidation,False,"WKH-004,WRH-003"
+MAP-7087d44de42a,L2,Go core / CLI / server,relay/relay_test.go,272,reviewed-selector,TestRelayUnconfiguredIOSAndHealthMethods,False,"WKH-004,WRH-003"
 MAP-cc2d322ce6d4,L2,CI / tooling,scripts/mac_widget_test.py,49,reviewed-selector,test_macs001_build_script_auto_detects_developer_id_outside_ci,False,MACS-001
 MAP-2a8e1df3263e,L2,reviewed implementation,tests/contracts/http-contract.cjs,5,reviewed-selector,async function observe,False,CT-HTTP
 MAP-c856d62bb0c7,L2,reviewed implementation,tests/contracts/http-contract.cjs,36,reviewed-selector,function verify,False,CT-HTTP
@@ -2980,10 +2985,11 @@ LEG-ecc3db077598,L2,Worker,tunnel-worker/src/index.test.ts,317,test,a contended 
 LEG-5e7c29471a78,L2,Worker,tunnel-worker/src/index.test.ts,329,test,abandoned pending replacements are reclaimed without removing the original route or identity,False,legacy-not-retrospectively-reviewed
 LEG-065e2b72a07c,L2,Worker,tunnel-worker/src/index.test.ts,356,test,a deletion response for a different instance cannot authorize replacing this device,False,legacy-not-retrospectively-reviewed
 LEG-8a6bc8f06e3d,L2,Worker,tunnel-worker/src/index.test.ts,364,test,incoming handlers reject oversized objects before KV or provider work,False,legacy-not-retrospectively-reviewed
-MAP-10a12656b76f,L2,Worker,tunnel-worker/src/index.test.ts,385,reviewed-selector,POST /direct/servers requires matching device secret to disclose current and code-reserved servers,False,WKH-002
-MAP-4723838bc4c1,L2,Worker,tunnel-worker/src/index.test.ts,436,reviewed-selector,POST /direct/revoke enforces constant-time admin/sync bearer auth and removes minted accounts,False,WKH-002
-MAP-8afad98aae73,L2,Worker,tunnel-worker/src/index.test.ts,489,reviewed-selector,Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses,False,WKH-002
-MAP-8364f141247c,L2,Worker,tunnel-worker/src/index.test.ts,513,reviewed-selector,reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls,False,WKH-002
+MAP-10a12656b76f,L2,Worker,tunnel-worker/src/index.test.ts,385,reviewed-selector,POST /direct/servers requires matching device secret to disclose current and code-reserved servers,False,"WKH-002,WRH-001"
+MAP-4723838bc4c1,L2,Worker,tunnel-worker/src/index.test.ts,436,reviewed-selector,POST /direct/revoke enforces constant-time admin/sync bearer auth and removes minted accounts,False,"WKH-002,WRH-001"
+MAP-8afad98aae73,L2,Worker,tunnel-worker/src/index.test.ts,489,reviewed-selector,Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses,False,"WKH-002,WRH-001"
+MAP-8364f141247c,L2,Worker,tunnel-worker/src/index.test.ts,513,reviewed-selector,reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls,False,"WKH-002,WRH-001"
+MAP-3fa80ee94f2c,L2,Worker,tunnel-worker/src/index.test.ts,523,reviewed-selector,POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg,False,"WKH-002,WRH-001"
 LEG-bdae316ffb38,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,56,it,legacy misreaped device + simultaneous recovery requests create one replacement and keep its address,False,legacy-not-retrospectively-reviewed
 LEG-f2a0f723bef4,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,73,it,"persistent pending journal survives reconstruction and stale KV, resuming without a second tunnel",False,legacy-not-retrospectively-reviewed
 LEG-8f6295488228,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,98,it,a lost create response is found by its persistent opaque operation name,False,legacy-not-retrospectively-reviewed

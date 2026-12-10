@@ -76,11 +76,12 @@ interface PushIntent {
 
 const APNS_TOKEN_RE = /^[0-9a-fA-F]{32,512}$/;
 const APNS_TIMEOUT_MS = 8000;
+const MAX_APNS_ERROR_BYTES = 4096;
 export const RATE_WINDOW_MS = 60_000;
 const DEFAULT_IP_RPM = 120;
 export const MAX_TRACKED_IPS = 4096;
 
-let jwtCache: {token: string; at: number} | null = null;
+let jwtCache: {identity: string; token: string; at: number} | null = null;
 const ipWindows = new Map<string, number[]>();
 
 export function resetRelayRateLimit(): void {
@@ -118,6 +119,20 @@ export default {
     if (platform === 'android') return sendFCM(intent, env.FCM_SERVICE_ACCOUNT);
     if (platform !== 'ios') return json({error: 'unsupported platform'}, 400);
     if (!APNS_TOKEN_RE.test(intent.token)) return json({error: 'bad token'}, 400);
+    if (intent.options !== undefined && intent.options !== null && (typeof intent.options !== 'number' || !Number.isInteger(intent.options))) {
+      return json({error: 'bad options'}, 400);
+    }
+    if (intent.liveActivity) {
+      if (intent.attributes !== undefined && intent.attributes !== null && (typeof intent.attributes !== 'object' || Array.isArray(intent.attributes))) {
+        return json({error: 'bad attributes'}, 400);
+      }
+      if (intent.alert !== undefined && intent.alert !== null && (typeof intent.alert !== 'object' || Array.isArray(intent.alert))) {
+        return json({error: 'bad alert'}, 400);
+      }
+    }
+    if (!env.APNS_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID || !env.APNS_TOPIC) {
+      return json({error: 'ios push is not configured'}, 503);
+    }
 
     // Per-token env wins (the device told us at registration); APNS_ENV is the
     // fallback for older tokens registered before the app reported an env.
@@ -146,7 +161,7 @@ export default {
           body: laPayload,
         });
         if (lr.status === 200) return json({ok: true});
-        const d = await lr.text().catch(() => '');
+        const d = await readBoundedText(lr, MAX_APNS_ERROR_BYTES);
         return json({error: 'apns', status: lr.status, detail: d}, 502);
       }
 
@@ -158,7 +173,7 @@ export default {
         body: payload,
       });
       if (r.status === 200) return json({ok: true});
-      const detail = await r.text().catch(() => '');
+      const detail = await readBoundedText(r, MAX_APNS_ERROR_BYTES);
       return json({error: 'apns', status: r.status, detail}, 502);
     } catch {
       return json({error: 'apns unavailable'}, 502);
@@ -308,8 +323,13 @@ function parseIPv6Groups(s: string): number[] | null {
 // so no buttons are offered for choices we cannot see.
 function waitingCategory(options?: number): string | null {
   if (options === undefined || options === null) return 'AGENT_WAITING';
+  if (typeof options !== 'number' || !Number.isInteger(options)) return null;
   if (options < 2) return null;
   return `AGENT_WAITING_${Math.min(options, 4)}`;
+}
+
+function isNonEmptyPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length > 0;
 }
 
 // buildLiveActivityAps builds the `aps` object for a Live Activity push-to-update. Pure
@@ -318,17 +338,24 @@ function waitingCategory(options?: number): string | null {
 // server (no more pushes refreshing it) stops showing a frozen tally forever.
 export function buildLiveActivityAps(intent: PushIntent, nowSec: number): Record<string, unknown> {
   const event = typeof intent.event === 'string' && intent.event.trim() ? intent.event.trim() : 'update';
-  const ts = typeof intent.timestamp === 'number' && intent.timestamp > 0 ? Math.floor(intent.timestamp) : nowSec;
+  const ts = typeof intent.timestamp === 'number' && Number.isFinite(intent.timestamp) && Math.floor(intent.timestamp) > 0
+    ? Math.floor(intent.timestamp)
+    : nowSec;
+  const contentState = intent.contentState && typeof intent.contentState === 'object' && !Array.isArray(intent.contentState)
+    ? intent.contentState
+    : {};
   const aps: Record<string, unknown> = {
     timestamp: ts,
     event,
-    'content-state': intent.contentState ?? {},
+    'content-state': contentState,
   };
-  if (typeof intent.staleDate === 'number' && intent.staleDate > 0) {
-    aps['stale-date'] = intent.staleDate;
+  if (typeof intent.staleDate === 'number' && Number.isFinite(intent.staleDate)) {
+    const staleDate = Math.floor(intent.staleDate);
+    if (staleDate > 0) aps['stale-date'] = staleDate;
   }
-  if (typeof intent.dismissalDate === 'number' && intent.dismissalDate > 0) {
-    aps['dismissal-date'] = intent.dismissalDate;
+  if (typeof intent.dismissalDate === 'number' && Number.isFinite(intent.dismissalDate)) {
+    const dismissalDate = Math.floor(intent.dismissalDate);
+    if (dismissalDate > 0) aps['dismissal-date'] = dismissalDate;
   }
   if (typeof intent.relevanceScore === 'number' && Number.isFinite(intent.relevanceScore) && intent.relevanceScore >= 0 && intent.relevanceScore <= 100) {
     aps['relevance-score'] = intent.relevanceScore;
@@ -337,10 +364,10 @@ export function buildLiveActivityAps(intent: PushIntent, nowSec: number): Record
     if (typeof intent.attributesType === 'string' && intent.attributesType) {
       aps['attributes-type'] = intent.attributesType;
     }
-    if (intent.attributes && typeof intent.attributes === 'object') {
+    if (isNonEmptyPlainObject(intent.attributes)) {
       aps.attributes = intent.attributes;
     }
-    if (intent.alert && typeof intent.alert === 'object') {
+    if (isNonEmptyPlainObject(intent.alert)) {
       aps.alert = intent.alert;
     }
   }
@@ -422,15 +449,60 @@ export function buildApnsRequest(
 
 async function providerJWT(env: Env): Promise<string> {
   const now = Date.now();
-  if (jwtCache && now - jwtCache.at < 50 * 60 * 1000) return jwtCache.token;
+  const identity = b64urlBytes(
+    new Uint8Array(await crypto.subtle.digest('SHA-256', enc(env.APNS_TEAM_ID + '\0' + env.APNS_KEY_ID + '\0' + env.APNS_KEY))),
+  );
+  if (jwtCache && jwtCache.identity === identity && now >= jwtCache.at && now - jwtCache.at < 50 * 60 * 1000) {
+    return jwtCache.token;
+  }
   const header = b64urlStr(JSON.stringify({alg: 'ES256', kid: env.APNS_KEY_ID}));
   const claims = b64urlStr(JSON.stringify({iss: env.APNS_TEAM_ID, iat: Math.floor(now / 1000)}));
   const signingInput = header + '.' + claims;
   const key = await importP8(env.APNS_KEY);
   const sig = await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, key, enc(signingInput));
   const token = signingInput + '.' + b64urlBytes(new Uint8Array(sig));
-  jwtCache = {token, at: now};
+  jwtCache = {identity, token, at: now};
   return token;
+}
+
+async function readBoundedText(res: Response, maxBytes: number): Promise<string> {
+  if (!res.body || maxBytes <= 0) return '';
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  let hitEOF = false;
+  try {
+    while (total < maxBytes) {
+      const {value, done} = await reader.read();
+      if (done) {
+        hitEOF = true;
+        break;
+      }
+      if (!value || value.byteLength === 0) continue;
+      const remaining = maxBytes - total;
+      if (value.byteLength > remaining) {
+        chunks.push(value.subarray(0, remaining));
+        total += remaining;
+        break;
+      }
+      chunks.push(value);
+      total += value.byteLength;
+    }
+    if (!hitEOF) {
+      await reader.cancel().catch(() => undefined);
+    }
+  } catch {
+    return '';
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(out);
 }
 
 async function importP8(pem: string): Promise<CryptoKey> {

@@ -303,3 +303,163 @@ test('relay compares bearer tokens in constant time and enforces per-IP /64 slid
     resetRelayRateLimit();
   }
 });
+
+test('waitingCategory and Live Activity validate options, reject arrays, omit empty objects, and floor timestamps', async () => {
+  resetRelayRateLimit();
+  // Direct buildApnsRequest never emits NaN or fractional waiting categories.
+  for (const badOpt of [NaN, Infinity, 2.5, '3' as unknown as number, {} as unknown as number]) {
+    const {payload} = buildApnsRequest({token: 't', kind: 'waiting', options: badOpt}, JWT, TOPIC);
+    assert.equal(JSON.parse(payload).aps.category, undefined, String(badOpt));
+  }
+  assert.equal(JSON.parse(buildApnsRequest({token: 't', kind: 'waiting', options: null as unknown as number}, JWT, TOPIC).payload).aps.category, 'AGENT_WAITING');
+  assert.equal(JSON.parse(buildApnsRequest({token: 't', kind: 'waiting', options: 0}, JWT, TOPIC).payload).aps.category, undefined);
+  assert.equal(JSON.parse(buildApnsRequest({token: 't', kind: 'waiting', options: 3}, JWT, TOPIC).payload).aps.category, 'AGENT_WAITING_3');
+  assert.equal(JSON.parse(buildApnsRequest({token: 't', kind: 'waiting', options: 9}, JWT, TOPIC).payload).aps.category, 'AGENT_WAITING_4');
+
+  // Direct buildLiveActivityAps omits arrays and empty {} objects, and floors fractional dates.
+  const aps = buildLiveActivityAps({
+    token: 'act',
+    liveActivity: true,
+    event: 'start',
+    staleDate: 1_700_002_400.9,
+    dismissalDate: 1_700_003_000.7,
+    attributes: {},
+    alert: ['not-an-object'] as unknown as Record<string, unknown>,
+  }, 1_700_000_000);
+  assert.equal(aps['stale-date'], 1_700_002_400);
+  assert.equal(aps['dismissal-date'], 1_700_003_000);
+  assert.equal('attributes' in aps, false);
+  assert.equal('alert' in aps, false);
+
+  const subSecond = buildLiveActivityAps({
+    token: 'act',
+    liveActivity: true,
+    event: 'start',
+    staleDate: 0.5,
+    dismissalDate: 0.9,
+    attributes: ['x'] as unknown as Record<string, unknown>,
+    alert: {},
+  }, 1_700_000_000);
+  assert.equal('stale-date' in subSecond, false);
+  assert.equal('dismissal-date' in subSecond, false);
+  assert.equal('attributes' in subSecond, false);
+  assert.equal('alert' in subSecond, false);
+
+  // HTTP handler rejects non-integer options and array attributes/alert with 400 before APNs calls.
+  const validHex = '0123456789abcdef0123456789abcdef';
+  const oldFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response('', {status: 200}); };
+  const env: Env = {
+    RELAY_TOKEN: 'secret-token',
+    APNS_KEY: 'unused',
+    APNS_KEY_ID: 'K',
+    APNS_TEAM_ID: 'T',
+    APNS_TOPIC: TOPIC,
+    APNS_ENV: 'production',
+  };
+  try {
+    for (const body of [
+      {token: validHex, kind: 'waiting', options: 2.5},
+      {token: validHex, kind: 'waiting', options: '2'},
+      {token: validHex, kind: 'waiting', options: {}},
+      {token: validHex, liveActivity: true, event: 'start', attributes: []},
+      {token: validHex, liveActivity: true, event: 'start', alert: ['title']},
+    ]) {
+      const res = await worker.fetch(new Request('https://relay.example.test/push', {
+        method: 'POST',
+        headers: {Authorization: 'Bearer secret-token'},
+        body: JSON.stringify(body),
+      }), env);
+      assert.equal(res.status, 400, JSON.stringify(body));
+    }
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = oldFetch;
+    resetRelayRateLimit();
+  }
+});
+
+test('relay returns 503 when APNS config is incomplete, keys JWT cache by credentials, and caps APNs error bodies at 4 KiB', async () => {
+  resetRelayRateLimit();
+  const validHex = '0123456789abcdef0123456789abcdef';
+  const genPem = async () => {
+    const pair = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']);
+    const der = Buffer.from(await crypto.subtle.exportKey('pkcs8', pair.privateKey)).toString('base64');
+    return {pair, pem: `-----BEGIN PRIVATE KEY-----\n${der}\n-----END PRIVATE KEY-----`};
+  };
+  const keyA = await genPem();
+  const keyB = await genPem();
+
+  const oldFetch = globalThis.fetch;
+  let calls = 0;
+  const authHeaders: string[] = [];
+  globalThis.fetch = async (_input, init) => {
+    calls++;
+    authHeaders.push(new Headers(init?.headers).get('authorization') || '');
+    return new Response('', {status: 200});
+  };
+  try {
+    const fullEnv: Env = {
+      RELAY_TOKEN: 'secret-token',
+      APNS_KEY: keyA.pem,
+      APNS_KEY_ID: 'KEY1',
+      APNS_TEAM_ID: 'TEAM1',
+      APNS_TOPIC: TOPIC,
+      APNS_ENV: 'production',
+    };
+    // Missing any required APNS_* variable returns 503 without calling APNs.
+    for (const missing of ['APNS_KEY', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_TOPIC'] as const) {
+      const partial = {...fullEnv, [missing]: ''};
+      const res = await worker.fetch(new Request('https://relay.example.test/push', {
+        method: 'POST',
+        headers: {Authorization: 'Bearer secret-token'},
+        body: JSON.stringify({token: validHex, title: 'hi'}),
+      }), partial);
+      assert.equal(res.status, 503, `missing ${missing}`);
+    }
+    assert.equal(calls, 0);
+
+    // Credential rotation immediately mints a new JWT keyed by (team, keyId, key) instead of returning cached JWT.
+    const envB: Env = {...fullEnv, APNS_KEY: keyB.pem, APNS_KEY_ID: 'KEY2', APNS_TEAM_ID: 'TEAM2'};
+    const send = (env: Env) => worker.fetch(new Request('https://relay.example.test/push', {
+      method: 'POST',
+      headers: {Authorization: 'Bearer secret-token'},
+      body: JSON.stringify({token: validHex, title: 'hi'}),
+    }), env);
+    assert.equal((await send(fullEnv)).status, 200);
+    assert.equal((await send(envB)).status, 200);
+    assert.equal((await send(envB)).status, 200);
+    assert.equal(authHeaders.length, 3);
+    assert.notEqual(authHeaders[0], authHeaders[1], 'rotated APNs credentials must not reuse prior JWT');
+    assert.equal(authHeaders[1], authHeaders[2], 'identical APNs credentials should reuse cached JWT');
+    const parseJwt = (auth: string) => {
+      const parts = auth.replace(/^bearer /, '').split('.');
+      return {
+        header: JSON.parse(Buffer.from(parts[0], 'base64url').toString()),
+        claims: JSON.parse(Buffer.from(parts[1], 'base64url').toString()),
+      };
+    };
+    assert.equal(parseJwt(authHeaders[0]).header.kid, 'KEY1');
+    assert.equal(parseJwt(authHeaders[0]).claims.iss, 'TEAM1');
+    assert.equal(parseJwt(authHeaders[1]).header.kid, 'KEY2');
+    assert.equal(parseJwt(authHeaders[1]).claims.iss, 'TEAM2');
+
+    // Oversized APNs error bodies (>4 KiB) are truncated to 4096 bytes on both alert and Live Activity paths.
+    globalThis.fetch = async () => new Response('E'.repeat(10_000), {status: 400});
+    for (const liveActivity of [false, true]) {
+      const res = await worker.fetch(new Request('https://relay.example.test/push', {
+        method: 'POST',
+        headers: {Authorization: 'Bearer secret-token'},
+        body: JSON.stringify({token: validHex, liveActivity}),
+      }), envB);
+      assert.equal(res.status, 502);
+      const body = await res.json() as {detail: string; status: number};
+      assert.equal(body.status, 400);
+      assert.equal(body.detail.length, 4096);
+    }
+  } finally {
+    globalThis.fetch = oldFetch;
+    resetRelayRateLimit();
+  }
+});

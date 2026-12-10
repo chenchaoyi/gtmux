@@ -1,7 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { runInDurableObject, runDurableObjectAlarm } from "cloudflare:test";
 import { afterEach, expect, it, vi } from "vitest";
-import { sweep, type CoordinatedEnv, type DirectRegistry, type StandardDevice } from "../src/entry.ts";
+import entry, { sweep, type CoordinatedEnv, type DirectRegistry, type StandardDevice } from "../src/entry.ts";
 import { REGISTRY_KEY, SERVERS_KEY } from "../src/direct.ts";
 
 const bindings = env as unknown as CoordinatedEnv;
@@ -320,4 +320,73 @@ it("scheduled sweep honors wall-clock budget, preserves unvisited cursor progres
   expect(calls.every(c => c.includes("per_page=100&page=1"))).toBe(true);
   expect(await bindings.TUNNELS.get("cap:active")).toBe("2");
   expect(await bindings.TUNNELS.get("reap:cursor")).toBeTruthy();
+});
+
+it("entry fails closed with 503 when REG_SECRET is unset or empty and rejects mismatched x-gtmux-reg", async () => {
+  const p = provider();
+  for (const route of ["/provision", "/standard/recover"]) {
+    for (const secret of ["", undefined]) {
+      const envNoSecret = { ...bindings, REG_SECRET: secret as unknown as string };
+      for (const hdr of [undefined, "", "test-gate"]) {
+        const res = await entry.fetch(new Request("https://control" + route, {
+          method: "POST",
+          headers: hdr !== undefined ? { "x-gtmux-reg": hdr } : {},
+          body: JSON.stringify({ deviceId: "reg-secret-test-0001", recover: true }),
+        }), envNoSecret);
+        expect(res.status).toBe(503);
+      }
+    }
+    for (const bad of [undefined, "", "test-gat", "test-gate-extra"]) {
+      const res = await entry.fetch(new Request("https://control" + route, {
+        method: "POST",
+        headers: bad !== undefined ? { "x-gtmux-reg": bad } : {},
+        body: JSON.stringify({ deviceId: "reg-secret-test-0001", recover: true }),
+      }), bindings);
+      expect(res.status).toBe(401);
+    }
+  }
+  expect(p.mock).not.toHaveBeenCalled();
+});
+
+it("entry strips stale content-length and content-encoding headers when forwarding Direct POST bodies", async () => {
+  const captured: { url: string; headers: Headers; body: string }[] = [];
+  const fakeEnv = {
+    ...bindings,
+    DIRECT_REGISTRY: {
+      getByName: () => ({
+        fetch: async (req: Request) => {
+          captured.push({ url: req.url, headers: new Headers(req.headers), body: await req.text() });
+          return Response.json({ ok: true });
+        },
+      }),
+    },
+  } as unknown as CoordinatedEnv;
+
+  const emptyServers = await entry.fetch(new Request("https://control/direct/servers", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Length": "0",
+      "Content-Encoding": "gzip",
+      Authorization: "Bearer preserve-me",
+    },
+    body: "",
+  }), fakeEnv);
+  expect(emptyServers.status).toBe(200);
+  expect(captured).toHaveLength(1);
+  expect(captured[0].body).toBe("{}");
+  expect(captured[0].headers.get("content-length")).toBeNull();
+  expect(captured[0].headers.get("content-encoding")).toBeNull();
+  expect(captured[0].headers.get("authorization")).toBe("Bearer preserve-me");
+  expect(captured[0].headers.get("content-type")).toBe("application/json");
+
+  // Also verify end-to-end against the real DirectRegistry DO with mismatched framing headers.
+  const liveEmpty = await entry.fetch(new Request("https://control/direct/servers", {
+    method: "POST",
+    headers: { "Content-Length": "0", "Content-Encoding": "gzip" },
+    body: "",
+  }), bindings);
+  expect(liveEmpty.status).toBe(200);
+  const liveBody = await liveEmpty.json() as { servers: unknown[] };
+  expect(Array.isArray(liveBody.servers)).toBe(true);
 });

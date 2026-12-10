@@ -66,7 +66,9 @@ export class StandardDevice extends DurableObject<CoordinatedEnv> {
     return this.serial(async () => {
       try {
         return await worker.fetch(new Request("https://coordinator/provision", {
-          method: "POST", headers: { "x-gtmux-reg": this.env.REG_SECRET, "CF-Connecting-IP": ip }, body,
+          method: "POST",
+          headers: { ...(this.env.REG_SECRET ? { "x-gtmux-reg": this.env.REG_SECRET } : {}), "CF-Connecting-IP": ip },
+          body,
         }), await this.deviceEnv(deviceId));
       } finally { await this.flushShadow(deviceId); }
     });
@@ -263,9 +265,14 @@ export default {
         return Response.json({ error: "bad request" }, { status: jsonBodyStatus(error) });
       }
       try {
+        // Drop framing/compression headers that belonged to the original request body
+        // so the re-serialized JSON string is never truncated or mis-decoded.
+        const headers = new Headers(req.headers);
+        headers.delete("content-length");
+        headers.delete("content-encoding");
         return await env.DIRECT_REGISTRY.getByName(REGISTRY_KEY).fetch(new Request(req.url, {
           method: "POST",
-          headers: req.headers,
+          headers,
           body,
         }));
       } catch {
@@ -273,7 +280,9 @@ export default {
       }
     }
     if (req.method !== "POST" || !["/provision", "/standard/recover"].includes(path)) return worker.fetch(req, env);
-    if (req.headers.get("x-gtmux-reg") !== env.REG_SECRET) return Response.json({ error: "unauthorized" }, { status: 401 });
+    if (!env.REG_SECRET) return Response.json({ error: "registration unavailable" }, { status: 503 });
+    const regSecret = req.headers.get("x-gtmux-reg") || "";
+    if (!regSecret || !sameSecret(regSecret, env.REG_SECRET)) return Response.json({ error: "unauthorized" }, { status: 401 });
     let body: string;
     let deviceId: string;
     try {
