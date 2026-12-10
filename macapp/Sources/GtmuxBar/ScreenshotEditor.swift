@@ -32,7 +32,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         let model = ScreenshotEditorModel(doc: doc, captureFile: captureFile, target: target, recentPane: recentPane)
         model.targetSession = store.shareablePanes.first { $0.paneID == target }?.session
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
-        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+        let visible = screen.map(ScreenshotLayout.safeVisibleFrame(for:)) ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
         let view = ScreenshotEditorView(model: model, store: store, l10n: l10n,
                                         onSend: { [weak self] in self?.send() },
                                         onCancel: { [weak self] in self?.requestClose() },
@@ -64,8 +64,9 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         w.minSize = CGSize(width: min(ScreenshotLayout.minWidth, visible.width),
                            height: min(visible.height, ScreenshotLayout.chromeHeight + titleBarHeight + 120))
         w.isReleasedWhenClosed = false
+        w.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         w.delegate = self
-        w.setFrameOrigin(NSPoint(x: visible.midX - w.frame.width / 2, y: visible.midY - w.frame.height / 2))
+        w.setFrameOrigin(ScreenshotLayout.centeredOrigin(windowSize: w.frame.size, within: visible))
         doc.undoManager = w.undoManager
         w.editorModel = model
         self.window = w
@@ -79,8 +80,11 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
             let ph = Int(((crop?.height ?? doc.pointSize.height) * doc.scale).rounded())
             w.subtitle = ScreenshotLayout.subtitle(pixelWidth: max(1, pw), pixelHeight: max(1, ph), l10n: l10n)
         }
-        NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
+        if !NSApp.isActive {
+            NSApp.activate(ignoringOtherApps: true)
+            w.makeKeyAndOrderFront(nil)
+        }
         DispatchQueue.main.async { [weak w] in
             guard let w, let canvas = Self.canvas(in: w.contentView) else { return }
             w.makeFirstResponder(canvas)
@@ -320,6 +324,21 @@ enum ScreenshotLayout {
         guard image.width > 0, image.height > 0 else { return CGSize(width: 1, height: 1) }
         let k = min(max(1, viewport.width) / image.width, max(1, viewport.height) / image.height)
         return CGSize(width: image.width * k, height: image.height * k)
+    }
+
+    static func safeVisibleFrame(for screen: NSScreen) -> NSRect {
+        SelectionGeometry.safeVisibleFrame(
+            screenFrame: screen.frame,
+            visibleFrame: screen.visibleFrame,
+            safeAreaTop: screen.safeAreaInsets.top
+        )
+    }
+
+    static func centeredOrigin(windowSize: CGSize, within visible: NSRect) -> NSPoint {
+        let x = min(max(visible.minX, visible.midX - windowSize.width / 2), max(visible.minX, visible.maxX - windowSize.width))
+        let maxY = max(visible.minY, visible.maxY - windowSize.height)
+        let y = min(max(visible.minY, visible.midY - windowSize.height / 2), maxY)
+        return NSPoint(x: x.rounded(), y: y.rounded())
     }
 
     static func windowSize(display: CGSize, within screen: CGSize? = nil,

@@ -6553,6 +6553,15 @@
       "testLAP005PackagedHostOpensRegisteredArtifact"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift": {
+    "cases": [
+      "SOF-002",
+      "SOF-003"
+    ],
+    "selectors": [
+      "testSOF002_SOF003_EditorWindowStaysOnActiveSpaceAndClearsNotch"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/MarkdownTests.swift": {
     "cases": [
       "SBP-004"
@@ -6744,10 +6753,18 @@
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift": {
     "cases": [
-      "SMU-003"
+      "SMU-003",
+      "SOF-001",
+      "SOF-002",
+      "SOF-003",
+      "SOF-004"
     ],
     "selectors": [
-      "testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll"
+      "testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll",
+      "testSOF001_AutoHoverReadoutTracksLivePointerCoordinatesAndFollowsCursor",
+      "testSOF002_SelectorPreservesOwnWindowsAndUsesNonActivatingOverlayPanel",
+      "testSOF003_TopModePillClearsCameraNotchAndMeasuresChineseHintsWithoutClipping",
+      "testSOF004_LiveColorHexFollowsCrosshairAndKeyCCopiesToPasteboard"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotSourceMappingTests.swift": {
@@ -6900,11 +6917,18 @@
   },
   "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift": {
     "cases": [
-      "SMU-001"
+      "SMU-001",
+      "SOF-001",
+      "SOF-002",
+      "SOF-003",
+      "SOF-004"
     ],
     "selectors": [
       "testSMU001_AutoDragThresholdSpacePanAndArrowNudge",
-      "testSMU001_OverlappingWindowsTabCycleAndSelfTimer"
+      "testSMU001_OverlappingWindowsTabCycleAndSelfTimer",
+      "testSOF002_WindowHitTestingKeepsOwnOrdinaryWindowsWhileExcludingOverlayIDs",
+      "testSOF003_NotchTopSafeInsetHudAndReadoutClearance",
+      "testSOF004_SampleColorReadsExactSRGBHexAcrossQuadrantsAndRejectsOutOfBounds"
     ]
   },
   "macapp/Tests/GtmuxScreenshotTests/SensitiveTextScannerTests.swift": {

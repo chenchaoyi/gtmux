@@ -93,17 +93,22 @@ final class ScreenshotScrollSession {
         showControlBar(display: display, localRect: localRect)
         installKeys()
 
-        let pid = ProcessInfo.processInfo.processIdentifier
-        let excluded = shareable.applications.filter { $0.processID == pid }
-        let filter = excluded.isEmpty
-            ? SCContentFilter(display: scDisplay, excludingWindows: [])
-            : SCContentFilter(display: scDisplay, excludingApplications: excluded, exceptingWindows: [])
+        let overlayIDs: Set<CGWindowID> = Set([frameWindow, barWindow].compactMap { win in
+            guard let n = win?.windowNumber, n > 0 else { return nil }
+            return CGWindowID(n)
+        })
         let pxW = max(8, Int((localRect.width * display.scale).rounded()))
         let pxH = max(16, Int((localRect.height * display.scale).rounded()))
 
         Task { [weak self] in
             guard let self else { return }
             do {
+                // Refresh shareable content once after ordering overlays so only the scroll
+                // frame and control bar are excluded while Gtmux windows (e.g. gtmux HQ) stay visible.
+                let liveShareable = (try? await ShareableContentCache.shared.fresh()) ?? shareable
+                let liveDisplay = liveShareable.displays.first(where: { $0.displayID == display.displayID }) ?? scDisplay
+                let excludedWindows = liveShareable.windows.filter { overlayIDs.contains($0.windowID) }
+                let filter = SCContentFilter(display: liveDisplay, excludingWindows: excludedWindows)
                 try await self.engine.start(
                     filter: filter,
                     sourceRect: localRect,
@@ -261,7 +266,7 @@ final class ScreenshotScrollSession {
         )
         let host = NSHostingView(rootView: view)
         let size = host.fittingSize
-        let screenFrame = display.screen.visibleFrame
+        let screenFrame = ScreenshotLayout.safeVisibleFrame(for: display.screen)
         let barW = max(360, size.width)
         let barH = max(48, size.height)
         let regionCenterX = display.screen.frame.minX + localRect.midX

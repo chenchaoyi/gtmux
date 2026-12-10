@@ -198,6 +198,105 @@ final class ScreenshotSelectorTests: XCTestCase {
         XCTAssertEqual(rec.scrollArea, CGRect(x: 100, y: 80, width: 240, height: 200))
     }
 
+    func testSOF001_AutoHoverReadoutTracksLivePointerCoordinatesAndFollowsCursor() throws {
+        let largeWindow = WindowInfo(id: 21, bounds: CGRect(x: 0, y: 0, width: 800, height: 500), layer: 0, pid: 101, title: "Editor")
+        let (v, w, _) = try overlay(windows: [largeWindow])
+        v.topSafeInsetOverride = 33
+
+        // Move across two distinct points inside the SAME hovered window in default Auto mode.
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 140, y: 180), in: w))
+        let firstText = v.readoutText
+        let firstFrame = v.readoutFrame
+        XCTAssertEqual(firstText, "140, 180 · 800 × 500")
+
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 360, y: 290), in: w))
+        let secondText = v.readoutText
+        let secondFrame = v.readoutFrame
+        XCTAssertEqual(secondText, "360, 290 · 800 × 500")
+        XCTAssertNotEqual(firstText, secondText, "crosshair coordinate readout must update as pointer moves within the same window")
+        XCTAssertNotEqual(firstFrame.origin, secondFrame.origin, "readout capsule must follow the crosshair")
+
+        // Space-pan while dragging shows live origin coordinates alongside dimensions.
+        v.mouseDown(with: mouse(.leftMouseDown, CGPoint(x: 100, y: 120), in: w))
+        v.mouseDragged(with: mouse(.leftMouseDragged, CGPoint(x: 260, y: 220), in: w))
+        XCTAssertEqual(v.readoutText, "160 × 100")
+        v.keyDown(with: key(49, " ", in: w))
+        v.mouseDragged(with: mouse(.leftMouseDragged, CGPoint(x: 290, y: 240), in: w))
+        XCTAssertEqual(v.readoutText, "160 × 100 · 130, 140")
+        v.keyUp(with: NSEvent.keyEvent(with: .keyUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                       windowNumber: w.windowNumber, context: nil, characters: " ",
+                                       charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)!)
+        v.mouseUp(with: mouse(.leftMouseUp, CGPoint(x: 290, y: 240), in: w))
+
+        // Area-only mode shows live pointer coordinates cleanly.
+        v.captureMode = .areaOnly
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 215, y: 305), in: w))
+        XCTAssertEqual(v.readoutText, "215, 305")
+    }
+
+    func testSOF002_SelectorPreservesOwnWindowsAndUsesNonActivatingOverlayPanel() throws {
+        XCTAssertFalse(ScreenshotSelector.freezeExcludesOwnApp, "freeze must preserve Gtmux windows such as gtmux HQ and the menubar popover")
+
+        // Own ordinary window (e.g. gtmux HQ) stays selectable while overlay IDs are excluded.
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let hqWindow = WindowInfo(id: 301, bounds: CGRect(x: 20, y: 40, width: 700, height: 420), layer: 0, pid: ownPID, title: "gtmux HQ")
+        let behindWindow = WindowInfo(id: 302, bounds: CGRect(x: 0, y: 0, width: 800, height: 500), layer: 0, pid: 101, title: "Behind")
+        let (v, w, rec) = try overlay(windows: [hqWindow, behindWindow])
+        v.excludedWindowIDs = [999]
+
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 200, y: 200), in: w))
+        XCTAssertEqual(v.hoveredWindow, hqWindow, "hovering over gtmux HQ must select gtmux HQ instead of jumping to the window behind it")
+        v.mouseDown(with: mouse(.leftMouseDown, CGPoint(x: 200, y: 200), in: w))
+        v.mouseUp(with: mouse(.leftMouseUp, CGPoint(x: 200, y: 200), in: w))
+        XCTAssertEqual(rec.window, hqWindow)
+
+        // SelectionWindow must be a non-activating panel so presenting it never switches Spaces or raises other Gtmux windows.
+        guard let screen = NSScreen.screens.first else { throw XCTSkip("no display") }
+        let panel = SelectionWindow.makeOverlay(for: screen)
+        XCTAssertTrue(panel.styleMask.contains(.nonactivatingPanel))
+        XCTAssertTrue(panel.canBecomeKey)
+        XCTAssertFalse(panel.canBecomeMain)
+        XCTAssertFalse(panel.hidesOnDeactivate)
+        XCTAssertEqual(panel.level, .screenSaver)
+        XCTAssertTrue(panel.collectionBehavior.contains(.canJoinAllSpaces))
+        XCTAssertTrue(panel.collectionBehavior.contains(.fullScreenAuxiliary))
+    }
+
+    func testSOF003_TopModePillClearsCameraNotchAndMeasuresChineseHintsWithoutClipping() throws {
+        let (v, w, _) = try overlay()
+        v.topSafeInsetOverride = 33
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 400, y: 250), in: w))
+
+        XCTAssertGreaterThanOrEqual(v.modePillFrame.minY, 47, "top mode pill must sit strictly below the 32-33pt camera notch and menu bar")
+        let measured = (v.modePillText as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 12, weight: .medium)]).width
+        XCTAssertGreaterThanOrEqual(v.modePillFrame.width, measured + 20, "top mode pill must be wide enough for measured English/CJK text")
+    }
+
+    func testSOF004_LiveColorHexFollowsCrosshairAndKeyCCopiesToPasteboard() throws {
+        // overlay() uses a 4-quadrant 800x500pt image (red TL, blue TR, green BL, yellow BR).
+        let win = WindowInfo(id: 41, bounds: CGRect(x: 0, y: 0, width: 800, height: 500), layer: 0, pid: 101, title: "Canvas")
+        let (v, w, rec) = try overlay(windows: [win])
+        let pb = NSPasteboard.withUniqueName()
+        defer { pb.releaseGlobally() }
+        v.copyColorPasteboard = pb
+
+        // Moving across distinct quadrants in Auto window-hover mode updates the live hex color every time.
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 100, y: 80), in: w))
+        XCTAssertEqual(v.readoutColorHex, "#FF0000")
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 600, y: 80), in: w))
+        XCTAssertEqual(v.readoutColorHex, "#0000FF")
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 100, y: 380), in: w))
+        XCTAssertEqual(v.readoutColorHex, "#00FF00")
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 600, y: 380), in: w))
+        XCTAssertEqual(v.readoutColorHex, "#FFFF00")
+
+        // Pressing C copies the live #RRGGBB hex string without cancelling selection.
+        v.keyDown(with: key(8, "c", in: w))
+        XCTAssertEqual(pb.string(forType: .string), "#FFFF00")
+        XCTAssertEqual(rec.cancelled, 0)
+        XCTAssertTrue(v.readoutColorHex?.contains("#FFFF00") == true)
+    }
+
     // MARK: helpers
 
     /// Red, blue over green, yellow: four quadrants, top-left origin as a screen reads.
