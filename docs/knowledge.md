@@ -191,11 +191,24 @@ language's reader rather than translated. Every surface shows you the half in yo
 language and marks the entry when only the other half exists. A missing half is a
 counted backlog, never a reason not to record something.
 
-## Your own information
+## User preferences & implicit taste (`kind: preference`)
 
-You can ask HQ to keep something personal: an account you use, an environment IP, an SSH
-key path, or a preference. Those entries are marked sensitive, and gtmux treats the mark
-as a hard rule:
+Standing personal preferences—how you want HQ to report (`communication`), which projects
+take priority (`priority`), standing reversible L1/L2 auto-allow rules (`autonomy`),
+preferred briefing windows (`rhythm`), and testing/review rituals (`workflow`)—are stored as
+non-sensitive `kind: preference` entries (separate from `--sensitive` credentials below).
+HQ retrieves them automatically via `gtmux knowledge consult --role hq --action <communicate|prioritize|propose|escalate>`
+and keeps worker prompts clean unless an entry is explicitly scoped to `machine` or `repo`.
+The transcript miner (`gtmux knowledge mine`) also surfaces positive standing preferences
+(`KindApproval` under `best-practices/pref-mined-*`) alongside per-project human focus
+(`TopProjects`), and `knowledge dream` flags overlapping same-scope or >90-day unreinforced
+preferences (`preference drift`) for temporal supersession.
+
+## Your own sensitive information
+
+You can ask HQ to keep private credentials or host details: an account you use, an
+environment IP, an SSH key path, or a private token. Those entries are marked `--sensitive`,
+and gtmux treats the mark as a hard rule:
 
 - **Encrypted at rest across operating systems**: Sensitive bodies are encrypted with
   cgo-free `age` X25519 before being appended to `.ledger.jsonl`. Rendered topic files

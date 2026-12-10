@@ -60,13 +60,15 @@ it. Tap another row to switch sessions. A narrow window uses the iPhone layout.
 
 ![iPad with the radar sidebar and All panes in the main area](img/watch-a-fleet-panes-en.jpg)
 
-Open **HQ** for its conversation, situation board and knowledge base. Tap the server name
-to switch between Macs. To create a shell session on a paired Mac, tap **New session**;
+Open **HQ** for its conversation, situation board, non-blocking Proposals tray (with 1-tap
+Approve/Snooze/Dismiss/Always allow and `High impact` badges), and knowledge base. Tap the
+server name to switch between Macs. To create a shell session on a paired Mac, tap **New session**;
 you can start your agent in the terminal it opens.
 
-Allow iOS notifications if you want alerts when an agent needs you or finishes. The Mac
-must stay awake with serve running; delivery also depends on network and notification
-settings. A guest connection does not receive these notifications.
+Allow notifications if you want alerts when an agent needs you, finishes, or when HQ sends
+a gated dynamic highlight (`hq-highlight`). The Mac must stay awake with serve running;
+delivery also depends on network and notification settings. A guest connection does not
+receive these notifications.
 
 ## Open one pane to a collaborator
 

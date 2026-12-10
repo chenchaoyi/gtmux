@@ -1,7 +1,11 @@
 package server
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -91,4 +95,68 @@ func TestPBT030_HQNotifyFinalSlotBudgetReservationInvariant(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestPHRW002_HQNotifyVoISuppressionPreservesHourlyQuota(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	relay := &fakeRelay{}
+	pm := NewPushManager(relay, nil, nil, "test-mac", nil)
+	pm.Register(DeviceToken{Token: "deadbeef0123456789abcdef01234567", Platform: "ios", DeviceID: "dev-1", Origin: originMaster, Kinds: []string{"waiting"}})
+
+	var audited []HQNotifyResult
+	voiSkip := true
+
+	srv := New(Config{Token: "master-secret"}, Deps{
+		Push: pm,
+		HQNotifyContext: func(now int64) (bool, string) {
+			return false, "available"
+		},
+		HQNotifyVoI: func(req HQNotifyRequest, presence string, now int64) (bool, string) {
+			if voiSkip {
+				return true, "voi-user-actively-focused"
+			}
+			return false, ""
+		},
+		OnHQNotifyAudit: func(req HQNotifyRequest, res HQNotifyResult) {
+			audited = append(audited, res)
+		},
+	})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	post := func(reqBody HQNotifyRequest) HQNotifyResult {
+		b, _ := json.Marshal(reqBody)
+		req, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/hq/notify", bytes.NewReader(b))
+		req.Header.Set("Authorization", "Bearer master-secret")
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("status=%d, want 200", resp.StatusCode)
+		}
+		var out HQNotifyResult
+		_ = json.NewDecoder(resp.Body).Decode(&out)
+		return out
+	}
+
+	// Non-critical highlight suppressed by VoI: zero relay calls and hourly ledger untouched.
+	res1 := post(HQNotifyRequest{Title: "Check pane", Body: "Done", Pane: "%5", MatterID: "m1"})
+	if !res1.Suppressed || res1.Reason != "voi-user-actively-focused" || len(relay.intents()) != 0 {
+		t.Fatalf("VoI suppression failed: res=%+v calls=%d", res1, len(relay.intents()))
+	}
+	if got := len(loadHQNotifyLedger().SentAt); got != 0 {
+		t.Fatalf("VoI-suppressed push consumed hourly quota: SentAt=%d", got)
+	}
+
+	// Critical highlight bypasses VoI skip.
+	res2 := post(HQNotifyRequest{Title: "Disk 0GB", Body: "Immediate action", Pane: "%5", MatterID: "m2", Urgency: "critical", HarmTier: "high"})
+	if res2.Suppressed || res2.Sent != 1 || len(relay.intents()) != 1 {
+		t.Fatalf("critical push should bypass VoI skip: res=%+v calls=%d", res2, len(relay.intents()))
+	}
+	if len(audited) != 2 {
+		t.Fatalf("audited count=%d, want 2", len(audited))
+	}
 }

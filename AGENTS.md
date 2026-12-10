@@ -71,9 +71,13 @@ over one Go core (gtmux-core is the single data source):
   → `land --ref` closes it; doctor flags a brief pending past ~2 weeks). See
   `openspec/changes/archive/2026-07-14-hq-chief-of-staff`.
   **HQ perception = the wake protocol** (`internal/hqwake`, spec `hq-wake-protocol`,
-  change hq-perception-v2): decision-dense events — `waiting·kind / resolved / asks /
+  change hq-perception-v2 + Proactive HQ Phases 1–5 — see `docs/design/PROACTIVE-HQ.md`):
+  decision-dense events — `waiting·kind / resolved / asks / agent-relay /
   done(unattended) / crash(StopFailure) / goal-changed / new-session / reap-suggest /
-  wake-degraded / tunnel / tick` — type ONE `» gtmux·<class> │ …` signal line into the HQ pane
+  stuck·waiting / stuck·working / matter·neglect / horizon·brief / git·hygiene /
+  pr·watch / resource·warn / limits·warn / usage·warn / distill / self-check /
+  self-rotate / hq-recover / wake-degraded / tunnel / tick / unread` — type ONE
+  `» gtmux·<class> │ …` signal line into the HQ pane
   (draft-guarded, coalesced; done is rate-merged per pane, and a completion in the
   FOCUSED pane of an attached client defers to the tick instead — `hqWake.done`
   config). Everything else is pull-side: HQ wakes → `gtmux events --since-seq N` /
@@ -166,12 +170,19 @@ over one Go core (gtmux-core is the single data source):
   once a day the serve slow tick reads the agents' session logs (Claude Code, Codex, Kimi Code,
   Antigravity `agy`, gtmux's own opencode transcript) LLM-free from a byte watermark, subtracts what the machine wrote (tool output, harness blocks, wake lines,
   `gtmux send` payloads matched against the audit journal), and queues correction-shaped
-  exchanges + recurring tool errors as `source:"transcript"` LEADS — `gtmux knowledge mine`
-  runs it by hand, `--status` shows the ledger (`~/.local/share/gtmux/mine/`). Playbook v37
+  exchanges, positive standing preferences (`KindApproval`), and recurring tool errors as
+  `source:"transcript"` LEADS alongside per-project focus (`TopProjects`) — `gtmux knowledge mine`
+  runs it by hand, `--status` shows the ledger (`~/.local/share/gtmux/mine/`). Playbook v37+
   teaches the triage. Tests use synthetic logs only; nothing from a real session enters the repo.
   A self-check sensor raises a `self-check` trigger (idle/threshold/daily, ≤1/h)
-  HQ acts on (`internal/hqsurface` keeps only the surfacing tiers + control-record
-  names). `gtmux tasks` doubles as the **attention
+  HQ acts on (carrying bounded `spot-check:` and `passive-omission:` hints when due);
+  `internal/hqsurface` owns surfacing tiers, control-record names, `hqSchedule`
+  (machine-enforced quiet hours and morning/EOD brief slots), and `hqProactive`
+  (`gitWatch`/`prWatch`). Proactive HQ Phases 1–5 (`docs/design/PROACTIVE-HQ.md`) add
+  first-class `Proposal` cards (`gtmux hq proposals`), VoI-gated dynamic pushes
+  (`gtmux hq notify`), `EnforceCommanderYield` + `gtmux:audit:yielded` (`send --l2` /
+  `reap --l2`), and SilentEvo harm-weighted dual-window advice calibration
+  (`gtmux advice --harm` / `--omission`). `gtmux tasks` doubles as the **attention
   ledger** (free-text disposition + the `--pending` plate view; `--verbose` adds the
   disposition detail — the unwired tier/priority/surfaced/archive verbs were removed
   by slim-attention-ledger); `gtmux quiet

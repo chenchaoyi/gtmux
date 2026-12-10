@@ -373,3 +373,73 @@ func DetectPassiveOmissions(recs []events.Record, suppressed []SuppressedAlert, 
 	})
 	return out
 }
+
+// ExtractSuppressedAlerts derives recent suppressed or yielded alerts from the event
+// journal (`gtmux:audit:hq-notify` with `suppressed:` prefix and `gtmux:audit:yielded`)
+// so due self-check passes can cross-check them for passive omissions with zero extra files.
+func ExtractSuppressedAlerts(recs []events.Record) []SuppressedAlert {
+	var out []SuppressedAlert
+	for _, r := range recs {
+		pane := strings.TrimSpace(r.Pane)
+		if pane == "" || r.Ts <= 0 {
+			continue
+		}
+		switch r.Event {
+		case "gtmux:audit:hq-notify":
+			sum := strings.TrimSpace(r.Summary)
+			if !strings.HasPrefix(sum, "suppressed:") {
+				continue
+			}
+			reason := strings.TrimPrefix(sum, "suppressed:")
+			if idx := strings.Index(reason, " · "); idx >= 0 {
+				reason = strings.TrimSpace(reason[:idx])
+			}
+			harm := advice.HarmMedium
+			for _, part := range strings.Split(sum, " · ") {
+				part = strings.TrimSpace(part)
+				if strings.HasPrefix(part, "harm=") {
+					if norm, ok := advice.NormalizeHarmTier(strings.TrimPrefix(part, "harm=")); ok && norm != "" {
+						harm = norm
+					}
+				}
+			}
+			out = append(out, SuppressedAlert{
+				Pane:         pane,
+				Category:     "hq-notify",
+				HarmTier:     harm,
+				Reason:       reason,
+				SuppressedAt: r.Ts,
+			})
+		case AuditEventYielded:
+			reason := "yielded-to-user"
+			if idx := strings.Index(r.Summary, " · "); idx >= 0 {
+				reason = strings.TrimSpace(strings.TrimSuffix(r.Summary[idx+len(" · "):], ")"))
+			}
+			out = append(out, SuppressedAlert{
+				Pane:         pane,
+				Category:     "l2-yield",
+				HarmTier:     advice.HarmMedium,
+				Reason:       reason,
+				SuppressedAt: r.Ts,
+			})
+		}
+	}
+	return out
+}
+
+// passiveOmissionSelfCheckHint formats a bounded self-check hint for passive omission
+// candidates detected from suppressed alerts followed by manual human intervention.
+func passiveOmissionSelfCheckHint(omissions []PassiveOmission) string {
+	if len(omissions) == 0 {
+		return ""
+	}
+	limit := len(omissions)
+	if limit > 3 {
+		limit = 3
+	}
+	parts := make([]string, 0, limit)
+	for _, o := range omissions[:limit] {
+		parts = append(parts, fmt.Sprintf("%s/%s(%s)", o.Pane, o.Category, o.HarmTier))
+	}
+	return "passive-omission (" + strings.Join(parts, ", ") + "; verify whether HQ missed a real issue and record `gtmux advice --omission` if confirmed)"
+}

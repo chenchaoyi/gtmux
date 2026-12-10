@@ -28,7 +28,7 @@ Mac 和 App 摘要卡片中的事项标题与问题相同时只显示一次，�
 gtmux hq
 ```
 
-- 装了不止一个受支持的 agent 时，第一次 `gtmux hq` 会问用哪个来跑 HQ（有 Claude Code 就默认它），并记住你的选择。`gtmux hq --agent codex` 或环境变量 `GTMUX_HQ_AGENT` 可以直接指定。受支持的 agent 都能跑 HQ，但[自轮换](#自检与自轮换)只支持 Claude Code 和 Codex。
+- 装了不止一个受支持的 agent 时，第一次 `gtmux hq` 会问用哪个来跑 HQ（有 Claude Code 就默认它），并记住你的选择。`gtmux hq --agent codex` 或环境变量 `GTMUX_HQ_AGENT` 可以直接指定。受支持的 agent 都能跑 HQ，[自轮换](#自检与自轮换)已自动支持 Claude Code（`/clear`）、Codex（`/new`）、Antigravity `agy`（`/clear`）与 DeepSeek Harness `dsh`（`/new`）。
 - HQ 跑在自己的 tmux 会话 `Gtmux HQ` 里，家目录是 `~/.config/gtmux/hq/`。HQ 永远只有一个：在哪儿敲 `gtmux hq` 都是切过去；它退出了，就在原窗口重新拉起。
 - 想换个位置：`--here`（你正敲命令的这个 pane）、`--pane %N`（一个空 shell pane）、`--new-pane`（在当前窗口拆一个新 pane）。已有 HQ 在跑时三者都会拒绝。
 - 它的第一条消息是启动简报：一句自我介绍，加一张现状表。第一次启动时，简报最后会问你三个问题（主要在做什么、想怎么收汇报、有没有免打扰时段），并把回答写进 `LOCAL.md`。
@@ -58,7 +58,13 @@ HQ 通过 gtmux 的通知接收事件，再主动读取详情。需要处理的�
 | 出现了一个新的 agent 会话 | `new-session` |
 | 某次派活看起来可以收尾了 | `reap-suggest` |
 | 某个 pane 等你太久了 | `stuck·waiting` |
+| 非 HQ 执行窗格连续 `working` 超过空转阈值（默认 25 分钟） | `stuck·working` |
+| 工作台开放事项变陈旧或触发延期收口审计 | `matter·neglect` |
+| 到达配置的晨间 / 日终地平线简报时点（零变化静默） | `horizon·brief` |
+| 只读本地 Git 卫生巡检发现脏/未推送工作树或双窗格同分支冲突 | `git·hygiene` |
+| 显式开启的 PR/CI 缓存探针发现全绿未合并 PR、孤儿失败或变更评审 | `pr·watch` |
 | 磁盘、内存、电量、订阅额度或某个会话的上下文越线 | `resource·warn`、`limits·warn`、`usage·warn` |
+| HQ 上一回合遭遇瞬态 API/网络异常并获得一次有界恢复唤醒 | `hq-recover` |
 | 远程访问断了或恢复了 | `tunnel` |
 | 有 agent 通过 `gtmux relay` 提了一个阻塞请求 | `agent-relay` |
 | 唤醒送不到 HQ 了 | `wake-degraded` |
@@ -76,7 +82,7 @@ gtmux 还会定期检查以下事项：
 » · gtmux·unread  7 unconsumed (%21 ×4 · %13 ×2 · control) │ pull: gtmux events --since-seq 6653 --json
 ```
 
-这里不少事靠 `gtmux serve`（远程访问用的也是这个后台进程），所以它得一直在跑。关于回合的那些行由各 agent 的 hook 直接发（`waiting·<kind>`、`resolved`、`asks`、`done`、`crash`、`goal-changed`、`new-session`、`reap-suggest`、`usage·warn`），`agent-relay` 由 `gtmux relay` 发；其余都来自 serve：上面这三种，`stuck·waiting`、`resource·warn`、`limits·warn`、`tunnel`、`wake-degraded`、`self-rotate`，还有 `gtmux hq --rotate` 排队的那次重置。因为输入框不空、或者落在某个 pane 的合并时间窗里而暂缓的行，由 serve 几秒后的下一轮送出，或者等到下一个回合结束。
+这里不少事靠 `gtmux serve`（远程访问用的也是这个后台进程），所以它得一直在跑。关于回合的那些行由各 agent 的 hook 直接发（`waiting·<kind>`、`resolved`、`asks`、`done`、`crash`、`goal-changed`、`new-session`、`reap-suggest`、`usage·warn`），`agent-relay` 由 `gtmux relay` 发；其余都来自 serve：上面这三种，`stuck·waiting`、`stuck·working`、`matter·neglect`、`horizon·brief`、`git·hygiene`、`pr·watch`、`resource·warn`、`limits·warn`、`hq-recover`、`tunnel`、`wake-degraded`、`self-rotate`，还有 `gtmux hq --rotate` 排队的那次重置。因为输入框不空、或者落在某个 pane 的合并时间窗里而暂缓的行，由 serve 几秒后的下一轮送出，或者等到下一个回合结束。
 
 在 `~/.config/gtmux/config.json` 里写 `"hqNudge": false` 只关掉 hook 发的那些行，`agent-relay` 和 serve 发的照样会到。间隔在 `hqWake` 里调（[参考](../cli.zh.md#hqwake调-hq-的唤醒通道)）。每一类的完整规则见[唤醒通道](../cli.zh.md#唤醒通道hq-怎么知道事情)。
 
@@ -205,7 +211,19 @@ HQ 在知识库中记录可供后续任务参考的经验，例如登录方法�
 - 22:00–08:00 免打扰：只有卡住的事才叫我。
 ```
 
+> 提示：若希望免打扰时段与晨间/日终简报在桌面端与手机端由**程序级硬执行**（不只靠 `LOCAL.md` 文案约定），请在 `~/.config/gtmux/config.json` 中配置 [`hqSchedule`](../cli.zh.md#hqschedule免打扰时段与简报节律)。
+
 可复用的经验留在知识库，写明出处和适用范围。确实需要成为 HQ 常设规则的条目，可以提升到 `LOCAL.md` 的标记区。落到指令文件前先核对受众。
+
+## 主动式 HQ：节律、提案卡片、动态推送与自校准
+
+在被动响应唤醒之外，HQ 已具备完整的主动式个人管家闭环（详见[架构设计权威文档](../design/PROACTIVE-HQ.zh.md)）：
+
+- **机器强制节律与窗格外只读探针**：在 `~/.config/gtmux/config.json` 中配置 `hqSchedule`（`quietStart`、`quietEnd`、`morningBrief`、`eodBrief`、`weekendQuiet`）与 `hqProactive`（`gitWatch` 默认开启、`prWatch` 显式开启），参考 [CLI 配置段](../cli.zh.md#hqschedule免打扰时段与简报节律)。
+- **非阻塞主动提案托盘（`gtmux hq proposals`）**：与阻塞式 `Needs Input` 分离，HQ 可在 CLI、macOS、iPhone/iPad 与 Web 呈报带可预防伤害等级（`--harm low|medium|high`）的提案卡片；高影响提案优先置顶并显示「高影响」标签，一键**批准 / 稍后再说 / 忽略 / 同类自动允许（仅限可逆 L1/L2）**自动回流 `advice.jsonl` 与 KB `kind: preference`。
+- **HQ 动态总结手机推送（`gtmux hq notify`）**：发送 1–2 句动态摘要（`hq-highlight`），经过静默时段、`deep_focus` 抑制、VoI 聚焦跳过（目标窗格 `<60s` 空闲直接跳过且不耗配额）、每小时上限（为高影响预留最后一条槽位）与 2 小时去重门控。
+- **L0–L4 分级自治与 Yield-to-Commander 礼让**：自主执行可逆 L2 动作（`gtmux send --l2`、`gtmux reap --l2`）前自动校验更新的用户指令、窗格忙态、草稿、活跃焦点与仓库/分支动作锁，冲突即零副作用中止并写 `gtmux:audit:yielded`。
+- **信任自校准与漏报审计（`gtmux advice`）**：按可预防伤害加权与 7 天/长窗双窗口防抖（`[防抖保持:<原因>]`）评估采纳率，支持显式 L2→L3 升档提议（`[可提议升档]`）、到期自检的有界静默 `spot-check:` / `passive-omission:` 提示，以及核实漏报自动恢复监测（`gtmux advice --omission ... --harm high` → `[已恢复监测]`）。
 
 ## 模型与推理强度档位（HQ 巡航与派活预设）
 
@@ -235,7 +253,7 @@ gtmux 定期提醒 HQ 执行以下维护：
 
 **自轮换。** 为减少长会话和上下文累积的影响，gtmux 监测 HQ 的会话状态。上下文达到 75%、会话持续 12 小时或达到 300 个回合时，会触发 `self-rotate`。HQ 更新态势板和知识库、写好交接后，执行 `gtmux hq --rotate`。
 
-gtmux 等当前回合结束且输入框为空，再发送重置命令：Claude Code 使用 `/clear`，Codex 使用 `/new`。检测到新会话 ID 才算完成，新会话会重读态势板。其他 agent 不支持自动轮换，需要先退出，再运行 `gtmux hq`。阈值在 `hqWake` 中配置，`gtmux doctor` 的 HQ 会话健康项显示当前数值（[详情](../cli.zh.md#自轮换hq-自己的会话成了问题)）。
+gtmux 等当前回合结束且输入框为空，再发送重置命令：Claude Code 与 Antigravity（`agy`）使用 `/clear`，Codex 与 DeepSeek Harness（`dsh`）使用 `/new`。检测到新会话 ID 才算完成，新会话会重读态势板。其他 agent 不支持自动轮换，需要先退出，再运行 `gtmux hq`。阈值在 `hqWake` 中配置，`gtmux doctor` 的 HQ 会话健康项显示当前数值（[详情](../cli.zh.md#自轮换hq-自己的会话成了问题)）。
 
 ## HQ 说多少：gtmux quiet
 
@@ -245,7 +263,7 @@ gtmux quiet off      # 关掉 quiet 开关
 gtmux quiet status   # 现在生效的是哪档
 ```
 
-`quiet off` 只关这个开关：`config.json` 里的 `surfaceTier`，以及单个进程的 `GTMUX_SURFACE_TIER`、`GTMUX_QUIET`，仍然能定门槛；都没有时是 NORMAL 及以上，`quiet status` 显示实际生效的那档。quiet 只改 HQ 说什么，不改它记什么。只有一件事永远不静音：事件日志出现缺口，意味着 HQ 可能漏看了东西。
+`quiet off` 只关这个开关：`config.json` 里的 `hqSchedule` 静默时段与 `surfaceTier`，以及单个进程的 `GTMUX_SURFACE_TIER`、`GTMUX_QUIET`，仍然能定门槛；都没有时是 NORMAL 及以上，`quiet status` 显示实际生效的那档（含当前生效的日程时段）。quiet 只改 HQ 说什么，不改它记什么。只有一件事永远不静音：事件日志出现缺口，意味着 HQ 可能漏看了东西。
 
 ## 把 HQ 搬到另一台 Mac
 

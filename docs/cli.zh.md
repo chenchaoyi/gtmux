@@ -927,9 +927,18 @@ agent 跑在 `~/.config/gtmux/hq/` 下一个专属 tmux 会话里，第一次会
 
 
 `gtmux hq --help` 按启动、查看信息、备份与换机、会话轮换分组展示常用操作；
-`gtmux help hq` 显示相同内容。主动提案与动态总结推送子命令：`gtmux hq proposals [list|create|act] --json` 与 `gtmux hq notify --title ... --body ... [--pane %N|--matter ID] --json`。完整参数、环境变量和 HQ 内部维护命令见
+`gtmux help hq` 显示相同内容。完整参数、环境变量和 HQ 内部维护命令见
 `gtmux hq --help-all`。两种帮助均按终端宽度换行（40–80 列）；
 `gtmux --help --json` 保留完整的 HQ 参数目录。查看帮助不会启动 HQ 或修改档案。
+
+主动提案与 HQ 动态推送子命令示例（`gtmux hq proposals --help` / `gtmux hq notify --help`）：
+
+```sh
+gtmux hq proposals list [--all] [--json]
+gtmux hq proposals create --category hygiene --summary "清理已合并 worktree" --why-now "分支已合并 2 天" --action "gtmux reap wt-1" --level L2 --reversibility reversible --harm low [--project gtmux] [--matter m-1] [--evidence ref1,ref2] [--ttl-hours 168] --json
+gtmux hq proposals act --id prop-123 --action approve|defer|dismiss|always [--reason "…"] [--defer-hours 4] --json
+gtmux hq notify --title "PR #2130 CI 全绿" --body "全部检查已通过，可直接合入。" [--matter m-1|--proposal prop-123|--pane %5|--session sid|--home hid] [--urgency normal|high|critical] [--harm low|medium|high] [--away-only] [--port 8765] --json
+```
 
 新建的专属 HQ 会话默认命名为 `Gtmux HQ`，已有会话及自定义名称保留。在“所有 pane”中，确认属于 HQ 的会话组和窗格显示 HQ 标记；旧默认名 `HQ`/`hq` 展示为 `Gtmux HQ`。识别仍依据 HQ 标记和雷达的角色判定，不按名称猜测。
 
@@ -1051,8 +1060,8 @@ gtmux hq migrate --apply STAGE_ID --apply-local --expect-local CURRENT_DIGEST --
 不会被忘掉。排队中的唤醒在敲进去之前会重新采样，前提已经不成立的会被丢弃。
 
 `distill` 和 `self-check` 是维护类：以最低优先级敲门，永远不插到卡住的 agent 前面，
-两轮都只在 HQ 真的做了事情时才出声。它们也是仅有的纯靠时钟触发的类别；HQ 自己没有
-定时器，所以是 `gtmux serve` 让它们发生。
+两轮都只在 HQ 真的做了事情时才出声。它们与按日程触发的 `horizon·brief`（`hqSchedule`）
+均由 `gtmux serve` 驱动，因为 HQ 自己没有定时器。
 
 其余一切都在拉取侧：HQ 醒来，自己读 `gtmux events --since-seq <n>` 或
 `gtmux digest`。普通的进展回合永远不碰它的屏幕。
@@ -1131,7 +1140,7 @@ HQ home 本目录下的不过滤增量拉取默认隐藏这些不计数的记录
 来自外部的输入，而它从里面察觉不到这一点。所以由 `gtmux serve` 从外面盯着并敲门：
 
 ```
-» gtmux·self-rotate  ctx 82% · 14h · 380 turns │ over: ctx 82% ≥ 75% │ board+KB current → hand off → gtmux hq --rotate
+» ◆ gtmux·self-rotate  ctx 82% · 14h · 380 turns │ over: ctx 82% ≥ 75% │ board+KB current → hand off → gtmux hq --rotate
 ```
 
 三个事实被感知，任意一个越线就算越界：
@@ -1153,14 +1162,16 @@ HQ home 本目录下的不过滤增量拉取默认隐藏这些不计数的记录
 过了 `hqWake.selfRotateRepeatSec` 之后，只有超限项或会话列表变化才会再敲，
 `hqWake.selfRotateFloorSec`（12 小时）是什么都没变时它能沉默的上限。HQ 的说明书要求它
 按顺序做三件事，不先问你：把 `notes/board.md` 和知识库更新到位，记下交接，然后跑
-`gtmux hq --rotate`。常驻服务等当前回合结束后再投重置命令（`/clear`，Codex 是 `/new`）。
+`gtmux hq --rotate`。常驻服务等当前回合结束后再投重置命令（Claude Code / Antigravity `agy`
+为 `/clear`，Codex / DeepSeek Harness `dsh` 为 `/new`）。
 轮换之后又收到 `self-rotate`，意思是那次轮换没成。`gtmux doctor` 的
 HQ 对话健康一行给的是同一组数字。（这个类别背后的事故见
 [TROUBLESHOOTING](TROUBLESHOOTING.md#self-rotation)。）
 
 在 `~/.config/gtmux/config.json` 里写 `"hqNudge": false` 会停掉 hook 发起的唤醒
 （waiting、done、asks、goal-changed、usage·warn 等 hook 信号）。serve 自己发出的
-summary tick、unread、self-rotate、resource/limits 提醒和 self-check 照常；它不会删除
+summary tick、unread、self-rotate、stuck·waiting、stuck·working、matter·neglect、
+horizon·brief、git·hygiene、pr·watch、hq-recover、resource/limits 提醒和 self-check 照常；它不会删除
 或停止 HQ 会话。唤醒只告知：gtmux 从不替另一个 agent 回答提问，从不往
 TUI 里发导航键，默认策略也是让 HQ 把决策交到你面前。
 
@@ -1208,10 +1219,11 @@ read 14 file(s), 3.2 MB, 61 human line(s) → 3 candidate(s) queued, 0 already e
 
 采矿器每天跑一次（`hqWake.mineIntervalHours`，`0` 关掉）。它从上次停下的字节偏移起读
 各 coding agent 的会话日志，减掉机器自己写的一切（工具输出、harness 注入块、gtmux 的
-唤醒行和对着审计日志核出来的 `gtmux send` 内容、压缩摘要、粘贴），只留两种形状当线索：
-人在 agent 回话之后紧接着打的那句纠正，连同那段回话的尾巴；以及规范化之后跨会话反复
-出现的报错签名，连同次数。全程不跑模型。HQ 的沉淀轮用 `knowledge add --capture` /
-`dismiss --capture` 逐条处理这些线索。
+唤醒行和对着审计日志核出来的 `gtmux send` 内容、压缩摘要、粘贴），保留三种形状当线索：
+人在 agent 回话之后紧接着打的那句纠正，连同那段回话的尾巴；正向长期偏好表达（`KindApproval`，
+路由至 `best-practices/pref-mined-*`，过滤“好的 / ok / thanks”等无信息短应答）；以及规范化之后跨会话反复
+出现的报错签名，连同次数。同时记录各仓库活跃热度（`--status` 展示 `TopProjects`，90 天 TTL）。
+全程不跑模型。HQ 的沉淀轮用 `knowledge add --capture` / `dismiss --capture` 逐条处理这些线索。
 
 `~/.local/share/gtmux/mine/` 下的台账记着每个偏移和每条发过的 id，所以不会重复读、
 重复投；已经写进知识库的坑再被踩到时计数照样涨，`--status` 看的就是这个。来源：
@@ -1227,8 +1239,8 @@ gtmux quiet status   # 查看当前真正生效的阈值
 ```
 
 这条命令设置 HQ 汇报指令里的呈现下限。`quiet on` 设置 `quiet` 开关，`quiet off` 清掉它。
-关掉后，配置里的 `surfaceTier` 仍然生效；没有配置时才是默认的 NORMAL 及以上。
-`GTMUX_SURFACE_TIER` / `GTMUX_QUIET` 可以在单个进程里覆盖阈值；`quiet status` 显示最终值。
+关掉后，`config.json` 中配置的 `hqSchedule` 静默时段与 `surfaceTier` 仍然生效；都没有配置时才是默认的 NORMAL 及以上。
+`GTMUX_SURFACE_TIER` / `GTMUX_QUIET` 可以在单个进程里覆盖阈值；`quiet status` 显示最终值及当前生效的静默日程。
 
 `gtmux tasks --pending` 只列通过 `gtmux tasks --await` 标成待你决定的条目。
 切换安静模式不会把事件放进这张表。
@@ -1242,8 +1254,9 @@ HQ 的其他台账记的是它知道什么、派了什么活、看到了什么�
 一个没什么可说的 HQ 会话，和一个不说了的 HQ 会话，在别的记录里看起来一模一样。
 
 ```
-gtmux advice "<你建议了什么>" [--why "<依据>"] [--about "<关于什么>"]
-gtmux advice <id> --taken | --declined [--words "<他的原话>"] | --moot
+gtmux advice "<你建议了什么>" [--why "<依据>"] [--about "<类别>"] [--harm low|medium|high]
+gtmux advice --omission "<漏报了什么>" [--why "<详情>"] [--about "<类别>"] [--harm low|medium|high]
+gtmux advice <id> --taken | --declined [--words "<他的原话>"] | --moot | --omission
 gtmux advice [--open] [--limit N] [--json]        # 最新的在前
 gtmux advice --tally [--since 30d|12h|all] [--json]
 ```
@@ -1251,7 +1264,12 @@ gtmux advice --tally [--since 30d|12h|all] [--json]
 标结果是追加一条新记录，不是改原来那条，所以反悔这件事本身留得住：周一没采纳、周四采纳了，
 显示为采纳，日志里两条都在。算采纳率只看 `--taken` 和 `--declined` 两种。还没结果的，
 以及被事情本身解决的（`--moot`），会计数也会报出来，但不进分母 —— 它们都不是对那条判断
-的裁决。
+的裁决。`--harm low|medium|high` 标记可预防伤害权重（`1`/`3`/`10`，默认 `medium`）；
+`--omission` 记录核实后的静默漏报，使已被降频的类别自动恢复监测（`[已恢复监测]`）并阻断过早升档至 L3。
+
+`--tally` 输出按类别统计与双窗口防抖校准状态（`--json` 中含 `byAbout`）：`[降频建议]`
+（有效样本 ≥5 且采纳率 <30%；高影响类别需 ≥8 且 <20%）、`[防抖保持:<原因>]`（7 天短窗与长窗方向冲突）、
+`[已恢复监测]`（近期核实漏报解除降频）与 `[可提议升档]`（有效样本 ≥5、采纳率 ≥85% 且无近期漏报，用于显式提议 L3 授权）。
 
 写要在 HQ 家目录里跑，规矩和知识库的写入一样；查在哪儿都行，所以你在哪都能看这个数。
 你什么都不用记：这是 HQ 给自己记的工作账，让司令来维护它就没意义了。
@@ -1279,7 +1297,7 @@ gtmux knowledge compact                                    # 清理 .pending-dis
 gtmux knowledge style [--json]                             # 条目该怎么写：每条规则配一组改前改后
 gtmux knowledge search "<要找什么>" [--topic 主题] [--kind 种类]  # 用一句话问知识库，中英都行
 gtmux knowledge neighbours <id> | --capture <key> | --text "…"   # 查找最相近的有效条目；`add` 写入前会显示，`capture --list` 按此分组
-gtmux knowledge kind <id> <facts|howto|pitfalls|judgment|decisions>   # 确认或修正条目的类别
+gtmux knowledge kind <id> <facts|howto|pitfalls|judgment|decisions|preference>   # 确认或修正条目的类别
 gtmux knowledge hit <id> [--n N] [--why "…"]               # 记录再次命中该经验（计数即反馈）
 gtmux knowledge confirm <id>                               # 确认一条假设成立
 gtmux knowledge alt <id> --lang <zh|en> --title … [--body-file -]   # 写入或替换条目的另一种语言版本
@@ -2118,6 +2136,30 @@ launchd 拉起的 serve、隧道客户端、hook。CLI 进程下次启动时生�
 | `selfRotateFloorSec` | 43200 | 一个没有变化的越界最长能沉默多久 |
 | `selfRotateCheckSec` | 300 | 自轮换传感器多久评估一次 |
 | `mineIntervalHours` | 24 | 自动会话日志采矿的间隔小时数（0 关闭每日自动采矿） |
+
+### `hqSchedule`：免打扰时段与简报节律
+
+`~/.config/gtmux/config.json` 中 `"hqSchedule"` 下的可选配置（均为本地 24 小时制 `HH:MM`，支持跨午夜区间如 `"23:00"`–`"08:30"`）：
+
+| 键 | 默认 | 管什么 |
+| --- | --- | --- |
+| `quietStart` | `""` | 机器强制静默时段开始时间（阈值抬升至 `SurfaceCritical`） |
+| `quietEnd` | `""` | 机器强制静默时段结束时间 |
+| `morningBrief` | `""` | 每日晨间 `horizon·brief` 简报时点（零变化静默，静默时段跳过） |
+| `eodBrief` | `""` | 每日日终 `horizon·brief` 简报时点（零变化静默，静默时段跳过） |
+| `weekendQuiet` | `false` | 周六周日全天强制静默阈值 |
+
+### `hqProactive`：窗格外 Git 与 PR/CI 只读探针
+
+`~/.config/gtmux/config.json` 中 `"hqProactive"` 下的可选配置：
+
+| 键 | 默认 | 管什么 |
+| --- | --- | --- |
+| `gitWatch` | `true` | 只读本地 Git 卫生与双窗格同分支冲突探针 |
+| `gitIntervalMinutes` | 20 | 本地 Git 卫生扫描最小间隔（分钟） |
+| `gitUnpushedHours` | 24 | 未推送提交触发提醒的滞留小时阈值 |
+| `prWatch` | `false` | 显式开启的缓存 `gh` PR/CI 探针（需本机已登录 `gh`） |
+| `prIntervalMinutes` | 30 | 缓存 PR/CI 扫描最小间隔（分钟） |
 
 ## tmux 集成
 

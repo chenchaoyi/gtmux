@@ -1,0 +1,59 @@
+{
+  "id": "proactive-hq-runtime-wiring-docs",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve Proactive HQ runtime wiring, CLI help, and Playbook v85 test design before test code",
+    "notes": "Covers EnforceCommanderYield + gtmux:audit:yielded wired into send/reap --l2, HQNotifyVoI wired into POST /api/hq/notify without consuming hourly quota, ExtractSuppressedAlerts + DetectPassiveOmissions wired into due selfCheckSensor hints, clean exit-0 help for hq proposals/notify + internal/hq/help.go discoverability, and Playbook v85 conditional GoalHold & runtime guidance."
+  },
+  "cases": [
+    {
+      "id": "PHRW-001",
+      "layer": "L1",
+      "description": "EnforceCommanderYield emits gtmux:audit:yielded on hazard or action-lease collision and wires --l2 flags into send/reap parsing",
+      "setup": "Isolated HOME with event journal, synthetic YieldSnapshot with active focus or lease conflict, and send/reap CLI argument slices containing --l2, --observed-seq, and --planned-at.",
+      "action": "Run hq.EnforceCommanderYield, parseSendArgs with --l2 flags, and runReapYieldGuard.",
+      "expected": "EnforceCommanderYield aborts with Yield=true, releases leases, appends gtmux:audit:yielded (IsAudit==true, Summary containing yielded-to-user), and returns a clean release func when clear; send/reap parse --l2/--observed-seq/--planned-at cleanly.",
+      "planned_files": [
+        "internal/hq/runtime_wiring_test.go",
+        "internal/app/hq_runtime_wiring_test.go"
+      ]
+    },
+    {
+      "id": "PHRW-002",
+      "layer": "L1",
+      "description": "POST /api/hq/notify enforces HQNotifyVoI suppression without consuming hourly quota or sending relay pushes",
+      "setup": "httptest Server with PushManager, HQNotifyContext, HQNotifyVoI returning voi-user-actively-focused, and OnHQNotifyAudit recorder.",
+      "action": "POST /api/hq/notify with non-critical and critical highlights while HQNotifyVoI suppresses non-critical targets.",
+      "expected": "Non-critical highlight returns 200 with suppressed=true, reason=voi-user-actively-focused, zero relay calls, audited via OnHQNotifyAudit, and hourly rate-limit budget untouched; critical highlight bypasses VoI skip.",
+      "planned_files": [
+        "internal/server/hq_proactive_harm_test.go"
+      ]
+    },
+    {
+      "id": "PHRW-003",
+      "layer": "L1",
+      "description": "ExtractSuppressedAlerts + DetectPassiveOmissions feed passive-omission hints on due selfCheckSensor passes",
+      "setup": "Synthetic event journal records containing suppressed gtmux:audit:hq-notify (with harm=high/medium) and gtmux:audit:yielded entries followed by human rescue instructions within 30m.",
+      "action": "Run hq.ExtractSuppressedAlerts, hq.DetectPassiveOmissions, and hq.passiveOmissionSelfCheckHint.",
+      "expected": "Suppressed notify and yielded audit events parse cleanly with pane/harm/reason, DetectPassiveOmissions matches human takeovers within 30m, and passiveOmissionSelfCheckHint formats a bounded hint instructing verification and --omission recording.",
+      "planned_files": [
+        "internal/hq/runtime_wiring_test.go"
+      ]
+    },
+    {
+      "id": "PHRW-004",
+      "layer": "L1",
+      "description": "HQ proposals/notify help exits 0 with subcommand discovery and Playbook v85 teaches conditional GoalHold and --l2 yield guard",
+      "setup": "CLI args for `hq proposals --help`, `hq notify --help`, `hq.HelpFlags()`, and Playbook v85 (en + zh).",
+      "action": "Invoke cmdHQProposals, cmdHQNotify, hq.HelpFlags, and inspect playbook en/zh workspace, dispatch, maintenance, and startup files.",
+      "expected": "cmdHQProposals(['--help']) and cmdHQNotify(['--help']) return exit code 0; hq.HelpFlags includes proposals and notify; Playbook v85 passes charter fingerprint and teaches trigger_kind conditional GoalHold, --l2 yield checks, passive-omission hints, and hqSchedule.",
+      "planned_files": [
+        "internal/app/hq_runtime_wiring_test.go",
+        "internal/hq/runtime_wiring_test.go"
+      ]
+    }
+  ],
+  "seal": "4012fe080c03d81f0b61601bc3c12a5a4ffd7b9ad9320362d7efe776fb4f77d7"
+}

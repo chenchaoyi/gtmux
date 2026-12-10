@@ -886,10 +886,10 @@ agent clients. Read the [workspace guide](design/hq-workspace.md) for delivery a
 ```sh
 gtmux hq workspace list --json
 gtmux hq workspace list --overview --json
-gtmux hq proposals list --json
-gtmux hq proposals create --category hygiene --summary "Reap merged worktree" --why-now "Branch merged 2d ago" --action "gtmux reap wt-1" --level L2 --reversibility reversible --json
-gtmux hq proposals act --id prop-123 --action approve --json
-gtmux hq notify --title "CI green on PR #2130" --body "All 15 checks passed and the branch is ready to merge." --matter m-1 --json
+gtmux hq proposals list [--all] [--json]
+gtmux hq proposals create --category hygiene --summary "Reap merged worktree" --why-now "Branch merged 2d ago" --action "gtmux reap wt-1" --level L2 --reversibility reversible --harm low [--project gtmux] [--matter m-1] [--evidence ref1,ref2] [--ttl-hours 168] --json
+gtmux hq proposals act --id prop-123 --action approve|defer|dismiss|always [--reason "…"] [--defer-hours 4] --json
+gtmux hq notify --title "CI green on PR #2130" --body "All 15 checks passed and the branch is ready to merge." [--matter m-1|--proposal prop-123|--pane %5|--session sid|--home hid] [--urgency normal|high|critical] [--harm low|medium|high] [--away-only] [--port 8765] --json
 gtmux hq workspace show global --json
 gtmux hq workspace show matter-id --json
 gtmux hq workspace show activity --json
@@ -1230,8 +1230,8 @@ wake is re-sampled just before it is typed, and dropped if its premise died mean
 
 `distill` and `self-check` are maintenance classes: they knock at the lowest priority,
 never ahead of a blocked agent, and both passes are silent unless HQ actually did
-something. They are the only classes raised purely on a clock; HQ has no timer of its
-own, so `gtmux serve` is what makes them happen.
+something. Along with scheduled `horizon·brief` slots (`hqSchedule`), they are raised on a
+clock by `gtmux serve` because HQ has no timer of its own.
 
 Everything else is pull-side: HQ wakes, then reads `gtmux events --since-seq <n>` or
 `gtmux digest`. Ordinary progress turns never touch its screen.
@@ -1245,7 +1245,7 @@ glyph, so its pane scans the same way its inbox does. The legend:
 | `⟣ ▪ noted: <one clause>` | routine outcome, recorded to the board; nothing owed |
 | `⟣ 📓 captured: <topic>` | a durable lesson written into the knowledge base |
 | `⟣ ⚠ <escalation>` | something needs you, per the escalation policy |
-| `⟣ ◈ 简报 <time> │ <counts> │ top item` | the periodic brief (plus up to 5 indented `· ` lines) |
+| `⟣ ◈ brief <time> │ <counts> │ top item` | the periodic brief (plus up to 5 indented `· ` lines) |
 
 ### The watermark: why nothing goes missing
 
@@ -1336,7 +1336,7 @@ output as input that came from outside, and it cannot catch that from inside. So
 `gtmux serve` watches from outside and knocks:
 
 ```
-» gtmux·self-rotate  ctx 82% · 14h · 380 turns │ over: ctx 82% ≥ 75% │ board+KB current → hand off → gtmux hq --rotate
+» ◆ gtmux·self-rotate  ctx 82% · 14h · 380 turns │ over: ctx 82% ≥ 75% │ board+KB current → hand off → gtmux hq --rotate
 ```
 
 Three facts are sensed, and any one crossing its line is a breach:
@@ -1362,14 +1362,16 @@ fires only when the breach set or session list has changed, and `hqWake.selfRota
 (12 h) is the longest it can stay silent when nothing has changed at all. HQ's playbook
 tells it to do three things in order, without asking you first: bring `notes/board.md`
 and the knowledge base current, record the handoff, then run `gtmux hq --rotate`. The
-resident service submits `/clear` (or `/new` for Codex) after the current turn ends. A
+resident service submits `/clear` (Claude Code / Antigravity `agy`) or `/new` (Codex /
+DeepSeek Harness `dsh`) after the current turn ends. A
 repeated `self-rotate` after a rotation means the rotation did not take. `gtmux doctor`'s
 HQ conversation health row shows the same figures. (The incident behind this class is in
 [TROUBLESHOOTING](TROUBLESHOOTING.md#self-rotation).)
 
 `"hqNudge": false` in `~/.config/gtmux/config.json` stops hook-initiated wakes
 (waiting, done, asks, goal-changed, usage·warn and similar hook signals). Serve's own
-wakes — summary tick, unread, self-rotate, resource/limits reminders and self-check —
+wakes — summary tick, unread, self-rotate, stuck·waiting, stuck·working, matter·neglect,
+horizon·brief, git·hygiene, pr·watch, hq-recover, resource/limits reminders and self-check —
 continue. It does not remove or stop the HQ session. The wake only informs: gtmux
 never answers another agent's
 prompt, never sends navigation keys into a TUI, and the default policy tells HQ to
@@ -1424,10 +1426,13 @@ The miner runs once a day (`hqWake.mineIntervalHours`, `0` disables). It reads t
 coding agents' session logs from the byte offset it stopped at last time, subtracts
 everything the machine itself wrote (tool output, harness blocks, gtmux's wake lines and
 `gtmux send` payloads matched against the audit journal, compaction summaries, pastes),
-and keeps two shapes as leads: a correction-shaped line a person typed right after an
-agent's reply, carried with the tail of that reply, and a tool error whose normalized
-signature recurs across sessions, carried with its count. No model runs. HQ's distill
-pass drains the leads with `knowledge add --capture` / `dismiss --capture`.
+and keeps three shapes as leads: a correction-shaped line a person typed right after an
+agent's reply, carried with the tail of that reply; a positive standing preference
+(`KindApproval`, routed under `best-practices/pref-mined-*`, excluding generic short replies
+like "ok"/"thanks"); and a tool error whose normalized signature recurs across sessions,
+carried with its count. It also tracks per-project human focus (`TopProjects` in `--status`,
+90-day TTL). No model runs. HQ's distill pass drains the leads with `knowledge add --capture`
+/ `dismiss --capture`.
 
 The ledger under `~/.local/share/gtmux/mine/` keeps every offset and every emitted id,
 so a pass never reads or queues anything twice, and a known error keeps counting after
@@ -1445,9 +1450,10 @@ gtmux quiet status   # what is in effect right now
 ```
 
 This sets the floor in HQ's reporting instructions. `quiet on` sets the `quiet` flag;
-`quiet off` clears it. With that flag off, `surfaceTier` in config still applies, or the
-NORMAL-and-above default when it is absent. `GTMUX_SURFACE_TIER` / `GTMUX_QUIET` can
-override the threshold for one process; `quiet status` shows the resolved value.
+`quiet off` clears it. With that flag off, configured `hqSchedule` quiet hours (in
+`config.json`) and `surfaceTier` still apply, or the NORMAL-and-above default when absent.
+`GTMUX_SURFACE_TIER` / `GTMUX_QUIET` can override the threshold for one process;
+`quiet status` shows the resolved value and active schedule window.
 
 `gtmux tasks --pending` lists only entries marked awaiting your decision with
 `gtmux tasks --await`. Changing quiet mode does not put events on that list.
@@ -1463,8 +1469,9 @@ HQ's judgement worth anything, and is it still speaking up at all. An HQ session
 with nothing to say and one that stopped saying it look identical in every other record.
 
 ```
-gtmux advice "<what you advised>" [--why "<the reasoning>"] [--about "<what it concerns>"]
-gtmux advice <id> --taken | --declined [--words "<their answer>"] | --moot
+gtmux advice "<what you advised>" [--why "<reason>"] [--about "<cat>"] [--harm low|medium|high]
+gtmux advice --omission "<what was missed>" [--why "<detail>"] [--about "<cat>"] [--harm low|medium|high]
+gtmux advice <id> --taken | --declined [--words "<their answer>"] | --moot | --omission
 gtmux advice [--open] [--limit N] [--json]        # newest first
 gtmux advice --tally [--since 30d|12h|all] [--json]
 ```
@@ -1474,7 +1481,15 @@ its history: advice declined on Monday and taken on Thursday shows as taken, and
 still holds both. `--taken` and `--declined` are the only two outcomes the rate is computed
 from. Advice still open, and advice overtaken by events (`--moot`), are counted and
 reported but stay out of the denominator, because neither one is a verdict on the judgement
-behind it.
+behind it. `--harm low|medium|high` attaches preventable-harm weight (`1`/`3`/`10`, default
+`medium`), and `--omission` logs a verified silent miss so a throttled category automatically
+recovers (`[recovered]`) and blocks premature L3 graduation.
+
+`--tally` computes per-category calibration (`byAbout` in `--json`) with Dual-Window Hold
+Gating (7-day short vs. long window): `[throttle]` (`<30%` over `>=5` decided; high-harm
+categories hold until `>=8` decided and `<20%`), `[hold:<reason>]` when short and long
+windows disagree, `[recovered]` after verified recent omissions, and `[L3-ready]` (`>=85%`
+over `>=5` decided with zero recent omissions, for an explicit `autonomy_upgrade` proposal).
 
 Writing runs from HQ's home, by the same rule knowledge mutations use; reading works
 anywhere, so the tally is available wherever you are. You file nothing: this is
@@ -1504,7 +1519,7 @@ gtmux knowledge compact                                    # prune already-settl
 gtmux knowledge style [--json]                             # how an entry should read: every rule with a before and an after
 gtmux knowledge search "<text>" [--topic t] [--kind k]     # ask the base a question in words, in either language
 gtmux knowledge neighbours <id> | --capture <key> | --text "…"   # the closest live entries; `add` shows them before writing; `capture --list` groups the pool by them
-gtmux knowledge kind <id> <facts|howto|pitfalls|judgment|decisions>   # confirm or correct what an entry IS
+gtmux knowledge kind <id> <facts|howto|pitfalls|judgment|decisions|preference>   # confirm or correct what an entry IS
 gtmux knowledge hit <id> [--n N] [--why "…"]               # the lesson was hit again (its count is the feedback)
 gtmux knowledge confirm <id>                               # a hypothesis held up
 gtmux knowledge alt <id> --lang <zh|en> --title … [--body-file -]   # write or replace the entry's other-language half
@@ -2507,6 +2522,31 @@ behavior lives: [the wake channel](#the-wake-channel-how-hq-learns-things),
 | `selfRotateFloorSec` | 43200 | longest an unchanged breach may stay silent |
 | `selfRotateCheckSec` | 300 | how often the self-rotate sensor evaluates |
 | `mineIntervalHours` | 24 | automatic daily transcript-mining interval in hours (0 disables) |
+
+### `hqSchedule`: quiet hours and briefing slots
+
+Optional keys under `"hqSchedule"` in `~/.config/gtmux/config.json` (all `HH:MM` local 24h
+clock; overnight spans such as `"23:00"`–`"08:30"` are supported):
+
+| key | default | governs |
+| --- | --- | --- |
+| `quietStart` | `""` | start of machine-enforced quiet window (`SurfaceCritical` threshold) |
+| `quietEnd` | `""` | end of machine-enforced quiet window |
+| `morningBrief` | `""` | daily morning `horizon·brief` slot (zero-change gated; skipped in quiet hours) |
+| `eodBrief` | `""` | daily end-of-day `horizon·brief` slot (zero-change gated; skipped in quiet hours) |
+| `weekendQuiet` | `false` | enforce quiet threshold all day on Saturday and Sunday |
+
+### `hqProactive`: off-pane Git and PR/CI probes
+
+Optional keys under `"hqProactive"` in `~/.config/gtmux/config.json`:
+
+| key | default | governs |
+| --- | --- | --- |
+| `gitWatch` | `true` | read-only local Git hygiene & cross-pane same-branch conflict probe |
+| `gitIntervalMinutes` | 20 | minimum minutes between local Git hygiene scans |
+| `gitUnpushedHours` | 24 | age threshold (hours) before flagging unpushed commits |
+| `prWatch` | `false` | opt-in cached `gh` PR/CI probe (requires authenticated `gh`) |
+| `prIntervalMinutes` | 30 | minimum minutes between cached PR/CI scans |
 
 ## tmux integration
 

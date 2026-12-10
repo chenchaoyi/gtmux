@@ -172,9 +172,13 @@ gtmux knowledge sync                                          # 把本机块重�
 每条条目都写两遍，中英各一半，各按各自语言的读者写，不是逐字翻译。各个界面都给你你那
 半份，只有另一半时会标出来。缺一半只是一个待补的计数，绝不因此就不记。
 
-## 你自己的信息
+## 用户偏好与隐式品味（`kind: preference`）
 
-你可以让 HQ 记你个人的东西：常用的账号、环境 IP、SSH 密钥路径或个人偏好。这类条目会被标成敏感，
+长期个人偏好——包括汇报风格（`communication`）、项目优先级（`priority`）、可逆 L1/L2 常驻自动许可（`autonomy`）、简报与专注节律（`rhythm`）以及测试/评审习惯（`workflow`）——作为**非敏感**的一等类型 `kind: preference` 存放在知识库中（与下方 `--sensitive` 密钥/凭据严格区分）。HQ 在沟通、排序、提案或升级前通过 `gtmux knowledge consult --role hq --action <communicate|prioritize|propose|escalate>` 自动召回这些偏好，默认不混入普通 worker 的派发上下文。会话采矿器（`gtmux knowledge mine`）还会从对话中提取正向常设偏好线索（`KindApproval`）与活跃项目热度（`TopProjects`），并在 `knowledge dream` 周期内识别同范围重叠或超过 90 天未命中的偏好漂移（`preference drift`）供时间覆盖。
+
+## 你自己的敏感信息
+
+你可以让 HQ 记你私密的账号、环境 IP、SSH 密钥路径或私密凭据。这类条目会被标成 `--sensitive`，
 gtmux 把这个标记当硬规矩：
 
 - **跨系统静态加密**：写入 `.ledger.jsonl` 前，敏感条目的正文使用无 cgo 的 `age` X25519 加密为密文存储；

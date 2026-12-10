@@ -984,14 +984,15 @@ Text is capped (128 KB, head kept — a board leads with its freshness line and 
 focus).
 
 ```
-200 {"exists":true,"updated_at":1784720000,"text":"# gtmux HQ — situation board\n…","structured":{"version":1,"freshness":{...},"fleet":{...},"decisions":[...],"panes":[...],"reaped":[...],"untracked_panes":[...],"handoffs":[...],"standing":[...]}}
+200 {"exists":true,"updated_at":1784720000,"text":"# gtmux HQ — situation board\n…","structured":{"version":1,"freshness":{...},"fleet":{"total_live":4,"waiting":1,"working":1,"errored":0,"idle":2,"shell":0,"tracked_panes":4,"decisions":1,"open_proposals":1,"active_matters":2,"resource_tier":"normal","resource_summary":"…","hq_verdict":"ok","drift_untracked":0,"drift_gone":0},"decisions":[...],"panes":[...],"reaped":[...],"untracked_panes":[...],"handoffs":[...],"standing":[...],"extra_sections":[...]}}
 200 {"exists":false}              // no board written, or no HQ home on this Mac
 403 {"error":"forbidden: not shared"}   // guest scope
 405 {"error":"method not allowed"}      // non-GET/HEAD
 ```
 `Cache-Control: no-store` is set on every response. `structured` is additive and
 omitted when `exists:false`; older clients ignore it and newer clients degrade to raw
-`text` when talking to older servers.
+`text` when talking to older servers. Unrecognized board headings are preserved under
+`extra_sections`.
 
 ### `GET /api/hq/knowledge` — the knowledge index (OWNER only)
 
@@ -1002,7 +1003,7 @@ question is "what did it just learn"). Also carries the topic vocabulary with pe
 counts and the two maintenance queues: pending promotions (with the age of the oldest —
 what `gtmux doctor` flags past ~2 weeks) and pending capture candidates.
 
-Optional query parameters `?topic=<name>`, `?kind=<kind>`, and `?q=<text>` filter the
+Optional query parameters `?topic=<name>`, `?kind=<kind>`, `?scope=<audience>`, and `?q=<text>` filter the
 returned `entries` array in place while keeping the standard payload shape. Responses carry
 `Cache-Control: no-store` and a stable `ETag` (invariant to `oldest_sec` age ticks); clients
 sending a matching `If-None-Match` receive `304 Not Modified` with an empty body. Payloads
@@ -1021,7 +1022,11 @@ ordinary state a client renders, not a failure it has to tell apart from a read 
 403 {"error":"forbidden: not shared"}   // guest scope
 ```
 
-### `GET /api/hq/knowledge/entry?id=<id>` — one entry, with its body (OWNER only)
+### `GET /api/hq/knowledge/entry?id=<id>[&reveal=0|1]` — one entry, with its body (OWNER only)
+
+Sensitive entries return masked body fields by default; pass `reveal=1` to decrypt a
+sensitive entry body when the local vault key is available (`403` / `vault_locked` when
+unavailable).
 
 ```
 200 {"id":"pitfalls/office-tls-resets","topic":"pitfalls","title":"…","body":"…","at":…}
@@ -1060,38 +1065,90 @@ Knowledge audit records may carry `outcome` (`accepted`, `dismissed`, `committed
 failure does not undo a settlement; repair views with `knowledge render`. Missing
 fields on older audit records mean unavailable. These fields do not change agent state.
 
-### `POST /api/hq/knowledge/act` — land, carry, withdraw or retire, remotely (OWNER only)
+### `POST /api/hq/knowledge/act` — manage promotions, candidates, sync & entries (OWNER only)
 
-The mutations a phone can honestly perform, each at most one short line of text:
+Supported `op` values (`land|retire|carry|withdraw|promote|dismiss|sync|confirm`):
 
-- `land` closes a pending promotion — `ref` names where the lesson landed (a PR, a spec, a
-  runbook, the issue a person opened). **This is the verb that most needed a remote door**:
-  HQ can judge a lesson charter-level, but only the person who carried it knows it arrived.
-- `carry` (hq-knowledge-engine) lets gtmux carry a pending promotion for the audiences it
-  can reach — `hq` into LOCAL.md, `machine` into the canonical file and every agent's
-  knowledge block, `repo` into that repository's instruction file (not committed) — and
-  lands it with the path it wrote. Refused for `everyone` (open the issue the entry's
-  `issue_url` prefills, then `land` with its URL) and for an entry with no audience.
-- `withdraw` returns a promoted entry to live — the entry was right, the promotion was not;
-  `why` survives.
-- `retire` removes a live entry — `why` survives in the ledger.
+- `land`: closes a pending promotion (`ref` names where the lesson landed; requires exact `revision`).
+- `carry`: lets gtmux carry a pending promotion for `hq`, `machine`, or `repo` audiences and land it with the written path (refused for `everyone` or unset audience).
+- `promote`: opens a promotion for a live entry (`audience`, optional `repo`, `why`, optional `carry_now: true` for 1-step promote+carry).
+- `withdraw`: returns a promoted entry to live (`why` survives).
+- `retire`: removes a live entry (`why` survives in the ledger).
+- `dismiss`: dismisses a pending capture candidate (`id`, optional `why`).
+- `sync`: refreshes rendered topic views and managed audience files.
+- `confirm`: records human verification on an entry.
 
-Index and entry rows carry the three axes: `kind`, `kind_assumed`, `tags`, `provenance`,
-`hits`, `hit_last`, `audience`, `audience_repo`, `status`, and `issue_url` on a pending
-`everyone` promotion.
+Index and entry rows carry the three axes: `kind` (including `preference`), `kind_assumed`,
+`tags`, `provenance`, `hits`, `hit_last`, `audience`, `audience_repo`, `status`, and
+`issue_url` on a pending `everyone` promotion.
 
-`add` and `supersede` are deliberately absent: they carry prose, and the quality of the
-base is the point of having one. The CLI's cwd-keyed HQ-home gate is unchanged — it keeps
-WORKERS out, while this door is the owner, who outranks the supervisor. Both doors journal
-the same `gtmux:audit:knowledge` record.
+Both CLI and HTTP doors journal `gtmux:audit:knowledge`.
 
 ```
 POST {"op":"land","id":"pitfalls/office-tls-resets","ref":"AGENTS.md","revision":"<read revision>"}
+POST {"op":"promote","id":"pitfalls/x","audience":"machine","why":"applies to all agents","carry_now":true}
 POST {"op":"retire","id":"pitfalls/office-tls-resets","why":"the office network was fixed"}
-200 {"ok":true}
-400 {"error":"unknown op (land|retire|carry|withdraw)"}
-400 {"error":"pitfalls/x has no pending promotion to land (gtmux knowledge promotions)"}
+200 {"ok":true,"ref":"...","sync":{...}}
+400 {"error":"unknown op (land|retire|carry|withdraw|promote|dismiss|sync|confirm)"}
 403 {"error":"forbidden: not shared"}   // guest scope
+```
+
+### `GET /api/hq/knowledge/health` — knowledge base health & lint summary (OWNER only)
+
+Returns deterministic health metrics (live count, stale/sensitive counts, lint warnings,
+vault lock status, promotion backlog, and pending candidate count). `Cache-Control: no-store`.
+
+### `POST /api/hq/knowledge/capture` — quick-capture a candidate lesson (OWNER only)
+
+Accepts `{"topic":"pitfalls","lesson":"..."}` and appends a pending capture candidate to the
+distill spool (`200` with candidate JSON; `400` on invalid topic or empty lesson; `403` for guests).
+
+### `POST /api/hq/knowledge/revise` — CAS Markdown edit of an existing entry (OWNER only)
+
+Accepts `{"id":"...","base_revision":"...","title":"...","body":"...","alt_title":"...","alt_body":"...","tags":[...],"why":"..."}`.
+Refuses stale `base_revision` with `409 Conflict` and refuses editing locked sensitive entries;
+returns the updated revision and entry metadata on `200 OK`.
+
+### `GET /api/hq/knowledge/history?id=<id>` — revision history for one entry (OWNER only)
+
+Returns the chronological append-only revision list for `id` (`400` when `id` missing; `403` for guests).
+
+### `GET /api/hq/proposals` — non-blocking HQ Proposal Tray (OWNER only)
+
+Returns open proposals (or all including decided/expired with `?all=1` or `?all=true`),
+sorted by preventable harm weight (`high` > `medium`/unset > `low`) then newest `created_at`
+then `id`, alongside per-category `advice_stats` and current commander `presence`.
+
+```
+200 {"proposals":[{"id":"prop-...","category":"neglect","project":"gtmux","matter_id":"...","summary":"...","why_now":"...","evidence_refs":[...],"proposed_action":"...","autonomy_level":"L1","reversibility":"reversible","harm_tier":"high","status":"open","created_at":1796887394,"expires_at":1797492194,"advice_id":"a9"}],"advice_stats":[...],"presence":{"state":"available","updated_at":...,"state_since":...}}
+403 {"error":"forbidden"}               // guest scope
+```
+
+### `POST /api/hq/proposals/act` — 1-tap Proposal disposition (OWNER only)
+
+Applies `approve | defer | dismiss | always` to a proposal (`{"id":"prop-...","action":"approve","reason":"...","defer_sec":14400}`).
+Standing auto-allow (`always`) is strictly restricted to reversible `L1`/`L2` proposals
+(returns `400` on irreversible or `L3`/`L4` items) and records a `KindPreference` entry in KB.
+`approve` and `always` mark the linked advice `taken`; `dismiss` marks it `declined` and
+captures any `reason` under `corrections`. Returns `{"proposal":{...},"preference_id":"..."}`.
+
+### `POST /api/hq/notify` — HQ-synthesized dynamic summary push (MASTER only)
+
+Accepts a master-token-authenticated dynamic summary push (`channel: "hq-highlight"`):
+`{"title":"...","body":"...","pane":"%5","session_id":"...","home_id":"...","matter_id":"...","proposal_id":"...","urgency":"normal|high|critical","harm_tier":"low|medium|high","away_only":false}`.
+
+Non-critical highlights pass through deterministic gating:
+1. Machine-enforced quiet hours (`quiet-hours`) and `deep_focus` suppression (`deep-focus`).
+2. Optional `away_only` presence check (`not-away`).
+3. Per-key dedup cooldown (`2h`, `dedup-cooldown`) and rolling hourly cap (default `3/h`, `rate-limited`), reserving the final slot (`maxPerHour >= 2`) against `low`-harm pushes (`harm-budget-reserved`).
+4. Value-of-Information check (`HQNotifyVoI` / `EvaluateVoI`): suppresses targets where the commander is actively focused (`<60s` idle) on `pane` or net utility falls in `certify_skip` (`voi-user-actively-focused`, `voi-low-net-utility`) without consuming the hourly quota.
+
+Every attempt is journaled as `gtmux:audit:hq-notify` (including `harm=<tier>`).
+
+```
+200 {"sent":1,"suppressed":false,"channel":"hq-highlight","dedup_key":"matter:m1","presence":"away"}
+200 {"sent":0,"suppressed":true,"reason":"harm-budget-reserved","channel":"hq-highlight","dedup_key":"matter:m2","presence":"away"}
+403 {"error":"forbidden: master token required"}
 ```
 
 ### `GET /api/hq/events` — the fleet event ledger (read-only, OWNER only)
@@ -1208,7 +1265,9 @@ body: {"token":"<device-token>","platform":"ios","env":"production","kinds":["wa
 ```
 
 `kinds` filters which alert kinds this device wants (`waiting` = needs-you,
-`done` = finished). Omit or send `[]` for **all** kinds. Lets the phone opt out
+`done` = finished, `error` = errored-idle turn, `hq-highlight` = HQ-synthesized dynamic
+summary push). For backward compatibility, a token subscribed to `waiting` also opts into
+`error` and `hq-highlight`. Omit or send `[]` for **all** kinds. Lets the phone opt out
 of e.g. completion notifications from the settings screen.
 
 `platform:"android"` registers an FCM token; it does not use APNs `env`. Android
@@ -1732,11 +1791,11 @@ Owner/full-scope only; guest share links receive 403. Enables isolated native mo
 ### GET /api/hq/workspace
 
 Owner/master or full paired device only; guests receive 403. Read-only, `Cache-Control: no-store`.
-With no query, returns schema 1 with `schema`, `revision`, `matters` and `overview` from the stored projection shared with `gtmux hq workspace list --overview --json` (explicit matters and the core's needs-input/following/recent projection). Assessment bodies stay in selected detail. The remote overview does not scan the roster or historical transcript sources. `?matter=ID[&before=SEQ]` returns the same matter detail as `workspace show`, with at most 60 saved messages and its `message_earlier_available` / `earlier_before` cursor. A page replaces the previous page; clients need not retain unbounded history. Reads never drain delivery queues, acknowledge event watermarks, follow participants or write records. No global/activity/participant or mutation HTTP surface is added.
+With no query, returns schema 1 with `schema`, `revision`, `matters` and `overview` from the stored projection shared with `gtmux hq workspace list --overview --json` (explicit matters plus the core's `needs_input`, `human_input`, `awaiting_hq`, `following`, `on_hold`, `recent`, and active `proposals` collections). Assessment bodies stay in selected detail. The remote overview does not scan the roster or historical transcript sources. `?matter=ID[&before=SEQ]` returns the same matter detail as `workspace show`, with at most 60 saved messages and its `message_earlier_available` / `earlier_before` cursor. A page replaces the previous page; clients need not retain unbounded history. Reads never drain delivery queues, acknowledge event watermarks, follow participants or write records. No global/activity/participant or mutation HTTP surface is added.
 
 Missing matter: 404; invalid scope/cursor: 400; unsupported method: 405; server without the adapter: 501. A client may retain its legacy HQ page on a list 404/501. Other failures are unread answers, not an empty workspace. Responses are limited to 8 MiB; failures do not expose local source paths. Identity remains agent + home + session; pane is only a display hint.
 
-The additive core projection keeps checked `assessment`, `latest_receipt`, `next_responsibility` and deterministic `briefing` separate on overview items and under selected detail `projection`. Responsibility includes a stable follow-up ID, current state/reason and optional receipt/check references. `briefing` adds `health` (`active | quiet | stale | needs-input | held | terminal`), `stale`, `last_activity_at` (never fabricated), `idle_seconds`, exact live execution session counts (`active_session_count`, `working_session_count`, `waiting_session_count`, `live_sessions_known`), `human_action_needed`, `summary` / `summary_kind` / `summary_at`, and `next_step`. Matter detail messages may additionally carry `decision_status` (`active | answered | withdrawn | superseded`), `resolved_by`, and `resolved_at` computed across the complete store. A real unanswered question remains `waiting-user`; receipt text cannot replace it. Older consumers may ignore these fields. These reads never create obligations or drive actions; the local reconciliation pass owns persistent goal debt.
+The additive core projection keeps checked `assessment`, `latest_receipt`, `next_responsibility` and deterministic `briefing` separate on overview items and under selected detail `projection`. Responsibility includes a stable follow-up ID, current state/reason, optional receipt/check references, `closure_audit` (flagged on holds extended `>= 2` times or `>= 7d`), and condition-driven `GoalHold` fields (`trigger_kind`: `on_pane_done | on_pr_ci | on_user_return | on_resource_ok`, `trigger_target`, `triggered_at`, `trigger_evidence`). `briefing` adds `health` (`active | quiet | stale | needs-input | held | terminal`), `stale`, `last_activity_at` (never fabricated), `idle_seconds`, exact live execution session counts (`active_session_count`, `working_session_count`, `waiting_session_count`, `live_sessions_known`), `human_action_needed`, `summary` / `summary_kind` / `summary_at`, and `next_step`. Matter detail messages may additionally carry `decision_status` (`active | answered | withdrawn | superseded`), `resolved_by`, and `resolved_at` computed across the complete store. A real unanswered question remains `waiting-user`; receipt text cannot replace it. Older consumers may ignore these fields. These reads never create obligations or drive actions; the local reconciliation pass owns persistent goal debt.
 
 Transcript turns may additionally carry `record_id`, an opaque, session-scoped source-position identifier. Readers prefer it to prompt/time occurrence counts so repeated prompts and clockless records remain distinct through tail reads, streaming and history expansion. It is not an input target or authority to read files. Older servers may omit it; readers retain the legacy time identity and use recorded content for clockless fallback.
 

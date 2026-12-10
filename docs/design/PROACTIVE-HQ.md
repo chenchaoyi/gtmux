@@ -14,7 +14,7 @@ True proactivity is:
 
 $$\text{Proactive Value} = \text{Zero-Token Signal Quality} \times \text{Preference Alignment} \times \text{Interruption Timing} \times \text{Safe Follow-Through}$$
 
-Grounded in HCI decision theory (Horvitz's *Mixed-Initiative Expected Utility*, $EU = P(\text{need}) \cdot V(\text{action}) - C(\text{interruption})$; Züger & Fritz's *FlowLight* developer interruptibility and cognitive breakpoints; CHI 2025 *Inner Thoughts* covert state tracking vs. overt interruption; *Collaborative Gym* shared workspace; and tripartite Episodic/Semantic/Procedural memory with temporal conflict succession), gtmux's architecture builds on four strict invariants:
+Grounded in HCI decision theory (Horvitz's *Mixed-Initiative Expected Utility*, $EU = P(\text{need}) \cdot V(\text{action}) - C(\text{interruption})$; Züger & Fritz's *FlowLight* developer interruptibility and cognitive breakpoints; CHI 2025 *Inner Thoughts* covert state tracking vs. overt interruption; *Collaborative Gym* shared workspace; tripartite Episodic/Semantic/Procedural memory with temporal conflict succession; and Xin Heng, Tote AI, *"SilentEvo: How Proactive Agents Learn What to Check, Keep, and Change"*, Nov 2026), gtmux's architecture builds on five strict invariants:
 
 ### Non-Negotiable gtmux Invariants
 1. **Deterministic Sensors Before LLM Tokens (Zero-Change Gate)**: `gtmux serve` never calls an LLM and never wakes HQ when nothing material changed. High-frequency monitoring stays in single-goroutine deterministic Go sensors.
@@ -85,9 +85,9 @@ Instead of bolting on a separate black-box memory service, user preferences live
   - New HQ decision actions: `communicate`, `prioritize`, `propose`, `escalate`.
   - `KindPreference` entries are directly consultable by `role == "hq"` (and kept out of generic worker dispatch echo unless explicitly `machine`/`repo` scoped).
 - **Closed feedback loop from `internal/advice`**:
-  - `advice.StatsByAbout(live, since)` computes per-category `Given / Taken / Declined / Moot / Open` and `TakenRate`.
-  - **Acceptance-rate circuit breaker**: any advice/proposal category with `Taken + Declined >= 5` and `TakenRate < 30%` is flagged `ShouldThrottle = true` so HQ automatically dials down frequency or asks to recalibrate during `distill`/`dream`.
-  - Phase 4 extends `internal/mine` beyond negativity-only pushback to capture positive approvals, focus-repo heatmaps, and recurring manual workflows, with temporal conflict succession in `knowledge dream`.
+  - `advice.StatsByAboutAt(live, now, since)` (and `StatsByAbout`) computes per-category `Given / Taken / Declined / Moot / Open / Omissions`, harm weights (`low=1`, `medium=3`, `high=10`), and `TakenRate` across both a 7-day short window and the long window.
+  - **Acceptance-rate circuit breaker, Dual-Window Hold Gate & Omission Recovery**: standard categories with `Taken + Declined >= 5` and `TakenRate < 30%` flag `ShouldThrottle = true` (high-harm categories require `>= 8` decided and `< 20%`); `>= 85%` over `>= 5` decided with zero recent omissions flags `EligibleForL3 = true` (for an explicit `autonomy_upgrade` proposal, never silent promotion). When short and long windows disagree, `HoldState = "hold"` (`short-long-disagree`) prevents policy thrashing; any verified recent omission (`gtmux advice --omission`) clears throttling (`ThrottleRecovered = true`) and blocks L3 graduation to break Selective Labels blindness.
+  - Phase 4 extended `internal/mine` beyond negativity-only pushback to capture positive approvals (`KindApproval`), per-project focus heatmaps (`TopProjects`), and temporal conflict succession (`preference drift`) in `knowledge dream`.
 
 ### Pillar 2: Interruptibility, Timing & HQ-Synthesized Push Engine
 
@@ -110,7 +110,7 @@ Instead of bolting on a separate black-box memory service, user preferences live
 - **HQ-Synthesized Dynamic Mobile Push (Phase 2)**:
   - Unlike raw worker alerts (`waiting`/`error`/`done`) or rigid predefined notification strings, HQ gains a dedicated, rate-limited push verb (`gtmux hq notify` → `channel: "hq-highlight"`):
     - **Content**: HQ's own concise 1–2 sentence synthesis of *why* a session, matter, or decision deserves the user's attention right now (with exact deep-link to the target session or workspace matter).
-    - **Gating**: Machine-enforced quiet-hours gate, away/presence awareness (default: push to phone when away from Mac or explicitly enabled; never spam during deep desktop focus), per-hour rate cap, and content/matter deduplication.
+    - **Gating**: Machine-enforced quiet-hours gate, `deep_focus` suppression, opt-in `--away-only` (default `false`), Value-of-Information focus skip (`EvaluateVoI` suppresses non-critical pushes when the commander is actively focused `<60s` on the target pane without consuming hourly quota), rolling per-hour cap (default `3/h`) with final-slot reservation against `low`-harm chatter (`harm-budget-reserved`), and content/matter deduplication (`2h`).
 
 ### Pillar 3: Neglect & Blind-Spot Radar
 
@@ -125,8 +125,8 @@ All continuous monitoring runs in `gtmux serve`'s single-goroutine slow tick wit
 3. **Scheduled Horizon Brief Trigger (`horizon·brief`, Phase 1 — `internal/hq/horizon.go`)**:
    - Fires once per configured `morningBrief` / `eodBrief` daily slot, **strictly zero-change gated**: skips completely (0 tokens) if there are no stale/open matters needing attention, no waiting/spinning panes, no open overdue advice, and no unconsumed fleet changes. Suppressed during quiet hours.
 4. **Off-Pane Read-Only Repo & PR/CI Probes (Phase 3)**:
-   - **Local Git Hygiene (default on for active tmux / registered project directories)**: single-flight, bounded (15–30m interval), strictly read-only inspection of dirty worktrees (including user-direct non-spawn worktrees), unpushed commits > 24h, clean merged worktrees eligible for reap, and **cross-pane same-repo/branch edit conflicts**.
-   - **Open PR & CI Cache Probe (explicit opt-in when `gh` is authenticated)**: cached read-only checks for green-CI unmerged PRs, failing CI with idle/exited workers, and unaddressed reviewer comments.
+   - **Local Git Hygiene (default on for active non-supervisor tmux panes)**: single-flight, bounded (default `20m` via `hqProactive.gitIntervalMinutes`), strictly read-only inspection of dirty worktrees (including user-direct non-spawn worktrees), unpushed commits > `24h` (`gitUnpushedHours`), clean merged worktrees eligible for reap, and **cross-pane same-repo/branch edit conflicts**.
+   - **Open PR & CI Cache Probe (explicit opt-in via `hqProactive.prWatch: true` when `gh` is authenticated)**: cached read-only checks for green-CI unmerged PRs (after 1h grace window), failing CI with idle/exited workers, and `CHANGES_REQUESTED` reviews with no active worker on that branch.
    - **Condition-Driven `GoalHold` (Phase 3)**: upgrades `GoalHold` from wall-clock polling to deterministic condition triggers (`on_pane_done`, `on_pr_ci`, `on_user_return`, `on_resource_ok`).
 
 ### Pillar 4: Calibrated Autonomy (L0–L4), Proposals & Yield-to-Commander Guard
@@ -153,12 +153,12 @@ Every L2 autonomous action MUST pass a deterministic, synchronous pre-flight int
    - If a human client is actively focused in the target pane (or another live pane sharing the same repo/worktree) within the recent-activity window → **abort & yield (`active-user-focus`)**.
 4. **Repo/Branch Action Lease (Phase 2/3)**: Single-flight lock keyed by `(repo_root, branch, action_kind)` so overlapping ticks or concurrent workers cannot collide on the same worktree or PR.
 
-On any yield, the L2 action executes **nothing**, logs a concise `gtmux:audit:yielded` record with the exact reason, and never pesters the user about the aborted action.
+On any yield, `EnforceCommanderYield` (wired via `--l2 [--observed-seq N] [--planned-at N]` on `gtmux send` and `gtmux reap`) releases any acquired action lease, executes **nothing**, logs a `gtmux:audit:yielded` (`yielded-to-user`) record with the exact reason, and never pesters the user about the aborted action.
 
-#### First-Class Proposal Card (Phase 2)
-Separate from urgent blocking `Needs Input` items, `hqworkspace` will expose lightweight `Proposal` items across CLI (`gtmux hq proposals`), macOS Workspace, Mobile, and Web:
-- Schema: `id`, `category` (`neglect | momentum | hygiene | autonomy_upgrade`), `project`, `summary`, `why_now`, `evidence_refs`, `proposed_action`, `autonomy_level`, `reversibility`, `expires_at`.
-- 1-tap actions: **Approve**, **Defer**, **Dismiss (optional reason)**, **Always allow (≤L2 reversible)**. Every disposition feeds directly back into `advice.jsonl` and KB `preferences`.
+#### First-Class Proposal Card (Phase 2 & 5)
+Separate from urgent blocking `Needs Input` items, `hqworkspace` exposes lightweight `Proposal` items across CLI (`gtmux hq proposals`), macOS Workspace, Mobile, and Web:
+- Schema: `id`, `category` (`neglect | momentum | hygiene | autonomy_upgrade`), `project`, `matter_id`, `summary`, `why_now`, `evidence_refs`, `proposed_action`, `autonomy_level`, `reversibility`, `harm_tier` (`low | medium | high`, default effective `medium`; active proposals sort high-harm first), `status`, `created_at`, `expires_at`, `decided_at`, `decision_reason`, `defer_until`, `advice_id`.
+- 1-tap actions: **Approve**, **Defer**, **Dismiss (optional reason)**, **Always allow (≤L2 reversible)**. Every disposition feeds directly back into `advice.jsonl` and KB `preferences`. Web, Mobile, and macOS display a calm `High impact` / `高影响` pill strictly when `harm_tier == "high"`.
 
 ---
 
@@ -173,7 +173,27 @@ Separate from urgent blocking `Needs Input` items, `hqworkspace` will expose lig
 | **Phase 5: SilentEvo Self-Evolution** | Preventable harm tiers (`low=1`, `medium=3`, `high=10`) across `advice`, harm-first `OpenProposals` ranking + calm cross-surface `High impact` badge (Web/Mobile/macOS), and `EvaluateHQNotifyGate` final-slot reservation (`harm-budget-reserved`); verified silent omissions (`gtmux advice --omission`) with automatic throttle recovery (`ThrottleRecovered`) & Dual-Window Hold Gate (`StatsByAboutAt` comparing 7d short vs long windows, high-harm conservative floor); deterministic `EvaluateVoI` (`h_i = L(let go) - L(act)`), day-seeded bounded silent `SelectSilentSpotChecks` wired into due `selfCheckSensor` hints, and `DetectPassiveOmissions`; Playbook v84 & `PBT-030`. | **Implemented** |
 
 ### North-Star Metrics
-- **Proposal / Advice Acceptance Rate**: ≥ 60% overall; automatic downgrade/recalibration below 30% (≥ 5 samples).
-- **Deep-Focus False Interruptions**: → 0% for non-L3 events.
-- **Commander Collision Rate**: 0 concurrent HQ/user conflicts on L2 actions (measured via `yielded-to-user` catches vs. user pushback).
-- **Zero-Change Silence Discipline**: 100% silence on `horizon·brief` and `matter·neglect` when nothing changed or needs attention.
+- **Proposal / Advice Acceptance Rate**: ≥ 60% overall; automatic downgrade/recalibration below 30% (≥ 5 samples; high-harm categories hold until ≥ 8 samples and < 20%, with automatic omission recovery).
+- **Deep-Focus False Interruptions**: → 0% for non-L3 events (enforced via `deep_focus` gate and `EvaluateVoI` active-focus suppression).
+- **Commander Collision Rate**: 0 concurrent HQ/user conflicts on L2 actions (tracked via `gtmux:audit:yielded` / `yielded-to-user` catches vs. user pushback).
+- **Zero-Change Silence Discipline**: 100% silence on `horizon·brief`, `matter·neglect`, `distillSensor`, and `selfCheckSensor` when nothing changed or needs attention.
+
+---
+
+## 5. Research References & Design Lineage
+
+Phase 5's self-evolution mechanisms directly adapt four decision-theoretic insights from:
+
+- **Xin Heng (Tote AI), *"SilentEvo: How Proactive Agents Learn What to Check, Keep, and Change"*, Nov 2026.**
+  - **Selective Labels & Omission Audit**: Breaks permanent blindness on throttled categories via verified silent omissions (`gtmux advice --omission`, `ThrottleRecovered`), bounded daily silent spot-checks (`SelectSilentSpotChecks` on due `selfCheckSensor` passes), and zero-interruption passive omission detection (`ExtractSuppressedAlerts` + `DetectPassiveOmissions`).
+  - **Preventable-Harm Weighting ($h_i = L(\text{let go}) - L(\text{act})$)**: Replaces flat count weighting with explicit harm tiers (`low=1`, `medium=3`, `high=10`) across advice calibration, harm-first `OpenProposals` ranking, and `EvaluateHQNotifyGate` final-slot reservation (`harm-budget-reserved`).
+  - **Learning When to Hold**: Introduces the Dual-Window Hold Gate (`StatsByAboutAt` comparing 7-day short vs. long windows) so transient bursts never thrash throttling or L3 graduation policy.
+  - **VoI-Driven Check & Notify Certification**: Adapts SilentEvo's `certify_act / unresolved_inspect / certify_skip` bands into deterministic `EvaluateVoI`, wired into `POST /api/hq/notify` so actively focused (`<60s`) or already-mitigating targets certify zero preventable harm without LLM cost.
+  - *Deliberate gtmux divergence*: Unlike SilentEvo's online bandit/LLM judge loop, gtmux keeps all sensing, gating, VoI scoring, and spot-check sampling 100% deterministic, zero-token Go inside `gtmux serve`—reserving LLM turns strictly for HQ's bounded chief-of-staff judgment.
+
+Additional foundational references informing Phases 1–4:
+- Eric Horvitz, *"Principles of Mixed-Initiative User Interfaces"* (CHI 1999) — Expected Utility gating.
+- Manuela Züger & Thomas Fritz, *"Interruptibility of Software Developers and its Prediction Using Psycho-Physiological Sensors"* / *FlowLight* (CHI 2015 / 2017) — flow protection and cognitive breakpoints.
+- *Inner Thoughts* (CHI 2025) — separating covert state tracking from overt interruption.
+- *Collaborative Gym* (2025) — shared human-agent workspace and non-blocking proposals.
+- *ProactiveBench* / *ProAgentBench* / *PROEVENT* (2024–2026) — empirical characterization of LLM over-actuation bias.

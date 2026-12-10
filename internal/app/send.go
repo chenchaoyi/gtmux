@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -12,12 +13,16 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/dispatchbridge"
 	"github.com/chenchaoyi/gtmux/internal/events"
+	"github.com/chenchaoyi/gtmux/internal/hq"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/prompt"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
 
-var sendDispatchIO = dispatchbridge.DispatchIO
+var (
+	sendDispatchIO    = dispatchbridge.DispatchIO
+	sendYieldSnapshot = hq.GatherYieldSnapshot
+)
 
 // cmdSend types into a tmux pane (a WRITE) — it backs the menu-bar / notification
 // in-place reply (A1/A2) and any scripted input. `gtmux send <pane> <text…>`
@@ -30,9 +35,10 @@ var sendDispatchIO = dispatchbridge.DispatchIO
 // latency budget), and `--key` is a single keystroke with nothing to verify.
 // sendArgs is gtmux send's command line, parsed.
 type sendArgs struct {
-	enter, verify, force, asJSON, help bool
-	key, msgFile                       string
-	attach, rest                       []string // rest: the pane, then the text's words
+	enter, verify, force, asJSON, help, l2 bool
+	observedSeq, plannedAt                 int64
+	key, msgFile                           string
+	attach, rest                           []string // rest: the pane, then the text's words
 }
 
 // parseSendArgs parses gtmux send's arguments, or returns a non-zero exit code when it
@@ -48,6 +54,8 @@ func parseSendArgs(args []string) (sendArgs, int) {
 	verify := true
 	force := false
 	asJSON := false
+	l2 := false
+	var observedSeq, plannedAt int64
 	key := ""
 	msgFile := ""
 	var attach []string
@@ -91,6 +99,44 @@ func parseSendArgs(args []string) (sendArgs, int) {
 			force = true
 		case a == "--json":
 			asJSON = true
+		case a == "--l2":
+			l2 = true
+		case a == "--observed-seq":
+			if i+1 >= len(args) {
+				return sendArgs{}, sendUsage()
+			}
+			i++
+			v, err := strconv.ParseInt(args[i], 10, 64)
+			if err != nil || v < 0 {
+				i18n.Sae("gtmux send: --observed-seq expects a non-negative integer", "gtmux send: --observed-seq 需要非负整数")
+				return sendArgs{}, 2
+			}
+			observedSeq = v
+		case strings.HasPrefix(a, "--observed-seq="):
+			v, err := strconv.ParseInt(strings.TrimPrefix(a, "--observed-seq="), 10, 64)
+			if err != nil || v < 0 {
+				i18n.Sae("gtmux send: --observed-seq expects a non-negative integer", "gtmux send: --observed-seq 需要非负整数")
+				return sendArgs{}, 2
+			}
+			observedSeq = v
+		case a == "--planned-at":
+			if i+1 >= len(args) {
+				return sendArgs{}, sendUsage()
+			}
+			i++
+			v, err := strconv.ParseInt(args[i], 10, 64)
+			if err != nil || v < 0 {
+				i18n.Sae("gtmux send: --planned-at expects a unix timestamp", "gtmux send: --planned-at 需要 Unix 时间戳")
+				return sendArgs{}, 2
+			}
+			plannedAt = v
+		case strings.HasPrefix(a, "--planned-at="):
+			v, err := strconv.ParseInt(strings.TrimPrefix(a, "--planned-at="), 10, 64)
+			if err != nil || v < 0 {
+				i18n.Sae("gtmux send: --planned-at expects a unix timestamp", "gtmux send: --planned-at 需要 Unix 时间戳")
+				return sendArgs{}, 2
+			}
+			plannedAt = v
 		case a == "--key":
 			if i+1 >= len(args) {
 				return sendArgs{}, sendUsage()
@@ -123,7 +169,7 @@ func parseSendArgs(args []string) (sendArgs, int) {
 	if len(rest) == 0 {
 		return sendArgs{}, sendUsage()
 	}
-	return sendArgs{enter: enter, verify: verify, force: force, asJSON: asJSON, key: key, msgFile: msgFile, attach: attach, rest: rest}, 0
+	return sendArgs{enter: enter, verify: verify, force: force, asJSON: asJSON, l2: l2, observedSeq: observedSeq, plannedAt: plannedAt, key: key, msgFile: msgFile, attach: attach, rest: rest}, 0
 }
 
 func cmdSend(args []string) int {
@@ -183,6 +229,29 @@ func cmdSend(args []string) int {
 	if tmux.Bin == "" || tmux.Display(pane, "#{pane_id}") == "" {
 		i18n.Sae("gtmux send: pane not found", "gtmux send: 找不到该 pane")
 		return 1
+	}
+	if sa.l2 {
+		pid := tmux.Display(pane, "#{pane_id}")
+		sess := tmux.Display(pane, "#{session_name}")
+		cwd := tmux.Display(pane, "#{pane_current_path}")
+		wt, branch, _, _ := dispatch.WorktreeContext(cwd)
+		verdict, releaseLease := hq.EnforceCommanderYield(hq.YieldRequest{
+			TargetPane:    pid,
+			TargetSession: sess,
+			ObservedSeq:   sa.observedSeq,
+			PlannedAt:     sa.plannedAt,
+			Now:           time.Now().Unix(),
+		}, wt, branch, "send", sendYieldSnapshot)
+		defer releaseLease()
+		if verdict.Yield {
+			if asJSON {
+				printSendJSON(sendJSON{Delivered: false, State: "yielded", Evidence: verdict.Reason})
+			} else {
+				i18n.Say("• yielded to commander ("+verdict.Reason+"); nothing sent",
+					"• 已礼让用户（"+verdict.Reason+"），未发送")
+			}
+			return 0
+		}
 	}
 	// Files are copied only once the pane is known to exist, so a typo'd pane leaves
 	// nothing behind in the uploads dir.

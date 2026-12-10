@@ -891,6 +891,16 @@
       "TestHRA004ResolvedRelayWithdrawsWithoutReconciledClaim"
     ]
   },
+  "internal/app/hq_runtime_wiring_test.go": {
+    "cases": [
+      "PHRW-001",
+      "PHRW-004"
+    ],
+    "selectors": [
+      "TestPHRW001_SendAndReapL2FlagParsingAndYieldGuard",
+      "TestPHRW004_HQProposalsAndNotifyHelpExitZero"
+    ]
+  },
   "internal/app/hq_wake_deadline_test.go": {
     "cases": [
       "HWA-005",
@@ -3076,6 +3086,18 @@
       "TestHQR005RefreshRefusesUnsafeManagedFiles"
     ]
   },
+  "internal/hq/runtime_wiring_test.go": {
+    "cases": [
+      "PHRW-001",
+      "PHRW-003",
+      "PHRW-004"
+    ],
+    "selectors": [
+      "TestPHRW001_EnforceCommanderYieldAuditsAndRespectsActionLease",
+      "TestPHRW003_ExtractSuppressedAlertsAndPassiveOmissionSelfCheckHint",
+      "TestPHRW004_HelpCatalogAndPlaybookV85Alignment"
+    ]
+  },
   "internal/hq/selfcheck_test.go": {
     "cases": [
       "DUX-003"
@@ -5204,11 +5226,13 @@
   "internal/server/hq_proactive_harm_test.go": {
     "cases": [
       "PHP5-002",
-      "PBT-030"
+      "PBT-030",
+      "PHRW-002"
     ],
     "selectors": [
       "TestPHP5002_HQNotifyFinalSlotReservedAgainstLowHarm",
-      "TestPBT030_HQNotifyFinalSlotBudgetReservationInvariant"
+      "TestPBT030_HQNotifyFinalSlotBudgetReservationInvariant",
+      "TestPHRW002_HQNotifyVoISuppressionPreservesHourlyQuota"
     ]
   },
   "internal/server/hq_proactive_test.go": {
