@@ -89,7 +89,7 @@ func ExportMemory(dst string) (int64, error) {
 		_ = os.Remove(tmp)
 		return 0, err
 	}
-	if _, err := readMemoryArchive(tmp, ""); err != nil {
+	if err := verifyMemoryArchive(tmp, ""); err != nil {
 		return 0, err
 	}
 	if err := os.Rename(tmp, dst); err != nil {

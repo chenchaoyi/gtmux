@@ -2251,6 +2251,7 @@ LEG-9eb4f55233e6,L1,Go core / CLI / server,internal/hq/wakecause_test.go,12,Test
 LEG-45b57c95ef7b,L1,Go core / CLI / server,internal/hq/watchdog_test.go,10,Test,TestShouldEscalate,False,legacy-not-retrospectively-reviewed
 LEG-4e5f8c43a6a8,L1,Go core / CLI / server,internal/hq/watchdog_test.go,42,Test,TestShouldEscalate_PremiseIsProvenanceNotAskText,False,legacy-not-retrospectively-reviewed
 LEG-299a386d0b2e,L1,Go core / CLI / server,internal/hq/watchdog_test.go,64,Test,TestWatchdogMarker_OncePerEpisode,False,legacy-not-retrospectively-reviewed
+MAP-e047e1f9fd7c,L1,go:internal,internal/hq/wave2_memory_test.go,48,reviewed-selector,TestW2H002_VerifyMemoryArchiveMatchesReadValidationStreaming,False,W2H-002
 MAP-5afcd838c09f,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,19,reviewed-selector,TestLargeWorkspaceArchiveRoundTrip,False,"WSC-003,WSC-004,WSP-004"
 MAP-26d2fcf868f3,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,94,reviewed-selector,TestArchiveWorkspaceCapacityExceptionIsExact,False,"WSC-003,WSC-004,WSP-004"
 MAP-b0e8606c94a6,L2,reviewed implementation,internal/hq/workspace_capacity_test.go,164,reviewed-selector,TestAutomaticBackupExcludesWorkspaceRuntimeAndArchives,False,"WSC-003,WSC-004,WSP-004"
@@ -2559,6 +2560,8 @@ MAP-a4e6214ca1f1,L1,go:internal,internal/insights/pbt_test.go,12,reviewed-select
 MAP-d77d9b2de605,L1,go:internal,internal/insights/phase2_test.go,12,reviewed-selector,TestINS2_001_RedactionMasksSecretsPreservesTechnicalIDs,False,"INS2-001,INS2-002,INS2-003"
 MAP-ecb6bcc54530,L1,go:internal,internal/insights/phase2_test.go,96,reviewed-selector,TestINS2_002_OptInReviewPersistenceFallbackAndKBSavedMarker,False,"INS2-001,INS2-002,INS2-003"
 MAP-76a8d942169e,L1,go:internal,internal/insights/phase2_test.go,216,reviewed-selector,TestINS2_003_CursorAndGeminiPureGoIncrementalAdapters,False,"INS2-001,INS2-002,INS2-003"
+MAP-a2c56fcb4cec,L1,go:internal,internal/insights/wave2_test.go,14,reviewed-selector,TestW2H001_SchemaV2InvalidatesStaleLedgerAndFiltersSkillNoise,False,W2H-001
+MAP-fcaf6d89c535,L1,go:internal,internal/insights/wave2_test.go,101,reviewed-selector,TestW2H001_DeterministicReviewLocalizesBilingual,False,W2H-001
 LEG-306bc45cf75a,G,Go core / CLI / server,internal/knowledge/axes_test.go,45,Test,TestLegacyRecordsAreMigratedAtReadOnly,False,legacy-not-retrospectively-reviewed
 LEG-d7534982a977,L1,Go core / CLI / server,internal/knowledge/axes_test.go,72,Test,TestAddCarriesTheAxes,False,legacy-not-retrospectively-reviewed
 LEG-570adc66bbc0,L1,Go core / CLI / server,internal/knowledge/axes_test.go,95,Test,TestAddFromMinedCandidatesCountsTheObservations,False,legacy-not-retrospectively-reviewed
@@ -2774,6 +2777,7 @@ LEG-9d378b2f943d,L1,Go core / CLI / server,internal/knowledge/voice_test.go,27,T
 LEG-cd7219eb16d3,L1,Go core / CLI / server,internal/knowledge/voice_test.go,50,Test,TestVoiceReadsProseOnly,False,legacy-not-retrospectively-reviewed
 LEG-c6e04c876979,L1,Go core / CLI / server,internal/knowledge/voice_test.go,67,Test,TestVoiceCountsADoubleDashOnce,False,legacy-not-retrospectively-reviewed
 LEG-32bc165bd27b,L1,Go core / CLI / server,internal/knowledge/voice_test.go,75,Test,TestVoiceLeavesAPlainEntryAlone,False,legacy-not-retrospectively-reviewed
+MAP-0712e8135578,L1,go:internal,internal/knowledge/wave2_history_test.go,8,reviewed-selector,TestW2H002_KnowledgeHistoryIncrementalFoldMatchesFullPrefixReplay,False,W2H-002
 MAP-25bce7c30ce2,L1,reviewed implementation,internal/launchhost/agent_readiness_test.go,9,reviewed-selector,TestCFR006AgentReadReturnsBeforeBlockedReaderSettles,False,CFR-006
 LEG-bd9336c63bfb,L1,Go core / CLI / server,internal/launchhost/agent_test.go,9,Test,TestAgentSnapshotDoesNotRequireHostAndRevalidatesChain,False,legacy-not-retrospectively-reviewed
 LEG-081c45c3897d,L1,Go core / CLI / server,internal/launchhost/agent_test.go,10,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -8202,13 +8206,14 @@ LEG-4ea9a2309839,L3,Browser,tests/web/conversation-map.test.cjs,96,scenario,"Ove
 LEG-821ed12da1b2,L3,Browser,tests/web/conversation-map.test.cjs,125,scenario,Legacy clockless repeated prompts keep separate call disclosures,False,legacy-not-retrospectively-reviewed
 LEG-d361c87ff22e,L3,Browser,tests/web/conversation-map.test.cjs,136,scenario,`Overview keeps page-only bookmarks through refresh (read denied ${denyRead})`,True,legacy-not-retrospectively-reviewed
 MAP-44f608a7c4fa,L4,reviewed implementation,tests/web/design-recovery.test.cjs,7,reviewed-selector,DFR-003,False,DFR-003
-MAP-c9d3762e7230,L2,reviewed implementation,tests/web/fixture.cjs,59,reviewed-selector,async function start,False,"CT-HTTP,HITL-008,WFP-003,SSD-004"
+MAP-c9d3762e7230,L2,reviewed implementation,tests/web/fixture.cjs,59,reviewed-selector,async function start,False,"CT-HTTP,HITL-008,WFP-003,SSD-004,W2H-003"
 LEG-c27b6d5dee1f,L3,Browser,tests/web/full-input.test.cjs,4,scenario,'Full tool input and compact formatting at '+width,True,legacy-not-retrospectively-reviewed
 LEG-e24c4d62b6eb,L3,Browser,tests/web/full-input.test.cjs,35,scenario,'Diff file cards and independent hunks at '+width,True,legacy-not-retrospectively-reviewed
 MAP-60e68185ef5d,L4,Browser,tests/web/full-input.test.cjs,35,reviewed-selector,Diff file cards and independent hunks at ,False,DTV-003
 MAP-31ae43976a8b,L3,reviewed implementation,tests/web/harness-isolation.test.cjs,4,reviewed-selector,shared browser first case,False,CT-BROWSER
 MAP-7fb866f795f7,L3,reviewed implementation,tests/web/harness-isolation.test.cjs,25,reviewed-selector,shared browser next case,False,CT-BROWSER
 MAP-eda764da861f,G,reviewed implementation,tests/web/harness.cjs,13,reviewed-selector,function scenario,False,"CT-TIMING,CT-BROWSER"
+MAP-c5b3565396f2,L2,web:browser,tests/web/hq-hub-insights.test.cjs,7,reviewed-selector,"W2H-003 Executive Situation Board search & wikilink, Proactive HQ Proposals, Session Insights Coaching Review, and HQ Chat system wake notice",False,W2H-003
 MAP-e5604b1208c7,L2,reviewed implementation,tests/web/http-contract-validator.test.cjs,4,reviewed-selector,"wire contract rejects type, permission, ordinal, omission and security-header drift",False,CT-HTTP
 MAP-e2db0c25a320,L3,reviewed implementation,tests/web/live-access-loss.test.cjs,5,reviewed-selector,WLI-011 Access loss clears old Live content after,False,WLI-011
 MAP-2ee5999d4b9d,L4,reviewed implementation,tests/web/live-binding.test.cjs,5,reviewed-selector,LRB-001 Binding preserves the same Live reader at ,False,LRB-001

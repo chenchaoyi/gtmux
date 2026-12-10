@@ -3282,6 +3282,14 @@
       "TestHWA008ChangedSuccessorFailsIndependentlyWithoutSecondReset"
     ]
   },
+  "internal/hq/wave2_memory_test.go": {
+    "cases": [
+      "W2H-002"
+    ],
+    "selectors": [
+      "TestW2H002_VerifyMemoryArchiveMatchesReadValidationStreaming"
+    ]
+  },
   "internal/hq/workspace_capacity_test.go": {
     "cases": [
       "WSC-003",
@@ -4048,6 +4056,15 @@
       "TestINS2_003_CursorAndGeminiPureGoIncrementalAdapters"
     ]
   },
+  "internal/insights/wave2_test.go": {
+    "cases": [
+      "W2H-001"
+    ],
+    "selectors": [
+      "TestW2H001_SchemaV2InvalidatesStaleLedgerAndFiltersSkillNoise",
+      "TestW2H001_DeterministicReviewLocalizesBilingual"
+    ]
+  },
   "internal/knowledge/axes_test.go": {
     "cases": [
       "PHQ-001"
@@ -4451,6 +4468,14 @@
       "TestVaultConflictPrivacyAndRecovery",
       "TestVaultRefusesSymlinksAndUnrelatedDirectory",
       "TestVaultPublicationKeepsOldSnapshotsAndReadOnlyFiles"
+    ]
+  },
+  "internal/knowledge/wave2_history_test.go": {
+    "cases": [
+      "W2H-002"
+    ],
+    "selectors": [
+      "TestW2H002_KnowledgeHistoryIncrementalFoldMatchesFullPrefixReplay"
     ]
   },
   "internal/launchhost/agent_readiness_test.go": {
@@ -5610,7 +5635,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -7366,7 +7391,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -7993,6 +8018,14 @@
       "supports path-prefixed shared tunnels with basePath while keeping dedicated origins empty"
     ]
   },
+  "mobileapp/src/push/android.test.ts": {
+    "cases": [
+      "MRU-001"
+    ],
+    "selectors": [
+      "MRU-001 aborted setupPush does not mark cold-start tap handled before live delivery"
+    ]
+  },
   "mobileapp/src/push/hqHighlight.test.ts": {
     "cases": [
       "PHP2-005"
@@ -8039,6 +8072,37 @@
     "selectors": [
       "PFR-004 a verified reported alternate is preferred without retrying a dead primary",
       "PFR-004 an unknown route is never attempted and background work cannot record route success"
+    ]
+  },
+  "mobileapp/src/reliability/MobileReliabilityP1.test.tsx": {
+    "cases": [
+      "MRU-001",
+      "MRU-002"
+    ],
+    "selectors": [
+      "MRU-001 AgentsProvider unmount preserves Live Activities on server switch",
+      "MRU-001 HQWorkspaceView cold hq:matter deep-link survives initial mount without reset",
+      "MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS",
+      "MRU-001 App keeps RootPushListener mounted across mac null and non-null and reads latest lang",
+      "MRU-002 DetailScreen catches rejected runCommandResult and ignores stale identity or unmount",
+      "MRU-002 HQScreen catches rejected runCommandResult and ignores stale identity or unmount",
+      "MRU-002 LiveTerminalModal preserves cols and cursor across initialText updates during polling",
+      "MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload"
+    ]
+  },
+  "mobileapp/src/reliability/MobileReliabilityP2.test.tsx": {
+    "cases": [
+      "MRU-003",
+      "MRU-004"
+    ],
+    "selectors": [
+      "MRU-003 Composer.paste catches Clipboard.getString rejection and NativeTerm catches Linking.openURL rejection",
+      "MRU-003 ServersScreen.importRemote does not retry spent enroll code on Keychain pair failure and guards unmount",
+      "MRU-003 useDesktopTranscript clears ETag on 401 and 403 so recovery fetch does not stay empty on 304",
+      "MRU-003 ManageMacScreen guards run() with busyRef/mountedRef and load() with loadSeq",
+      "MRU-004 ChatView assigns unique keys to same-timestamp same-kind HQ act bursts without duplicate key warnings",
+      "MRU-004 demoData uses HQ wording without banned supervisor or chief of staff terms",
+      "MRU-004 RouteScreen, Composer, HQScreen, and ServersScreen controls meet 44pt touch target floor"
     ]
   },
   "mobileapp/src/screens/AccessHistoryControls.test.tsx": {
@@ -8157,6 +8221,14 @@
       "CAS005 Detail propagates association failures, preserves history and clears on retry",
       "CAS007 unchanged transcript polls reuse the ChatView element",
       "CRX-002 manual reload publishes immediate busy feedback to Chat and Trace until the current read settles"
+    ]
+  },
+  "mobileapp/src/screens/HQActsSheet.test.tsx": {
+    "cases": [
+      "MRU-004"
+    ],
+    "selectors": [
+      "nothing recent says so, and the sheet closes"
     ]
   },
   "mobileapp/src/screens/HQLiveEarlierReset.test.tsx": {
@@ -8420,7 +8492,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -8822,7 +8894,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+      "folds by sliding, never by resizing — the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -9596,7 +9668,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]
@@ -10432,7 +10504,8 @@
       "CT-HTTP",
       "HITL-008",
       "WFP-003",
-      "SSD-004"
+      "SSD-004",
+      "W2H-003"
     ],
     "selectors": [
       "async function start"
@@ -10462,6 +10535,14 @@
     ],
     "selectors": [
       "function scenario"
+    ]
+  },
+  "tests/web/hq-hub-insights.test.cjs": {
+    "cases": [
+      "W2H-003"
+    ],
+    "selectors": [
+      "W2H-003 Executive Situation Board search & wikilink, Proactive HQ Proposals, Session Insights Coaching Review, and HQ Chat system wake notice"
     ]
   },
   "tests/web/http-contract-validator.test.cjs": {
@@ -10772,53 +10853,6 @@
     "selectors": [
       "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
       "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
-    ]
-  },
-  "mobileapp/src/screens/HQActsSheet.test.tsx": {
-    "cases": [
-      "MRU-004"
-    ],
-    "selectors": [
-      "nothing recent says so, and the sheet closes"
-    ]
-  },
-  "mobileapp/src/push/android.test.ts": {
-    "cases": [
-      "MRU-001"
-    ],
-    "selectors": [
-      "MRU-001 aborted setupPush does not mark cold-start tap handled before live delivery"
-    ]
-  },
-  "mobileapp/src/reliability/MobileReliabilityP1.test.tsx": {
-    "cases": [
-      "MRU-001",
-      "MRU-002"
-    ],
-    "selectors": [
-      "MRU-001 AgentsProvider unmount preserves Live Activities on server switch",
-      "MRU-001 HQWorkspaceView cold hq:matter deep-link survives initial mount without reset",
-      "MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS",
-      "MRU-001 App keeps RootPushListener mounted across mac null and non-null and reads latest lang",
-      "MRU-002 DetailScreen catches rejected runCommandResult and ignores stale identity or unmount",
-      "MRU-002 HQScreen catches rejected runCommandResult and ignores stale identity or unmount",
-      "MRU-002 LiveTerminalModal preserves cols and cursor across initialText updates during polling",
-      "MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload"
-    ]
-  },
-  "mobileapp/src/reliability/MobileReliabilityP2.test.tsx": {
-    "cases": [
-      "MRU-003",
-      "MRU-004"
-    ],
-    "selectors": [
-      "MRU-003 Composer.paste catches Clipboard.getString rejection and NativeTerm catches Linking.openURL rejection",
-      "MRU-003 ServersScreen.importRemote does not retry spent enroll code on Keychain pair failure and guards unmount",
-      "MRU-003 useDesktopTranscript clears ETag on 401 and 403 so recovery fetch does not stay empty on 304",
-      "MRU-003 ManageMacScreen guards run() with busyRef/mountedRef and load() with loadSeq",
-      "MRU-004 ChatView assigns unique keys to same-timestamp same-kind HQ act bursts without duplicate key warnings",
-      "MRU-004 demoData uses HQ wording without banned supervisor or chief of staff terms",
-      "MRU-004 RouteScreen, Composer, HQScreen, and ServersScreen controls meet 44pt touch target floor"
     ]
   }
 }

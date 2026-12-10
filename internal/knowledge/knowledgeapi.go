@@ -1060,17 +1060,19 @@ func KnowledgeHistory(id string, reveal bool) (KnowledgeHistoryPayload, error) {
 	if isLive && (liveCur.Sensitive || HasEncryptedContent(liveCur)) {
 		lineageSensitive = true
 	}
-	// Replay ops incrementally so each revision row carries its folded entryRevision
-	// (matching entry.revision for the current live row).
+	// Replay ops incrementally in a single linear pass so each revision row carries its
+	// folded entryRevision (matching entry.revision for the current live row) without
+	// O(N^2) prefix re-folding.
 	type histSnap struct {
 		raw    knowledgeOp
 		folded knowledgeOp
 	}
+	folder := newKnowledgeFolder()
 	var snaps []histSnap
-	for idx, op := range ops {
+	for _, op := range ops {
+		folder.apply(op)
 		if (op.Op == knowledgeOpAdd || op.Op == knowledgeOpSupersede) && lineageIDs[op.ID] {
-			foldedAtStep := foldKnowledge(ops[:idx+1])
-			fop, ok := findLive(foldedAtStep, op.ID)
+			fop, ok := folder.snapshotEntry(op.ID)
 			if !ok {
 				fop = op
 			}

@@ -352,160 +352,209 @@ func inheritSourceOrigins(op *knowledgeOp, pred knowledgeOp) {
 }
 
 // foldKnowledge replays the ledger into the LIVE entry set, in ledger order.
-// add → live; supersede → predecessor dead, successor live; retire → dead.
-// Robustness over ceremony: a same-id re-add is last-wins here (the WRITE path
-// refuses the collision; the fold must still read a ledger that has one).
-func foldKnowledge(ops []knowledgeOp) []knowledgeOp {
-	index := map[string]int{} // id → position in out; -1 = dead
-	var out []knowledgeOp
-	place := func(op knowledgeOp) {
-		if i, ok := index[op.ID]; ok && i >= 0 {
-			out[i] = op // last-wins on the same id, keeping the original position
-			return
-		}
-		index[op.ID] = len(out)
-		out = append(out, op)
+// knowledgeFolder folds ledger ops incrementally so callers that need intermediate
+// snapshots (such as KnowledgeHistory) can advance in O(1) per op instead of re-folding
+// every prefix in O(N^2).
+type knowledgeFolder struct {
+	index map[string]int // id -> position in out; -1 = dead
+	out   []knowledgeOp
+	next  map[string]string // superseded id -> successor id
+}
+
+func newKnowledgeFolder() *knowledgeFolder {
+	return &knowledgeFolder{
+		index: map[string]int{},
+		next:  map[string]string{},
 	}
-	kill := func(id string) {
-		if i, ok := index[id]; ok && i >= 0 {
-			out[i].Op = "" // tombstone in place; compacted below
-			index[id] = -1
-		}
+}
+
+func (f *knowledgeFolder) place(op knowledgeOp) {
+	if i, ok := f.index[op.ID]; ok && i >= 0 {
+		f.out[i] = op // last-wins on the same id, keeping the original position
+		return
 	}
-	mark := func(id string, f func(*knowledgeOp)) {
-		if i, ok := index[id]; ok && i >= 0 {
-			f(&out[i])
-		}
+	f.index[op.ID] = len(f.out)
+	f.out = append(f.out, op)
+}
+
+func (f *knowledgeFolder) kill(id string) {
+	if i, ok := f.index[id]; ok && i >= 0 {
+		f.out[i].Op = "" // tombstone in place; compacted on live snapshot
+		f.index[id] = -1
 	}
-	for _, op := range ops {
-		switch op.Op {
-		case knowledgeOpAdd:
-			applyMigration(&op)
-			place(op)
-		case knowledgeOpSupersede:
-			// Ordinary supersede re-judges distribution. Reviewed same-ID revisions
-			// retain the intent but reopen landing; no old receipt proves new content.
-			// The axes DO transfer when the successor does not restate them: a
-			// rewording is the same lesson, and its recurrence history stays with it.
-			if i, ok := index[op.Supersedes]; ok && i >= 0 {
-				pred := out[i]
-				if op.Memory == nil {
-					if pred.Memory != nil {
-						m := *pred.Memory
-						m.Confidence, m.VerifiedAt = "tentative", 0
-						op.Memory = &m
-					}
+}
+
+func (f *knowledgeFolder) mark(id string, fn func(*knowledgeOp)) {
+	if i, ok := f.index[id]; ok && i >= 0 {
+		fn(&f.out[i])
+	}
+}
+
+func (f *knowledgeFolder) apply(op knowledgeOp) {
+	if op.Op == knowledgeOpSupersede && op.Supersedes != "" && op.Supersedes != op.ID {
+		f.next[op.Supersedes] = op.ID
+	}
+	switch op.Op {
+	case knowledgeOpAdd:
+		applyMigration(&op)
+		f.place(op)
+	case knowledgeOpSupersede:
+		// Ordinary supersede re-judges distribution. Reviewed same-ID revisions
+		// retain the intent but reopen landing; no old receipt proves new content.
+		// The axes DO transfer when the successor does not restate them: a
+		// rewording is the same lesson, and its recurrence history stays with it.
+		if i, ok := f.index[op.Supersedes]; ok && i >= 0 {
+			pred := f.out[i]
+			if op.Memory == nil {
+				if pred.Memory != nil {
+					m := *pred.Memory
+					m.Confidence, m.VerifiedAt = "tentative", 0
+					op.Memory = &m
 				}
-				if op.Reviewed {
-					// Historical reviewed omissions intentionally reset translations.
-					// New preparation records retained Alt explicitly; only clone it.
-					op.Alt = reviewAlternate(op.Alt, nil)
-					op.Status = pred.Status
-					op.PromotedAt, op.PromoteWhy, op.PromoteTarget = pred.PromotedAt, pred.PromoteWhy, pred.PromoteTarget
-					op.Audience, op.AudienceRepo = pred.Audience, pred.AudienceRepo
-				}
-				inheritSourceOrigins(&op, pred)
-				op.Sources = mergeSources(pred.Sources, op.Sources)
-				if op.Kind == "" {
-					op.Kind, op.KindAssumed = pred.Kind, pred.KindAssumed
-				}
-				if op.Provenance == "" {
-					op.Provenance = pred.Provenance
-				}
-				if op.Hits == 0 {
-					op.Hits, op.HitLast = pred.Hits, pred.HitLast
-				} else if op.CandidateResult == "accepted" {
-					op.Hits += pred.Hits
-					op.HitLast = max(op.At, pred.HitLast)
-				}
-				if len(op.Tags) == 0 {
-					op.Tags = pred.Tags
-				}
-				// A sensitive lesson rewritten is still sensitive: the mark and the
-				// confirmation carry over unless the successor states its own.
-				if !op.Sensitive && pred.Sensitive {
-					op.Sensitive, op.Confirmed = true, pred.Confirmed
-				}
-				// Ordinary supersede and historical reviewed omissions reset Alt.
-				// New reviewed revisions retain text by explicitly recording it.
 			}
-			kill(op.Supersedes)
-			applyMigration(&op)
-			place(op)
-		case knowledgeOpKind:
-			o := op
-			mark(op.ID, func(e *knowledgeOp) { e.Kind, e.KindAssumed = o.Kind, false })
-		case knowledgeOpSensitive:
-			o := op
-			mark(op.ID, func(e *knowledgeOp) {
-				e.Sensitive, e.Confirmed = o.Sensitive, o.Confirmed
-				if o.Sensitive {
-					if o.BodyEnc != "" {
-						e.Body = ""
-						e.BodyEnc = o.BodyEnc
-					}
-					if o.Alt != nil && o.Alt.BodyEnc != "" && e.Alt != nil {
-						alt := *e.Alt
-						alt.Body = ""
-						alt.BodyEnc = o.Alt.BodyEnc
-						e.Alt = &alt
-					}
-				} else {
-					if o.Body != "" {
-						e.Body = o.Body
-						e.BodyEnc = ""
-					}
-					if o.Alt != nil && o.Alt.Body != "" && e.Alt != nil {
-						alt := *e.Alt
-						alt.Body = o.Alt.Body
-						alt.BodyEnc = ""
-						e.Alt = &alt
-					}
+			if op.Reviewed {
+				// Historical reviewed omissions intentionally reset translations.
+				// New preparation records retained Alt explicitly; only clone it.
+				op.Alt = reviewAlternate(op.Alt, nil)
+				op.Status = pred.Status
+				op.PromotedAt, op.PromoteWhy, op.PromoteTarget = pred.PromotedAt, pred.PromoteWhy, pred.PromoteTarget
+				op.Audience, op.AudienceRepo = pred.Audience, pred.AudienceRepo
+			}
+			inheritSourceOrigins(&op, pred)
+			op.Sources = mergeSources(pred.Sources, op.Sources)
+			if op.Kind == "" {
+				op.Kind, op.KindAssumed = pred.Kind, pred.KindAssumed
+			}
+			if op.Provenance == "" {
+				op.Provenance = pred.Provenance
+			}
+			if op.Hits == 0 {
+				op.Hits, op.HitLast = pred.Hits, pred.HitLast
+			} else if op.CandidateResult == "accepted" {
+				op.Hits += pred.Hits
+				op.HitLast = max(op.At, pred.HitLast)
+			}
+			if len(op.Tags) == 0 {
+				op.Tags = pred.Tags
+			}
+			// A sensitive lesson rewritten is still sensitive: the mark and the
+			// confirmation carry over unless the successor states its own.
+			if !op.Sensitive && pred.Sensitive {
+				op.Sensitive, op.Confirmed = true, pred.Confirmed
+			}
+			// Ordinary supersede and historical reviewed omissions reset Alt.
+			// New reviewed revisions retain text by explicitly recording it.
+		}
+		f.kill(op.Supersedes)
+		applyMigration(&op)
+		f.place(op)
+	case knowledgeOpKind:
+		o := op
+		f.mark(op.ID, func(e *knowledgeOp) { e.Kind, e.KindAssumed = o.Kind, false })
+	case knowledgeOpSensitive:
+		o := op
+		f.mark(op.ID, func(e *knowledgeOp) {
+			e.Sensitive, e.Confirmed = o.Sensitive, o.Confirmed
+			if o.Sensitive {
+				if o.BodyEnc != "" {
+					e.Body = ""
+					e.BodyEnc = o.BodyEnc
 				}
-			})
-		case knowledgeOpAlt:
-			o := op
-			mark(op.ID, func(e *knowledgeOp) {
-				if o.Lang != "" { // a stated source language corrects an inferred one
-					e.Lang, e.LangAssumed = o.Lang, false
+				if o.Alt != nil && o.Alt.BodyEnc != "" && e.Alt != nil {
+					alt := *e.Alt
+					alt.Body = ""
+					alt.BodyEnc = o.Alt.BodyEnc
+					e.Alt = &alt
 				}
-				e.Alt = o.Alt
-			})
-		case knowledgeOpHit:
-			o := op
-			mark(op.ID, func(e *knowledgeOp) {
-				e.Hits += o.Hits
-				if o.At > e.HitLast {
-					e.HitLast = o.At
+			} else {
+				if o.Body != "" {
+					e.Body = o.Body
+					e.BodyEnc = ""
 				}
-				if e.Provenance == ProvSelf || e.Provenance == ProvCapture {
-					e.Provenance = ProvRecurrence
+				if o.Alt != nil && o.Alt.Body != "" && e.Alt != nil {
+					alt := *e.Alt
+					alt.Body = o.Alt.Body
+					alt.BodyEnc = ""
+					e.Alt = &alt
 				}
-			})
-		case knowledgeOpConfirm:
-			mark(op.ID, func(e *knowledgeOp) { e.Status = "" })
-		case knowledgeOpRetire:
-			kill(op.ID)
-		case knowledgeOpPromote:
-			o := op
-			mark(op.ID, func(e *knowledgeOp) {
-				e.PromotedAt, e.PromoteWhy, e.PromoteTarget = o.At, o.Why, o.Target
-				e.Audience, e.AudienceRepo = o.Audience, o.AudienceRepo
-				e.LandedAt, e.LandedRef = 0, "" // a re-promote re-opens a landed entry
-			})
-		case knowledgeOpWithdraw:
-			mark(op.ID, func(e *knowledgeOp) {
-				e.PromotedAt, e.PromoteWhy, e.PromoteTarget = 0, "", ""
-				e.LandedAt, e.LandedRef = 0, ""
-				e.Audience, e.AudienceRepo = "", ""
-			})
-		case knowledgeOpLand:
-			o := op
-			mark(op.ID, func(e *knowledgeOp) { e.LandedAt, e.LandedRef = o.At, o.Ref })
+			}
+		})
+	case knowledgeOpAlt:
+		o := op
+		f.mark(op.ID, func(e *knowledgeOp) {
+			if o.Lang != "" { // a stated source language corrects an inferred one
+				e.Lang, e.LangAssumed = o.Lang, false
+			}
+			e.Alt = o.Alt
+		})
+	case knowledgeOpHit:
+		o := op
+		f.mark(op.ID, func(e *knowledgeOp) {
+			e.Hits += o.Hits
+			if o.At > e.HitLast {
+				e.HitLast = o.At
+			}
+			if e.Provenance == ProvSelf || e.Provenance == ProvCapture {
+				e.Provenance = ProvRecurrence
+			}
+		})
+	case knowledgeOpConfirm:
+		f.mark(op.ID, func(e *knowledgeOp) { e.Status = "" })
+	case knowledgeOpRetire:
+		f.kill(op.ID)
+	case knowledgeOpPromote:
+		o := op
+		f.mark(op.ID, func(e *knowledgeOp) {
+			e.PromotedAt, e.PromoteWhy, e.PromoteTarget = o.At, o.Why, o.Target
+			e.Audience, e.AudienceRepo = o.Audience, o.AudienceRepo
+			e.LandedAt, e.LandedRef = 0, "" // a re-promote re-opens a landed entry
+		})
+	case knowledgeOpWithdraw:
+		f.mark(op.ID, func(e *knowledgeOp) {
+			e.PromotedAt, e.PromoteWhy, e.PromoteTarget = 0, "", ""
+			e.LandedAt, e.LandedRef = 0, ""
+			e.Audience, e.AudienceRepo = "", ""
+		})
+	case knowledgeOpLand:
+		o := op
+		f.mark(op.ID, func(e *knowledgeOp) { e.LandedAt, e.LandedRef = o.At, o.Ref })
+	}
+}
+
+// snapshotEntry returns the finalized folded state of a single live entry at the current
+// fold point, matching foldKnowledge(ops[:idx+1]) without compacting unrelated entries.
+func (f *knowledgeFolder) snapshotEntry(id string) (knowledgeOp, bool) {
+	i, ok := f.index[id]
+	if !ok || i < 0 {
+		return knowledgeOp{}, false
+	}
+	op := f.out[i]
+	if op.Op == "" {
+		return knowledgeOp{}, false
+	}
+	if promotionPending(op) && op.Audience == AudienceEveryone {
+		op.IssueURL = IssueURL(op)
+	}
+	if len(f.next) > 0 && strings.Contains(op.Body, "[[") {
+		single := followSupersededWithLive([]knowledgeOp{op}, f.liveIDs(), f.next)
+		op = single[0]
+	}
+	return op, true
+}
+
+func (f *knowledgeFolder) liveIDs() map[string]bool {
+	liveID := make(map[string]bool, len(f.index))
+	for id, idx := range f.index {
+		if idx >= 0 {
+			liveID[id] = true
 		}
 	}
-	live := out[:0]
-	for _, op := range out {
+	return liveID
+}
+
+func (f *knowledgeFolder) finish() []knowledgeOp {
+	live := make([]knowledgeOp, 0, len(f.out))
+	for _, op := range f.out {
 		if op.Op != "" {
 			if promotionPending(op) && op.Audience == AudienceEveryone {
 				op.IssueURL = IssueURL(op)
@@ -513,7 +562,18 @@ func foldKnowledge(ops []knowledgeOp) []knowledgeOp {
 			live = append(live, op)
 		}
 	}
-	return followSuperseded(live, successorChain(ops))
+	return followSuperseded(live, f.next)
+}
+
+// add → live; supersede → predecessor dead, successor live; retire → dead.
+// Robustness over ceremony: a same-id re-add is last-wins here (the WRITE path
+// refuses the collision; the fold must still read a ledger that has one).
+func foldKnowledge(ops []knowledgeOp) []knowledgeOp {
+	f := newKnowledgeFolder()
+	for _, op := range ops {
+		f.apply(op)
+	}
+	return f.finish()
 }
 
 // successorChain maps each superseded id to the id that replaced it, straight from the
@@ -566,11 +626,20 @@ func followSuperseded(live []knowledgeOp, next map[string]string) []knowledgeOp 
 	if len(next) == 0 {
 		return live
 	}
-	liveSlug := map[string]bool{}
-	liveID := map[string]bool{}
+	liveID := make(map[string]bool, len(live))
 	for _, e := range live {
-		liveSlug[slugOf(e.ID)] = true
 		liveID[e.ID] = true
+	}
+	return followSupersededWithLive(live, liveID, next)
+}
+
+func followSupersededWithLive(live []knowledgeOp, liveID map[string]bool, next map[string]string) []knowledgeOp {
+	if len(next) == 0 {
+		return live
+	}
+	liveSlug := make(map[string]bool, len(liveID))
+	for id := range liveID {
+		liveSlug[slugOf(id)] = true
 	}
 	// A DEAD id → the live id that ends its chain.
 	final := map[string]string{}

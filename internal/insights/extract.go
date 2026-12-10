@@ -24,8 +24,10 @@ const (
 
 var (
 	skillPathRe     = regexp.MustCompile(`skills/([a-zA-Z0-9._-]+)/SKILL\.md`)
-	slashCmdRe      = regexp.MustCompile(`^/([a-zA-Z][a-zA-Z0-9:_-]{1,48})(?:\s|$)`)
-	dollarSkillRe   = regexp.MustCompile(`(?:^|\s)\$([a-z][a-z0-9_-]{2,48})(?:\s|$)`)
+	slashCmdRe      = regexp.MustCompile(`^/([a-zA-Z][a-zA-Z0-9:_-]{2,48})(?:\s|$)`)
+	dollarSkillRe   = regexp.MustCompile(`(?:^|\s)\$([a-z][a-z0-9]*(?:[-:][a-z0-9_-]+)+)(?:\s|$)`)
+	fencedCodeRe    = regexp.MustCompile("(?s)```.*?```")
+	inlineCodeRe    = regexp.MustCompile("`[^`\\n]+`")
 	imagePathRe     = regexp.MustCompile(`(?i)\.(png|jpe?g|webp|gif)\b`)
 	filePathRe      = regexp.MustCompile(`(?:^|[\s(\["'` + "`" + `])(?:[a-zA-Z0-9_.-]+/)+[a-zA-Z0-9_.-]+\.[a-zA-Z0-9]{1,8}\b`)
 	codexInjectedRe = regexp.MustCompile(`^\s*<[a-z_]+>`)
@@ -110,9 +112,17 @@ func (a *sessionAccumulator) touchTime(ts int64) {
 }
 
 func (a *sessionAccumulator) recordSkill(name string) {
+	a.recordSkillWithFloor(name, 3)
+}
+
+func (a *sessionAccumulator) recordAuthoritativeSkill(name string) {
+	a.recordSkillWithFloor(name, 2)
+}
+
+func (a *sessionAccumulator) recordSkillWithFloor(name string, minLen int) {
 	name = strings.TrimSpace(strings.TrimPrefix(name, "/"))
 	name = strings.TrimPrefix(name, "$")
-	if name == "" || len(name) < 2 || len(name) > 64 {
+	if name == "" || len(name) < minLen || len(name) > 64 {
 		return
 	}
 	if nonSkillSlash[strings.ToLower(name)] || strings.ToUpper(name) == name {
@@ -121,17 +131,26 @@ func (a *sessionAccumulator) recordSkill(name string) {
 	a.s.Skills[name]++
 }
 
+func stripCodeSpans(raw string) string {
+	if !strings.Contains(raw, "`") {
+		return raw
+	}
+	s := fencedCodeRe.ReplaceAllString(raw, " ")
+	return inlineCodeRe.ReplaceAllString(s, " ")
+}
+
 func (a *sessionAccumulator) extractSkillsFromText(raw string, allowDollar bool) {
 	if raw == "" {
 		return
 	}
 	for _, m := range skillPathRe.FindAllStringSubmatch(raw, 4) {
 		if len(m) >= 2 {
-			a.recordSkill(m[1])
+			a.recordAuthoritativeSkill(m[1])
 		}
 	}
 	if allowDollar {
-		for _, m := range dollarSkillRe.FindAllStringSubmatch(raw, 4) {
+		prose := stripCodeSpans(raw)
+		for _, m := range dollarSkillRe.FindAllStringSubmatch(prose, 4) {
 			if len(m) >= 2 {
 				a.recordSkill(m[1])
 			}
@@ -240,9 +259,9 @@ func (a *sessionAccumulator) toolCall(callID, name, rawArgs string, ts int64) {
 			}
 			if json.Unmarshal([]byte(rawArgs), &obj) == nil {
 				if obj.Name != "" {
-					a.recordSkill(obj.Name)
+					a.recordAuthoritativeSkill(obj.Name)
 				} else if obj.Skill != "" {
-					a.recordSkill(obj.Skill)
+					a.recordAuthoritativeSkill(obj.Skill)
 				}
 			}
 		}

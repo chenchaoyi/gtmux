@@ -1,0 +1,48 @@
+{
+  "id": "wave2-insights-perf-e2e",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-11",
+    "decision": "Approve Wave 2 hardening test design (W2H-001 through W2H-003) covering Session Insights schema v2 invalidation, shell-variable skill false-positive filtering, bilingual EN/ZH coaching reviews, streaming memory archive verification, linear-time KnowledgeHistory lineage folding, and Playwright browser E2E coverage for Executive Situation Board, Proactive HQ Proposals, Session Insights Coaching Review, and system-wake chat styling",
+    "notes": "Self-reviewed before editing implementation or test files. Covers all newly discovered live-probe defects and remaining Wave 1 performance/E2E gaps."
+  },
+  "cases": [
+    {
+      "id": "W2H-001",
+      "layer": "L1",
+      "description": "Session Insights indexSchemaVersion v2 invalidates stale v1 ledgers on load, skill extraction ignores fenced/inline code blocks and bare shell-variable false positives ($code/$id/$hammer/$RUN_ID) while retaining real skills, and deterministic coaching reviews localize cleanly into both English and Chinese",
+      "setup": "Temp insights store with a stale version-1 index.json containing legacy system-wake prompts and RUN_ID skills, synthetic transcripts with shell variables in prose/code blocks alongside real skills (skills/*/SKILL.md, /openspec-propose, $openspec-propose, skill tool calls), and ReviewOptions exercised under i18n en and zh.",
+      "action": "Load the stale v1 index and resync; scan the synthetic transcripts and inspect recorded skills; call GenerateReview under both en and zh locales.",
+      "expected": "Stale v1 index resets cleanly to schema v2 without keeping legacy entries; shell variables inside code spans or bare single-word identifiers ($code, $id, $hammer, $RUN_ID) are excluded while real hyphenated/colon/path/tool skills are counted; GenerateReview produces English prose under en and Chinese prose under zh with no mixed-language headlines or cards.",
+      "planned_files": [
+        "internal/insights/wave2_test.go"
+      ]
+    },
+    {
+      "id": "W2H-002",
+      "layer": "L1",
+      "description": "verifyMemoryArchive validates HQ archives via streaming discard without retaining file payloads in memory while enforcing all safety/integrity invariants, and KnowledgeHistory folds multi-revision lineages in a single linear pass matching foldKnowledge semantics",
+      "setup": "Synthetic HQ home exported via ExportMemory plus corrupted/unsafe/unrecognized/duplicate/file-vs-dir tar.gz archives, and a multi-hundred-op knowledge ledger containing interleaved add, supersede, sensitive, review, and retire ops across a multi-revision lineage.",
+      "action": "Validate good and malformed archives through verifyMemoryArchive and ExportMemory; compare KnowledgeHistory revisions against incremental foldKnowledge reference outputs on the multi-revision ledger.",
+      "expected": "verifyMemoryArchive accepts valid archives and rejects every unsafe, duplicate, unrecognized, oversized, file-vs-dir, or truncated gzip/tar archive identically to readMemoryArchive without buffering regular file bodies; KnowledgeHistory produces bit-for-bit identical revision IDs, revision hashes, sensitive flags, and bodies in linear time.",
+      "planned_files": [
+        "internal/hq/wave2_memory_test.go",
+        "internal/knowledge/wave2_history_test.go"
+      ]
+    },
+    {
+      "id": "W2H-003",
+      "layer": "L2",
+      "description": "Headless browser E2E verifies Executive Situation Board (search focus preservation and wikilink jump to KB), Proactive HQ Proposals tray (list and approve/defer round-trip), Session Insights Phase 1 and Phase 2 Coaching Review (window switch, redacted review generation, and Save to KB), and HQ Chat system-wake notice rendering",
+      "setup": "Synthetic fixture server with structured HQ Board markdown containing [[pitfalls/alias-noop]], active Proactive HQ proposals, Session Insights analytics + coaching review endpoints, and an HQ transcript containing both a gtmux system wake and a real human message.",
+      "action": "Open Web HQ Hub in Chromium via Playwright: inspect and filter Board keeping search input focus and click a wikilink to jump to KB detail; inspect Proposals and approve one; open Session Insights, switch window, generate Coaching Review, and save a recommendation to KB; open HQ Chat and inspect rendered turns.",
+      "expected": "Board search preserves focus while filtering and wikilink opens KB entry detail; proposal approval posts to /api/hq/proposals/act and updates UI state; Coaching Review renders 3 columns and persists saved state; system wake renders as .system-wake-row (never a human bubble) while the real human message renders as a human bubble.",
+      "planned_files": [
+        "tests/web/hq-hub-insights.test.cjs",
+        "tests/web/fixture.cjs"
+      ]
+    }
+  ],
+  "seal": "9bf12c583770ab6e1055dfe603901269b0ed5a546b5676dc0b63d2b566ea9dc9"
+}

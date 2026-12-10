@@ -1685,6 +1685,7 @@ LEG-9eb4f55233e6,L1,Go core / CLI / server,internal/hq/wakecause_test.go,12,Test
 LEG-45b57c95ef7b,L1,Go core / CLI / server,internal/hq/watchdog_test.go,10,Test,TestShouldEscalate,False,legacy-not-retrospectively-reviewed
 LEG-4e5f8c43a6a8,L1,Go core / CLI / server,internal/hq/watchdog_test.go,42,Test,TestShouldEscalate_PremiseIsProvenanceNotAskText,False,legacy-not-retrospectively-reviewed
 LEG-299a386d0b2e,L1,Go core / CLI / server,internal/hq/watchdog_test.go,64,Test,TestWatchdogMarker_OncePerEpisode,False,legacy-not-retrospectively-reviewed
+MAP-e047e1f9fd7c,L1,go:internal,internal/hq/wave2_memory_test.go,48,reviewed-selector,TestW2H002_VerifyMemoryArchiveMatchesReadValidationStreaming,False,W2H-002
 LEG-b69f5d669218,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,11,Test,TestBothChartersTeachUsableExistingGoalRegistration,False,legacy-not-retrospectively-reviewed
 MAP-f53cfe91b099,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,39,reviewed-selector,TestBothChartersTeachHITLHumanReadableReporting,False,"HQIL-003,HITL-004"
 MAP-f4b6a8131b33,L1,go:internal,internal/hq/yieldguard_test.go,9,reviewed-selector,TestPHQ005_CheckCommanderYieldAllCollisionVectors,False,PHQ-005
@@ -1880,6 +1881,8 @@ MAP-a4e6214ca1f1,L1,go:internal,internal/insights/pbt_test.go,12,reviewed-select
 MAP-d77d9b2de605,L1,go:internal,internal/insights/phase2_test.go,12,reviewed-selector,TestINS2_001_RedactionMasksSecretsPreservesTechnicalIDs,False,"INS2-001,INS2-002,INS2-003"
 MAP-ecb6bcc54530,L1,go:internal,internal/insights/phase2_test.go,96,reviewed-selector,TestINS2_002_OptInReviewPersistenceFallbackAndKBSavedMarker,False,"INS2-001,INS2-002,INS2-003"
 MAP-76a8d942169e,L1,go:internal,internal/insights/phase2_test.go,216,reviewed-selector,TestINS2_003_CursorAndGeminiPureGoIncrementalAdapters,False,"INS2-001,INS2-002,INS2-003"
+MAP-a2c56fcb4cec,L1,go:internal,internal/insights/wave2_test.go,14,reviewed-selector,TestW2H001_SchemaV2InvalidatesStaleLedgerAndFiltersSkillNoise,False,W2H-001
+MAP-fcaf6d89c535,L1,go:internal,internal/insights/wave2_test.go,101,reviewed-selector,TestW2H001_DeterministicReviewLocalizesBilingual,False,W2H-001
 LEG-d7534982a977,L1,Go core / CLI / server,internal/knowledge/axes_test.go,72,Test,TestAddCarriesTheAxes,False,legacy-not-retrospectively-reviewed
 LEG-570adc66bbc0,L1,Go core / CLI / server,internal/knowledge/axes_test.go,95,Test,TestAddFromMinedCandidatesCountsTheObservations,False,legacy-not-retrospectively-reviewed
 LEG-a66c40187d45,L1,Go core / CLI / server,internal/knowledge/axes_test.go,199,Test,TestHitByCaptureKeyFindsTheFiledEntry,False,legacy-not-retrospectively-reviewed
@@ -2012,6 +2015,7 @@ LEG-9d378b2f943d,L1,Go core / CLI / server,internal/knowledge/voice_test.go,27,T
 LEG-cd7219eb16d3,L1,Go core / CLI / server,internal/knowledge/voice_test.go,50,Test,TestVoiceReadsProseOnly,False,legacy-not-retrospectively-reviewed
 LEG-c6e04c876979,L1,Go core / CLI / server,internal/knowledge/voice_test.go,67,Test,TestVoiceCountsADoubleDashOnce,False,legacy-not-retrospectively-reviewed
 LEG-32bc165bd27b,L1,Go core / CLI / server,internal/knowledge/voice_test.go,75,Test,TestVoiceLeavesAPlainEntryAlone,False,legacy-not-retrospectively-reviewed
+MAP-0712e8135578,L1,go:internal,internal/knowledge/wave2_history_test.go,8,reviewed-selector,TestW2H002_KnowledgeHistoryIncrementalFoldMatchesFullPrefixReplay,False,W2H-002
 MAP-25bce7c30ce2,L1,reviewed implementation,internal/launchhost/agent_readiness_test.go,9,reviewed-selector,TestCFR006AgentReadReturnsBeforeBlockedReaderSettles,False,CFR-006
 LEG-bd9336c63bfb,L1,Go core / CLI / server,internal/launchhost/agent_test.go,9,Test,TestAgentSnapshotDoesNotRequireHostAndRevalidatesChain,False,legacy-not-retrospectively-reviewed
 LEG-081c45c3897d,L1,Go core / CLI / server,internal/launchhost/agent_test.go,10,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed

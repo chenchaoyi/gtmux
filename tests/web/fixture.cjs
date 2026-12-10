@@ -87,6 +87,80 @@ async function start() {
         }
         const id = url.searchParams.get('id');
         if (['/api/pane', '/api/transcript', '/api/diff'].includes(p) && !id) return json(res, 400, {error: 'missing id'});
+        if (p === '/api/hq/proposals') {
+          res.setHeader('Cache-Control', 'no-store');
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          const all = url.searchParams.get('all') === '1' || url.searchParams.get('all') === 'true';
+          const list = (state.hqProposals || []).filter(item => all || item.status === 'pending');
+          return json(res, 200, {proposals: list});
+        }
+        if (p === '/api/hq/proposals/act') {
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          if (req.method !== 'POST') return json(res, 405, {error: 'method not allowed'});
+          const input = await body(req);
+          state.proposalActs = state.proposalActs || [];
+          state.proposalActs.push(input);
+          const found = (state.hqProposals || []).find(item => item.id === input.id);
+          if (!found) return json(res, 404, {error: 'proposal not found'});
+          found.status = input.action === 'approve' ? 'approved' : input.action === 'defer' ? 'deferred' : input.action === 'dismiss' ? 'dismissed' : 'approved';
+          return json(res, 200, {ok: true, proposal: found});
+        }
+        if (p === '/api/insights') {
+          res.setHeader('Cache-Control', 'no-store');
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          const days = Number(url.searchParams.get('days') || '30');
+          state.insightsQueries = state.insightsQueries || [];
+          state.insightsQueries.push({days, agent: url.searchParams.get('agent') || '', project: url.searchParams.get('project') || ''});
+          const base = state.insightsReport ? structuredClone(state.insightsReport) : {
+            days,
+            summary: {sessions: 0, prompts: 0, turns: 0, avg_turns: 0, total_tokens: 0, cache_hit_rate: 0, correction_rate: 0, high_friction_count: 0, high_friction_rate: 0},
+            prompt_buckets: [],
+            skills: [],
+            dormant_skills: [],
+            tools: [],
+            friction: [],
+            heatmap: {cells: [], peak_hour: 10, late_night_pct: 0},
+            agents: [],
+            projects: [],
+          };
+          base.days = days;
+          if (state.insightsReview) base.latest_review = structuredClone(state.insightsReview);
+          return json(res, 200, base);
+        }
+        if (p === '/api/insights/review') {
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          if (req.method !== 'POST') return json(res, 405, {error: 'method not allowed'});
+          const input = await body(req);
+          state.insightsReviewCalls = state.insightsReviewCalls || [];
+          state.insightsReviewCalls.push(input);
+          const rev = state.insightsReviewOnGenerate ? structuredClone(state.insightsReviewOnGenerate) : {
+            id: 'rev-e2e-1',
+            generated_at: now,
+            days: input.days || 30,
+            engine: 'deterministic',
+            sampled_sessions: 4,
+            redacted_hits: 2,
+            headline: 'Reviewed 12 sessions (4 sampled, 2 sensitive spans masked).',
+            strengths: [{title: 'File-grounded prompts', detail: 'Converge fast.', evidence: '2.4 turns', metric: '2.4 turns', severity: 'positive'}],
+            improvements: [{title: 'Recurring shell failures', detail: 'Check prerequisites first.', evidence: 'run_command 2 loops', metric: '18% fail', severity: 'high'}],
+            recommendations: [{id: 'rec-grounding', title: 'Lead prompts with file paths', topic: 'workflows', lesson: 'Always include exact target paths and acceptance checks.', kind: 'kb_rule', evidence: '2.4 vs 9.1 turns'}],
+          };
+          state.insightsReview = structuredClone(rev);
+          return json(res, 200, rev);
+        }
+        if (p === '/api/insights/kb') {
+          if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
+          if (req.method !== 'POST') return json(res, 405, {error: 'method not allowed'});
+          const input = await body(req);
+          state.insightsKBSaves = state.insightsKBSaves || [];
+          state.insightsKBSaves.push(input);
+          if (state.insightsReview && Array.isArray(state.insightsReview.recommendations)) {
+            for (const rec of state.insightsReview.recommendations) {
+              if (rec.id === input.recommendation_id) rec.saved_to_kb = true;
+            }
+          }
+          return json(res, 200, {ok: true, saved_to_kb: true, id: 'workflows/lead-prompts'});
+        }
         if (p === '/api/hq/board') {
           res.setHeader('Cache-Control', 'no-store');
           if (!state.share.all) return json(res, 403, {error: 'forbidden: not shared'});
@@ -160,6 +234,10 @@ async function start() {
               if(source){item.next_responsibility=legacyResponsibility(source);item.briefing=legacyBriefing(source);}
               const question=source?.user_input;
               if(question&&!question.answer_id)item.preview={message_id:question.id,kind:'question',body:question.prompt,at:question.at};
+            }
+            if (Array.isArray(state.hqProposals)) {
+              snapshot.overview = snapshot.overview || {};
+              snapshot.overview.proposals = state.hqProposals.filter(item => item.status === 'pending');
             }
             return json(res,200,snapshot);
           }
