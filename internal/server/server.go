@@ -275,6 +275,12 @@ type Deps struct {
 	Insights func(days int, agent, project string, refresh bool) (any, error)
 	// InsightsSessions returns drillable session summaries for the insights view.
 	InsightsSessions func(days int, agent, project string, frictionOnly bool, limit int) (any, error)
+	// InsightsLatestReview returns the most recently generated opt-in coaching review (or nil).
+	InsightsLatestReview func() (any, error)
+	// InsightsGenerateReview runs an opt-in redacted periodic deep review and persists it.
+	InsightsGenerateReview func(days int, agent, project string) (any, error)
+	// InsightsCaptureKB captures an insights coaching recommendation into HQ Knowledge.
+	InsightsCaptureKB func(topic, lesson, reviewID, recommendationID string) (any, error)
 
 	// AgentStatuses returns a lean snapshot of current agents for the SSE loop
 	// to diff (status transitions → `alert` events + push). Optional: if nil,
@@ -468,6 +474,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/usage", s.auth(http.HandlerFunc(s.handleUsage)))
 	mux.Handle("/api/insights", s.auth(http.HandlerFunc(s.handleInsights)))
 	mux.Handle("/api/insights/sessions", s.auth(http.HandlerFunc(s.handleInsightsSessions)))
+	mux.Handle("/api/insights/review", s.auth(http.HandlerFunc(s.handleInsightsReview)))
+	mux.Handle("/api/insights/kb", s.auth(http.HandlerFunc(s.handleInsightsKB)))
 	mux.Handle("/api/resource", s.auth(http.HandlerFunc(s.handleResource)))
 	mux.Handle("/api/hq/workspace", s.auth(http.HandlerFunc(s.handleHQWorkspace)))
 	mux.Handle("/api/hq/proposals", s.auth(http.HandlerFunc(s.handleHQProposals)))                // owner: non-blocking HQ proposals tray

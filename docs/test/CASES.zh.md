@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1826 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1827 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4500 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4513 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3001 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 176 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -1164,6 +1164,10 @@
 | SID-006 | Show bilingual last-known/read-only guidance, preserve visible turns, disable relevant chat send controls while this state applies and restore normal verified behavior afterward. Keep identity-scoped late-result guards and unchanged-poll memo behavior. No automatic resend, rebind or restore. |
 | SID-007 | One server conversation projection stays one row; association-pending and last-known-history labels are consistent and never described as confirmed external ownership. Unconfirmed history is visibly read-only and cannot dispatch send. Verified recovery removes the restriction; stale responses cannot affect a new target. Normal external and existing owner/guest boundaries stay unchanged. |
 | SID-008 | A missing verified session ID stays missing. Pending relation is labeled as such, distinct from confirmed external placement, and source row keys/targets retain existing meaning. No focus, input, installation or real screenshot is performed. |
+| INS2-001 | Zero raw secrets or PII survive in redacted output or sample packs; hits counter accurately counts masked items; git SHAs, UUIDs, and paths stay intact. |
+| INS2-002 | ReviewReport contains grounded evidence across all 3 columns, survives disk reload cleanly, falls back cleanly when custom runner errors, and persists saved_to_kb=true. |
+| INS2-003 | Cursor and Gemini sessions appear with accurate prompts, tools, errors, tokens, and project labels; CLI prints valid JSON and EN/ZH text; owner succeeds (KB candidate recorded) while guest receives HTTP 403. |
+| INS2-004 | All surfaces display localized Coaching Review cards cleanly, update saved state on Save to KB, fire Discuss with HQ handoff with a concise summary prompt, and pass UI Craft guards. |
 | INS-001 | Only real user prompts are counted; incremental appends advance byte offsets without re-reading prior bytes; truncation resets and rescans cleanly; deleted files are pruned from index.json. |
 | INS-002 | KPIs, heatmap cells, prompt-style rework percentages, top skills, dormant unused skills, tool failure rates, consecutive loop counts, and high-friction session rankings match exact mathematical expectations. |
 | INS-003 | CLI outputs valid JSON and localized 80-column text; owner gets 200 JSON while guest receives 403; PruneStaleCounters removes only old counters whose backing transcript is absent. |

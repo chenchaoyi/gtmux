@@ -5362,7 +5362,20 @@
     var kbState = {query: '', topic: '', sort: 'recent', data: null};
     var eventsState = {severity: '', acts: false};
     var machineState = {sortBy: 'rss', ascending: false, showIdle: false, copiedPid: null, data: null};
-    var insightsState = {days: 30, agent: '', project: '', showDormant: false, loading: false, error: '', data: null};
+    var insightsState = {
+      days: 30,
+      agent: '',
+      project: '',
+      showDormant: false,
+      loading: false,
+      error: '',
+      data: null,
+      reviewLoading: false,
+      reviewError: '',
+      kbError: '',
+      savingRecIds: {},
+      savedRecIds: {},
+    };
 
     var tablist = document.createElement('div');
     tablist.className = 'hq-hub-tabs';
@@ -5714,6 +5727,76 @@
         renderTabError(T('Unable to load host diagnostics.', '暂时无法读取本机诊断数据。'), loadMachine);
       });
     }
+    function generateInsightsReview() {
+      if (insightsState.reviewLoading) return;
+      insightsState.reviewLoading = true;
+      insightsState.reviewError = '';
+      insightsState.kbError = '';
+      renderInsights();
+      api('/api/insights/review', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          days: insightsState.days,
+          agent: insightsState.agent || '',
+          project: insightsState.project || '',
+        }),
+      }).then(function (res) {
+        if (closed) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (review) {
+        if (!review || closed) return;
+        insightsState.reviewLoading = false;
+        insightsState.reviewError = '';
+        insightsState.savedRecIds = {};
+        if (!insightsState.data) insightsState.data = {};
+        insightsState.data.latest_review = review;
+        if (activeTab === 'insights') renderInsights();
+      }).catch(function () {
+        if (closed) return;
+        insightsState.reviewLoading = false;
+        insightsState.reviewError = T('Unable to generate coaching review. Please retry.', '暂时无法生成深度复盘建议，请重试。');
+        if (activeTab === 'insights') renderInsights();
+      });
+    }
+    function saveInsightsRecommendation(rec, review) {
+      if (!rec || !rec.topic || !rec.lesson) return;
+      var recId = String(rec.id || '');
+      if (rec.saved_to_kb || (recId && (insightsState.savedRecIds[recId] || insightsState.savingRecIds[recId]))) return;
+      if (recId) insightsState.savingRecIds[recId] = true;
+      insightsState.kbError = '';
+      renderInsights();
+      api('/api/insights/kb', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          topic: rec.topic,
+          lesson: rec.lesson,
+          review_id: (review && review.id) || '',
+          recommendation_id: recId,
+        }),
+      }).then(function (res) {
+        if (closed) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (out) {
+        if (!out || closed) return;
+        if (recId) delete insightsState.savingRecIds[recId];
+        if (out.ok || out.saved_to_kb) {
+          if (recId) insightsState.savedRecIds[recId] = true;
+          rec.saved_to_kb = true;
+        }
+        if (activeTab === 'insights') renderInsights();
+      }).catch(function () {
+        if (closed) return;
+        if (recId) delete insightsState.savingRecIds[recId];
+        insightsState.kbError = T('Could not save recommendation to KB. Please retry.', '暂时无法存入知识库，请重试。');
+        if (activeTab === 'insights') renderInsights();
+      });
+    }
     function renderInsights() {
       if (!window.GtmuxHQInsights || typeof window.GtmuxHQInsights.renderInsightsView !== 'function') {
         renderTabError(T('Session insights module is unavailable.', '会话洞察模块暂不可用。'), function () { loadInsights(false); });
@@ -5739,6 +5822,15 @@
         },
         onRefresh: function () {
           loadInsights(true);
+        },
+        onGenerateReview: generateInsightsReview,
+        onSaveKB: saveInsightsRecommendation,
+        onDiscussHQ: function (promptText) {
+          sheet.el.close();
+          if (!prefillHQComposer(promptText)) {
+            var hqList = lastAgents.filter(isHQPane);
+            if (hqList[0]) openAgent(hqList[0], 'chat');
+          }
         },
       });
     }

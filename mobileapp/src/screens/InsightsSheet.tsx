@@ -17,9 +17,15 @@ import {
   GtmuxClient,
   InsightsFrictionSession,
   InsightsHeatmap,
+  InsightsKBCaptureRequest,
+  InsightsKBCaptureResponse,
   InsightsPromptBucket,
   InsightsQuery,
   InsightsReport,
+  InsightsReviewItem,
+  InsightsReviewRecommendation,
+  InsightsReviewReport,
+  InsightsReviewRequest,
   InsightsSkillStat,
   InsightsToolStat,
 } from '../api/client';
@@ -50,8 +56,9 @@ export interface InsightsSheetProps {
   layout?: SizeClass;
   /** Optional explicit wide override (takes precedence over layout). */
   wide?: boolean;
-  /** Optional API client used when changing timeframe or refreshing. */
-  client?: Pick<GtmuxClient, 'insights'>;
+  /** Optional API client used when changing timeframe, refreshing, or running coaching actions. */
+  client?: Pick<GtmuxClient, 'insights'> &
+    Partial<Pick<GtmuxClient, 'generateInsightsReview' | 'saveInsightsRecommendationToKB'>>;
   /** Preloaded report from HQ resource summary cache (for instant open). */
   initialReport?: InsightsReport | null;
   /** Controlled report override (e.g. fixtures in tests). */
@@ -67,6 +74,18 @@ export interface InsightsSheetProps {
     query: InsightsQuery,
     signal?: AbortSignal,
   ) => Promise<InsightsReport | null>;
+  /** Optional custom handler for POST /api/insights/review. */
+  onGenerateReview?: (
+    opts: InsightsReviewRequest,
+    signal?: AbortSignal,
+  ) => Promise<InsightsReviewReport>;
+  /** Optional custom handler for POST /api/insights/kb. */
+  onSaveRecommendationToKB?: (
+    payload: InsightsKBCaptureRequest,
+    signal?: AbortSignal,
+  ) => Promise<InsightsKBCaptureResponse>;
+  /** Route a concise coaching recommendation prompt back into the HQ chat composer. */
+  onDiscussWithHQ?: (prompt: string) => void;
   pal: Palette;
   zh: boolean;
   onClose: () => void;
@@ -143,6 +162,39 @@ function heatCellColor(count: number, maxCell: number, dark: boolean): string {
   if (ratio >= 0.5) return 'rgba(8,145,178,0.68)';
   if (ratio >= 0.25) return 'rgba(8,145,178,0.40)';
   return 'rgba(8,145,178,0.18)';
+}
+
+function recommendationKindLabel(kind: string, zh: boolean): string {
+  switch (kind) {
+    case 'kb_rule':
+      return zh ? 'KB 规则' : 'KB rule';
+    case 'skill_prune':
+      return zh ? '精简 Skill' : 'Skill prune';
+    case 'workflow_fix':
+      return zh ? '工作流优化' : 'Workflow fix';
+    default:
+      return kind.replace(/_/g, ' ');
+  }
+}
+
+function buildCoachingDiscussPrompt(
+  rec: InsightsReviewRecommendation,
+  review: InsightsReviewReport,
+  zh: boolean,
+): string {
+  const scope =
+    review.days === 0
+      ? zh
+        ? '全部时间'
+        : 'all time'
+      : zh
+      ? `近 ${review.days} 天`
+      : `last ${review.days}d`;
+  const ev = rec.evidence ? (zh ? ` 依据：${rec.evidence}。` : ` Evidence: ${rec.evidence}.`) : '';
+  if (zh) {
+    return `帮我结合 ${scope} 会话复盘评估这条建议（${rec.topic}）：「${rec.title}」。建议规则：${rec.lesson}${ev} 应该采纳、调整，还是写入规则？`;
+  }
+  return `Let's review this ${scope} Session Insights recommendation (${rec.topic}): "${rec.title}". Proposed lesson: ${rec.lesson}${ev} Should we adopt or refine it?`;
 }
 
 function formatSessionAge(ts: number, zh: boolean): string {
@@ -274,10 +326,7 @@ function PromptStyleSection({
           testID="insights-prompt-finding"
           style={[
             styles.findingBanner,
-            {
-              backgroundColor: dark ? 'rgba(6,182,212,0.12)' : 'rgba(8,145,178,0.08)',
-              borderColor: dark ? 'rgba(6,182,212,0.34)' : 'rgba(8,145,178,0.28)',
-            },
+            dark ? styles.findingBannerDark : styles.findingBannerLight,
           ]}>
           <Text style={[styles.findingText, {color: pal.fg}]}>{finding}</Text>
         </View>
@@ -501,9 +550,9 @@ function ToolsSection({
                 <Text
                   style={[
                     styles.tdNum,
+                    tl.loops > 0 ? styles.fontBold : styles.fontRegular,
                     {
                       color: tl.loops > 0 ? StatusColor.waiting : pal.fg3,
-                      fontWeight: tl.loops > 0 ? '700' : '400',
                     },
                   ]}>
                   {tl.loops}
@@ -621,6 +670,462 @@ function FrictionSessionsSection({
   );
 }
 
+function ReviewColumnItems({
+  items,
+  tone,
+  emptyText,
+  pal,
+  dark,
+}: {
+  items: InsightsReviewItem[];
+  tone: 'positive' | 'improvement';
+  emptyText: string;
+  pal: Palette;
+  dark: boolean;
+}) {
+  if (items.length === 0) {
+    return <Text style={[styles.mutedEmpty, {color: pal.fg3}]}>{emptyText}</Text>;
+  }
+  return (
+    <View style={styles.listGap}>
+      {items.map((item, idx) => {
+        const high = tone === 'improvement' && item.severity === 'high';
+        const metricBg =
+          tone === 'positive'
+            ? dark
+              ? styles.badgePositiveDark
+              : styles.badgePositiveLight
+            : high
+            ? dark
+              ? styles.badgeDangerDark
+              : styles.badgeDangerLight
+            : dark
+            ? styles.badgeWarnDark
+            : styles.badgeWarnLight;
+        const metricColor =
+          tone === 'positive'
+            ? StatusColor.idle
+            : high
+            ? StatusColor.waiting
+            : ERRORED_COLOR;
+        return (
+          <View
+            key={`${item.title}-${idx}`}
+            style={[
+              styles.coachingItem,
+              {backgroundColor: pal.raised, borderColor: pal.divider},
+            ]}>
+            <View style={styles.coachingItemHead}>
+              <Text style={[styles.rowTitle, {color: pal.fg}]}>{item.title}</Text>
+              {!!item.metric && (
+                <Text style={[styles.metricBadge, metricBg, {color: metricColor}]}>
+                  {item.metric}
+                </Text>
+              )}
+            </View>
+            <Text style={[styles.coachingDetail, {color: pal.fg2}]}>{item.detail}</Text>
+            {!!item.evidence && (
+              <Text style={[styles.rowSub, {color: pal.fg3}]}>{item.evidence}</Text>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function CoachingReviewSection({
+  review,
+  isWide,
+  generating,
+  canGenerate,
+  canSaveKB,
+  savedRecMap,
+  savingRecId,
+  reviewError,
+  kbError,
+  onGenerate,
+  onSaveRec,
+  onDiscussRec,
+  pal,
+  dark,
+  zh,
+}: {
+  review: InsightsReviewReport | null;
+  isWide: boolean;
+  generating: boolean;
+  canGenerate: boolean;
+  canSaveKB: boolean;
+  savedRecMap: Record<string, boolean>;
+  savingRecId: string | null;
+  reviewError: string | null;
+  kbError: string | null;
+  onGenerate: () => void;
+  onSaveRec: (rec: InsightsReviewRecommendation) => void;
+  onDiscussRec?: (rec: InsightsReviewRecommendation) => void;
+  pal: Palette;
+  dark: boolean;
+  zh: boolean;
+}) {
+  const t = (en: string, cn: string) => (zh ? cn : en);
+
+  const redactionLabel = review
+    ? review.redacted_hits > 0
+      ? t(
+          `Redacted · ${review.redacted_hits} masked`,
+          `已脱敏 · 遮蔽 ${review.redacted_hits} 处`,
+        )
+      : t('Redacted · 0 secrets', '已脱敏 · 0 处敏感词')
+    : t('Opt-in · Local redaction', '按需触发 · 本地脱敏');
+
+  const generateLabel = generating
+    ? t('Generating…', '生成中…')
+    : review
+    ? t('Regenerate', '重新生成')
+    : t('Generate Review', '生成复盘');
+
+  const generateDisabled = !canGenerate || generating;
+
+  return (
+    <View
+      testID="insights-coaching-review"
+      style={[styles.card, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+      {/* Header with title, privacy/redaction badge, and opt-in generate control. */}
+      <View style={styles.coachingHead}>
+        <View style={styles.coachingTitleRow}>
+          <SIcon name="sparkle" size={18} color={BRAND} />
+          <View style={styles.coachingTitleWrap}>
+            <Text style={[styles.sectionTitle, {color: pal.fg}]}>
+              {t('Coaching Review', '深度复盘建议')}
+            </Text>
+            <View style={styles.coachingBadgeRow}>
+              <Text
+                testID="insights-review-redaction-badge"
+                style={[
+                  styles.redactionBadge,
+                  dark ? styles.badgePositiveDark : styles.badgePositiveLight,
+                  {color: StatusColor.idle},
+                ]}>
+                {redactionLabel}
+              </Text>
+              {review && review.generated_at > 0 && (
+                <Text style={[styles.sectionMeta, {color: pal.fg3}]}>
+                  {formatSessionAge(review.generated_at, zh)}
+                </Text>
+              )}
+            </View>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          testID="insights-generate-review"
+          accessibilityRole="button"
+          accessibilityLabel={generateLabel}
+          accessibilityState={{busy: generating, disabled: generateDisabled}}
+          disabled={generateDisabled}
+          onPress={onGenerate}
+          hitSlop={hit}
+          style={[
+            styles.generateBtn,
+            dark ? styles.generateBtnDark : styles.generateBtnLight,
+            generateDisabled && styles.dimmed,
+          ]}>
+          {generating && (
+            <LoadingMark
+              testID="insights-review-loading"
+              size={14}
+              color={dark ? '#67E8F9' : '#0E7490'}
+            />
+          )}
+          <Text
+            style={[
+              styles.generateBtnText,
+              dark ? styles.accentTextDark : styles.accentTextLight,
+            ]}>
+            {generateLabel}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {!!reviewError && (
+        <View
+          testID="insights-review-error"
+          style={[styles.inlineWarn, {backgroundColor: pal.raised, borderColor: ERRORED_COLOR}]}>
+          <Text style={[styles.inlineWarnText, {color: pal.fg2}]}>{reviewError}</Text>
+        </View>
+      )}
+
+      {!!kbError && (
+        <View
+          testID="insights-review-kb-error"
+          style={[styles.inlineWarn, {backgroundColor: pal.raised, borderColor: ERRORED_COLOR}]}>
+          <Text style={[styles.inlineWarnText, {color: pal.fg2}]}>{kbError}</Text>
+        </View>
+      )}
+
+      {!review ? (
+        <View
+          testID="insights-review-empty"
+          style={[styles.coachingEmptyBox, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
+          <Text style={[styles.coachingEmptyTitle, {color: pal.fg}]}>
+            {t(
+              'No coaching review generated yet',
+              '尚未生成深度复盘建议',
+            )}
+          </Text>
+          <Text style={[styles.coachingDetail, {color: pal.fg2}]}>
+            {t(
+              'On-demand coaching compares high-friction and smooth sessions after masking secrets and PII locally. Nothing runs automatically in the background.',
+              '按需深度复盘会在本地脱敏密钥与隐私信息后，对比高摩擦与高效会话并提炼可执行规则；不会在后台自动运行。',
+            )}
+          </Text>
+          {!canGenerate && (
+            <Text style={[styles.rowSub, {color: pal.fg3}]}>
+              {t(
+                'Connect to a host with owner access to generate a coaching review.',
+                '连接具备所有者权限的主机后即可生成深度复盘。',
+              )}
+            </Text>
+          )}
+        </View>
+      ) : (
+        <View testID="insights-review-content" style={styles.sectionsGap}>
+          {!!review.headline && (
+            <View
+              testID="insights-review-headline"
+              style={[
+                styles.findingBanner,
+                dark ? styles.findingBannerDark : styles.findingBannerLight,
+              ]}>
+              <Text style={[styles.findingText, {color: pal.fg}]}>{review.headline}</Text>
+            </View>
+          )}
+
+          <View style={styles.heatMetaRow}>
+            <Text
+              style={[
+                styles.metaChip,
+                {color: pal.fg2, backgroundColor: pal.raised, borderColor: pal.divider},
+              ]}>
+              {t(
+                `${review.sampled_sessions} sessions sampled`,
+                `抽样 ${review.sampled_sessions} 个会话`,
+              )}
+            </Text>
+            <Text
+              style={[
+                styles.metaChip,
+                {color: pal.fg2, backgroundColor: pal.raised, borderColor: pal.divider},
+              ]}>
+              {review.days === 0
+                ? t('All time', '全部时间')
+                : t(`Last ${review.days}d`, `近 ${review.days} 天`)}
+            </Text>
+            {!!review.agent && (
+              <Text
+                style={[
+                  styles.metaChip,
+                  {color: pal.fg2, backgroundColor: pal.raised, borderColor: pal.divider},
+                ]}>
+                {review.agent}
+              </Text>
+            )}
+            <Text
+              style={[
+                styles.metaChip,
+                {color: pal.fg3, backgroundColor: pal.raised, borderColor: pal.divider},
+              ]}>
+              {review.engine}
+            </Text>
+          </View>
+
+          <View
+            testID={isWide ? 'insights-review-grid-wide' : 'insights-review-grid-compact'}
+            style={isWide ? styles.coachingThreeCol : styles.coachingStack}>
+            {/* Column 1: Strengths */}
+            <View
+              testID="insights-review-strengths"
+              style={[
+                styles.coachingCol,
+                isWide && styles.coachingColWide,
+                {borderColor: pal.divider},
+              ]}>
+              <View style={styles.coachingColHead}>
+                <Text style={[styles.coachingColTitle, {color: StatusColor.idle}]}>
+                  {t('Strengths', '优势表现')}
+                </Text>
+                <Text style={[styles.sectionMeta, {color: pal.fg3}]}>
+                  {review.strengths.length}
+                </Text>
+              </View>
+              <ReviewColumnItems
+                items={review.strengths}
+                tone="positive"
+                emptyText={t('No standout strengths recorded yet.', '暂无显著优势记录。')}
+                pal={pal}
+                dark={dark}
+              />
+            </View>
+
+            {/* Column 2: Friction & Improvements */}
+            <View
+              testID="insights-review-improvements"
+              style={[
+                styles.coachingCol,
+                isWide && styles.coachingColWide,
+                {borderColor: pal.divider},
+              ]}>
+              <View style={styles.coachingColHead}>
+                <Text style={[styles.coachingColTitle, {color: ERRORED_COLOR}]}>
+                  {t('Friction & Improvements', '摩擦与改进')}
+                </Text>
+                <Text style={[styles.sectionMeta, {color: pal.fg3}]}>
+                  {review.improvements.length}
+                </Text>
+              </View>
+              <ReviewColumnItems
+                items={review.improvements}
+                tone="improvement"
+                emptyText={t('No recurring friction detected.', '暂未发现明显摩擦项。')}
+                pal={pal}
+                dark={dark}
+              />
+            </View>
+
+            {/* Column 3: Actionable Recommendations */}
+            <View
+              testID="insights-review-recommendations"
+              style={[
+                styles.coachingCol,
+                isWide && styles.coachingColWide,
+                {borderColor: pal.divider},
+              ]}>
+              <View style={styles.coachingColHead}>
+                <Text style={[styles.coachingColTitle, {color: BRAND}]}>
+                  {t('Actionable Recommendations', '可执行建议')}
+                </Text>
+                <Text style={[styles.sectionMeta, {color: pal.fg3}]}>
+                  {review.recommendations.length}
+                </Text>
+              </View>
+              {review.recommendations.length === 0 ? (
+                <Text style={[styles.mutedEmpty, {color: pal.fg3}]}>
+                  {t('No recommendations for this window.', '当前窗口暂无可执行建议。')}
+                </Text>
+              ) : (
+                <View style={styles.listGap}>
+                  {review.recommendations.map(rec => {
+                    const saveKey = `${review.id}:${rec.id}`;
+                    const saved = !!(rec.saved_to_kb || savedRecMap[saveKey]);
+                    const saving = savingRecId === rec.id;
+                    const saveDisabled = saved || saving || !canSaveKB;
+                    return (
+                      <View
+                        key={rec.id}
+                        testID={`insights-rec-${rec.id}`}
+                        style={[
+                          styles.coachingItem,
+                          {backgroundColor: pal.raised, borderColor: pal.divider},
+                        ]}>
+                        <Text style={[styles.rowTitle, {color: pal.fg}]}>{rec.title}</Text>
+                        <View style={styles.pillWrap}>
+                          <Text
+                            style={[
+                              styles.monoPill,
+                              {
+                                color: pal.fg2,
+                                backgroundColor: pal.surface,
+                                borderColor: pal.divider,
+                              },
+                            ]}>
+                            {rec.topic}
+                          </Text>
+                          {!!rec.kind && (
+                            <Text
+                              style={[
+                                styles.reasonPill,
+                                {
+                                  color: pal.fg2,
+                                  backgroundColor: pal.surface,
+                                  borderColor: pal.divider,
+                                },
+                              ]}>
+                              {recommendationKindLabel(rec.kind, zh)}
+                            </Text>
+                          )}
+                        </View>
+                        <Text style={[styles.coachingDetail, {color: pal.fg2}]}>{rec.lesson}</Text>
+                        {!!rec.evidence && (
+                          <Text style={[styles.rowSub, {color: pal.fg3}]}>{rec.evidence}</Text>
+                        )}
+                        <View style={styles.recActions}>
+                          <TouchableOpacity
+                            testID={`insights-rec-save-${rec.id}`}
+                            accessibilityRole="button"
+                            accessibilityState={{
+                              disabled: saveDisabled,
+                              busy: saving,
+                              selected: saved,
+                            }}
+                            disabled={saveDisabled}
+                            onPress={() => onSaveRec(rec)}
+                            hitSlop={hit}
+                            style={[
+                              styles.recActionBtn,
+                              saved
+                                ? dark
+                                  ? styles.recSavedBtnDark
+                                  : styles.recSavedBtnLight
+                                : {backgroundColor: pal.surface, borderColor: pal.divider},
+                              !saved && !canSaveKB && styles.dimmed,
+                            ]}>
+                            {saving && <LoadingMark size={14} color={pal.fg2} />}
+                            <Text
+                              style={[
+                                styles.recActionText,
+                                {color: saved ? StatusColor.idle : pal.fg},
+                              ]}>
+                              {saved
+                                ? t('Saved ✓', '已存入 ✓')
+                                : saving
+                                ? t('Saving…', '保存中…')
+                                : t('Save to KB', '存入 KB')}
+                            </Text>
+                          </TouchableOpacity>
+
+                          {onDiscussRec && (
+                            <TouchableOpacity
+                              testID={`insights-rec-discuss-${rec.id}`}
+                              accessibilityRole="button"
+                              onPress={() => onDiscussRec(rec)}
+                              hitSlop={hit}
+                              style={[
+                                styles.recActionBtn,
+                                dark ? styles.generateBtnDark : styles.generateBtnLight,
+                              ]}>
+                              <Text
+                                style={[
+                                  styles.recActionText,
+                                  dark ? styles.accentTextDark : styles.accentTextLight,
+                                ]}>
+                                {t('Discuss with HQ', '和 HQ 讨论')}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
 export function InsightsSheet({
   visible,
   layout = 'compact',
@@ -632,6 +1137,9 @@ export function InsightsSheet({
   error: controlledError,
   unsupported: controlledUnsupported = false,
   onLoad,
+  onGenerateReview,
+  onSaveRecommendationToKB,
+  onDiscussWithHQ,
   pal,
   zh,
   onClose,
@@ -652,15 +1160,25 @@ export function InsightsSheet({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadUnsupported, setLoadUnsupported] = useState(false);
 
+  const [generatedReview, setGeneratedReview] = useState<InsightsReviewReport | null>(null);
+  const [generatingReview, setGeneratingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [savedRecMap, setSavedRecMap] = useState<Record<string, boolean>>({});
+  const [savingRecId, setSavingRecId] = useState<string | null>(null);
+  const [kbError, setKbError] = useState<string | null>(null);
+
   const abortRef = useRef<AbortController | null>(null);
+  const reviewAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
   const requestSeq = useRef(0);
+  const reviewSeq = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       abortRef.current?.abort();
+      reviewAbortRef.current?.abort();
     };
   }, []);
 
@@ -672,6 +1190,24 @@ export function InsightsSheet({
     }
     return undefined;
   }, [client, onLoad]);
+
+  const reviewGenerator = useMemo(() => {
+    if (onGenerateReview) return onGenerateReview;
+    if (client && typeof client.generateInsightsReview === 'function') {
+      return (opts: InsightsReviewRequest, signal?: AbortSignal) =>
+        client.generateInsightsReview!(opts, signal);
+    }
+    return undefined;
+  }, [client, onGenerateReview]);
+
+  const kbSaver = useMemo(() => {
+    if (onSaveRecommendationToKB) return onSaveRecommendationToKB;
+    if (client && typeof client.saveInsightsRecommendationToKB === 'function') {
+      return (payload: InsightsKBCaptureRequest, signal?: AbortSignal) =>
+        client.saveInsightsRecommendationToKB!(payload, signal);
+    }
+    return undefined;
+  }, [client, onSaveRecommendationToKB]);
 
   const runLoad = useCallback(
     async (query: InsightsQuery, isRefresh: boolean) => {
@@ -692,6 +1228,9 @@ export function InsightsSheet({
           setLoadedReport(null);
         } else {
           setLoadedReport(next);
+          if (next.latest_review) {
+            setGeneratedReview(null);
+          }
         }
       } catch (err) {
         if (!mountedRef.current || requestSeq.current !== seq || ctrl.signal.aborted) {
@@ -786,6 +1325,124 @@ export function InsightsSheet({
       true,
     );
   };
+
+  const activeReview = generatedReview ?? effectiveReport?.latest_review ?? null;
+
+  const handleGenerateReview = useCallback(async () => {
+    if (!reviewGenerator || generatingReview) return;
+    reviewAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    reviewAbortRef.current = ctrl;
+    const seq = ++reviewSeq.current;
+    setGeneratingReview(true);
+    setReviewError(null);
+    setKbError(null);
+    try {
+      const nextReview = await reviewGenerator(
+        {
+          days,
+          ...(selectedAgent ? {agent: selectedAgent} : {}),
+          ...(effectiveReport?.filter_project ? {project: effectiveReport.filter_project} : {}),
+        },
+        ctrl.signal,
+      );
+      if (!mountedRef.current || reviewSeq.current !== seq) return;
+      setGeneratedReview(nextReview);
+    } catch (err) {
+      if (!mountedRef.current || reviewSeq.current !== seq || ctrl.signal.aborted) {
+        return;
+      }
+      if (err instanceof ApiError && err.status === 403) {
+        setReviewError(
+          zh
+            ? '深度复盘仅对所有者设备开放。'
+            : 'Coaching Review requires an owner connection.',
+        );
+      } else if (
+        err instanceof ApiError &&
+        (err.status === 404 || err.status === 501 || err.status === 503)
+      ) {
+        setReviewError(
+          zh
+            ? '当前主机版本暂不支持深度复盘接口，请升级 gtmux。'
+            : 'Coaching Review is unavailable on this host version.',
+        );
+      } else {
+        setReviewError(
+          zh
+            ? '暂时无法生成深度复盘，请重试。'
+            : 'Could not generate a coaching review. Please try again.',
+        );
+      }
+    } finally {
+      if (mountedRef.current && reviewSeq.current === seq) {
+        setGeneratingReview(false);
+      }
+    }
+  }, [reviewGenerator, generatingReview, days, selectedAgent, effectiveReport?.filter_project, zh]);
+
+  const handleSaveRecommendation = useCallback(
+    async (rec: InsightsReviewRecommendation) => {
+      if (!kbSaver || !activeReview) return;
+      const saveKey = `${activeReview.id}:${rec.id}`;
+      if (rec.saved_to_kb || savedRecMap[saveKey] || savingRecId === rec.id) return;
+      setSavingRecId(rec.id);
+      setKbError(null);
+      try {
+        const res = await kbSaver({
+          topic: rec.topic,
+          lesson: rec.lesson,
+          review_id: activeReview.id,
+          recommendation_id: rec.id,
+        });
+        if (!mountedRef.current) return;
+        if (res.ok === false) {
+          setKbError(
+            zh ? '写入知识库失败，请重试。' : 'Could not save recommendation to KB.',
+          );
+          return;
+        }
+        setSavedRecMap(prev => ({...prev, [saveKey]: true}));
+        setGeneratedReview(prev => {
+          if (!prev || prev.id !== activeReview.id) return prev;
+          return {
+            ...prev,
+            recommendations: prev.recommendations.map(item =>
+              item.id === rec.id ? {...item, saved_to_kb: true} : item,
+            ),
+          };
+        });
+      } catch (err) {
+        if (!mountedRef.current) return;
+        if (err instanceof ApiError && err.status === 403) {
+          setKbError(
+            zh
+              ? '写入知识库仅对所有者设备开放。'
+              : 'Saving to KB requires an owner connection.',
+          );
+        } else {
+          setKbError(
+            zh
+              ? '暂时无法存入知识库，请重试。'
+              : 'Could not save recommendation to KB. Please try again.',
+          );
+        }
+      } finally {
+        if (mountedRef.current) {
+          setSavingRecId(cur => (cur === rec.id ? null : cur));
+        }
+      }
+    },
+    [kbSaver, activeReview, savedRecMap, savingRecId, zh],
+  );
+
+  const handleDiscussRecommendation = useCallback(
+    (rec: InsightsReviewRecommendation) => {
+      if (!onDiscussWithHQ || !activeReview) return;
+      onDiscussWithHQ(buildCoachingDiscussPrompt(rec, activeReview, zh));
+    },
+    [onDiscussWithHQ, activeReview, zh],
+  );
 
   const summary = effectiveReport?.summary;
   const isEmpty =
@@ -935,8 +1592,8 @@ export function InsightsSheet({
                     {
                       borderColor: pal.divider,
                       backgroundColor: pal.surface,
-                      opacity: refreshing || isLoading ? 0.5 : 1,
                     },
+                    (refreshing || isLoading) && styles.dimmed,
                   ]}>
                   <ReloadIcon size={18} color={pal.fg2} />
                 </TouchableOpacity>
@@ -980,9 +1637,9 @@ export function InsightsSheet({
                     <Text
                       style={[
                         styles.pillText,
+                        active ? styles.fontBold : styles.fontMedium,
                         {
                           color: active ? (dark ? '#67E8F9' : '#0E7490') : pal.fg2,
-                          fontWeight: active ? '700' : '500',
                         },
                       ]}>
                       {zh ? opt.zh : opt.en}
@@ -1121,6 +1778,28 @@ export function InsightsSheet({
                 )}
 
                 {kpiCards}
+
+                <CoachingReviewSection
+                  review={activeReview}
+                  isWide={isWide}
+                  generating={generatingReview}
+                  canGenerate={!!reviewGenerator}
+                  canSaveKB={!!kbSaver}
+                  savedRecMap={savedRecMap}
+                  savingRecId={savingRecId}
+                  reviewError={reviewError}
+                  kbError={kbError}
+                  onGenerate={() => {
+                    handleGenerateReview();
+                  }}
+                  onSaveRec={rec => {
+                    handleSaveRecommendation(rec);
+                  }}
+                  onDiscussRec={onDiscussWithHQ ? handleDiscussRecommendation : undefined}
+                  pal={pal}
+                  dark={dark}
+                  zh={zh}
+                />
 
                 {isWide ? (
                   <View testID="insights-wide-layout" style={styles.sectionsGap}>
@@ -1356,7 +2035,151 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  findingBannerDark: {
+    backgroundColor: 'rgba(6,182,212,0.12)',
+    borderColor: 'rgba(6,182,212,0.34)',
+  },
+  findingBannerLight: {
+    backgroundColor: 'rgba(8,145,178,0.08)',
+    borderColor: 'rgba(8,145,178,0.28)',
+  },
   findingText: {fontSize: 13, lineHeight: 19, fontWeight: '500'},
+  fontRegular: {fontWeight: '400'},
+  fontMedium: {fontWeight: '500'},
+  fontBold: {fontWeight: '700'},
+  dimmed: {opacity: 0.5},
+
+  coachingHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  coachingTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    minWidth: 200,
+    gap: 10,
+  },
+  coachingTitleWrap: {flex: 1, minWidth: 0, gap: 4},
+  coachingBadgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  redactionBadge: {
+    fontSize: 11,
+    fontWeight: '600',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  badgePositiveDark: {backgroundColor: 'rgba(34,197,94,0.18)'},
+  badgePositiveLight: {backgroundColor: '#DCFCE7'},
+  badgeWarnDark: {backgroundColor: 'rgba(245,158,11,0.2)'},
+  badgeWarnLight: {backgroundColor: '#FEF3C7'},
+  badgeDangerDark: {backgroundColor: 'rgba(239,68,68,0.2)'},
+  badgeDangerLight: {backgroundColor: '#FEE2E2'},
+  generateBtn: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  generateBtnDark: {
+    backgroundColor: 'rgba(6,182,212,0.16)',
+    borderColor: 'rgba(6,182,212,0.45)',
+  },
+  generateBtnLight: {
+    backgroundColor: 'rgba(8,145,178,0.10)',
+    borderColor: 'rgba(8,145,178,0.38)',
+  },
+  generateBtnText: {fontSize: 13.5, fontWeight: '700'},
+  accentTextDark: {color: '#67E8F9'},
+  accentTextLight: {color: '#0E7490'},
+  coachingEmptyBox: {
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 14,
+    gap: 6,
+  },
+  coachingEmptyTitle: {fontSize: 14, fontWeight: '600'},
+  coachingThreeCol: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  coachingStack: {gap: 12},
+  coachingCol: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 12,
+    gap: 10,
+  },
+  coachingColWide: {flex: 1, minWidth: 0},
+  coachingColHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  coachingColTitle: {fontSize: 13, fontWeight: '700'},
+  coachingItem: {
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 10,
+    gap: 6,
+  },
+  coachingItemHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  metricBadge: {
+    fontSize: 11,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
+  coachingDetail: {fontSize: 12.5, lineHeight: 18},
+  recActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingTop: 2,
+  },
+  recActionBtn: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  recSavedBtnDark: {
+    backgroundColor: 'rgba(34,197,94,0.16)',
+    borderColor: 'rgba(34,197,94,0.4)',
+  },
+  recSavedBtnLight: {
+    backgroundColor: '#DCFCE7',
+    borderColor: '#86EFAC',
+  },
+  recActionText: {fontSize: 12.5, fontWeight: '600'},
   listGap: {gap: 10},
   bucketRow: {gap: 4},
   skillRow: {gap: 4},

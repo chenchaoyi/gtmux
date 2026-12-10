@@ -151,14 +151,15 @@ native 行没有 pane 查看器，也不能抓屏。它的标题和从日志得�
 
 ## `gtmux insights`：多 Agent 会话洞察
 
-零模型调用、纯本地增量索引 Codex / Antigravity（`agy`）/ Claude Code / Kimi Code / OpenCode / DeepSeek Harness 原生日志到单文件账本，自动剔除 `gtmux send`、wake 唤醒行与工具噪声。
+零模型调用、纯本地增量索引 Codex / Antigravity（`agy`）/ Claude Code / Kimi Code / OpenCode / DeepSeek Harness（`dsh`）/ Cursor（`cursor`）/ Gemini CLI（`gemini`）原生日志到单文件账本，自动剔除 `gtmux send`、wake 唤醒行与工具噪声。
 
 ```bash
 gtmux insights [--days 30] [--agent codex] [--project gtmux] [--refresh] [--json]
 gtmux insights --sessions [--friction-only] [--limit 50] [--json]
+gtmux insights review [--days 30] [--agent codex] [--project gtmux] [--cached] [--json]
 ```
 
-输出顶部 KPI（真实 Prompt/会话数、均轮次、Token 与缓存命中率、纠偏返工率、高摩擦会话数）、24h × 7d 活跃热力图、Prompt 风格与返工率对照、Skills 排行与沉睡已装 Skill 列表、以及工具失败率与连续报错死循环（≥ 3 次）。
+输出顶部 KPI（真实 Prompt/会话数、均轮次、Token 与缓存命中率、纠偏返工率、高摩擦会话数）、24h × 7d 活跃热力图、Prompt 风格与返工率对照、Skills 排行与沉睡已装 Skill 列表、工具失败率与连续报错死循环（≥ 3 次），并支持按需脱敏深度复盘（`gtmux insights review`）及一键沉淀到 HQ 知识库。
 
 ## `gtmux usage`：token 监看
 

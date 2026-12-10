@@ -1,7 +1,14 @@
 import React from 'react';
 import {Text, TouchableOpacity} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
-import {ApiError, InsightsReport} from '../api/client';
+import {
+  ApiError,
+  InsightsKBCaptureRequest,
+  InsightsReport,
+  InsightsReviewReport,
+  InsightsReviewRequest,
+} from '../api/client';
+import {makeDemoClient} from '../ui/demoClient';
 import {demoHQWorkspace} from '../ui/demoHQWorkspace';
 import {paletteFor} from '../ui/theme';
 import {HQResourceCards} from './HQResourceCards';
@@ -345,5 +352,262 @@ describe('INS-004 InsightsSheet adaptive Mobile & iPad views', () => {
     expect(fallbackText).toContain('Unavailable on server');
 
     act(() => tree.unmount());
+  });
+});
+
+function makeFixtureReview(overrides: Partial<InsightsReviewReport> = {}): InsightsReviewReport {
+  return {
+    version: 1,
+    id: 'rev-test-1',
+    generated_at: 1_790_000_000,
+    days: 30,
+    engine: 'deterministic',
+    sampled_sessions: 5,
+    redacted_hits: 4,
+    headline: 'File-grounded prompts cut rework to 6.3% while exec_command loops caused most friction.',
+    strengths: [
+      {
+        title: 'Strong prompt cache reuse',
+        detail: 'Long-lived context stays warm across turns.',
+        evidence: '18 sessions · 70% cache hit rate',
+        metric: '70% cache',
+        severity: 'positive',
+      },
+    ],
+    improvements: [
+      {
+        title: 'Break exec_command retry loops early',
+        detail: 'Verify build flags before repeating the same shell command.',
+        evidence: 'exec_command: 15.0% fail · 3 loops',
+        metric: '15.0% fail',
+        severity: 'high',
+      },
+    ],
+    recommendations: [
+      {
+        id: 'rec-1',
+        title: 'Attach file paths and error excerpts upfront',
+        topic: 'workflows',
+        lesson: 'Include exact file paths and failing command output in the initial prompt.',
+        kind: 'kb_rule',
+        evidence: 'Grounded 6.3% vs short_vague 40.0% rework',
+        saved_to_kb: false,
+      },
+      {
+        id: 'rec-2',
+        title: 'Archive dormant skills',
+        topic: 'workflows',
+        lesson: 'Prune skills with zero invocations over 30 days to reduce context clutter.',
+        kind: 'skill_prune',
+        evidence: '2 dormant skills',
+        saved_to_kb: true,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+describe('INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)', () => {
+  test('Phone compact shows empty opt-in callout, generates review with loading state, saves to KB, and hands off to HQ', async () => {
+    const report = makeFixtureReport();
+    const generated = makeFixtureReview();
+    let resolveReview!: (rev: InsightsReviewReport) => void;
+    const onGenerateReview = jest.fn(
+      (_opts: InsightsReviewRequest) =>
+        new Promise<InsightsReviewReport>(resolve => {
+          resolveReview = resolve;
+        }),
+    );
+    const onSaveRecommendationToKB = jest.fn(async (_payload: InsightsKBCaptureRequest) => ({
+      ok: true,
+      saved_to_kb: true,
+      marked: true,
+    }));
+    const onDiscussWithHQ = jest.fn();
+
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <InsightsSheet
+          visible
+          layout="compact"
+          report={report}
+          onGenerateReview={onGenerateReview}
+          onSaveRecommendationToKB={onSaveRecommendationToKB}
+          onDiscussWithHQ={onDiscussWithHQ}
+          pal={paletteFor('dark')}
+          zh={false}
+          onClose={() => {}}
+        />,
+      );
+    });
+
+    // Empty opt-in coaching state before generation.
+    expect(tree.root.findAllByProps({testID: 'insights-coaching-review'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'insights-review-empty'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'insights-review-content'})).toHaveLength(0);
+    const emptyOut = texts(tree).join(' ');
+    expect(emptyOut).toContain('Coaching Review');
+    expect(emptyOut).toContain('Opt-in · Local redaction');
+    expect(emptyOut).toContain('Generate Review');
+
+    // Trigger Generate Review and verify in-flight loading state.
+    act(() => {
+      tree.root.findByProps({testID: 'insights-generate-review'}).props.onPress();
+    });
+    expect(onGenerateReview).toHaveBeenCalledWith({days: 30}, expect.anything());
+    expect(tree.root.findAllByProps({testID: 'insights-review-loading'}).length).toBeGreaterThan(0);
+    expect(texts(tree).join(' ')).toContain('Generating…');
+
+    // Resolve review and verify compact stacked Coaching Review sections.
+    await act(async () => {
+      resolveReview(generated);
+      await Promise.resolve();
+    });
+
+    expect(tree.root.findAllByProps({testID: 'insights-review-empty'})).toHaveLength(0);
+    expect(tree.root.findAllByProps({testID: 'insights-review-grid-compact'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'insights-review-strengths'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'insights-review-improvements'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'insights-review-recommendations'}).length).toBeGreaterThan(0);
+
+    const populatedOut = texts(tree).join(' ');
+    expect(populatedOut).toContain('Redacted · 4 masked');
+    expect(populatedOut).toContain('Strong prompt cache reuse');
+    expect(populatedOut).toContain('Break exec_command retry loops early');
+    expect(populatedOut).toContain('Attach file paths and error excerpts upfront');
+    expect(populatedOut).toContain('Save to KB');
+    expect(populatedOut).toContain('Discuss with HQ');
+    expect(populatedOut).not.toContain('Supervisor');
+
+    // One-click Save to KB transitions rec-1 to "Saved ✓".
+    await act(async () => {
+      tree.root.findByProps({testID: 'insights-rec-save-rec-1'}).props.onPress();
+      await Promise.resolve();
+    });
+    expect(onSaveRecommendationToKB).toHaveBeenCalledWith({
+      topic: 'workflows',
+      lesson: 'Include exact file paths and failing command output in the initial prompt.',
+      review_id: 'rev-test-1',
+      recommendation_id: 'rec-1',
+    });
+    const savedBtn = tree.root.findByProps({testID: 'insights-rec-save-rec-1'});
+    expect(savedBtn.props.disabled).toBe(true);
+    const savedBtnText = savedBtn
+      .findAllByType(Text)
+      .map(n => n.props.children)
+      .flat()
+      .join(' ');
+    expect(savedBtnText).toContain('Saved ✓');
+
+    // Discuss with HQ invokes callback with concise grounded prompt.
+    act(() => {
+      tree.root.findByProps({testID: 'insights-rec-discuss-rec-1'}).props.onPress();
+    });
+    expect(onDiscussWithHQ).toHaveBeenCalledTimes(1);
+    const promptArg = onDiscussWithHQ.mock.calls[0][0] as string;
+    expect(promptArg).toContain('Attach file paths and error excerpts upfront');
+    expect(promptArg).toContain('workflows');
+
+    act(() => tree.unmount());
+  });
+
+  test('iPad wide renders 3-column localized Chinese Coaching Review, Save to KB transition, and Discuss with HQ', async () => {
+    const review = makeFixtureReview();
+    const report = makeFixtureReport({latest_review: review});
+    const onSaveRecommendationToKB = jest.fn(async () => ({
+      ok: true,
+      saved_to_kb: true,
+      marked: true,
+    }));
+    const onDiscussWithHQ = jest.fn();
+
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <InsightsSheet
+          visible
+          layout="regular"
+          report={report}
+          onGenerateReview={async () => review}
+          onSaveRecommendationToKB={onSaveRecommendationToKB}
+          onDiscussWithHQ={onDiscussWithHQ}
+          pal={paletteFor('light')}
+          zh={true}
+          onClose={() => {}}
+        />,
+      );
+    });
+
+    expect(tree.root.findAllByProps({testID: 'insights-wide-layout'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'insights-review-grid-wide'}).length).toBeGreaterThan(0);
+
+    const out = texts(tree).join(' ');
+    expect(out).toContain('深度复盘建议');
+    expect(out).toContain('已脱敏 · 遮蔽 4 处');
+    expect(out).toContain('优势表现');
+    expect(out).toContain('摩擦与改进');
+    expect(out).toContain('可执行建议');
+    expect(out).toContain('存入 KB');
+    expect(out).toContain('已存入 ✓');
+    expect(out).toContain('和 HQ 讨论');
+    expect(out).not.toContain('中控');
+
+    // Pre-saved rec-2 is already disabled.
+    expect(tree.root.findByProps({testID: 'insights-rec-save-rec-2'}).props.disabled).toBe(true);
+
+    // Save rec-1 on iPad and verify button flips to the Chinese saved label.
+    await act(async () => {
+      tree.root.findByProps({testID: 'insights-rec-save-rec-1'}).props.onPress();
+      await Promise.resolve();
+    });
+    expect(onSaveRecommendationToKB).toHaveBeenCalledWith(
+      expect.objectContaining({review_id: 'rev-test-1', recommendation_id: 'rec-1'}),
+    );
+    const savedBtn = tree.root.findByProps({testID: 'insights-rec-save-rec-1'});
+    expect(savedBtn.props.disabled).toBe(true);
+    const savedText = savedBtn
+      .findAllByType(Text)
+      .map(n => n.props.children)
+      .flat()
+      .join(' ');
+    expect(savedText).toContain('已存入 ✓');
+
+    // Discuss with HQ passes localized Chinese prompt.
+    act(() => {
+      tree.root.findByProps({testID: 'insights-rec-discuss-rec-1'}).props.onPress();
+    });
+    expect(onDiscussWithHQ).toHaveBeenCalledWith(
+      expect.stringContaining('Attach file paths and error excerpts upfront'),
+    );
+
+    act(() => tree.unmount());
+  });
+
+  test('demoClient supports generateInsightsReview and saveInsightsRecommendationToKB end-to-end', async () => {
+    const demo = makeDemoClient('en');
+    const initial = await demo.insights({days: 30});
+    expect(initial.latest_review).toBeUndefined();
+
+    const review = await demo.generateInsightsReview({days: 30});
+    expect(review.strengths.length).toBeGreaterThan(0);
+    expect(review.improvements.length).toBeGreaterThan(0);
+    expect(review.recommendations.length).toBeGreaterThan(0);
+    expect(review.redacted_hits).toBeGreaterThan(0);
+
+    const rec = review.recommendations[0];
+    const saved = await demo.saveInsightsRecommendationToKB({
+      topic: rec.topic,
+      lesson: rec.lesson,
+      review_id: review.id,
+      recommendation_id: rec.id,
+    });
+    expect(saved.ok).toBe(true);
+    expect(saved.saved_to_kb).toBe(true);
+    expect(saved.marked).toBe(true);
+
+    const updated = await demo.insights({days: 30});
+    expect(updated.latest_review?.recommendations[0].saved_to_kb).toBe(true);
+    demo.dispose();
   });
 });

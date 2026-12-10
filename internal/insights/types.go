@@ -1,6 +1,6 @@
 // Package insights builds a local-first, cgo-free, deterministic multi-agent
 // session analytics index over native agent transcripts (Claude Code, Codex,
-// Antigravity, Kimi Code, OpenCode, and DeepSeek Harness).
+// Antigravity, Kimi Code, OpenCode, DeepSeek Harness, Cursor, and Gemini CLI).
 //
 // It never duplicates raw transcript logs. Instead, it keeps one compact
 // watermarked ledger under state.StorePath("insights") and folds newly appended
@@ -148,6 +148,83 @@ type Report struct {
 	InstalledCount  int               `json:"installed_skills_count"`
 	Tools           []ToolStat        `json:"tools"`
 	Friction        []FrictionSession `json:"friction_sessions"`
+	LatestReview    *ReviewReport     `json:"latest_review,omitempty"`
+}
+
+// ReviewItem is one evidence-backed finding in the Coaching Review Strengths or Improvements column.
+type ReviewItem struct {
+	Title    string `json:"title"`
+	Detail   string `json:"detail"`
+	Evidence string `json:"evidence,omitempty"`
+	Metric   string `json:"metric,omitempty"`
+	Severity string `json:"severity,omitempty"` // "positive" | "medium" | "high"
+}
+
+// ReviewRecommendation is one actionable suggestion that can be captured into KB or discussed with HQ.
+type ReviewRecommendation struct {
+	ID        string `json:"id"`
+	Title     string `json:"title"`
+	Topic     string `json:"topic"`
+	Lesson    string `json:"lesson"`
+	Kind      string `json:"kind"` // "kb_rule" | "skill_prune" | "workflow_fix"
+	Evidence  string `json:"evidence,omitempty"`
+	SavedToKB bool   `json:"saved_to_kb,omitempty"`
+}
+
+// ReviewReport is the persisted opt-in periodic deep coaching review.
+type ReviewReport struct {
+	Version         int                    `json:"version"`
+	ID              string                 `json:"id"`
+	GeneratedAt     int64                  `json:"generated_at"`
+	Days            int                    `json:"days"`
+	Agent           string                 `json:"agent,omitempty"`
+	Project         string                 `json:"project,omitempty"`
+	Engine          string                 `json:"engine"`
+	SampledSessions int                    `json:"sampled_sessions"`
+	RedactedHits    int                    `json:"redacted_hits"`
+	Headline        string                 `json:"headline"`
+	Strengths       []ReviewItem           `json:"strengths"`
+	Improvements    []ReviewItem           `json:"improvements"`
+	Recommendations []ReviewRecommendation `json:"recommendations"`
+}
+
+// RedactedSessionSample is a compact, secret-masked session digest prepared for coaching synthesis.
+type RedactedSessionSample struct {
+	SessionID       string   `json:"session_id"`
+	Agent           string   `json:"agent"`
+	Project         string   `json:"project,omitempty"`
+	Category        string   `json:"category"` // "high_friction" | "high_efficiency"
+	Prompts         int      `json:"prompts"`
+	Turns           int      `json:"turns"`
+	Corrections     int      `json:"corrections"`
+	FrictionScore   int      `json:"friction_score"`
+	FrictionReasons []string `json:"friction_reasons,omitempty"`
+	TopToolErrors   []string `json:"top_tool_errors,omitempty"`
+}
+
+// RedactedSamplePack holds sanitized session digests and aggregate context for review synthesis.
+type RedactedSamplePack struct {
+	GeneratedAt  int64                   `json:"generated_at"`
+	Days         int                     `json:"days"`
+	Agent        string                  `json:"agent,omitempty"`
+	Project      string                  `json:"project,omitempty"`
+	RedactedHits int                     `json:"redacted_hits"`
+	Report       Report                  `json:"report"`
+	Samples      []RedactedSessionSample `json:"samples"`
+}
+
+// ReviewOptions configures an opt-in GenerateReview run.
+type ReviewOptions struct {
+	Now             time.Time
+	Days            int
+	Agent           string
+	Project         string
+	MaxSamples      int
+	InstalledSkills []string
+	HomeDir         string
+	// Runner optionally enriches the review from an already-redacted sample pack.
+	// If nil or returning an error, GenerateReview falls back to deterministic synthesis.
+	Runner func(pack RedactedSamplePack) (ReviewReport, error)
 }
 
 // IndexMeta describes the local incremental index health.

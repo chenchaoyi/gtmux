@@ -595,7 +595,8 @@ MAP-73814841a1bf,L2,reviewed implementation,internal/app/hqworkspace_triage_test
 MAP-842ff3d22c86,L1,reviewed implementation,internal/app/hqworkspace_triage_test.go,87,reviewed-selector,TestHRR003IngestionRoutesActiveAndIdleSessionsPastCompletedMatters,False,"HPT-002,HRR-003"
 MAP-acfe376abd7d,L2,reviewed implementation,internal/app/input_archive_doctor_test.go,11,reviewed-selector,TestSPL025ArchiveDoctorWarnsAboutCapacityAndRepair,False,SPL-025
 MAP-a528c4dea12f,L2,reviewed implementation,internal/app/input_spool_doctor_test.go,12,reviewed-selector,TestInputSpoolDoctorShowsWeightedSaturation,False,SPL-INCIDENT-003
-MAP-34d5627e1927,L1,go:internal,internal/app/insights_test.go,33,reviewed-selector,TestINS003_CLIInsightsJSONAndSessions,False,INS-003
+MAP-34d5627e1927,L1,go:internal,internal/app/insights_test.go,33,reviewed-selector,TestINS003_CLIInsightsJSONAndSessions,False,"INS-003,INS2-003"
+MAP-23461c7ff57e,L1,go:internal,internal/app/insights_test.go,91,reviewed-selector,TestINS2_003_CLIInsightsReviewAndKBCapture,False,"INS-003,INS2-003"
 LEG-eb2db2f832b5,L1,Go core / CLI / server,internal/app/install_selection_test.go,13,Test,TestAutoHookSelectionPreservesExplicitScopeAndDisabledPolicy,False,legacy-not-retrospectively-reviewed
 LEG-48a2a40df323,L1,Go core / CLI / server,internal/app/install_selection_test.go,32,Test,TestDSHBinaryDetectionDoesNotEnableTUI,False,legacy-not-retrospectively-reviewed
 LEG-ea2ca368e422,L1,Go core / CLI / server,internal/app/install_selection_test.go,53,Test,TestExplicitDSHInstallUsesBundledWriter,False,legacy-not-retrospectively-reviewed
@@ -2555,6 +2556,9 @@ MAP-5fbb5d32319a,L1,go:internal,internal/insights/insights_test.go,42,reviewed-s
 MAP-ad53fe8b4a1e,L1,go:internal,internal/insights/insights_test.go,156,reviewed-selector,TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction,False,"INS-001,INS-002,SWK-002"
 MAP-183114ae8dcd,L1,go:internal,internal/insights/insights_test.go,274,reviewed-selector,TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages,False,"INS-001,INS-002,SWK-002"
 MAP-a4e6214ca1f1,L1,go:internal,internal/insights/pbt_test.go,12,reviewed-selector,TestPBT031_IncrementalSplitEquivalenceAndBoundedRates,False,PBT-031
+MAP-d77d9b2de605,L1,go:internal,internal/insights/phase2_test.go,12,reviewed-selector,TestINS2_001_RedactionMasksSecretsPreservesTechnicalIDs,False,"INS2-001,INS2-002,INS2-003"
+MAP-ecb6bcc54530,L1,go:internal,internal/insights/phase2_test.go,96,reviewed-selector,TestINS2_002_OptInReviewPersistenceFallbackAndKBSavedMarker,False,"INS2-001,INS2-002,INS2-003"
+MAP-76a8d942169e,L1,go:internal,internal/insights/phase2_test.go,216,reviewed-selector,TestINS2_003_CursorAndGeminiPureGoIncrementalAdapters,False,"INS2-001,INS2-002,INS2-003"
 LEG-306bc45cf75a,G,Go core / CLI / server,internal/knowledge/axes_test.go,45,Test,TestLegacyRecordsAreMigratedAtReadOnly,False,legacy-not-retrospectively-reviewed
 LEG-d7534982a977,L1,Go core / CLI / server,internal/knowledge/axes_test.go,72,Test,TestAddCarriesTheAxes,False,legacy-not-retrospectively-reviewed
 LEG-570adc66bbc0,L1,Go core / CLI / server,internal/knowledge/axes_test.go,95,Test,TestAddFromMinedCandidatesCountsTheObservations,False,legacy-not-retrospectively-reviewed
@@ -3528,7 +3532,8 @@ MAP-bc15eb3e19ac,L2,Go core / CLI / server,internal/server/hq_test.go,544,review
 LEG-e9aaa583dc91,L2,Go core / CLI / server,internal/server/hqmemory_test.go,16,Test,TestHQMemoryStreamsAnArchiveToTheOwner,False,legacy-not-retrospectively-reviewed
 LEG-2bd02dda27e0,L2,Go core / CLI / server,internal/server/hqmemory_test.go,58,Test,TestHQMemoryOnAMachineWithNoSupervisor,False,legacy-not-retrospectively-reviewed
 LEG-72a7828cf6f0,L2,Go core / CLI / server,internal/server/hqworkspace_test.go,13,Test,TestHQWorkspaceReadBoundary,False,legacy-not-retrospectively-reviewed
-MAP-f8f7ed94adc0,L1,go:internal,internal/server/insights_test.go,10,reviewed-selector,TestINS003_InsightsEndpointsOwnerAllowedGuestForbidden,False,INS-003
+MAP-f8f7ed94adc0,L1,go:internal,internal/server/insights_test.go,11,reviewed-selector,TestINS003_InsightsEndpointsOwnerAllowedGuestForbidden,False,"INS-003,INS2-003"
+MAP-c0a87beb176f,L1,go:internal,internal/server/insights_test.go,73,reviewed-selector,TestINS2_003_InsightsReviewAndKBEndpointsAuth,False,"INS-003,INS2-003"
 LEG-f2259a53f644,L2,Go core / CLI / server,internal/server/interaction_test.go,11,Test,TestInteractionScreenAndAskGates,False,legacy-not-retrospectively-reviewed
 LEG-6246b9db83ea,L2,Go core / CLI / server,internal/server/interaction_test.go,68,Test,TestInteractionTextBoundedAndPlain,False,legacy-not-retrospectively-reviewed
 MAP-caadedd2faba,L1,Go core / CLI / server,internal/server/interaction_test.go,83,reviewed-selector,TestAFS003_InteractionExcludesFeedbackSurveyOptions,False,AFS-003
@@ -3866,9 +3871,12 @@ MAP-9d9acd4ae5be,L1,go:testdata,internal/server/web/hq-hub.test.cjs,830,reviewed
 MAP-cdb9c8acd3eb,L2,go:testdata,internal/server/web/hq-hub.test.cjs,948,reviewed-selector,"PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004"
 MAP-1255cda487c1,L1,go:testdata,internal/server/web/hq-hub.test.cjs,1072,reviewed-selector,"SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004"
 MAP-e182d1374478,L1,go:testdata,internal/server/web/hq-hub.test.cjs,1185,reviewed-selector,PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high,False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004"
-MAP-edbef8cfa106,L1,go:testdata,internal/server/web/hq-insights.test.cjs,135,reviewed-selector,"INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",False,INS-004
-MAP-21b851923c11,L1,go:testdata,internal/server/web/hq-insights.test.cjs,239,reviewed-selector,"INS-004 Web HQ Insights renders localized ZH labels, loading, error retry, and empty states",False,INS-004
-MAP-2c34fbd3faac,L1,go:testdata,internal/server/web/hq-insights.test.cjs,289,reviewed-selector,"INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode triangles",False,INS-004
+MAP-edbef8cfa106,L1,go:testdata,internal/server/web/hq-insights.test.cjs,135,reviewed-selector,"INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",False,"INS-004,INS2-004"
+MAP-21b851923c11,L1,go:testdata,internal/server/web/hq-insights.test.cjs,239,reviewed-selector,"INS-004 Web HQ Insights renders localized ZH labels, loading, error retry, and empty states",False,"INS-004,INS2-004"
+MAP-2c34fbd3faac,L1,go:testdata,internal/server/web/hq-insights.test.cjs,289,reviewed-selector,"INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode triangles",False,"INS-004,INS2-004"
+MAP-13ab98ea8d42,L1,go:testdata,internal/server/web/hq-insights.test.cjs,368,reviewed-selector,INS2-004 Web HQ Insights renders empty opt-in Coaching Review callout and loading state,False,"INS-004,INS2-004"
+MAP-ead7e23e7a04,L1,go:testdata,internal/server/web/hq-insights.test.cjs,419,reviewed-selector,"INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB transition, and Discuss with HQ callback",False,"INS-004,INS2-004"
+MAP-4ffa15f76a22,L1,go:testdata,internal/server/web/hq-insights.test.cjs,534,reviewed-selector,"INS2-004 Web HQ Insights Phase 2 API wiring, Discuss handoff, and responsive CSS craft",False,"INS-004,INS2-004"
 MAP-cba5c7f3a642,L1,go:testdata,internal/server/web/hq-machine.test.cjs,43,reviewed-selector,"MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",False,"MDX-005,MDX-006"
 MAP-cc689c673152,L1,go:testdata,internal/server/web/hq-machine.test.cjs,144,reviewed-selector,MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js,False,"MDX-005,MDX-006"
 MAP-d8a43e052824,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,39,reviewed-selector,HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH,False,"HITL-007,HCS-005,CHO-002"
@@ -4574,8 +4582,10 @@ LEG-6bd70e72cb0d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQImportTes
 LEG-d813a9e7ad04,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQImportTests.swift,168,XCTest,testArchiveHeaderDrivesPasswordAndSelectionResetsSecrets,False,legacy-not-retrospectively-reviewed
 LEG-12437900bcff,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQImportTests.swift,195,XCTest,testEncryptedBackupCannotPreviewUntilPasswordIsProvided,False,legacy-not-retrospectively-reviewed
 LEG-2658421c4e5f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQImportTests.swift,207,XCTest,testHostedLayoutsAreCompactUntilReviewInBothLanguagesAndAppearances,False,legacy-not-retrospectively-reviewed
-MAP-ffd5ca3a3d55,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQInsightsTests.swift,132,reviewed-selector,testINS004_InsightsDecodeAndResourcePageMetadata,False,INS-004
-MAP-fd69b631cccb,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQInsightsTests.swift,211,reviewed-selector,testINS004_HQInsightsViewRendersPopulatedAndEmptyStates,False,INS-004
+MAP-ffd5ca3a3d55,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQInsightsTests.swift,132,reviewed-selector,testINS004_InsightsDecodeAndResourcePageMetadata,False,"INS-004,INS2-004"
+MAP-fd69b631cccb,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQInsightsTests.swift,211,reviewed-selector,testINS004_HQInsightsViewRendersPopulatedAndEmptyStates,False,"INS-004,INS2-004"
+MAP-3b682aa977fd,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQInsightsTests.swift,309,reviewed-selector,testINS2004_CoachingReviewDecodeBackwardCompatAndCopy,False,"INS-004,INS2-004"
+MAP-5babacea25aa,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQInsightsTests.swift,389,reviewed-selector,testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow,False,"INS-004,INS2-004"
 LEG-7666b436e535,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,24,XCTest,testEachActIsTheCLIVerbOfTheSameName,False,legacy-not-retrospectively-reviewed
 LEG-4bfdcb31952c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,58,XCTest,testTheReasonIsNeverDroppedOrReordered,False,legacy-not-retrospectively-reviewed
 LEG-f2610d008cdb,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift,76,XCTest,testAPendingPromotionOffersTheExitItsAudienceHas,False,legacy-not-retrospectively-reviewed
@@ -4652,9 +4662,11 @@ LEG-1fe52f796d45,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQReaderTes
 LEG-0e746508faec,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,73,XCTest,testOnlySelectedDestinationReadsAndStartIsIdempotent,False,legacy-not-retrospectively-reviewed
 LEG-8feead4ef89b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,106,XCTest,testFailedReadRetainsSnapshotAndRetryClearsError,False,legacy-not-retrospectively-reviewed
 LEG-27e3dd6b3d4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,126,XCTest,testLatePriorReadCannotReplaceSelectedPageAndSamePageIsGated,False,legacy-not-retrospectively-reviewed
-MAP-ae2b45bed916,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,141,reviewed-selector,testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004"
-MAP-c8e16782f03b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,173,reviewed-selector,testLoadEntryDetailPassesRevealOnlyForSensitiveEntries,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004"
-MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,222,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004"
+MAP-ae2b45bed916,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,141,reviewed-selector,testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+MAP-c8e16782f03b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,173,reviewed-selector,testLoadEntryDetailPassesRevealOnlyForSensitiveEntries,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,222,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+MAP-6dd8245b3ebe,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,277,reviewed-selector,testINS2004_GenerateInsightsReviewAndSaveRecommendationToKB,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+MAP-563150dc1101,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,404,reviewed-selector,testINS2004_InsightsReviewAndKBFallbackToCLIWhenServeUnavailable,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
 MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,"USG-CMP-004,AGY-LMT-002"
 MAP-17f0cdea925f,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,87,reviewed-selector,testAGYLMT002_AntigravitySessionModelPaceAndTitle,False,"USG-CMP-004,AGY-LMT-002"
 LEG-16e1e2fef9a6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,16,XCTest,testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory,False,legacy-not-retrospectively-reviewed
@@ -6183,10 +6195,11 @@ MAP-f38035a7c2fe,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWor
 MAP-f119dbaabb64,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,162,reviewed-selector,late HQ overview and matter responses,False,"CT-DRAFT,CT-HQ,MSD-010"
 MAP-acb5ed213eb0,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,209,reviewed-selector,a prepared HQ question stays scoped,False,"CT-DRAFT,CT-HQ,MSD-010"
 MAP-f74e6b218e01,L2,reviewed implementation,mobileapp/src/screens/HistoryEchoHandoff.test.tsx,41,reviewed-selector,CRR-001,False,"CAR-003,CRR-001"
-MAP-7aef45d086ac,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,144,reviewed-selector,"Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",False,INS-004
-MAP-683fab9dda8e,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,187,reviewed-selector,iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization,False,INS-004
-MAP-33a28609bb92,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,220,reviewed-selector,"renders clean empty state, unsupported state, and handles timeframe switch and refresh",False,INS-004
-MAP-b8274e499a84,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,284,reviewed-selector,"HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",False,INS-004
+MAP-7aef45d086ac,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,151,reviewed-selector,"Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",False,"INS-004,INS2-004"
+MAP-683fab9dda8e,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,194,reviewed-selector,iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization,False,"INS-004,INS2-004"
+MAP-33a28609bb92,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,227,reviewed-selector,"renders clean empty state, unsupported state, and handles timeframe switch and refresh",False,"INS-004,INS2-004"
+MAP-b8274e499a84,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,291,reviewed-selector,"HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",False,"INS-004,INS2-004"
+MAP-14a910e98b52,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,410,reviewed-selector,INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad),False,"INS-004,INS2-004"
 MAP-d884138987a2,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx,164,reviewed-selector,"KBHF-003 compact: Takeaways card, collapsed evidence, 3-card standing-rule picker with optional notes, and separate product feedback",False,KBHF-003
 MAP-20a9e227fb2e,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx,168,reviewed-selector,"KBHF-003 regular: Takeaways card, collapsed evidence, 3-card standing-rule picker with optional notes, and separate product feedback",False,KBHF-003
 MAP-9aa90ce489ab,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx,31,reviewed-selector,"KBP1-006 Mobile KnowledgeSheet supports Active Rules, Inbox, Vault reveal=0 to reveal=1, backlinks, tags, Entry info, and 680pt iPad split",False,KBP1-006

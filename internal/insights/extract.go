@@ -545,6 +545,10 @@ func scanFile(agent, path string, start int64, acc *sessionAccumulator) (int64, 
 		return scanOpencode(path, start, acc)
 	case "dsh":
 		return scanDSH(path, start, acc)
+	case "cursor":
+		return scanCursor(path, start, acc)
+	case "gemini":
+		return scanGemini(path, start, acc)
 	default:
 		return start, 0, nil
 	}

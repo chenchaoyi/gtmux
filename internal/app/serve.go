@@ -554,6 +554,15 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		InsightsSessions: func(days int, agent, project string, frictionOnly bool, limit int) (any, error) {
 			return loadOrSyncInsightsSessions(days, agent, project, frictionOnly, limit)
 		},
+		InsightsLatestReview: func() (any, error) {
+			return loadInsightsLatestReview()
+		},
+		InsightsGenerateReview: func(days int, agent, project string) (any, error) {
+			return runInsightsReview(days, agent, project)
+		},
+		InsightsCaptureKB: func(topic, lesson, reviewID, recommendationID string) (any, error) {
+			return captureInsightsKB(topic, lesson, reviewID, recommendationID)
+		},
 		Theme:         terminal.Appearance,
 		Host:          serveHostInfo,
 		OnClients:     writeRemoteClients,

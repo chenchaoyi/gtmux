@@ -1,9 +1,11 @@
+import AppKit
 import SwiftUI
 
 /// Native Session Insights dashboard hosted inside the HQ workspace.
 struct HQInsightsView: View {
     @ObservedObject var l10n: L10n
     @ObservedObject var store: HQResourceStore
+    var onAskHQ: ((String) -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
     @State private var dormantExpanded = false
@@ -24,8 +26,12 @@ struct HQInsightsView: View {
                         VStack(alignment: .leading, spacing: 16) {
                             if report.summary.sessions == 0 {
                                 emptyStateCard(report, p: p)
+                                if report.latestReview != nil {
+                                    coachingReviewSection(report, p: p)
+                                }
                             } else {
                                 kpiSection(report.summary, p: p)
+                                coachingReviewSection(report, p: p)
                                 activitySection(report, p: p)
                                 promptStyleSection(report, p: p)
                                 skillsSection(report, p: p)
@@ -325,6 +331,531 @@ struct HQInsightsView: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(accent.map { $0.opacity(0.32) } ?? p.divider, lineWidth: 1)
         )
+    }
+
+    // MARK: - Coaching Review (Opt-in Phase 2)
+
+    @ViewBuilder
+    private func coachingReviewSection(_ report: HQInsightsReport, p: Theme.Palette) -> some View {
+        let review = report.latestReview
+        let generating = store.isGeneratingInsightsReview
+
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                Label(l10n.tr("Coaching Review", "深度复盘建议"), systemImage: "wand.and.stars")
+                    .font(HQTypography.section)
+                    .foregroundStyle(p.fg)
+                    .lineLimit(1)
+
+                redactionBadge(review: review, p: p)
+
+                Spacer(minLength: 8)
+
+                if review == nil {
+                    Button {
+                        store.generateInsightsReview()
+                    } label: {
+                        generateReviewButtonLabel(hasReview: false, generating: generating)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                    .disabled(generating)
+                    .help(l10n.tr("Generate an opt-in behavioral coaching review with local redaction", "本地脱敏后按需生成行为复盘建议"))
+                    .accessibilityIdentifier("hq-insights-review-generate")
+                } else {
+                    Button {
+                        store.generateInsightsReview()
+                    } label: {
+                        generateReviewButtonLabel(hasReview: true, generating: generating)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(generating)
+                    .help(l10n.tr("Regenerate coaching review for the current filters", "按当前筛选条件重新生成深度复盘"))
+                    .accessibilityIdentifier("hq-insights-review-generate")
+                }
+            }
+
+            if let err = store.insightsReviewError ?? store.insightsKBError, !err.isEmpty {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.Status.errored)
+                        .accessibilityHidden(true)
+                    Text(err)
+                        .font(HQTypography.caption)
+                        .foregroundStyle(Theme.Status.errored)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Theme.Status.errored.opacity(0.08))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Theme.Status.errored.opacity(0.28), lineWidth: 1)
+                )
+            }
+
+            if let review {
+                coachingReviewPopulatedBody(review, p: p)
+            } else {
+                coachingReviewEmptyOptIn(p: p)
+            }
+        }
+        .padding(16)
+        .background(cardSurface(p: p))
+        .overlay(cardBorder(p: p))
+        .accessibilityIdentifier("hq-insights-coaching-review")
+    }
+
+    @ViewBuilder
+    private func generateReviewButtonLabel(hasReview: Bool, generating: Bool) -> some View {
+        HStack(spacing: 6) {
+            if generating {
+                ProgressView()
+                    .controlSize(.small)
+                Text(l10n.tr("Generating…", "生成中…"))
+                    .font(HQTypography.caption)
+            } else {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 14, weight: .medium))
+                    .accessibilityHidden(true)
+                Text(hasReview ? l10n.tr("Regenerate", "重新生成") : l10n.tr("Generate Review", "生成深度复盘"))
+                    .font(HQTypography.caption)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func redactionBadge(review: InsightsReviewReport?, p: Theme.Palette) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "lock.shield")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Theme.Status.idle)
+                .accessibilityHidden(true)
+            Text(Self.redactionBadgeText(review: review, l10n: l10n))
+                .font(HQTypography.caption.monospacedDigit())
+                .foregroundStyle(p.fg2)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(
+            Capsule()
+                .fill(Theme.Status.idle.opacity(0.10))
+        )
+        .overlay(
+            Capsule()
+                .strokeBorder(Theme.Status.idle.opacity(0.30), lineWidth: 1)
+        )
+        .accessibilityIdentifier("hq-insights-review-redacted-badge")
+    }
+
+    @ViewBuilder
+    private func coachingReviewEmptyOptIn(p: Theme.Palette) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(
+                l10n.tr(
+                    "On-demand behavioral review across sampled sessions. Secrets, tokens, emails, and PII are redacted locally before synthesis.",
+                    "按需对抽样会话生成行为复盘。所有密钥、令牌、邮箱与个人敏感信息均在本地完成脱敏后再合成建议。"
+                )
+            )
+            .font(HQTypography.body)
+            .foregroundStyle(p.fg2)
+            .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                metaChip(l10n.tr("Opt-in only", "仅手动触发"), symbol: "hand.tap", p: p)
+                metaChip(l10n.tr("Zero background runs", "无后台自动运行"), symbol: "checkmark.shield", p: p)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.rowSelected.opacity(0.32)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+        .accessibilityIdentifier("hq-insights-review-empty")
+    }
+
+    @ViewBuilder
+    private func coachingReviewPopulatedBody(_ review: InsightsReviewReport, p: Theme.Palette) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !review.headline.isEmpty {
+                Text(review.headline)
+                    .font(HQTypography.body)
+                    .foregroundStyle(p.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(alignment: .center, spacing: 8) {
+                Text(reviewMetadataLine(review))
+                    .font(HQTypography.caption.monospacedDigit())
+                    .foregroundStyle(p.fg3)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 8)
+                Button {
+                    triggerDiscussWithHQ(review: review, recommendation: nil)
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "bubble.left.and.text.bubble.right")
+                            .font(.system(size: 14, weight: .medium))
+                            .accessibilityHidden(true)
+                        Text(l10n.tr("Discuss with HQ", "与 HQ 讨论"))
+                            .font(HQTypography.caption)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help(l10n.tr("Prefill HQ console with a concise summary of this review", "将复盘摘要填入 HQ 对话框以进一步讨论"))
+                .accessibilityIdentifier("hq-insights-review-discuss")
+            }
+
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 260), spacing: 12, alignment: .top)],
+                alignment: .leading,
+                spacing: 12
+            ) {
+                reviewColumnCard(
+                    title: l10n.tr("Strengths", "做得好的地方"),
+                    symbol: "checkmark.seal",
+                    accent: Theme.Status.idle,
+                    p: p
+                ) {
+                    if review.strengths.isEmpty {
+                        Text(l10n.tr("No highlighted strengths in this window.", "当前窗口暂无突出亮点。"))
+                            .font(HQTypography.caption)
+                            .foregroundStyle(p.fg3)
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(Array(review.strengths.enumerated()), id: \.offset) { _, item in
+                                reviewItemRow(item, fallbackAccent: Theme.Status.idle, p: p)
+                            }
+                        }
+                    }
+                }
+
+                reviewColumnCard(
+                    title: l10n.tr("Friction & Improvements", "主要摩擦与改进点"),
+                    symbol: "exclamationmark.triangle",
+                    accent: Theme.Status.waiting,
+                    p: p
+                ) {
+                    if review.improvements.isEmpty {
+                        Text(l10n.tr("No major friction signals detected.", "当前窗口未发现明显摩擦信号。"))
+                            .font(HQTypography.caption)
+                            .foregroundStyle(p.fg3)
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(Array(review.improvements.enumerated()), id: \.offset) { _, item in
+                                reviewItemRow(item, fallbackAccent: Theme.Status.errored, p: p)
+                            }
+                        }
+                    }
+                }
+
+                reviewColumnCard(
+                    title: l10n.tr("Actionable Recommendations", "可执行沉淀建议"),
+                    symbol: "lightbulb",
+                    accent: Theme.Status.working,
+                    p: p
+                ) {
+                    if review.recommendations.isEmpty {
+                        Text(l10n.tr("No recommendations generated yet.", "暂无可执行建议。"))
+                            .font(HQTypography.caption)
+                            .foregroundStyle(p.fg3)
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(review.recommendations) { rec in
+                                recommendationRow(rec, review: review, p: p)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func reviewColumnCard<Content: View>(
+        title: String,
+        symbol: String,
+        accent: Color,
+        p: Theme.Palette,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(HQTypography.rowTitle)
+                    .foregroundStyle(p.fg)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            Divider()
+            content()
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.rowSelected.opacity(0.32)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private func reviewItemRow(_ item: InsightsReviewItem, fallbackAccent: Color, p: Theme.Palette) -> some View {
+        let tint = reviewSeverityColor(item.severity, fallback: fallbackAccent)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(item.title)
+                    .font(HQTypography.caption.weight(.semibold))
+                    .foregroundStyle(p.fg)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                if !item.metric.isEmpty {
+                    Text(item.metric)
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(tint.opacity(0.14)))
+                }
+            }
+            if !item.detail.isEmpty {
+                Text(item.detail)
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !item.evidence.isEmpty {
+                Text(item.evidence)
+                    .font(.system(size: 11))
+                    .foregroundStyle(p.fg3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(p.rowSelected.opacity(0.28)))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private func recommendationRow(
+        _ rec: InsightsReviewRecommendation,
+        review: InsightsReviewReport,
+        p: Theme.Palette
+    ) -> some View {
+        let isSaving = store.savingRecommendationIDs.contains(rec.id)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(rec.title)
+                .font(HQTypography.caption.weight(.semibold))
+                .foregroundStyle(p.fg)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 6) {
+                if !rec.topic.isEmpty {
+                    Text("@\(rec.topic)")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(p.fg2)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(p.rowSelected.opacity(0.6)))
+                        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+                }
+                if !rec.kind.isEmpty {
+                    Text(recommendationKindLabel(rec.kind))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Theme.Status.working)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Theme.Status.working.opacity(0.12)))
+                }
+                Spacer(minLength: 0)
+            }
+
+            if !rec.lesson.isEmpty {
+                Text(rec.lesson)
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if !rec.evidence.isEmpty {
+                Text(rec.evidence)
+                    .font(.system(size: 11))
+                    .foregroundStyle(p.fg3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    store.saveInsightsRecommendationToKB(rec, reviewID: review.id)
+                } label: {
+                    HStack(spacing: 4) {
+                        if isSaving {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text(l10n.tr("Saving…", "保存中…"))
+                                .font(HQTypography.caption)
+                        } else if rec.savedToKB {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Theme.Status.idle)
+                                .accessibilityHidden(true)
+                            Text(l10n.tr("Saved", "已存 KB"))
+                                .font(HQTypography.caption)
+                                .foregroundStyle(Theme.Status.idle)
+                        } else {
+                            Image(systemName: "square.and.arrow.down")
+                                .font(.system(size: 14, weight: .medium))
+                                .accessibilityHidden(true)
+                            Text(l10n.tr("Save to KB", "存入 KB"))
+                                .font(HQTypography.caption)
+                        }
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(isSaving || rec.savedToKB)
+                .accessibilityIdentifier("hq-insights-rec-save-\(rec.id)")
+
+                Button {
+                    triggerDiscussWithHQ(review: review, recommendation: rec)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "bubble.left")
+                            .font(.system(size: 14, weight: .medium))
+                            .accessibilityHidden(true)
+                        Text(l10n.tr("Discuss", "讨论"))
+                            .font(HQTypography.caption)
+                    }
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .help(l10n.tr("Discuss this recommendation with HQ", "与 HQ 讨论这条建议"))
+                .accessibilityIdentifier("hq-insights-rec-discuss-\(rec.id)")
+
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 2)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(p.rowSelected.opacity(0.28)))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+    }
+
+    private func triggerDiscussWithHQ(review: InsightsReviewReport, recommendation: InsightsReviewRecommendation?) {
+        let prompt = Self.discussWithHQPrompt(review: review, recommendation: recommendation, l10n: l10n)
+        if let onAskHQ {
+            onAskHQ(prompt)
+        } else {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(prompt, forType: .string)
+        }
+    }
+
+    private func reviewMetadataLine(_ review: InsightsReviewReport) -> String {
+        var parts: [String] = []
+        parts.append(l10n.tr("\(review.sampledSessions) sampled", "抽样 \(review.sampledSessions) 会话"))
+        if review.engine == "deterministic" {
+            parts.append(l10n.tr("Local deterministic", "本地规则引擎"))
+        } else if !review.engine.isEmpty {
+            parts.append(review.engine)
+        }
+        if review.generatedAt > 0 {
+            parts.append(Self.relativeTime(unixSeconds: review.generatedAt, zh: zh))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func reviewSeverityColor(_ severity: String, fallback: Color) -> Color {
+        switch severity.lowercased() {
+        case "high": return Theme.Status.waiting
+        case "medium": return Theme.Status.errored
+        case "positive": return Theme.Status.idle
+        default: return fallback
+        }
+    }
+
+    private func recommendationKindLabel(_ kind: String) -> String {
+        switch kind.lowercased() {
+        case "kb_rule": return l10n.tr("KB Rule", "知识规则")
+        case "skill_prune": return l10n.tr("Skill Prune", "清理 Skill")
+        case "workflow_fix": return l10n.tr("Workflow", "流程优化")
+        default: return kind
+        }
+    }
+
+    static func redactionBadgeText(review: InsightsReviewReport?, l10n: L10n) -> String {
+        if let hits = review?.redactedHits, hits > 0 {
+            return l10n.tr("Local Redacted · \(hits) masked", "本地脱敏 · \(hits) 处脱敏")
+        }
+        return l10n.tr("Local Redacted", "本地脱敏")
+    }
+
+    static func discussWithHQPrompt(
+        review: InsightsReviewReport,
+        recommendation: InsightsReviewRecommendation? = nil,
+        l10n: L10n
+    ) -> String {
+        if let rec = recommendation {
+            var lines = [
+                l10n.tr(
+                    "Let's discuss this Session Insights coaching recommendation (\(review.id)):",
+                    "请帮我一起讨论这条会话洞察复盘建议（\(review.id)）："
+                ),
+                "- \(rec.title) [@\(rec.topic)]",
+                "- \(rec.lesson)",
+            ]
+            if !rec.evidence.isEmpty {
+                lines.append(l10n.tr("- Evidence: \(rec.evidence)", "- 依据：\(rec.evidence)"))
+            }
+            lines.append(
+                l10n.tr(
+                    "How should we apply or refine this rule in our workflow?",
+                    "请评估这条建议是否值得落地到工作流或 HQ 知识库，并给出具体执行步骤。"
+                )
+            )
+            return lines.joined(separator: "\n")
+        }
+
+        var lines: [String] = [
+            l10n.tr(
+                "Let's review my latest Session Insights Coaching Review (\(review.id), \(review.days == 0 ? "all time" : "last \(review.days)d")):",
+                "请和我一起复盘最新的会话洞察深度复盘（\(review.id)，\(review.days == 0 ? "全部时间" : "近 \(review.days) 天")）："
+            ),
+        ]
+        if !review.headline.isEmpty {
+            lines.append(review.headline)
+        }
+        if !review.improvements.isEmpty {
+            let topIssues = review.improvements.prefix(2).map(\.title).joined(separator: "; ")
+            lines.append(l10n.tr("Key friction: \(topIssues)", "主要摩擦：\(topIssues)"))
+        }
+        if !review.recommendations.isEmpty {
+            let topRecs = review.recommendations.prefix(2).map(\.title).joined(separator: "; ")
+            lines.append(l10n.tr("Suggested actions: \(topRecs)", "可执行建议：\(topRecs)"))
+        }
+        lines.append(
+            l10n.tr(
+                "Which 1-2 workflow changes should we prioritize first?",
+                "建议优先落地哪 1-2 项改进，以及哪些规则值得沉淀进 HQ 知识库？"
+            )
+        )
+        return lines.joined(separator: "\n")
     }
 
     // MARK: - Activity Heatmap & Agent Share
@@ -1040,6 +1571,8 @@ struct HQInsightsView: View {
         case "kimi": return Color(hex: 0x8B5CF6)
         case "opencode": return Theme.Status.idle
         case "dsh": return Theme.Status.errored
+        case "cursor": return Color(hex: 0x10B981)
+        case "gemini": return Color(hex: 0x3B82F6)
         default: return Theme.Status.none
         }
     }
@@ -1086,6 +1619,8 @@ struct HQInsightsView: View {
         case "kimi": return "Kimi Code"
         case "opencode": return "OpenCode"
         case "dsh": return "DeepSeek"
+        case "cursor": return "Cursor"
+        case "gemini": return "Gemini CLI"
         default: return raw.isEmpty ? "Unknown" : raw
         }
     }

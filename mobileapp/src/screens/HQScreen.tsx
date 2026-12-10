@@ -966,6 +966,12 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     onResourceExit?.('console');
     setPrefill({text: prompt, at: Date.now()});
   }, [onResourceExit]);
+  const onInsightsAskHQ = useCallback((prompt: string) => {
+    setInsightsOpen(false);
+    setZone('console');
+    onResourceExit?.('console');
+    setPrefill({text: prompt, at: Date.now()});
+  }, [onResourceExit]);
   const onUsageOpenPane = useCallback((pane: string) => {
     const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
     if (!target) return;
@@ -1413,6 +1419,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         unsupported={insightsUnsupported}
         pal={pal}
         zh={zh}
+        onDiscussWithHQ={demo ? undefined : onInsightsAskHQ}
         onClose={() => {
           setInsightsOpen(false);
           if (openResource?.page === 'insights') onResourceExit?.('overview');

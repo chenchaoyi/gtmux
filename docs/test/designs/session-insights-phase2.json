@@ -1,0 +1,62 @@
+{
+  "id": "session-insights-phase2",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve Phase 2 Session Insights test design (INS2-001 through INS2-004) covering secret/PII redaction, opt-in coaching review persistence and KB capture, pure-Go Cursor and Gemini CLI adapters, owner-only HTTP endpoints, and cross-surface Coaching Review UI before test code",
+    "notes": "Pins zero-leakage redaction while keeping technical IDs intact, deterministic behavioral synthesis with custom runner fallback, pure-Go CGO_ENABLED=0 Cursor/Gemini indexing, owner-only /api/insights/review and /api/insights/kb authorization, and Web/macOS/Mobile Coaching Review rendering."
+  },
+  "cases": [
+    {
+      "id": "INS2-001",
+      "layer": "L1",
+      "description": "Deterministic secret and PII redaction masks API keys, Bearer/JWT tokens, PEM private keys, labeled secrets, emails, mainland China mobile numbers, and Luhn-valid payment cards while preserving git SHAs, UUIDs, and file paths",
+      "setup": "Synthetic prompt/error strings and session summaries containing mixed sensitive credentials, PII, git SHAs, UUIDs, and file paths.",
+      "action": "Run insights.RedactText and insights.BuildRedactedSamplePack over the fixture inputs.",
+      "expected": "Zero raw secrets or PII survive in redacted output or sample packs; hits counter accurately counts masked items; git SHAs, UUIDs, and paths stay intact.",
+      "planned_files": [
+        "internal/insights/phase2_test.go"
+      ]
+    },
+    {
+      "id": "INS2-002",
+      "layer": "L1",
+      "description": "Opt-in periodic deep review synthesizes 3 structured columns (strengths, improvements, recommendations), persists atomically to review.json, attaches latest_review to BuildReport, supports optional custom Runner with fallback, and marks saved recommendations persistently",
+      "setup": "Multi-session insights Index with contrasting grounded vs short-vague sessions, failing tools with consecutive loops, and dormant installed skills in a temp insights dir.",
+      "action": "Invoke GenerateReview (default deterministic engine and custom/failing runner hook), reload via LoadLatestReview and BuildReport, and call MarkRecommendationSaved.",
+      "expected": "ReviewReport contains grounded evidence across all 3 columns, survives disk reload cleanly, falls back cleanly when custom runner errors, and persists saved_to_kb=true.",
+      "planned_files": [
+        "internal/insights/phase2_test.go"
+      ]
+    },
+    {
+      "id": "INS2-003",
+      "layer": "L1",
+      "description": "Pure-Go Cursor and Gemini CLI transcript adapters index incrementally without cgo; gtmux insights review CLI and owner-only GET/POST /api/insights/review + POST /api/insights/kb enforce authorization",
+      "setup": "Synthetic Cursor agent-transcripts JSONL files, Gemini CLI chats/session-*.json + .project_root files, in-process CLI invocation, and httptest Server with owner vs guest tokens.",
+      "action": "Run insights.Sync (initial + incremental append), invoke gtmux insights review --json and text output, and send owner/guest requests to GET/POST /api/insights/review and POST /api/insights/kb.",
+      "expected": "Cursor and Gemini sessions appear with accurate prompts, tools, errors, tokens, and project labels; CLI prints valid JSON and EN/ZH text; owner succeeds (KB candidate recorded) while guest receives HTTP 403.",
+      "planned_files": [
+        "internal/insights/phase2_test.go",
+        "internal/server/insights_test.go",
+        "internal/app/insights_test.go"
+      ]
+    },
+    {
+      "id": "INS2-004",
+      "layer": "L1",
+      "description": "Web HQ Insights tab, macOS HQInsightsView/HQResourceStore, and Mobile/iPad InsightsSheet render opt-in Coaching Review empty state, 3-column generated review with redaction badge, one-click Save to KB transition, and Discuss with HQ handoff cleanly",
+      "setup": "Fixture InsightsReport payloads with and without latest_review plus mocked review/KB API handlers across Web Node DOM tests, macOS Swift XCTest, and Mobile Jest tests.",
+      "action": "Render empty opt-in callout, trigger Generate Review, click Save to KB, and trigger Discuss with HQ across Web, macOS, and Mobile/iPad test suites.",
+      "expected": "All surfaces display localized Coaching Review cards cleanly, update saved state on Save to KB, fire Discuss with HQ handoff with a concise summary prompt, and pass UI Craft guards.",
+      "planned_files": [
+        "internal/server/web/hq-insights.test.cjs",
+        "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift",
+        "mobileapp/src/screens/InsightsSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "229a6e13b1f3ee8c2621232167052ba28d4adaea975c081ff436604d516d49f2"
+}

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -69,6 +70,93 @@ func (s *Server) handleInsightsSessions(w http.ResponseWriter, r *http.Request) 
 	frictionOnly := q.Get("friction_only") == "1" || strings.EqualFold(q.Get("friction_only"), "true")
 
 	out, err := s.deps.InsightsSessions(days, agent, project, frictionOnly, limit)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, errBody(err.Error()))
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) handleInsightsReview(w http.ResponseWriter, r *http.Request) {
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		if s.deps.InsightsLatestReview == nil {
+			writeJSON(w, http.StatusServiceUnavailable, errBody("insights review unavailable"))
+			return
+		}
+		rev, err := s.deps.InsightsLatestReview()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, errBody(err.Error()))
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"review": rev})
+	case http.MethodPost:
+		if s.deps.InsightsGenerateReview == nil {
+			writeJSON(w, http.StatusServiceUnavailable, errBody("insights review unavailable"))
+			return
+		}
+		var body struct {
+			Days    *int   `json:"days"`
+			Agent   string `json:"agent"`
+			Project string `json:"project"`
+		}
+		if r.Body != nil {
+			_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 32*1024)).Decode(&body)
+		}
+		days := 30
+		if body.Days != nil && *body.Days >= 0 {
+			days = *body.Days
+		}
+		out, err := s.deps.InsightsGenerateReview(days, strings.TrimSpace(body.Agent), strings.TrimSpace(body.Project))
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, errBody(err.Error()))
+			return
+		}
+		writeJSON(w, http.StatusOK, out)
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+}
+
+func (s *Server) handleInsightsKB(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if callerScope(r.Context()) == scopeGuest {
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	if s.deps.InsightsCaptureKB == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("insights kb capture unavailable"))
+		return
+	}
+	var body struct {
+		Topic            string `json:"topic"`
+		Lesson           string `json:"lesson"`
+		ReviewID         string `json:"review_id"`
+		RecommendationID string `json:"recommendation_id"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, errBody("invalid json body"))
+		return
+	}
+	body.Topic = strings.TrimSpace(body.Topic)
+	body.Lesson = strings.TrimSpace(body.Lesson)
+	if body.Topic == "" || body.Lesson == "" {
+		writeJSON(w, http.StatusBadRequest, errBody("topic and lesson are required"))
+		return
+	}
+	out, err := s.deps.InsightsCaptureKB(
+		body.Topic,
+		body.Lesson,
+		strings.TrimSpace(body.ReviewID),
+		strings.TrimSpace(body.RecommendationID),
+	)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, errBody(err.Error()))
 		return

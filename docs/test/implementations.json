@@ -1204,10 +1204,12 @@
   },
   "internal/app/insights_test.go": {
     "cases": [
-      "INS-003"
+      "INS-003",
+      "INS2-003"
     ],
     "selectors": [
-      "TestINS003_CLIInsightsJSONAndSessions"
+      "TestINS003_CLIInsightsJSONAndSessions",
+      "TestINS2_003_CLIInsightsReviewAndKBCapture"
     ]
   },
   "internal/app/newsession_test.go": {
@@ -4034,6 +4036,18 @@
       "TestPBT031_IncrementalSplitEquivalenceAndBoundedRates"
     ]
   },
+  "internal/insights/phase2_test.go": {
+    "cases": [
+      "INS2-001",
+      "INS2-002",
+      "INS2-003"
+    ],
+    "selectors": [
+      "TestINS2_001_RedactionMasksSecretsPreservesTechnicalIDs",
+      "TestINS2_002_OptInReviewPersistenceFallbackAndKBSavedMarker",
+      "TestINS2_003_CursorAndGeminiPureGoIncrementalAdapters"
+    ]
+  },
   "internal/knowledge/axes_test.go": {
     "cases": [
       "PHQ-001"
@@ -5412,10 +5426,12 @@
   },
   "internal/server/insights_test.go": {
     "cases": [
-      "INS-003"
+      "INS-003",
+      "INS2-003"
     ],
     "selectors": [
-      "TestINS003_InsightsEndpointsOwnerAllowedGuestForbidden"
+      "TestINS003_InsightsEndpointsOwnerAllowedGuestForbidden",
+      "TestINS2_003_InsightsReviewAndKBEndpointsAuth"
     ]
   },
   "internal/server/interaction_test.go": {
@@ -5792,12 +5808,16 @@
   },
   "internal/server/web/hq-insights.test.cjs": {
     "cases": [
-      "INS-004"
+      "INS-004",
+      "INS2-004"
     ],
     "selectors": [
       "INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",
       "INS-004 Web HQ Insights renders localized ZH labels, loading, error retry, and empty states",
-      "INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode triangles"
+      "INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode triangles",
+      "INS2-004 Web HQ Insights renders empty opt-in Coaching Review callout and loading state",
+      "INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB transition, and Discuss with HQ callback",
+      "INS2-004 Web HQ Insights Phase 2 API wiring, Discuss handoff, and responsive CSS craft"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -6586,11 +6606,14 @@
   },
   "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift": {
     "cases": [
-      "INS-004"
+      "INS-004",
+      "INS2-004"
     ],
     "selectors": [
       "testINS004_InsightsDecodeAndResourcePageMetadata",
-      "testINS004_HQInsightsViewRendersPopulatedAndEmptyStates"
+      "testINS004_HQInsightsViewRendersPopulatedAndEmptyStates",
+      "testINS2004_CoachingReviewDecodeBackwardCompatAndCopy",
+      "testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
@@ -6735,13 +6758,16 @@
       "KBV-005",
       "HMQ-005",
       "KBP1-007",
-      "INS-004"
+      "INS-004",
+      "INS2-004"
     ],
     "selectors": [
       "testOnlySelectedDestinationReadsAndStartIsIdempotent",
       "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
       "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
-      "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp"
+      "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp",
+      "testINS2004_GenerateInsightsReviewAndSaveRecommendationToKB",
+      "testINS2004_InsightsReviewAndKBFallbackToCLIWhenServeUnavailable"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift": {
@@ -8302,13 +8328,15 @@
   },
   "mobileapp/src/screens/InsightsSheet.test.tsx": {
     "cases": [
-      "INS-004"
+      "INS-004",
+      "INS2-004"
     ],
     "selectors": [
       "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
       "iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization",
       "renders clean empty state, unsupported state, and handles timeframe switch and refresh",
-      "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights"
+      "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",
+      "INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)"
     ]
   },
   "mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx": {

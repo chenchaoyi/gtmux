@@ -251,4 +251,193 @@ final class HQInsightsTests: XCTestCase {
             }
         }
     }
+
+    private static let coachingReviewJSON = """
+    {
+      "version": 1,
+      "id": "rev-9f8e7d6c",
+      "generated_at": 1765370100,
+      "days": 30,
+      "agent": "",
+      "project": "gtmux",
+      "engine": "deterministic",
+      "sampled_sessions": 6,
+      "redacted_hits": 4,
+      "headline": "Reviewed 18 sessions (6 sampled, 4 sensitive spans masked): 2 strengths, 2 friction signals, 2 actionable recommendations.",
+      "strengths": [
+        {
+          "title": "Strong prompt cache reuse",
+          "detail": "Long-lived context stays warm across turns.",
+          "evidence": "18 sessions · 76% cache hit rate",
+          "metric": "76% cache",
+          "severity": "positive"
+        }
+      ],
+      "improvements": [
+        {
+          "title": "Short under-specified prompts trigger extra rework",
+          "detail": "Short prompts without file paths require more turns.",
+          "evidence": "Short/vague: 20 prompts · 1.8 avg turns · 35% rework",
+          "metric": "35% rework",
+          "severity": "high"
+        }
+      ],
+      "recommendations": [
+        {
+          "id": "rec-prompt-grounding",
+          "title": "Lead prompts with target file paths and acceptance check",
+          "topic": "workflows",
+          "lesson": "Include exact target file paths and verification commands in the first prompt.",
+          "kind": "kb_rule",
+          "evidence": "short_vague 1.8 turns vs grounded 1.1 turns",
+          "saved_to_kb": false
+        },
+        {
+          "id": "rec-tool-bash",
+          "title": "Codify preflight check for Bash failures",
+          "topic": "pitfalls",
+          "lesson": "Fail fast after 2 identical build errors instead of looping.",
+          "kind": "workflow_fix",
+          "evidence": "Bash: 22/180 errors · 2 loops",
+          "saved_to_kb": true
+        }
+      ]
+    }
+    """
+
+    // INS2-004
+    func testINS2004_CoachingReviewDecodeBackwardCompatAndCopy() throws {
+        let originalLang = L10n.shared.mode
+        defer { L10n.shared.mode = originalLang }
+
+        // Backward compatibility: report JSON without latest_review decodes with nil latestReview.
+        let withoutReview = try JSONDecoder().decode(HQInsightsReport.self, from: Data(Self.populatedReportJSON.utf8))
+        XCTAssertNil(withoutReview.latestReview)
+
+        // Populated report JSON with latest_review decodes all 3 coaching columns accurately.
+        let withReviewJSON = Self.populatedReportJSON.replacingOccurrences(
+            of: "\n}",
+            with: ",\n  \"latest_review\": \(Self.coachingReviewJSON)\n}"
+        )
+        let withReview = try JSONDecoder().decode(HQInsightsReport.self, from: Data(withReviewJSON.utf8))
+        let review = try XCTUnwrap(withReview.latestReview)
+        XCTAssertEqual(review.version, 1)
+        XCTAssertEqual(review.id, "rev-9f8e7d6c")
+        XCTAssertEqual(review.days, 30)
+        XCTAssertEqual(review.project, "gtmux")
+        XCTAssertEqual(review.engine, "deterministic")
+        XCTAssertEqual(review.sampledSessions, 6)
+        XCTAssertEqual(review.redactedHits, 4)
+        XCTAssertEqual(review.strengths.count, 1)
+        XCTAssertEqual(review.strengths.first?.metric, "76% cache")
+        XCTAssertEqual(review.improvements.count, 1)
+        XCTAssertEqual(review.improvements.first?.severity, "high")
+        XCTAssertEqual(review.recommendations.count, 2)
+        XCTAssertEqual(review.recommendations[0].id, "rec-prompt-grounding")
+        XCTAssertFalse(review.recommendations[0].savedToKB)
+        XCTAssertEqual(review.recommendations[1].id, "rec-tool-bash")
+        XCTAssertTrue(review.recommendations[1].savedToKB)
+
+        // Go-style null slices inside InsightsReviewReport decode cleanly to empty arrays.
+        let nullSlicesJSON = """
+        {"version":1,"id":"rev-empty","generated_at":1,"days":7,"engine":"deterministic","sampled_sessions":0,"redacted_hits":0,"headline":"Empty","strengths":null,"improvements":null,"recommendations":null}
+        """
+        let emptyReview = try JSONDecoder().decode(InsightsReviewReport.self, from: Data(nullSlicesJSON.utf8))
+        XCTAssertTrue(emptyReview.strengths.isEmpty)
+        XCTAssertTrue(emptyReview.improvements.isEmpty)
+        XCTAssertTrue(emptyReview.recommendations.isEmpty)
+
+        // Verify bilingual redaction badge text and Discuss with HQ prompts (using HQ, never Supervisor).
+        L10n.shared.mode = .en
+        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: nil, l10n: .shared), "Local Redacted")
+        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: review, l10n: .shared), "Local Redacted · 4 masked")
+        let enPrompt = HQInsightsView.discussWithHQPrompt(review: review, l10n: .shared)
+        XCTAssertTrue(enPrompt.contains("rev-9f8e7d6c"))
+        XCTAssertTrue(enPrompt.contains("Lead prompts with target file paths"))
+        XCTAssertFalse(enPrompt.localizedCaseInsensitiveContains("supervisor"))
+        let enRecPrompt = HQInsightsView.discussWithHQPrompt(
+            review: review,
+            recommendation: review.recommendations[0],
+            l10n: .shared
+        )
+        XCTAssertTrue(enRecPrompt.contains("@workflows"))
+        XCTAssertTrue(enRecPrompt.contains("Include exact target file paths"))
+
+        L10n.shared.mode = .zh
+        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: nil, l10n: .shared), "本地脱敏")
+        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: review, l10n: .shared), "本地脱敏 · 4 处脱敏")
+        let zhPrompt = HQInsightsView.discussWithHQPrompt(review: review, l10n: .shared)
+        XCTAssertTrue(zhPrompt.contains("HQ"))
+        XCTAssertFalse(zhPrompt.contains("中控"))
+
+        // Verify Phase 2 agent display names and macOS SF Symbols exist.
+        XCTAssertEqual(HQInsightsView.agentDisplayName("cursor"), "Cursor")
+        XCTAssertEqual(HQInsightsView.agentDisplayName("gemini"), "Gemini CLI")
+        for sym in [
+            "wand.and.stars", "lock.shield", "sparkles", "bubble.left.and.text.bubble.right",
+            "checkmark.seal", "exclamationmark.triangle", "lightbulb", "checkmark.circle.fill",
+            "square.and.arrow.down", "bubble.left", "hand.tap", "checkmark.shield",
+        ] {
+            XCTAssertNotNil(
+                NSImage(systemSymbolName: sym, accessibilityDescription: nil),
+                "Expected SF Symbol \(sym) to exist on macOS"
+            )
+        }
+    }
+
+    // INS2-004
+    func testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow() throws {
+        let originalLang = L10n.shared.mode
+        defer { L10n.shared.mode = originalLang }
+
+        let optInReport = try JSONDecoder().decode(HQInsightsReport.self, from: Data(Self.populatedReportJSON.utf8))
+        var reviewedReport = optInReport
+        reviewedReport.latestReview = try JSONDecoder().decode(
+            InsightsReviewReport.self,
+            from: Data(Self.coachingReviewJSON.utf8)
+        )
+
+        var askedPrompts: [String] = []
+        for (label, report) in [("opt-in-empty", optInReport), ("review-populated", reviewedReport)] {
+            let store = HQResourceStore(read: { _ in nil })
+            store.setInsightsForTest(report)
+
+            for mode in [LangMode.en, .zh] {
+                L10n.shared.mode = mode
+                for scheme in [ColorScheme.light, .dark] {
+                    let host = NSHostingView(
+                        rootView: HQResourcesView(
+                            l10n: .shared,
+                            store: store,
+                            page: .insights,
+                            onAskHQ: { askedPrompts.append($0) }
+                        )
+                        .environment(\.colorScheme, scheme)
+                        .background(Color(nsColor: .windowBackgroundColor))
+                    )
+                    let window = NSWindow(
+                        contentRect: NSRect(x: 0, y: 0, width: 1040, height: 820),
+                        styleMask: [.borderless],
+                        backing: .buffered,
+                        defer: false
+                    )
+                    window.isReleasedWhenClosed = false
+                    window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
+                    window.contentView = host
+                    defer { window.close() }
+
+                    for width in [CGFloat(660), 1040] {
+                        host.frame = NSRect(x: 0, y: 0, width: width, height: 820)
+                        host.layoutSubtreeIfNeeded()
+                        XCTAssertLessThanOrEqual(
+                            host.fittingSize.width,
+                            width + 1,
+                            "HQInsightsView Coaching Review (\(label), \(mode), \(scheme)) overflowed at width \(width)"
+                        )
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(askedPrompts.isEmpty)
+    }
 }

@@ -1,5 +1,6 @@
 // Session Insights API shapes mirroring internal/insights/types.go
-// (GET /api/insights and GET /api/insights/sessions).
+// (GET /api/insights, GET /api/insights/sessions, POST /api/insights/review,
+// and POST /api/insights/kb).
 
 export interface InsightsIndexMeta {
   last_sync_at: number;
@@ -94,6 +95,62 @@ export interface InsightsFrictionSession {
   source_path?: string;
 }
 
+export interface InsightsReviewItem {
+  title: string;
+  detail: string;
+  evidence?: string;
+  metric?: string;
+  severity?: 'positive' | 'medium' | 'high' | string;
+}
+
+export interface InsightsReviewRecommendation {
+  id: string;
+  title: string;
+  topic: string;
+  lesson: string;
+  kind: 'kb_rule' | 'skill_prune' | 'workflow_fix' | string;
+  evidence?: string;
+  saved_to_kb?: boolean;
+}
+
+export interface InsightsReviewReport {
+  version: number;
+  id: string;
+  generated_at: number;
+  days: number;
+  agent?: string;
+  project?: string;
+  engine: string;
+  sampled_sessions: number;
+  redacted_hits: number;
+  headline: string;
+  strengths: InsightsReviewItem[];
+  improvements: InsightsReviewItem[];
+  recommendations: InsightsReviewRecommendation[];
+}
+
+export interface InsightsReviewRequest {
+  /** Time window in days (0 = all time, default 30). */
+  days?: number;
+  agent?: string;
+  project?: string;
+}
+
+export interface InsightsKBCaptureRequest {
+  topic: string;
+  lesson: string;
+  review_id?: string;
+  recommendation_id?: string;
+}
+
+export interface InsightsKBCaptureResponse {
+  ok: boolean;
+  saved_to_kb?: boolean;
+  marked?: boolean;
+  topic?: string;
+  key?: string;
+}
+
 export interface InsightsReport {
   generated_at: number;
   days: number;
@@ -113,6 +170,7 @@ export interface InsightsReport {
   installed_skills_count: number;
   tools: InsightsToolStat[];
   friction_sessions: InsightsFrictionSession[];
+  latest_review?: InsightsReviewReport;
 }
 
 export interface InsightsSessionsResponse {

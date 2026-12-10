@@ -914,12 +914,15 @@ consumer that wants it must keep a local fallback for when it is missing.
 503 {"error":"digest unavailable"}      // DigestJSON dep not wired
 ```
 
-### `GET /api/insights` & `GET /api/insights/sessions` — multi-agent session insights (read-only, OWNER only)
+### `GET /api/insights`, `GET /api/insights/sessions`, `GET|POST /api/insights/review`, `POST /api/insights/kb` — multi-agent session insights (OWNER only)
 
-Returns deterministic, zero-token multi-agent session analytics from the single-ledger incremental index (`state.StorePath("insights")`). Guest share tokens receive `403 {"error":"forbidden: not shared"}`.
+Returns deterministic, zero-token multi-agent session analytics from the single-ledger incremental index (`state.StorePath("insights")`) across Claude Code, Codex, Antigravity (`agy`), Kimi Code, OpenCode, DeepSeek Harness (`dsh`), Cursor (`cursor`), and Gemini CLI (`gemini`), plus opt-in redacted coaching reviews and one-click KB capture. Guest share tokens receive `403 {"error":"forbidden: not shared"}`.
 
-- `GET /api/insights?days=30&agent=&project=&refresh=0` — returns `{generated_at, days, filter_agent, filter_project, available_agents, available_projects, index:{last_sync_at, tracked_files, index_bytes}, summary:{sessions, prompts, turns, avg_turns, input_tokens, cached_tokens, output_tokens, total_tokens, cache_hit_rate, correction_count, correction_rate, high_friction_count, high_friction_rate}, heatmap:{grid[7][24], max_cell, peak_hour_start, peak_hour_end, late_night_pct, weekend_pct}, agents[], projects[], prompt_buckets[], prompt_finding, skills[], dormant_skills[], installed_skills_count, tools[], friction_sessions[]}`.
+- `GET /api/insights?days=30&agent=&project=&refresh=0` — returns `{generated_at, days, filter_agent, filter_project, available_agents, available_projects, index:{last_sync_at, tracked_files, index_bytes}, summary:{sessions, prompts, turns, avg_turns, input_tokens, cached_tokens, output_tokens, total_tokens, cache_hit_rate, correction_count, correction_rate, high_friction_count, high_friction_rate}, heatmap:{grid[7][24], max_cell, peak_hour_start, peak_hour_end, late_night_pct, weekend_pct}, agents[], projects[], prompt_buckets[], prompt_finding, skills[], dormant_skills[], installed_skills_count, tools[], friction_sessions[], latest_review?}`.
 - `GET /api/insights/sessions?days=30&agent=&project=&friction_only=0&limit=50` — returns `{generated_at, days, total, sessions[]}` ranked by `friction_score` then recency.
+- `GET /api/insights/review` — returns `{review: ReviewReport | null}` for the most recently generated opt-in coaching review.
+- `POST /api/insights/review` — body `{days?:30, agent?:"", project?:""}` runs an opt-in redacted deep review (masking secrets/PII first), persists `state.StorePath("insights", "review.json")`, and returns `ReviewReport` (`{version, id, generated_at, days, agent?, project?, engine, sampled_sessions, redacted_hits, headline, strengths[], improvements[], recommendations[]}`).
+- `POST /api/insights/kb` — body `{topic, lesson, review_id?, recommendation_id?}` captures a recommendation into HQ Knowledge (`knowledge.KnowledgeCapture`), marks `saved_to_kb: true` when `recommendation_id` matches `review.json`, and returns `{ok:true, candidate, saved_to_kb:true, marked}`.
 
 ### `GET /api/usage` — token accounting + subscription windows (read-only, OWNER only)
 
