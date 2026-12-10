@@ -40,6 +40,14 @@
       "TestPHP4002_CategoryCalibrationThrottleAndL3Graduation"
     ]
   },
+  "internal/advice/core_hardening_test.go": {
+    "cases": [
+      "CQH-008"
+    ],
+    "selectors": [
+      "TestCQH008FromHQHomeSymlinkSubtreeAndFlockSerialization"
+    ]
+  },
   "internal/advice/pbt_test.go": {
     "cases": [
       "PBT-019"
@@ -480,6 +488,18 @@
     "selectors": [
       "TestCAS003PaneAssociationIsNotAnEmptyConversation",
       "TestPBI001_CrossAgentPaneRefusesStaleTranscriptAndProfile"
+    ]
+  },
+  "internal/app/core_hardening_test.go": {
+    "cases": [
+      "CQH-002",
+      "CQH-003",
+      "CQH-004"
+    ],
+    "selectors": [
+      "TestCQH002AppPersistenceWritesAtomicallyWithPrivateMode",
+      "TestCQH003HQProposalsActInterleavedFlagsAndBilingualHelp",
+      "TestCQH004LimitsFooterUsesNewestFreshSourceReadAt"
     ]
   },
   "internal/app/diff_context_test.go": {
@@ -2039,6 +2059,14 @@
       "TestCFR010VisibleCycleStaysHardWithMissingBridge"
     ]
   },
+  "internal/connect/core_hardening_test.go": {
+    "cases": [
+      "CQH-002"
+    ],
+    "selectors": [
+      "TestCQH002SaveRemotesAtomicPrivateWrite"
+    ]
+  },
   "internal/connect/hardening_test.go": {
     "cases": [
       "CHH-006"
@@ -2097,6 +2125,14 @@
     ],
     "selectors": [
       "TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts"
+    ]
+  },
+  "internal/dispatch/core_hardening_test.go": {
+    "cases": [
+      "CQH-005"
+    ],
+    "selectors": [
+      "TestCQH005TasksByPaneMatchesTaskForPaneAcrossEpochs"
     ]
   },
   "internal/dispatch/deliver_test.go": {
@@ -2622,6 +2658,16 @@
       "TestStartupCooldownDefersStandingSensors",
       "TestUnreadLongAbsenceSwitchesToSnapshotRebuild",
       "TestAutoMineColdStartBoundsAndCandidateCap"
+    ]
+  },
+  "internal/hq/core_hardening_test.go": {
+    "cases": [
+      "CQH-002",
+      "CQH-010"
+    ],
+    "selectors": [
+      "TestCQH002PRCacheAndPresenceAtomicPrivateWrites",
+      "TestCQH010HQSensorsAndYieldGuardHardening"
     ]
   },
   "internal/hq/distill_calibration_test.go": {
@@ -3309,6 +3355,16 @@
       "TestHWA002KeyedMergePreservesOnlyCurrentPendingIncarnation"
     ]
   },
+  "internal/hqnudge/core_hardening_test.go": {
+    "cases": [
+      "CQH-002",
+      "CQH-010"
+    ],
+    "selectors": [
+      "TestCQH002EnqueueKeyedAtomicPrivateWrite",
+      "TestCQH010RepairStrandedSettlesDirectlyWithoutRecursing"
+    ]
+  },
   "internal/hqnudge/dsh_wake_test.go": {
     "cases": [
       "HQ-AD-003"
@@ -3752,6 +3808,14 @@
       "TestContinuationEvidenceReopensDeferredResponsibility"
     ]
   },
+  "internal/hqworkspace/core_hardening_test.go": {
+    "cases": [
+      "CQH-007"
+    ],
+    "selectors": [
+      "TestCQH007WorkspaceEvidenceRuneSafeTruncation"
+    ]
+  },
   "internal/hqworkspace/delayed_drive_test.go": {
     "cases": [
       "HGD-010"
@@ -3980,6 +4044,18 @@
       "TestConsultSurfacesSelfBuiltToolsAndBoostsHowto",
       "TestConsultForSpawnCapsCardsAndExcludesPrivate",
       "TestPHQ001_PreferenceConsultForHQAndWorkerIsolation"
+    ]
+  },
+  "internal/knowledge/core_hardening_test.go": {
+    "cases": [
+      "CQH-001",
+      "CQH-002",
+      "CQH-007"
+    ],
+    "selectors": [
+      "TestCQH001SensitiveCommitAndMigrationScrubPlaintext",
+      "TestCQH002VaultKeyAndPubAtomicPrivateWrites",
+      "TestCQH007IssueURLRuneSafeTruncation"
     ]
   },
   "internal/knowledge/distribute_test.go": {
@@ -4426,6 +4502,14 @@
       "TestPBT027_ApprovalLexiconSafetyAndCorrectionPrecedence"
     ]
   },
+  "internal/mine/core_hardening_test.go": {
+    "cases": [
+      "CQH-006"
+    ],
+    "selectors": [
+      "TestCQH006MineBoundedReadLogAndSinglePassDSHList"
+    ]
+  },
   "internal/mine/hardening_test.go": {
     "cases": [
       "CHH-008"
@@ -4627,6 +4711,14 @@
     ],
     "selectors": [
       "TestCollectionSharesPathsButResamplesFactsBetweenOrderedGathers"
+    ]
+  },
+  "internal/radar/core_hardening_test.go": {
+    "cases": [
+      "CQH-005"
+    ],
+    "selectors": [
+      "TestCQH005RadarSinglePassTaskIndexAndPaneIDResolution"
     ]
   },
   "internal/radar/driverkey_test.go": {
@@ -5174,6 +5266,16 @@
     ],
     "selectors": [
       "TestCAS003ConversationFailureContractAndGuestBoundary"
+    ]
+  },
+  "internal/server/core_hardening_test.go": {
+    "cases": [
+      "CQH-002",
+      "CQH-009"
+    ],
+    "selectors": [
+      "TestCQH002SaveHQNotifyLedgerAtomicPrivateWrite",
+      "TestCQH009HandleHQNotifySerializesConcurrentRequests"
     ]
   },
   "internal/server/diff_privacy_test.go": {

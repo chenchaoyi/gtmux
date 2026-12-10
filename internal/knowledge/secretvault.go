@@ -147,14 +147,87 @@ func storeVaultIdentity(id *age.X25519Identity) (string, error) {
 		}
 	}
 	if !storedInOS {
-		if err := state.WriteFile(vaultKeyPath(), []byte(secret+"\n"), 0o600); err != nil {
+		if err := writeVaultFile(vaultKeyPath(), []byte(secret+"\n")); err != nil {
 			return "", err
 		}
 	}
-	if err := state.WriteFile(vaultPubPath(), []byte(pub+"\n"), 0o600); err != nil {
+	if err := writeVaultFile(vaultPubPath(), []byte(pub+"\n")); err != nil {
 		return "", err
 	}
 	return backend, nil
+}
+
+// writeVaultFile publishes vault key/recipient files atomically with 0600 permissions.
+// Managed paths use state.WritePrivateFile; custom HQ homes outside managed roots fall
+// back to a private temp+fsync+rename in the destination directory.
+func writeVaultFile(path string, data []byte) error {
+	if state.IsManagedPath(path) {
+		return state.WritePrivateFile(path, data)
+	}
+	dir := filepath.Dir(path)
+	if err := state.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	tmp, err := state.CreateTemp(dir, ".vault-tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if err := tmp.Chmod(0o600); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return err
+	}
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		_ = d.Close()
+	}
+	return nil
+}
+
+// scrubSensitiveOpFields removes plaintext prose fragments from candidate sources and
+// structured memory fields before a sensitive record is persisted to .ledger.jsonl.
+func scrubSensitiveOpFields(op *knowledgeOp) bool {
+	changed := false
+	if op.Memory != nil && (op.Memory.Summary != "" || len(op.Memory.Exceptions) > 0) {
+		mem := *op.Memory
+		mem.Summary = ""
+		mem.Exceptions = nil
+		op.Memory = &mem
+		changed = true
+	}
+	if len(op.Sources) > 0 {
+		scrubbed := make([]Candidate, len(op.Sources))
+		copy(scrubbed, op.Sources)
+		anySrc := false
+		for si := range scrubbed {
+			if scrubbed[si].Lesson != "" || scrubbed[si].Context != "" {
+				scrubbed[si].Lesson = ""
+				scrubbed[si].Context = ""
+				scrubbed[si].Digest = ""
+				anySrc = true
+			}
+		}
+		if anySrc {
+			op.Sources = scrubbed
+			changed = true
+		}
+	}
+	return changed
 }
 
 // ensureVaultRecipient loads the public recipient for encryption without unlocking
@@ -179,7 +252,7 @@ func ensureVaultRecipient() (*age.X25519Recipient, bool, string, error) {
 	}
 	if id, backend, err := loadVaultIdentity(); err == nil {
 		_ = state.MkdirAll(Dir(), 0o700)
-		_ = state.WriteFile(vaultPubPath(), []byte(id.Recipient().String()+"\n"), 0o600)
+		_ = writeVaultFile(vaultPubPath(), []byte(id.Recipient().String()+"\n"))
 		return id.Recipient(), false, backend, nil
 	}
 	id, err := age.GenerateX25519Identity()
@@ -508,29 +581,10 @@ func EncryptSensitiveLedger() (encryptedEntries int, scrubbedOps int, err error)
 				op.Alt = &alt
 				opChanged = true
 			}
-			// Also scrub structured Memory prose and raw Candidate lesson sources so
+			// Also scrub structured Memory prose and raw Candidate lesson/context sources so
 			// sensitive records never retain plaintext fragments alongside ciphertext.
-			if op.Memory != nil && (op.Memory.Summary != "" || len(op.Memory.Exceptions) > 0) {
-				mem := *op.Memory
-				mem.Summary = ""
-				mem.Exceptions = nil
-				op.Memory = &mem
+			if scrubSensitiveOpFields(op) {
 				opChanged = true
-			}
-			if len(op.Sources) > 0 {
-				scrubbed := make([]Candidate, len(op.Sources))
-				copy(scrubbed, op.Sources)
-				anySrc := false
-				for si := range scrubbed {
-					if scrubbed[si].Lesson != "" {
-						scrubbed[si].Lesson = ""
-						anySrc = true
-					}
-				}
-				if anySrc {
-					op.Sources = scrubbed
-					opChanged = true
-				}
 			}
 			if opChanged {
 				scrubbedOps++

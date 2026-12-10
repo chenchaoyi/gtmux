@@ -137,10 +137,7 @@ func (s *Store) Pump(io DeliveryIO, at int64) (bool, error) {
 		if m.Delivery != "submitting" || !m.Target.Same(target) || m.AttemptAt != at {
 			return ErrConflict
 		}
-		m.Evidence = verdict.Evidence
-		if len(m.Evidence) > 4096 {
-			m.Evidence = m.Evidence[:4096]
-		}
+		m.Evidence = truncateUTF8Bytes(verdict.Evidence, 4096)
 		switch verdict.State {
 		case "landed":
 			m.Delivery, m.DeliveredAt = "delivered", at

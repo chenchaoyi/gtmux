@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/agentenv"
@@ -219,14 +218,11 @@ func setConfigKey(key string, value any) error {
 }
 
 func writeConfigMap(m map[string]any) error {
-	if err := state.MkdirAll(filepath.Dir(configPath()), 0o755); err != nil {
-		return err
-	}
 	b, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return err
 	}
-	return state.WriteFile(configPath(), append(b, '\n'), 0o644)
+	return state.WritePrivateFile(configPath(), append(b, '\n'))
 }
 
 func configHelp(toStderr bool) {

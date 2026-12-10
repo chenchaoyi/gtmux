@@ -373,12 +373,15 @@ func repairStranded(x io, pane string) {
 	claims := repairClaims(m)
 	targetMatches := m.Pane == pane && validWakeTarget(m.Target) && wakeIdentity(x, pane) == m.Target
 	pathValid := m.RecordPath != "" && filepath.Base(m.RecordPath) == m.RecordPath
-	if targetMatches && ackConfirmed(x, pane, m.ID, m.Since) {
+	settleConfirmed := func() {
 		finishDelivered(pane, m.Payload, claims)
 		if pathValid {
 			diag.ReportStoreFailure("hq-wake-attempt", ignoreNativeMissing(os.Remove(filepath.Join(attemptsDir(), m.RecordPath))))
 		}
 		diag.ReportStoreFailure("hq-wake-attempt", ignoreNativeMissing(os.Remove(repairPath())))
+	}
+	if targetMatches && ackConfirmed(x, pane, m.ID, m.Since) {
+		settleConfirmed()
 		return
 	}
 	if targetMatches && !m.InFlight && len(claims) > 0 && m.Attempts < enterRepairMaxAttempts {
@@ -404,7 +407,7 @@ func repairStranded(x io, pane string) {
 				_ = x.enter(pane)
 				x.sleep()
 				if waitAckConfirmed(x, pane, m.Target, m.Payload, m.ID, m.Since, ackSettlePolls) {
-					repairStranded(x, pane)
+					settleConfirmed()
 					return
 				}
 				if m.Attempts < enterRepairMaxAttempts &&

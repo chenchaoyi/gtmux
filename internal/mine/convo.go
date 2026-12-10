@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/chenchaoyi/gtmux/internal/dsh"
 	"github.com/chenchaoyi/gtmux/internal/transcript"
 )
 
@@ -144,6 +145,11 @@ func (c *convo) finish() readResult {
 	return c.res
 }
 
+// maxLogLineBytes bounds single-line buffering in readLog so a multi-gigabyte
+// log line cannot exhaust process memory. Oversized lines are drained to their
+// terminating newline, advancing the byte watermark accurately without parsing.
+const maxLogLineBytes = 4 << 20
+
 // readLog walks a log from start to its last COMPLETE line, handing each line to step,
 // and returns the offset after that line — a trailing partial line (the agent
 // mid-write) is left for the next pass.
@@ -159,20 +165,47 @@ func readLog(path string, start int64, o readOpts, shell func(string) bool, step
 	}
 	r := bufio.NewReaderSize(f, 256*1024)
 	off := start
+	var buf []byte
 	for {
-		line, rerr := r.ReadString('\n')
+		buf = buf[:0]
+		var lineBytes int64
+		oversized := false
+		sawNewline := false
+		var rerr error
+		for {
+			frag, ferr := r.ReadSlice('\n')
+			lineBytes += int64(len(frag))
+			if !oversized {
+				if len(buf)+len(frag) > maxLogLineBytes {
+					oversized = true
+					buf = buf[:0]
+				} else {
+					buf = append(buf, frag...)
+				}
+			}
+			if ferr == bufio.ErrBufferFull {
+				continue
+			}
+			if len(frag) > 0 && frag[len(frag)-1] == '\n' {
+				sawNewline = true
+			}
+			rerr = ferr
+			break
+		}
 		if rerr != nil && rerr != io.EOF {
 			return c.finish(), off, rerr
 		}
-		if rerr == io.EOF && !strings.HasSuffix(line, "\n") {
+		if !sawNewline {
 			break // partial tail — not consumed
 		}
-		if len(line) == 0 {
+		if lineBytes == 0 {
 			break
 		}
 		c.sourceFile, c.sourceOffset = path, off
-		off += int64(len(line))
-		step(line, c)
+		off += lineBytes
+		if !oversized {
+			step(string(buf), c)
+		}
 		if rerr == io.EOF {
 			break
 		}
@@ -223,6 +256,9 @@ type readOpts struct {
 	policySince int64 // desktop learning consent; fences all content, including errors
 	sinceUnix   int64
 	machine     map[string]bool
+	// dshSession carries the pre-resolved DSH session from mine.Run so readDSH
+	// avoids re-scanning all DSH sessions for every file.
+	dshSession *dsh.Session
 	// carry is the conversational state at the offset a pass resumes from: whether the
 	// assistant had spoken since the last human line, the tail of what it said, and the
 	// tool-call ids still waiting for a result. Without it a pass that resumes right

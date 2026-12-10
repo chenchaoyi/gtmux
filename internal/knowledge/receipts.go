@@ -177,6 +177,9 @@ func commitKnowledgeInternal(op knowledgeOp, keys []string, note string, publish
 			}
 		}
 		phase = "ledger"
+		if op.Sensitive {
+			scrubSensitiveOpFields(&op)
+		}
 		committed, err = appendKnowledgeOpLocked(op)
 		if !committed {
 			return err

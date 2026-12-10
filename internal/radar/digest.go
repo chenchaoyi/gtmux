@@ -137,7 +137,7 @@ func sessionRef(p Pane) (agentKey, sessionID string) {
 		}
 		return "", ""
 	}
-	if rec, ok := boundResume(p.Loc, p.Agent); ok {
+	if rec, ok := boundResumeForPane(p.PaneID, p.Loc, p.Agent); ok {
 		return rec.Agent, rec.SessionID
 	}
 	return "", ""
@@ -247,6 +247,7 @@ func digestFor(panes []Pane, procs map[int]procInfo) []DigestRow {
 
 func digestForScoped(panes []Pane, procs map[int]procInfo, paths *transcript.CodexPathScope) []DigestRow {
 	children := processChildren(procs)
+	tasksByPane := dispatch.TasksByPane()
 	out := make([]DigestRow, 0, len(panes))
 	for _, p := range panes {
 		if p.StatusOnlyDesktop() {
@@ -293,7 +294,7 @@ func digestForScoped(panes []Pane, procs map[int]procInfo, paths *transcript.Cod
 		// Dispatch ledger join: if this pane was dispatched by spawn, surface its
 		// tracked goal + derived lifecycle status (additive).
 		if p.PaneID != "" {
-			if tsk, ok := dispatch.TaskForPane(p.PaneID); ok {
+			if tsk, ok := tasksByPane[p.PaneID]; ok {
 				row.Task = tsk.Goal
 				row.TaskStatus = TaskStatusOf(tsk, p.Status)
 			}

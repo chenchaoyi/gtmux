@@ -259,18 +259,33 @@ func paneStillMeans(t Task) bool {
 	return e <= 0 || t.CreatedAt >= e
 }
 
+// IndexTasksByPane maps each pane ID to its most recent live-epoch task.
+func IndexTasksByPane(tasks []Task) map[string]Task {
+	e := PaneEpoch()
+	byPane := make(map[string]Task)
+	for _, t := range tasks {
+		if t.Pane == "" || (e > 0 && t.CreatedAt < e) {
+			continue
+		}
+		if prev, ok := byPane[t.Pane]; !ok || t.CreatedAt > prev.CreatedAt {
+			byPane[t.Pane] = t
+		}
+	}
+	return byPane
+}
+
+// TasksByPane loads the dispatch ledger once and returns the most recent valid
+// task per live-epoch pane ID so multi-pane sweeps avoid O(Panes * Tasks) I/O.
+func TasksByPane() map[string]Task {
+	return IndexTasksByPane(ListTasks())
+}
+
 // TaskForPane returns the ledger entry whose dispatched pane is `pane` (the most
 // recent if several ever shared it), false when none. An entry recorded before the
 // current tmux server started is never returned: its pane ID meant another pane.
 func TaskForPane(pane string) (Task, bool) {
-	var found Task
-	ok := false
-	for _, t := range ListTasks() {
-		if t.Pane == pane && paneStillMeans(t) && (!ok || t.CreatedAt > found.CreatedAt) {
-			found, ok = t, true
-		}
-	}
-	return found, ok
+	t, ok := TasksByPane()[pane]
+	return t, ok
 }
 
 // ResumableTask finds a PREVIOUS ATTEMPT at this same dispatch — one that created a

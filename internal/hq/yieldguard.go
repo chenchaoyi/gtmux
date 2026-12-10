@@ -96,12 +96,14 @@ func CheckCommanderYield(req YieldRequest, snap YieldSnapshot) YieldVerdict {
 	return YieldVerdict{Yield: false}
 }
 
+var acquireActionLeaseFn = AcquireActionLease
+
 // EnforceCommanderYield executes the complete pre-flight Yield-to-Commander protocol
-// for an L2 autonomous action: gathers fresh snapshot evidence, acquires a single-flight
-// repo/branch action lease when repoRoot and actionKind are provided, evaluates
-// CheckCommanderYield, and on yield releases the lease and journals `gtmux:audit:yielded`
-// (`yielded-to-user`) with zero side effects. Callers MUST invoke the returned release
-// function (typically via defer) when Verdict.Yield is false.
+// for an L2 autonomous action: acquires a single-flight repo/branch action lease
+// before gathering fresh snapshot evidence (failing closed on any lease error),
+// evaluates CheckCommanderYield, and on yield releases the lease and journals
+// `gtmux:audit:yielded` (`yielded-to-user`) with zero side effects. Callers MUST
+// invoke the returned release function (typically via defer) when Verdict.Yield is false.
 func EnforceCommanderYield(
 	req YieldRequest,
 	repoRoot, branch, actionKind string,
@@ -113,14 +115,18 @@ func EnforceCommanderYield(
 	if snapFn == nil {
 		snapFn = GatherYieldSnapshot
 	}
-	snap := snapFn(req.TargetPane, req.TargetSession, req.ObservedSeq)
 
 	var lease *ActionLease
+	var verdict YieldVerdict
 	if strings.TrimSpace(repoRoot) != "" && strings.TrimSpace(actionKind) != "" {
-		l, err := AcquireActionLease(repoRoot, branch, actionKind, DefaultActionLeaseTTLSec)
-		if errors.Is(err, ErrActionLeaseHeld) {
-			snap.ActionLeaseHeld = true
-		} else if err == nil {
+		l, err := acquireActionLeaseFn(repoRoot, branch, actionKind, DefaultActionLeaseTTLSec)
+		if err != nil {
+			reason := "action-lease-error"
+			if errors.Is(err, ErrActionLeaseHeld) {
+				reason = "action-lease-held"
+			}
+			verdict = YieldVerdict{Yield: true, Reason: reason}
+		} else {
 			lease = l
 		}
 	}
@@ -131,7 +137,10 @@ func EnforceCommanderYield(
 		}
 	}
 
-	verdict := CheckCommanderYield(req, snap)
+	if !verdict.Yield {
+		snap := snapFn(req.TargetPane, req.TargetSession, req.ObservedSeq)
+		verdict = CheckCommanderYield(req, snap)
+	}
 	if verdict.Yield {
 		release()
 		kind := strings.TrimSpace(actionKind)

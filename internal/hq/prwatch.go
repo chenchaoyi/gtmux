@@ -126,7 +126,7 @@ func savePRCache(c PRCache) {
 	if err != nil {
 		return
 	}
-	_ = state.WriteFile(prCachePath(), b, 0o600)
+	_ = state.WritePrivateFile(prCachePath(), b)
 }
 
 type ghPRRow struct {
@@ -166,8 +166,12 @@ func summarizeGHChecks(row ghPRRow) string {
 	return "SUCCESS"
 }
 
-func queryGHOpenPRs(ghPath, repoDir string) ([]PRSnapshot, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+const prWatchSweepTimeout = 30 * time.Second
+
+var prWatchQueryFn = queryGHOpenPRsCtx
+
+func queryGHOpenPRsCtx(parent context.Context, ghPath, repoDir string) ([]PRSnapshot, error) {
+	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, ghPath, "pr", "list",
 		"--author", "@me", "--state", "open", "--limit", "10",
@@ -203,6 +207,42 @@ func queryGHOpenPRs(ghPath, repoDir string) ([]PRSnapshot, error) {
 	return res, nil
 }
 
+// sweepPRCache queries each discovered repository under a bounded sweep context,
+// merges prior cached PRs for any repository whose query failed or timed out,
+// and avoids advancing UpdatedAt when zero repositories succeeded.
+func sweepPRCache(ctx context.Context, prior PRCache, ghPath string, repoDirs []string, now int64) (PRCache, bool) {
+	var freshPRs []PRSnapshot
+	succeededRepos := map[string]bool{}
+	failedRepos := map[string]bool{}
+	succeeded := 0
+	for _, mainRepo := range repoDirs {
+		repoName := filepath.Base(filepath.Clean(mainRepo))
+		if ctx.Err() != nil {
+			failedRepos[repoName] = true
+			continue
+		}
+		prs, err := prWatchQueryFn(ctx, ghPath, mainRepo)
+		if err != nil {
+			failedRepos[repoName] = true
+			continue
+		}
+		succeeded++
+		succeededRepos[repoName] = true
+		freshPRs = append(freshPRs, prs...)
+	}
+	if succeeded == 0 {
+		return prior, false
+	}
+	merged := make([]PRSnapshot, 0, len(freshPRs)+len(prior.PRs))
+	merged = append(merged, freshPRs...)
+	for _, pr := range prior.PRs {
+		if failedRepos[pr.Repo] && !succeededRepos[pr.Repo] {
+			merged = append(merged, pr)
+		}
+	}
+	return PRCache{UpdatedAt: now, PRs: merged}, true
+}
+
 // prWatchSweep runs ONLY when `hqProactive.prWatch` is explicitly true.
 // Resolves `gh` via toolpath.Look and caches results under state.StorePath("prwatch", "cache.json").
 func prWatchSweep(now int64) {
@@ -221,8 +261,8 @@ func prWatchSweep(now int64) {
 	_ = state.WriteInt64Marker(lastRunPath, now)
 
 	seenRepos := map[string]bool{}
+	var repoDirs []string
 	activeBranches := map[string]bool{}
-	var allPRs []PRSnapshot
 	for _, row := range radar.GatherPanes() {
 		if row.Cwd == "" || row.Role == "supervisor" {
 			continue
@@ -244,13 +284,17 @@ func prWatchSweep(now int64) {
 			continue
 		}
 		seenRepos[mainRepo] = true
-		if prs, err := queryGHOpenPRs(ghPath, mainRepo); err == nil {
-			allPRs = append(allPRs, prs...)
-		}
+		repoDirs = append(repoDirs, mainRepo)
 	}
-	savePRCache(PRCache{UpdatedAt: now, PRs: allPRs})
+	prior := LoadPRCache()
+	sweepCtx, cancel := context.WithTimeout(context.Background(), prWatchSweepTimeout)
+	defer cancel()
+	nextCache, shouldSave := sweepPRCache(sweepCtx, prior, ghPath, repoDirs, now)
+	if shouldSave {
+		savePRCache(nextCache)
+	}
 
-	findings := AnalyzePRSnapshots(allPRs, activeBranches, now)
+	findings := AnalyzePRSnapshots(nextCache.PRs, activeBranches, now)
 	var fresh []PRFinding
 	for _, f := range findings {
 		mp := state.StorePath("prwatch", "seen-"+f.Key)

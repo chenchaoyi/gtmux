@@ -155,6 +155,17 @@ func Run(dir string, o Options) (Report, error) {
 	if !o.Since.IsZero() {
 		sinceUnix = o.Since.Unix()
 	}
+	var dshByPath map[string]dsh.Session
+	dshLoaded := false
+	for _, f := range files {
+		if f.agent == "dsh" {
+			if m, err := dshSessionsByPath(); err == nil {
+				dshByPath = m
+			}
+			dshLoaded = true
+			break
+		}
+	}
 	var out []Candidate
 	bumped := map[string]int{}
 	for _, f := range files {
@@ -164,11 +175,16 @@ func Run(dir string, o Options) (Report, error) {
 		}
 		src := led.Sources[f.path]
 		policySince, policyRevision := int64(0), int64(0)
+		var dshSess *dsh.Session
 		if f.agent == "dsh" {
-			identity, err := dshIdentity(f.path)
-			if err != nil {
+			if !dshLoaded || dshByPath == nil {
 				continue
 			}
+			identity, ok := dshByPath[filepath.Clean(f.path)]
+			if !ok {
+				continue
+			}
+			dshSess = &identity
 			p := sessionpolicy.GetFor("dsh", identity.ID)
 			if !p.HQ || !p.Knowledge {
 				continue
@@ -203,7 +219,7 @@ func Run(dir string, o Options) (Report, error) {
 			carry = carryState{}
 		}
 		res, end, err := f.read(f.path, start, readOpts{
-			sinceUnix: sinceUnix, policySince: policySince, machine: o.MachineHeads, carry: carry,
+			sinceUnix: sinceUnix, policySince: policySince, machine: o.MachineHeads, dshSession: dshSess, carry: carry,
 		})
 		if err != nil {
 			continue // one unreadable log must not stop the pass

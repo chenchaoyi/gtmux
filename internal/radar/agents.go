@@ -92,15 +92,15 @@ func (c *gatherResumeCache) loadLive(loc string) (resume.Record, bool) {
 	return rec, ok
 }
 
-func (c *gatherResumeCache) boundResume(loc, agent string) (resume.Record, bool) {
+func (c *gatherResumeCache) boundResumePane(paneID, loc, agent string) (resume.Record, bool) {
 	if c == nil {
-		return boundResume(loc, agent)
+		return boundResumeForPane(paneID, loc, agent)
 	}
 	k := boundResumeKey{loc: loc, agent: agent}
 	if v, ok := c.bound[k]; ok {
 		return v.rec, v.ok
 	}
-	rec, ok := boundResumeWith(loc, agent, c.loadLive)
+	rec, ok := boundResumeForPaneWith(paneID, loc, agent, c.loadLive)
 	c.bound[k] = resumeLookup{rec: rec, ok: ok}
 	return rec, ok
 }
@@ -138,13 +138,25 @@ func (c *gatherResumeCache) invalidateLive() {
 // Such a record remains useful for restore history, but its transcript cannot
 // describe the new agent's state, digest, completion time, or native identity.
 func boundResume(loc, agent string) (resume.Record, bool) {
-	return boundResumeWith(loc, agent, loadLiveResume)
+	return boundResumeForPaneWith("", loc, agent, loadLiveResume)
 }
 
-func boundResumeWith(loc, agent string, loadLive func(string) (resume.Record, bool)) (resume.Record, bool) {
+func boundResumeForPane(paneID, loc, agent string) (resume.Record, bool) {
+	return boundResumeForPaneWith(paneID, loc, agent, loadLiveResume)
+}
+
+var (
+	boundResumeForPaneLookup = agentclient.ForPane
+	boundResumePaneIDLookup  = func(loc string) string { return tmux.Display(loc, "#{pane_id}") }
+)
+
+func boundResumeForPaneWith(paneID, loc, agent string, loadLive func(string) (resume.Record, bool)) (resume.Record, bool) {
 	if key := agents.KeyForLabel(agent); key != "" {
 		if manifest, ok := agents.For(key); ok && len(manifest.TerminalClients) > 0 {
-			if a, ok := agentclient.ForPane(tmux.Display(loc, "#{pane_id}")); ok && a.Agent == key {
+			if paneID == "" {
+				paneID = boundResumePaneIDLookup(loc)
+			}
+			if a, ok := boundResumeForPaneLookup(paneID); ok && a.Agent == key {
 				return resume.Record{Agent: a.Agent, SessionID: a.SessionID, HomeID: a.HomeID, Cwd: a.Cwd, TerminalClient: a.Client}, true
 			}
 			return resume.Record{}, false
@@ -174,6 +186,10 @@ func boundResumeWith(loc, agent string, loadLive func(string) (resume.Record, bo
 // (its own diff of this repo's gate table, 2026-08-09) knocked HQ 36 times overnight.
 func StuckDispatchKind(paneID, agent string) string {
 	t, ok := dispatch.TaskForPane(paneID)
+	return stuckDispatchKindForTask(paneID, agent, t, ok)
+}
+
+func stuckDispatchKindForTask(paneID, agent string, t dispatch.Task, ok bool) string {
 	if !ok || !t.Undelivered() {
 		return "" // not tracked, or its goal already landed — skip the captures entirely
 	}
@@ -1402,6 +1418,8 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 	livePanes := map[string]bool{}          // every live tmux pane id (agents or not) — for orphan-marker GC
 	paneFieldsByID := map[string][]string{} // pane id → its raw field slice (for watched-pane rows)
 	seenPane := map[string]bool{}           // pane ids already turned into a row — dedup linked/shared windows
+	var tasksByPane map[string]dispatch.Task
+	tasksLoaded := false
 	for _, line := range paneSource() {
 		f := strings.SplitN(line, "\t", 13)
 		if len(f) < 7 {
@@ -1589,7 +1607,12 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 			// as waiting (needs-you). Narrow, hook-free, DISPLAY-only — the serve slow-tick
 			// (the single writer) owns the marker + the `waiting` wake.
 			if status == "idle" || status == "running" {
-				if StuckDispatchKind(id, agent) != "" {
+				if !tasksLoaded {
+					tasksByPane = dispatch.TasksByPane()
+					tasksLoaded = true
+				}
+				t, ok := tasksByPane[id]
+				if stuckDispatchKindForTask(id, agent, t, ok) != "" {
 					status = "waiting"
 				}
 			}
@@ -1672,7 +1695,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		// what made a dead log look alive on 2026-08-20.
 		if !nativeLifecycle && status == "working" {
 			loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-			if rec, ok := rc.boundResume(loc, agent); ok {
+			if rec, ok := rc.boundResumePane(id, loc, agent); ok {
 				if e, txt := scopedLastMessageError(rec.Agent, rec.SessionID); e {
 					status, errored, errorText = "idle", true, txt
 				}
@@ -1716,10 +1739,12 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 				}
 				// errored-idle: did this session END on an API/tool error (last transcript
 				// message is isApiErrorMessage)? Mark it so surfaces show ⚠ not ✓.
-				loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-				if rec, ok := rc.boundResume(loc, agent); ok {
-					if e, txt := scopedLastMessageError(rec.Agent, rec.SessionID); e {
-						errored, errorText = true, txt
+				if !errored {
+					loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
+					if rec, ok := rc.boundResumePane(id, loc, agent); ok {
+						if e, txt := scopedLastMessageError(rec.Agent, rec.SessionID); e {
+							errored, errorText = true, txt
+						}
 					}
 				}
 			}
@@ -1778,7 +1803,7 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 		}
 		if agents.KeyForLabel(agent) == "agy" {
 			loc := fmt.Sprintf("%s:%s.%s", f[1], f[2], f[3])
-			if rec, ok := rc.boundResume(loc, agent); ok && (rec.Cwd == "" || cwd == "" || hqpane.SameDir(rec.Cwd, cwd)) {
+			if rec, ok := rc.boundResumePane(id, loc, agent); ok && (rec.Cwd == "" || cwd == "" || hqpane.SameDir(rec.Cwd, cwd)) {
 				if title := transcript.AgySessionTitle(rec.SessionID); title != "" {
 					task = title
 				}
@@ -2071,7 +2096,7 @@ func nativePanesWithCache(tmuxPanes []Pane, profiles []agentProfile, now int64, 
 	}
 	for i := range tmuxPanes {
 		p := &tmuxPanes[i]
-		if rec, ok := rc.boundResume(p.Loc, p.Agent); ok {
+		if rec, ok := rc.boundResumePane(p.PaneID, p.Loc, p.Agent); ok {
 			inTmux[rec.HomeID+"\x00"+rec.SessionID] = true
 		} else if view, ok := observed[p.PaneID]; ok {
 			p.observedConversation = &view
