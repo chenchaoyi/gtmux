@@ -80,7 +80,17 @@ type relayServer struct {
 
 func (s *relayServer) handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
+			return
+		}
+		if r.Method == http.MethodHead {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "service": "gtmux-relay"})
 	})
 	mux.HandleFunc("/push", s.handlePush)
@@ -156,6 +166,10 @@ func (s *relayServer) handlePush(w http.ResponseWriter, r *http.Request) {
 	case "ios":
 		if !validAPNSToken(req.Token) {
 			writeJSON(w, http.StatusBadRequest, errBody("bad token"))
+			return
+		}
+		if s.pushers["ios"] == nil {
+			writeJSON(w, http.StatusServiceUnavailable, errBody("ios push is not configured"))
 			return
 		}
 	case "android":

@@ -165,7 +165,7 @@
       ]
     },
     "download-worker/test/service.test.mjs": {
-      "sha256": "6c42f66521e8cc2e26ecb159f3dd9c0150fc1c58077c94f8032e0c45ea7ddd9e",
+      "sha256": "d423d77a92bf3c69daee5ca419f3b390c5b265ddcf8554c0b607168d17f58a55",
       "layer": "L2",
       "stack": "Worker",
       "cases": [
@@ -232,7 +232,7 @@
           "name": "verifyEnvelope memoizes RSA-3072 CryptoKey per publicKey and evicts invalid keys",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-005"
+          "design": "WKH-005,WRH-004"
         },
         {
           "id": "MAP-43c4ce167e8d",
@@ -241,7 +241,16 @@
           "name": "standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-005"
+          "design": "WKH-005,WRH-004"
+        },
+        {
+          "id": "MAP-626c77303652",
+          "line": 212,
+          "kind": "reviewed-selector",
+          "name": "exactKeys rejects comma-delimited key collisions and host lists trim surrounding whitespace",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-005,WRH-004"
         }
       ]
     },
@@ -63313,7 +63322,7 @@
       ]
     },
     "relay-worker/src/fcm.test.ts": {
-      "sha256": "1f37109b1b9e7054bde86a41607aaf4e31776c2966ede4c354b7cde82ede986c",
+      "sha256": "41a37fb5f0f0018ddb72d234ec87690da98417ab5e3c4df63b4b085b6eb7b5fe",
       "layer": "L2",
       "stack": "Worker",
       "cases": [
@@ -63356,7 +63365,7 @@
           "name": "client-side FCM validation errors return 400 while unconfigured returns 503 and bad server credentials return 502",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-003,LAN-001"
+          "design": "WKH-003,LAN-001,WRH-002"
         },
         {
           "id": "MAP-9a1490022c80",
@@ -63365,12 +63374,21 @@
           "name": "LAN-001 FCM forwards android.collapse_key, error kind, dismissPane, and routing metadata",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-003,LAN-001"
+          "design": "WKH-003,LAN-001,WRH-002"
+        },
+        {
+          "id": "MAP-1ac846e86425",
+          "line": 104,
+          "kind": "reviewed-selector",
+          "name": "FCM omits null options/badge and rejects non-string fields and non-integer numbers with 400",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-003,LAN-001,WRH-002"
         }
       ]
     },
     "relay-worker/src/index.test.ts": {
-      "sha256": "0531a8eef7385f94519f907bda2e0df32b290242aeacda87398a311761f63acf",
+      "sha256": "d99a404c5c8a395be523249c8ac5e96c3ec201d89d150d3bf0c94851f21b4870",
       "layer": "L2",
       "stack": "Worker",
       "cases": [
@@ -63453,7 +63471,7 @@
           "name": "relay validates APNs hex tokens strictly and accepts POST / alongside POST /push",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-003,LAN-001"
+          "design": "WKH-003,LAN-001,WRH-002"
         },
         {
           "id": "MAP-c565ddaa4b1e",
@@ -63462,7 +63480,7 @@
           "name": "relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-003,LAN-001"
+          "design": "WKH-003,LAN-001,WRH-002"
         },
         {
           "id": "MAP-de3d7bb903a8",
@@ -63471,7 +63489,7 @@
           "name": "relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-003,LAN-001"
+          "design": "WKH-003,LAN-001,WRH-002"
         },
         {
           "id": "MAP-5c97d57199a5",
@@ -63480,7 +63498,25 @@
           "name": "LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-003,LAN-001"
+          "design": "WKH-003,LAN-001,WRH-002"
+        },
+        {
+          "id": "MAP-9150aff61271",
+          "line": 307,
+          "kind": "reviewed-selector",
+          "name": "waitingCategory and Live Activity validate options, reject arrays, omit empty objects, and floor timestamps",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-003,LAN-001,WRH-002"
+        },
+        {
+          "id": "MAP-219d1c7aaf39",
+          "line": 383,
+          "kind": "reviewed-selector",
+          "name": "relay returns 503 when APNS config is incomplete, keys JWT cache by credentials, and caps APNs error bodies at 4 KiB",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-003,LAN-001,WRH-002"
         }
       ]
     },
@@ -63647,7 +63683,7 @@
       ]
     },
     "relay/relay_test.go": {
-      "sha256": "d0f23080048516db70781b0fcf7c7de0115b621387b7902863a83d9ee8f7ef3e",
+      "sha256": "301f4fe43865bd93adba17c0bea9559684f460c5703656a745b65e4ccc1bfa68",
       "layer": "L2",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -63706,7 +63742,16 @@
           "name": "TestRelayParityAndAPNSTokenValidation",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-004"
+          "design": "WKH-004,WRH-003"
+        },
+        {
+          "id": "MAP-7087d44de42a",
+          "line": 272,
+          "kind": "reviewed-selector",
+          "name": "TestRelayUnconfiguredIOSAndHealthMethods",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-004,WRH-003"
         }
       ]
     },
@@ -66527,7 +66572,7 @@
       ]
     },
     "tunnel-worker/src/index.test.ts": {
-      "sha256": "b97ffdc32b37e09effd62c15a3b3012dde656519e3b0cf2851975c4ffe6ae6ba",
+      "sha256": "3e82ecaf153dc04de52e2e5a96cbc9e1d44c3b5da5afaca77f4f29a8e9fea3ad",
       "layer": "L2",
       "stack": "Worker",
       "cases": [
@@ -66762,7 +66807,7 @@
           "name": "POST /direct/servers requires matching device secret to disclose current and code-reserved servers",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002"
+          "design": "WKH-002,WRH-001"
         },
         {
           "id": "MAP-4723838bc4c1",
@@ -66771,7 +66816,7 @@
           "name": "POST /direct/revoke enforces constant-time admin/sync bearer auth and removes minted accounts",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002"
+          "design": "WKH-002,WRH-001"
         },
         {
           "id": "MAP-8afad98aae73",
@@ -66780,7 +66825,7 @@
           "name": "Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002"
+          "design": "WKH-002,WRH-001"
         },
         {
           "id": "MAP-8364f141247c",
@@ -66789,12 +66834,21 @@
           "name": "reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002"
+          "design": "WKH-002,WRH-001"
+        },
+        {
+          "id": "MAP-3fa80ee94f2c",
+          "line": 523,
+          "kind": "reviewed-selector",
+          "name": "POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-002,WRH-001"
         }
       ]
     },
     "tunnel-worker/test/lifecycle.spec.ts": {
-      "sha256": "e2f5a4becadaf24c8a307abc26a27bde24eea99c4d3ee77fa6fa7868a0ce14c6",
+      "sha256": "4027d339a676c961a0b74b8b8f76649b4de50847844c4d2d1e93fbff29737c51",
       "layer": "L3",
       "stack": "Worker",
       "cases": [
@@ -66853,7 +66907,7 @@
           "name": "DirectRegistry SQLite coordinator serializes concurrent redeem, move, servers, authfile, and revoke without KV 429 loss",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001"
+          "design": "WKH-001,WRH-001"
         },
         {
           "id": "MAP-4905d05cee17",
@@ -66862,7 +66916,7 @@
           "name": "DirectRegistry hydrates legacy registry:v1 once, omits authfile claim before initialization, and survives reconstruction",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001"
+          "design": "WKH-001,WRH-001"
         },
         {
           "id": "MAP-6c5ba19eb0fb",
@@ -66871,7 +66925,25 @@
           "name": "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001"
+          "design": "WKH-001,WRH-001"
+        },
+        {
+          "id": "MAP-40a5a2557170",
+          "line": 325,
+          "kind": "reviewed-selector",
+          "name": "entry fails closed with 503 when REG_SECRET is unset or empty and rejects mismatched x-gtmux-reg",
+          "dynamic": false,
+          "layer": "L3",
+          "design": "WKH-001,WRH-001"
+        },
+        {
+          "id": "MAP-2cf09c82d0f2",
+          "line": 351,
+          "kind": "reviewed-selector",
+          "name": "entry strips stale content-length and content-encoding headers when forwarding Direct POST bodies",
+          "dynamic": false,
+          "layer": "L3",
+          "design": "WKH-001,WRH-001"
         }
       ]
     },

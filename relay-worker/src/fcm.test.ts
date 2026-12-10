@@ -100,3 +100,66 @@ test('FCM signs scoped RS256 assertions, caches OAuth and normalizes revoked tok
     assert.equal(oauth,1);assert.equal(deliveries,2);
   } finally {globalThis.fetch=original;}
 });
+
+test('FCM omits null options/badge and rejects non-string fields and non-integer numbers with 400', async () => {
+  const nullClean = fcmMessage({
+    token: 'synthetic-token',
+    title: null as any,
+    body: null as any,
+    subtitle: null as any,
+    pane: null as any,
+    kind: null as any,
+    options: null as any,
+    badge: null as any,
+    collapseId: null as any,
+    silent: null as any,
+  });
+  assert.equal('options' in nullClean.message.data, false);
+  assert.equal('badge' in nullClean.message.data, false);
+  assert.equal('collapseId' in nullClean.message.data, false);
+  assert.equal(nullClean.message.data.title, '');
+  assert.equal(nullClean.message.data.silent, 'false');
+
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error('network must not run'); };
+  const fakeConfig = JSON.stringify({type: 'service_account', project_id: 'synthetic-worker', client_email: 'a@synthetic-worker.iam.gserviceaccount.com', private_key: 'x'});
+  try {
+    const badIntents: Record<string, unknown>[] = [
+      {token: 'synthetic-token', title: 123},
+      {token: 'synthetic-token', body: {nested: true}},
+      {token: 'synthetic-token', subtitle: ['x']},
+      {token: 'synthetic-token', pane: true},
+      {token: 'synthetic-token', kind: 0},
+      {token: 'synthetic-token', collapseId: 42},
+      {token: 'synthetic-token', threadId: ['t']},
+      {token: 'synthetic-token', interruptionLevel: {}},
+      {token: 'synthetic-token', agentKey: 1},
+      {token: 'synthetic-token', serverId: false},
+      {token: 'synthetic-token', sessionId: {}},
+      {token: 'synthetic-token', homeId: []},
+      {token: 'synthetic-token', promptId: 9},
+      {token: 'synthetic-token', errorText: 5},
+      {token: 'synthetic-token', dismissPane: true},
+      {token: 'synthetic-token', options: 2.5},
+      {token: 'synthetic-token', options: '2'},
+      {token: 'synthetic-token', badge: 1.5},
+      {token: 'synthetic-token', badge: '1'},
+      {token: 'synthetic-token', silent: 'true'},
+    ];
+    for (const bad of badIntents) {
+      assert.throws(() => fcmMessage(bad as any));
+      const direct = await sendFCM(bad as any, fakeConfig);
+      assert.equal(direct.status, 400, JSON.stringify(bad));
+      const viaWorker = await relay.fetch(new Request('https://relay.test/push', {
+        method: 'POST',
+        headers: {authorization: 'Bearer synthetic'},
+        body: JSON.stringify({platform: 'android', ...bad}),
+      }), {RELAY_TOKEN: 'synthetic', FCM_SERVICE_ACCOUNT: fakeConfig} as any);
+      assert.equal(viaWorker.status, 400, JSON.stringify(bad));
+    }
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

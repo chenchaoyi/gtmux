@@ -91,7 +91,11 @@ async function provision(req: Request, env: Env): Promise<Response> {
   // Soft gate: the CLI sends a shared registration secret. Not a hard guarantee
   // (it ships in the binary), but it keeps casual abuse off the endpoint; pair
   // with a KV-backed cap + unused-tunnel reaping (TODO) for real protection.
-  if (req.headers.get("x-gtmux-reg") !== env.REG_SECRET) {
+  if (!env.REG_SECRET) {
+    return json({ error: "registration unavailable" }, 503);
+  }
+  const regSecret = req.headers.get("x-gtmux-reg") || "";
+  if (!regSecret || !sameSecret(regSecret, env.REG_SECRET)) {
     return json({ error: "unauthorized" }, 401);
   }
 

@@ -209,3 +209,38 @@ test('standard GET uses one atomic R2 get without head or spurious TOCTOU 503 wh
     globalThis.caches = prevCaches;
   }
 });
+test('exactKeys rejects comma-delimited key collisions and host lists trim surrounding whitespace', async () => {
+  // Comma-joined key collision on the envelope object must fail closed with 422.
+  const commaEnvelope = Buffer.from(JSON.stringify({'payload,signature': 'x'}));
+  await assert.rejects(() => verifyEnvelope(commaEnvelope, pair.publicKey), {status: 422});
+
+  // Comma-joined key collision on a signed asset object must also fail closed with 422.
+  const f = fixture('1.2.5');
+  const badAssetManifest = structuredClone(f.manifest);
+  badAssetManifest.assets['install.sh'] = {'sha256,size': 'x'};
+  await assert.rejects(() => verifyEnvelope(signed(badAssetManifest), pair.publicKey), {status: 422});
+
+  // Whitespace-padded PUBLISH_HOSTS and DOWNLOAD_HOSTS match trimmed hostnames and ignore empty segments.
+  const handler = createHandler({publicKey: pair.publicKey});
+  const env = {
+    PUBLISH_TOKEN: token,
+    PUBLISH_HOSTS: ' downloads.ccy.dev , ',
+    DOWNLOAD_HOSTS: ' downloads.ccy.dev , downloads.ccy.pub , ',
+    RELEASES: new Bucket(),
+  };
+  const request = (path, init = {}, host = 'downloads.ccy.dev') => handler.fetch(new Request(`https://${host}${path}`, init), env);
+  const put = (path, body) => request(path, {
+    method: 'PUT',
+    body,
+    headers: {Authorization: `Bearer ${token}`, 'Content-Length': String(body.length), 'X-Artifact-SHA256': hash(body)},
+  });
+  for (const [name, body] of Object.entries(f.contents)) {
+    assert.equal((await put(`/publish/v1.2.5/${name}`, body)).status, 200);
+  }
+  assert.equal((await put('/publish/v1.2.5/manifest.json', f.envelope)).status, 200);
+  assert.equal((await put('/publish/stable.json', f.envelope)).status, 200);
+  for (const host of ['downloads.ccy.dev', 'downloads.ccy.pub']) {
+    assert.equal((await request('/gtmux/stable.json', {}, host)).status, 200, host);
+  }
+  assert.equal((await request('/gtmux/stable.json', {}, 'unlisted.example.com')).status, 404);
+});

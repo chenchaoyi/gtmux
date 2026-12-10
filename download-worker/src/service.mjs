@@ -20,7 +20,17 @@ function decode64(value) {
   return Uint8Array.from(atob(value), c => c.charCodeAt(0));
 }
 function exactKeys(object, keys) {
-  return object && typeof object === 'object' && !Array.isArray(object) && Object.keys(object).sort().join(',') === [...keys].sort().join(',');
+  if (!object || typeof object !== 'object' || Array.isArray(object)) return false;
+  const actual = Object.keys(object).sort();
+  if (actual.length !== keys.length) return false;
+  const expected = [...keys].sort();
+  for (let i = 0; i < actual.length; i++) {
+    if (actual[i] !== expected[i]) return false;
+  }
+  return true;
+}
+function parseHosts(raw) {
+  return (raw ?? '').split(',').map(host => host.trim()).filter(Boolean);
 }
 function importVerifyKey(publicKey) {
   let pending = keyCache.get(publicKey);
@@ -238,11 +248,11 @@ export function createHandler({publicKey = PUBLIC_KEY} = {}) {
       const url = new URL(request.url);
       if (url.protocol !== 'https:' || url.port || url.search || url.username || url.password) fail(400, 'Invalid request');
       if (request.method === 'PUT' && url.pathname.startsWith('/publish/')) {
-        if (!(env.PUBLISH_HOSTS ?? '').split(',').includes(url.hostname)) fail(404, 'Not found');
+        if (!parseHosts(env.PUBLISH_HOSTS).includes(url.hostname)) fail(404, 'Not found');
         return await publish(request, env, publicKey);
       }
       if (!['GET', 'HEAD'].includes(request.method)) return response(null, 405, {Allow: 'GET, HEAD'});
-      if (!(env.DOWNLOAD_HOSTS ?? '').split(',').includes(url.hostname)) fail(404, 'Not found');
+      if (!parseHosts(env.DOWNLOAD_HOSTS).includes(url.hostname)) fail(404, 'Not found');
       if (url.pathname === '/gtmux/stable.json') return await readArtifact(request, env, 'gtmux/stable.json', false, ctx);
       if (url.pathname === '/gtmux/install' || url.pathname.startsWith('/gtmux/latest/')) {
         const stable = await env.RELEASES.get('gtmux/stable.json'); if (!stable) fail(404, 'No complete release');

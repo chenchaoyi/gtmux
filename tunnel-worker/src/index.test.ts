@@ -519,3 +519,29 @@ test("reapDevice fast-skips already-reaped non-pending tombstones with zero Clou
   assert.equal(await reapDevice(f.env, DEVICE), false);
   assert.deepEqual(f.writes, []);
 });
+
+test("POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg", async t => {
+  const f = repairFixture(t);
+  for (const regSecret of ["", undefined]) {
+    const env = { ...f.env, REG_SECRET: regSecret as unknown as string };
+    for (const header of [undefined, "", "test-gate"]) {
+      const res = await worker.fetch(new Request("https://control.example/provision", {
+        method: "POST",
+        headers: { ...(header !== undefined ? { "x-gtmux-reg": header } : {}), "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: DEVICE }),
+      }), env);
+      assert.equal(res.status, 503);
+    }
+  }
+  for (const bad of [undefined, "", "test-gat", "test-gate-extra"]) {
+    const res = await worker.fetch(new Request("https://control.example/provision", {
+      method: "POST",
+      headers: { ...(bad !== undefined ? { "x-gtmux-reg": bad } : {}), "Content-Type": "application/json" },
+      body: JSON.stringify({ deviceId: DEVICE }),
+    }), f.env);
+    assert.equal(res.status, 401);
+  }
+  assert.deepEqual(f.calls, []);
+  const ok = await worker.fetch(f.request(false), f.env);
+  assert.equal(ok.status, 200);
+});

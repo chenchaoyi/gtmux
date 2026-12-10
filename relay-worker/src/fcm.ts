@@ -19,27 +19,59 @@ function validFCMToken(token: unknown): token is string {
   }
   return true;
 }
+function optionalString(value: unknown, field: string): string {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') throw new FCMValidationError(`bad ${field}`);
+  return value;
+}
+function optionalInteger(value: unknown, field: string): number | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'number' || !Number.isInteger(value)) throw new FCMValidationError(`bad ${field}`);
+  return value;
+}
+function optionalBoolean(value: unknown, field: string): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value !== 'boolean') throw new FCMValidationError(`bad ${field}`);
+  return value;
+}
 export function fcmMessage(intent: FCMIntent) {
-  if (intent.liveActivity) throw new FCMValidationError('Live Activity is iOS-only');
+  if (optionalBoolean(intent.liveActivity, 'liveActivity')) throw new FCMValidationError('Live Activity is iOS-only');
   if (!validFCMToken(intent.token)) throw new FCMValidationError('bad token');
+  const silent = optionalBoolean(intent.silent, 'silent');
   const data: Record<string, string> = {
-    title: intent.title ?? '', body: intent.body ?? '', server: intent.subtitle ?? '',
-    pane: intent.pane ?? '', kind: intent.kind ?? '', silent: String(!!intent.silent),
+    title: optionalString(intent.title, 'title'),
+    body: optionalString(intent.body, 'body'),
+    server: optionalString(intent.subtitle, 'subtitle'),
+    pane: optionalString(intent.pane, 'pane'),
+    kind: optionalString(intent.kind, 'kind'),
+    silent: String(silent),
   };
-  if (intent.options !== undefined) data.options = String(intent.options);
-  if (intent.badge !== undefined) data.badge = String(intent.badge);
-  if (intent.collapseId) data.collapseId = intent.collapseId;
-  if (intent.threadId) data.threadId = intent.threadId;
-  if (intent.interruptionLevel) data.interruptionLevel = intent.interruptionLevel;
-  if (intent.agentKey) data.agentKey = intent.agentKey;
-  if (intent.serverId) data.serverId = intent.serverId;
-  if (intent.sessionId) data.sessionId = intent.sessionId;
-  if (intent.homeId) data.homeId = intent.homeId;
-  if (intent.promptId) data.promptId = intent.promptId;
-  if (intent.errorText) data.errorText = intent.errorText;
-  if (intent.dismissPane) data.dismissPane = intent.dismissPane;
-  const android: Record<string, string> = {priority: intent.silent ? 'NORMAL' : 'HIGH', ttl: intent.silent ? '300s' : '120s'};
-  if (intent.collapseId) android.collapse_key = intent.collapseId;
+  const options = optionalInteger(intent.options, 'options');
+  if (options !== null) data.options = String(options);
+  const badge = optionalInteger(intent.badge, 'badge');
+  if (badge !== null) data.badge = String(badge);
+  const collapseId = optionalString(intent.collapseId, 'collapseId');
+  const threadId = optionalString(intent.threadId, 'threadId');
+  const interruptionLevel = optionalString(intent.interruptionLevel, 'interruptionLevel');
+  const agentKey = optionalString(intent.agentKey, 'agentKey');
+  const serverId = optionalString(intent.serverId, 'serverId');
+  const sessionId = optionalString(intent.sessionId, 'sessionId');
+  const homeId = optionalString(intent.homeId, 'homeId');
+  const promptId = optionalString(intent.promptId, 'promptId');
+  const errorText = optionalString(intent.errorText, 'errorText');
+  const dismissPane = optionalString(intent.dismissPane, 'dismissPane');
+  if (collapseId) data.collapseId = collapseId;
+  if (threadId) data.threadId = threadId;
+  if (interruptionLevel) data.interruptionLevel = interruptionLevel;
+  if (agentKey) data.agentKey = agentKey;
+  if (serverId) data.serverId = serverId;
+  if (sessionId) data.sessionId = sessionId;
+  if (homeId) data.homeId = homeId;
+  if (promptId) data.promptId = promptId;
+  if (errorText) data.errorText = errorText;
+  if (dismissPane) data.dismissPane = dismissPane;
+  const android: Record<string, string> = {priority: silent ? 'NORMAL' : 'HIGH', ttl: silent ? '300s' : '120s'};
+  if (collapseId) android.collapse_key = collapseId;
   const result = {message: {token: intent.token, data, android}};
   if (encoder.encode(JSON.stringify(result)).length > 4096) throw new FCMValidationError('FCM payload is too large');
   return result;
