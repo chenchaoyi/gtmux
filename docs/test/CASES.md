@@ -2,7 +2,7 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1810 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1811 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
@@ -1290,6 +1290,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | UIC-001 | Each filter narrows visible panes and sessions accurately, composes with text search, preserves fold/expand controls, and shows Needs attention only when waiting panes exist or the filter is active. |
 | UIC-002 | No later button.pb-session rule strips border-bottom or opaque background; .pb-session has hover feedback and opaque sticky background; .pb-chev-fold sizes SVG icons >= 14px; .hq-hub-tabs uses non-zero symmetric vertical padding; #panes-list constrains wide desktop measure. |
 | UIC-003 | .tree-win uses an inline SVG chevron icon and contains no raw Unicode triangle glyph. |
+| WUH-001 | startWorkbench hides #kb-workspace; Board wikilink switches to Knowledge tab with query set and zero ReferenceError; gate() and switchServer() clear #kb-workspace DOM, reset kbWSState/kbWS, bump sequence counters, and drop stale cross-server/expired responses. |
+| WUH-002 | hq-board-search keeps the exact same DOM node identity across oninput/filter/expand updates; non-https issue_url never renders href; provenance, multi-pane pill, and rv.op are localized; locked vault hint renders a <code> element without raw backticks; toolbar uses kb-ws-act-retire and inspector uses kb-ws-ins-act-retire. |
+| WUH-003 | Unchanged renderTree skips DOM rebuild and changed renderTree restores focus to hq-hub-btn; terminal-keys preserves grid button node on unchanged refresh, restores focus on rebuild, and closes on document Escape with listener cleanup; zero-height conversation-map pointer events do not throw or produce NaN. |
+| WUH-004 | #panes Escape clicks panes-back; Cmd/Ctrl+F focuses kb-ws-search; resize preserves #kb-workspace; composing Enter does not pick cmdk item; wb-panes retains its SVG layout icon; HQ Hub Open falls back to {pane_id, source:'tmux'} and uses flashTile(addTile) on wide Workbench. |
+| WUH-005 | KB Copy calls copyText and updates the button label in place without re-rendering reader DOM; 507 renders the storage_full message; gate clears remotesProbeTimer; pollConversation catch skips drawChat when externalSettings is already null; hidden #pane resize does not refit or rewrite terminal. |
+| WUH-006 | Zero bare Unicode control glyphs in interactive fold/close/back/chevron buttons; topic chip and control SVGs >= 14px; Inspector close button has aria-label; --red, --green, --mono are defined in light and dark :root with WCAG-AA contrast; .hq-machine-*.is-amber uses amber tokens; #kb-btn and server switcher controls have hover/focus-visible/active styles; headers wrap and grids use minmax(min(Xpx, 100%), 1fr). |
 | WEB-AUD-001 | All tool groups expand and toggle back cleanly; waiting-option fallback posts to pane without TypeError; board.maximized clears when maximized tile closes; jumpToChatTurn highlights target turn after async drawChat; textarea returns before desktopTools; TOKEN_KEY is removed on 401. |
 | WEB-AUD-002 | style.css defines .appr-btn/.rb-chip/.step-load-full and full-width <=600px bottom sheets; All-Panes fold headers are button elements with singular/plural EN counts; ZH relTime uses Chinese units; briefing copy avoids jargon. |
 | WWP-001 | Both panels remain visible and separate without moving the first. The 1024-pixel layout uses the room below. Chat histories and drafts stay with their own pane. The fixture receives exactly one request for the selected pane. |

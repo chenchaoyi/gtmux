@@ -312,8 +312,29 @@
     }
 
     if (opts && typeof opts.onBack === 'function') {
-      var back = makeEl(doc, 'button', 'dialog-secondary hq-matter-back', t(zh, '‹ All matters', '‹ 返回事项列表'));
+      var back = makeEl(doc, 'button', 'dialog-secondary hq-matter-back');
       back.type = 'button';
+      var svg = typeof doc.createElementNS === 'function'
+        ? doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        : doc.createElement('svg');
+      svg.setAttribute('class', 'hq-hub-svg-icon hq-hub-svg-left');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '14');
+      svg.setAttribute('height', '14');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      var poly = typeof doc.createElementNS === 'function'
+        ? doc.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+        : doc.createElement('polyline');
+      poly.setAttribute('points', '15 18 9 12 15 6');
+      svg.appendChild(poly);
+      back.appendChild(svg);
+      back.appendChild(makeEl(doc, 'span', '', t(zh, 'All matters', '返回事项列表')));
       back.onclick = opts.onBack;
       root.appendChild(back);
     }

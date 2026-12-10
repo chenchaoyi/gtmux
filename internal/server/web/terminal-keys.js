@@ -14,7 +14,15 @@
     function T(en, zhText) { return zh ? zhText : en; }
     var button = document.createElement('button'); button.type = 'button'; button.className = 'tk-entry'; button.textContent = T('Keys', '按键'); button.title = T('Open terminal keys', '打开终端按键');
     var notice = document.createElement('div'); notice.className = 'tk-notice'; notice.hidden = true;
-    var overlay = null, grid, feedback, modButtons = [], quickButtons = [], lastFocus;
+    var overlay = null, grid, feedback, modButtons = [], quickButtons = [], lastFocus, lastGridSig = '';
+    function onDocKeydown(e) {
+      if (!overlay) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (e.stopPropagation) e.stopPropagation();
+        close();
+      }
+    }
     function b(text, action, parent) { var el = document.createElement('button'); el.type = 'button'; el.textContent = text; el.onclick = action; parent.appendChild(el); return el; }
     function usable() { return !!cap && cap.can_input && opts.canInput() && getTarget() === target; }
     function getTarget() { return opts.getId() || ''; }
@@ -82,25 +90,37 @@
       if (action) body.action = {id: action.id, revision: action.revision}; else body.key_event = event;
       return deliver(body, eventLabel(event));
     }
-    function close() {mods = []; if (overlay) {overlay.remove(); overlay = null;} if (lastFocus && lastFocus.isConnected) lastFocus.focus(); feedback = null;}
+    function close() {mods = []; lastGridSig = ''; document.removeEventListener('keydown', onDocKeydown); if (overlay) {overlay.remove(); overlay = null;} if (lastFocus && lastFocus.isConnected) lastFocus.focus(); feedback = null;}
     function render() {
       if (!overlay) return;
-      grid.innerHTML = '';
+      var activeEl = document.activeElement;
+      var activeKey = activeEl && activeEl.dataset && activeEl.dataset.key && Array.prototype.indexOf.call(grid.children, activeEl) >= 0 ? activeEl.dataset.key : '';
+      var isUsable = usable(), isBlocked = blocked(), activeMods = ordered(mods);
+      var groupKeys = ((cap && cap.keys) || []).filter(function (k) {return k.group === group;});
+      var gridSig = JSON.stringify([group, !!zh, !!cap, isUsable, isBlocked, activeMods, groupKeys.map(function (k) { return [k.key, k.label, k.label_zh, k.modifier_sets]; })]);
       grid.dataset.group = group;
-      modButtons.forEach(function (el, i) {var selected = mods.indexOf(modsOrder[i]) >= 0; el.textContent = (selected ? '✓ ' : '') + ['Ctrl', 'Alt', 'Shift'][i]; el.setAttribute('aria-pressed', String(selected)); el.disabled = !usable() || blocked();});
+      modButtons.forEach(function (el, i) {var selected = mods.indexOf(modsOrder[i]) >= 0; el.textContent = (selected ? '✓ ' : '') + ['Ctrl', 'Alt', 'Shift'][i]; el.setAttribute('aria-pressed', String(selected)); el.disabled = !isUsable || isBlocked;});
       quickButtons.forEach(function (el, i) {
         var qc = quickCombos[i];
         var match = cap && Array.isArray(cap.keys) && cap.keys.find(function (k) { return k.key === qc.key; });
         var valid = !!(match && supports(match, qc.modifiers));
-        el.disabled = !usable() || blocked() || !valid;
+        el.disabled = !isUsable || isBlocked || !valid;
       });
-      if (!cap) {var empty = document.createElement('p'); empty.textContent = zh ? '通用按键暂不可用，原有快捷键仍可使用' : 'General keys unavailable; existing shortcuts remain available';grid.appendChild(empty);}
-      if (group === 'characters') {var aliases = document.createElement('p');aliases.className = 'tk-aliases';aliases.textContent = 'Ctrl+I = Tab · Ctrl+M = Return · Ctrl+[ = Esc';grid.appendChild(aliases);}
-      ((cap && cap.keys) || []).filter(function (k) {return k.group === group;}).forEach(function (k) {
-        var event = {key: k.key, modifiers: ordered(mods)}, valid = supports(k, mods);
-        var el = b(zh ? k.label_zh : k.label, function () {mods = [];fire(event);render();}, grid);
-        el.disabled = !usable() || blocked() || !valid;el.title = eventLabel(event) + (valid ? '' : zh ? '：当前终端不支持此组合' : ': unsupported combination');el.setAttribute('aria-label', el.title);el.dataset.key = k.key;
-      });
+      if (gridSig !== lastGridSig) {
+        lastGridSig = gridSig;
+        grid.innerHTML = '';
+        if (!cap) {var empty = document.createElement('p'); empty.textContent = zh ? '通用按键暂不可用，原有快捷键仍可使用' : 'General keys unavailable; existing shortcuts remain available';grid.appendChild(empty);}
+        if (group === 'characters') {var aliases = document.createElement('p');aliases.className = 'tk-aliases';aliases.textContent = 'Ctrl+I = Tab · Ctrl+M = Return · Ctrl+[ = Esc';grid.appendChild(aliases);}
+        groupKeys.forEach(function (k) {
+          var event = {key: k.key, modifiers: activeMods.slice()}, valid = supports(k, mods);
+          var el = b(zh ? k.label_zh : k.label, function () {mods = [];fire(event);render();}, grid);
+          el.disabled = !isUsable || isBlocked || !valid;el.title = eventLabel(event) + (valid ? '' : zh ? '：当前终端不支持此组合' : ': unsupported combination');el.setAttribute('aria-label', el.title);el.dataset.key = k.key;
+        });
+        if (activeKey) {
+          var restored = Array.prototype.find.call(grid.children, function (c) { return c && c.dataset && c.dataset.key === activeKey && !c.disabled; });
+          if (restored && restored.focus) restored.focus();
+        }
+      }
       feedback.innerHTML = ''; var text = document.createElement('p'); text.setAttribute('role', 'status'); text.textContent = busy ? (zh ? '发送中…' : 'Sending…') : label;feedback.appendChild(text);
       if (uncertain) {
         var canRetry = pending && (!pending.input_context
@@ -134,8 +154,11 @@
         if (e.key === 'Escape') {e.preventDefault();close();}
         if (e.key !== 'Tab') return;
         var focusable = panel.querySelectorAll('button:not([disabled])'), first = focusable[0], last = focusable[focusable.length - 1];
+        if (!first || !last) return;
         if (e.shiftKey && document.activeElement === first) {e.preventDefault();last.focus();} else if (!e.shiftKey && document.activeElement === last) {e.preventDefault();first.focus();}
       });
+      lastGridSig = '';
+      document.addEventListener('keydown', onDocKeydown);
       render();closeButton.focus();refresh();
     }
     button.onclick = open;

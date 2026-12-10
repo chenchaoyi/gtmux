@@ -232,6 +232,7 @@
         );
       }
       function preview(index) {
+        if (!Number.isFinite(index)) return;
         clearTimeout(hideTimer);
         selected = Math.max(0, Math.min(outline.length - 1, index));
         var item = outline[selected];
@@ -327,6 +328,7 @@
       track.onpointermove = function (e) {
         if (keyboardMode && !e.movementX && !e.movementY) return;
         keyboardMode = false;
+        if (!track.clientHeight) return;
         if (e.pointerType !== 'touch')
           preview(
             Math.round(
@@ -338,6 +340,7 @@
       };
       track.onpointerdown = function (e) {
         touch = e.pointerType === 'touch';
+        if (!track.clientHeight) return;
         if (touch)
           preview(
             Math.round(
