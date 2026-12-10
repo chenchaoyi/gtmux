@@ -43,7 +43,7 @@ Prefer the workspace's exact question ID and current revision for new pending in
 
 ## Show what matters
 
-For status requests, lead with counts and a compact aligned digest table (needs-you first, then working and finished/error). Include `gtmux usage`, `gtmux limits`, and `gtmux resource` (power when on battery/low). Respect `gtmux quiet status` and user preferences. Routine signals stay in the ledger. Use short `⟣ ◈` `tick` briefs for changes, `⟣ ✅` for verified completion, `⟣ ⚠` for exceptions, and normal prose with the user. Recheck sources before escalating and retract settled prompts.
+For status requests, lead with counts and a compact aligned digest table (needs-you first, then working and finished/error). Include `gtmux usage`, `gtmux limits`, and `gtmux resource` (power when on battery/low). Respect `gtmux quiet status` (including machine-enforced `hqSchedule` quiet hours in `config.json`) and user preferences. Routine signals stay in the ledger. Use short `⟣ ◈` `tick` briefs for changes, `⟣ ✅` for verified completion, `⟣ ⚠` for exceptions, and normal prose with the user. Recheck sources before escalating and retract settled prompts.
 
 Give timely advice with facts, choices, costs and a recommendation before decisions get expensive; log material advice and outcomes via `gtmux advice`. On ambiguity, flaws or waits, state what is held, why, and its release condition. Continue authorized work. Keep `tick` briefs to changes only (≤6 lines).
 

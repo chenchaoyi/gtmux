@@ -367,17 +367,16 @@ Codex HQ replies SHALL remain durable pull-readable records. Automatic coordinat
 - **AND** at `10:00` local time with manual `quiet` off, the resolved threshold returns to `normal`
 
 ### Requirement: Advice ledger tracks per-category acceptance and throttling
-`internal/advice` SHALL compute per-category (`About`) acceptance statistics over a time window and flag categories whose decided count is at least 5 with an acceptance rate strictly below 30% as `ShouldThrottle: true`. It SHALL also list open advice older than a cutoff timestamp for horizon reviews.
+`internal/advice` SHALL compute per-category (`About`) acceptance statistics over a time window, flagging standard categories with at least 5 decided outcomes and acceptance rate below 30% as `ShouldThrottle: true`, subject to the Phase 5 high-harm conservative floor, Dual-Window Hold Gate, and omission recovery rules in `supervisor-agent`. It SHALL also list open advice older than a cutoff timestamp for horizon reviews.
 
 #### Scenario: Repeatedly declined advice category triggers throttle flag
-- **WHEN** an advice category has 1 `taken` and 4 `declined` outcomes
+- **WHEN** a standard advice category has 1 `taken` and 4 `declined` outcomes with agreeing short/long windows and zero recent omissions
 - **THEN** `StatsByAbout` reports `TakenRate == 0.20` and `ShouldThrottle == true`
-- **AND** a category with fewer than 5 decided outcomes or acceptance rate `>= 30%` reports `ShouldThrottle == false`
+- **AND** a category with fewer than 5 decided outcomes, acceptance rate `>= 30%`, short-vs-long window disagreement, high-harm conservative floor (`< 8` decided or `>= 20%`), or a verified recent high-harm omission reports `ShouldThrottle == false`
 
 ### Requirement: L2 autonomous actions yield immediately to live commander activity
-Before executing any L2 reversible autonomous action, a deterministic pre-flight guard (`CheckCommanderYield`) SHALL verify freshness TTL, absence of newer user instructions after `ObservedSeq`, non-busy target pane status, clean composer without an unsubmitted draft, and absence of active human focus in the target pane. Any violation SHALL return `Yield: true` with a specific reason so HQ aborts cleanly without competing with the commander.
+Before executing an L2 reversible autonomous action, `CheckCommanderYield` / `EnforceCommanderYield` SHALL verify freshness TTL, absence of newer user instructions after `ObservedSeq`, non-busy pane status, clean composer, absence of active human focus, and absence of a contending action lease. Any violation SHALL abort cleanly and append a `gtmux:audit:yielded` (`yielded-to-user`) record.
 
 #### Scenario: User issues a new instruction after HQ planned an L2 action
-- **WHEN** HQ planned an L2 action at `ObservedSeq: 100` and a user instruction lands on the target pane at sequence `101`
-- **THEN** `CheckCommanderYield` returns `Yield: true` with reason `user-instruction-after-plan`
-- **AND** the L2 action is aborted without sending input or mutating the target
+- **WHEN** HQ invokes an L2 autonomous `gtmux send --l2` or `gtmux reap --l2` planned at `ObservedSeq: 100` and a user instruction lands on the target pane at sequence `101`
+- **THEN** `EnforceCommanderYield` returns `Yield: true` with reason `user-instruction-after-plan`, appends a `gtmux:audit:yielded` audit record, and aborts without sending input or reclaiming resources

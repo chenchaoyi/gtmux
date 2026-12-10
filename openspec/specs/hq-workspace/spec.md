@@ -623,7 +623,7 @@ External `GoalHold` records MUST support optional deterministic condition trigge
 
 #### Scenario: Unrecognized custom board format degrades gracefully
 - **WHEN** `notes/board.md` uses custom prose or non-standard Markdown headings without standard tables
-- **THEN** `hq.ParseBoard` returns a valid non-nil `structured` payload with `freshness`, `fleet`, and fallback `sections` without panicking or dropping raw `text`
+- **THEN** `hq.ParseBoard` returns a valid non-nil `structured` payload with `freshness`, `fleet`, and fallback `extra_sections` without panicking or dropping raw `text`
 
 ### Requirement: Web HQ Hub Situation Board renders an executive briefing conforming to UI Craft rules
 The Web HQ Hub Board tab SHALL present a structured executive briefing (KPI strip, lifted pending decisions with HQ composer prefill, live-correlated pane cards with jump-to-pane, chronological handoff timeline, collapsible standing context, search/filter bar, and Raw Markdown toggle) within a bounded reading measure (`<= 960px`) with opaque sticky controls, `>= 14px` SVG stroke chevrons, and explicit hover/focus affordances.

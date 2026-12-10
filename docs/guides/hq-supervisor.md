@@ -34,8 +34,9 @@ gtmux hq
 - With more than one supported agent installed, the first `gtmux hq` asks which one
   should run HQ (Claude Code is the default when it is there) and remembers the answer.
   `gtmux hq --agent codex`, or the `GTMUX_HQ_AGENT` variable, names it outright. Any
-  supported agent can run HQ, but [self-rotation](#self-check-and-self-rotation) works only
-  with Claude Code and Codex.
+  supported agent can run HQ, and [self-rotation](#self-check-and-self-rotation) works
+  automatically with Claude Code (`/clear`), Codex (`/new`), Antigravity `agy` (`/clear`),
+  and DeepSeek Harness `dsh` (`/new`).
 - HQ runs in its own tmux session, `Gtmux HQ`, with its home in `~/.config/gtmux/hq/`.
   There is only ever one: `gtmux hq` from anywhere focuses it, or relaunches it in the same
   window if it quit.
@@ -74,7 +75,13 @@ The symbol after `»` indicates priority: `◆` needs a decision, `▸` is worth
 | a new agent session appeared | `new-session` |
 | a dispatch looks ready to reclaim | `reap-suggest` |
 | a pane has waited on you too long | `stuck·waiting` |
+| a non-HQ worker pane has been continuously `working` past the stall threshold (25m) | `stuck·working` |
+| an open workspace matter became stale or triggered a hold closure audit | `matter·neglect` |
+| a configured morning or EOD horizon briefing slot came due (zero-change gated) | `horizon·brief` |
+| read-only local Git hygiene or cross-pane same-branch conflict found | `git·hygiene` |
+| opt-in cached PR/CI probe found a green unmerged PR, failing CI orphan, or review change request | `pr·watch` |
 | disk, memory, battery, plan limits or a session's context crossed a line | `resource·warn`, `limits·warn`, `usage·warn` |
+| HQ's own previous turn hit a transient API/network error and received one bounded recovery wake | `hq-recover` |
 | remote access dropped or came back | `tunnel` |
 | an agent filed a blocking request with `gtmux relay` | `agent-relay` |
 | wakes stopped reaching HQ | `wake-degraded` |
@@ -105,7 +112,8 @@ Much of this runs in `gtmux serve`, the background process remote access also us
 keep it running. The agents' hooks send the lines about a turn themselves
 (`waiting·<kind>`, `resolved`, `asks`, `done`, `crash`, `goal-changed`, `new-session`, `reap-suggest`,
 `usage·warn`), and `gtmux relay` sends `agent-relay`. Everything else comes from serve: the
-three knocks above, `stuck·waiting`, `resource·warn`, `limits·warn`, `tunnel`,
+three knocks above, `stuck·waiting`, `stuck·working`, `matter·neglect`, `horizon·brief`,
+`git·hygiene`, `pr·watch`, `resource·warn`, `limits·warn`, `hq-recover`, `tunnel`,
 `wake-degraded` and `self-rotate`, plus the reset that `gtmux hq --rotate` queues. A line
 that had to wait, for an empty input box or for a pane's merge window, goes out on serve's
 next pass a few seconds later, or at the next turn end.
@@ -296,9 +304,41 @@ apply to every session here.
 - Quiet hours 22:00–08:00: interrupt me only for something blocked.
 ```
 
+> Tip: For **machine-enforced** quiet hours (and zero-change-gated morning/EOD briefs) that
+> mute desktop and mobile surfaces automatically rather than relying only on prose in
+> `LOCAL.md`, configure [`hqSchedule`](../cli.md#hqschedule-quiet-hours-and-briefing-slots)
+> in `~/.config/gtmux/config.json`.
+
 Store reusable lessons in the knowledge base with their source and scope. An applicable
 lesson can be promoted into `LOCAL.md` as a marked section. Review which audience should
 receive it before publishing it to instruction files.
+
+## Proactive HQ: schedules, proposals, dynamic highlights & calibration
+
+Beyond reactive wakes, HQ operates as a calibrated proactive chief of staff ([design authority](../design/PROACTIVE-HQ.md)):
+
+- **Machine-enforced schedules & off-pane probes**: Configure `hqSchedule` (`quietStart`,
+  `quietEnd`, `morningBrief`, `eodBrief`, `weekendQuiet`) and `hqProactive` (`gitWatch`
+  default on, `prWatch` opt-in) in `~/.config/gtmux/config.json` ([reference](../cli.md#hqschedule-quiet-hours-and-briefing-slots)).
+- **Non-blocking Proposal Tray (`gtmux hq proposals`)**: Separate from urgent blocking
+  `Needs Input` prompts, HQ can file structured Proposal cards with preventable harm tiers
+  (`--harm low|medium|high`) across CLI, macOS, Phone, iPad, and Web. High-impact proposals
+  rank first and carry a calm `High impact` badge; 1-tap **Approve / Snooze / Dismiss /
+  Always allow (reversible L1/L2 only)** actions feed directly back into `advice.jsonl` and
+  KB `kind: preference`.
+- **HQ-synthesized dynamic pushes (`gtmux hq notify`)**: Sends concise 1–2 sentence
+  summaries (`hq-highlight`) gated by quiet hours, `deep_focus` detection, Value-of-Information
+  active-focus skip (`<60s` idle on the target pane), hourly rate caps with final-slot
+  reservation against `low`-harm chatter, and 2h deduplication.
+- **L0–L4 autonomy & Yield-to-Commander**: Autonomous reversible L2 actions (`gtmux send --l2`,
+  `gtmux reap --l2`) run a live pre-flight check (`EnforceCommanderYield`) against newer user
+  instructions, busy panes, drafts, active focus, and repo/branch action leases—aborting with
+  `gtmux:audit:yielded` instead of competing with you.
+- **Self-calibration & omission audit (`gtmux advice`)**: Tracks per-category acceptance with
+  harm weights, a 7-day vs. long-window Dual-Window Hold Gate (`[hold:<reason>]`), explicit
+  L2→L3 graduation readiness (`[L3-ready]`), bounded daily silent `spot-check:` /
+  `passive-omission:` hints on due self-checks, and verified omission recovery
+  (`gtmux advice --omission ... --harm high` → `[recovered]`).
 
 ## Model & effort gears (HQ cruise and worker presets)
 
@@ -353,7 +393,11 @@ sequence. See [how the watermark works](../cli.md#the-watermark-why-nothing-goes
 
 **Self-rotation.** To limit the effects of long sessions and accumulated context, gtmux monitors HQ’s session. It triggers `self-rotate` at 75% context use, 12 hours or 300 turns. HQ updates the board and knowledge base, writes a handover and runs `gtmux hq --rotate`.
 
-After the turn ends and the input box is empty, gtmux sends `/clear` for Claude Code or `/new` for Codex. Rotation completes only after a new session ID appears; that session reads the board before continuing. Other agents require exiting and running `gtmux hq` again. Thresholds are configured through `hqWake`; `gtmux doctor` shows them in the HQ conversation health row ([details](../cli.md#self-rotation-when-hqs-own-session-is-the-problem)).
+After the turn ends and the input box is empty, gtmux sends `/clear` for Claude Code or
+Antigravity (`agy`), and `/new` for Codex or DeepSeek Harness (`dsh`). Rotation completes
+only after a new session ID appears; that session reads the board before continuing. Other
+agents require exiting and running `gtmux hq` again. Thresholds are configured through
+`hqWake`; `gtmux doctor` shows them in the HQ conversation health row ([details](../cli.md#self-rotation-when-hqs-own-session-is-the-problem)).
 
 ## How much HQ says: gtmux quiet
 
@@ -363,10 +407,11 @@ gtmux quiet off      # clear the quiet switch
 gtmux quiet status   # what is in effect now
 ```
 
-`quiet off` clears only the switch: `surfaceTier` in `config.json`, or `GTMUX_SURFACE_TIER`
-and `GTMUX_QUIET` for one process, can still set the bar. With none of them it is NORMAL
-and above, and `quiet status` shows what is in effect. Quiet changes what HQ prints, not what it records. One thing is never quieted: a
-gap in the event log, which means HQ may have missed something.
+`quiet off` clears only the switch: `hqSchedule` quiet hours and `surfaceTier` in
+`config.json`, or `GTMUX_SURFACE_TIER` and `GTMUX_QUIET` for one process, can still set the
+bar. With none of them it is NORMAL and above, and `quiet status` shows what is in effect
+(including any active schedule window). Quiet changes what HQ prints, not what it records.
+One thing is never quieted: a gap in the event log, which means HQ may have missed something.
 
 ## Move HQ to another Mac
 

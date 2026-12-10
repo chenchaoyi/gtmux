@@ -218,6 +218,10 @@ type Deps struct {
 	HQProposalAct func(req HQProposalActRequest) ([]byte, error)
 	// HQNotifyContext returns (quietActive, presenceState) for gating POST /api/hq/notify.
 	HQNotifyContext func(now int64) (quietActive bool, presence string)
+	// HQNotifyVoI evaluates deterministic Value-of-Information (h_i = L(let go) - L(act))
+	// for non-critical HQ highlights, returning skip=true when preventable harm is zero
+	// (e.g. commander actively focused on target pane) without consuming hourly quota.
+	HQNotifyVoI func(req HQNotifyRequest, presence string, now int64) (skip bool, reason string)
 	// OnHQNotifyAudit records every sent or suppressed HQ highlight push to the event journal.
 	OnHQNotifyAudit func(req HQNotifyRequest, res HQNotifyResult)
 

@@ -31,6 +31,8 @@ func HelpFlags() []HelpFlag {
 		{Name: "--records", EN: "Check archive size and backup status", ZH: "查看档案大小与备份状态", section: 1},
 		{Name: "--home", EN: "Show the HQ directory", ZH: "显示 HQ 目录", section: 1},
 		{Name: "workspace --help", EN: "Inspect or manage HQ workspace matters, drafts and asks", ZH: "查看或管理 HQ 工作台事项、草稿与待办询问", section: 1},
+		{Name: "proposals --help", EN: "List, create or act on non-blocking HQ proposals", ZH: "查看、创建或处置 HQ 非阻塞主动提案", section: 1},
+		{Name: "notify --help", EN: "Send a gated HQ dynamic summary push (hq-highlight)", ZH: "发送受门控的 HQ 动态摘要推送（hq-highlight）", section: 1},
 		{Name: "--export PATH", EN: "Export an encrypted backup", ZH: "导出加密备份", section: 2},
 		{Name: "--import PATH", EN: "Restore a full backup; stop HQ first", ZH: "恢复完整备份，需先退出 HQ", section: 2},
 		{Name: "migrate --help", EN: "Select content to move to another Mac", ZH: "查看换机迁移方法，按需选择内容", section: 2},

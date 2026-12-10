@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -136,15 +137,30 @@ func hqNotifyContext(now int64) (quietActive bool, presence string) {
 	return quietActive, string(p.State)
 }
 
+func hqNotifyVoI(req server.HQNotifyRequest, presence string, now int64) (bool, string) {
+	focused, idleSec := hq.PaneFocusIdle(req.Pane, now)
+	verdict := hq.EvaluateVoI(hq.VoIInput{
+		HarmTier:            req.HarmTier,
+		Presence:            hq.PresenceState(presence),
+		UserFocusedOnTarget: focused,
+		FocusedIdleSec:      idleSec,
+	})
+	if verdict.Band == hq.VoIBandCertifySkip {
+		return true, "voi-" + verdict.Reason
+	}
+	return false, ""
+}
+
 func hqNotifyAudit(req server.HQNotifyRequest, res server.HQNotifyResult) {
 	status := fmt.Sprintf("sent=%d", res.Sent)
 	if res.Suppressed {
 		status = "suppressed:" + res.Reason
 	}
+	harm := advice.EffectiveHarmTier(req.HarmTier)
 	events.Append(events.Record{
 		Event:   "gtmux:audit:hq-notify",
 		Pane:    req.Pane,
-		Summary: fmt.Sprintf("%s · %s", status, req.Title),
+		Summary: fmt.Sprintf("%s · harm=%s · %s", status, harm, req.Title),
 	})
 }
 
@@ -163,6 +179,10 @@ func cmdHQDispatch(args []string) int {
 }
 
 func cmdHQProposals(args []string) int {
+	if len(args) > 0 && (args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
+		hqProposalsUsage()
+		return 0
+	}
 	var err error
 	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
 		err = cmdHQProposalsList(args)
@@ -178,11 +198,44 @@ func cmdHQProposals(args []string) int {
 			err = fmt.Errorf("unknown proposals subcommand %q (expected list|create|act)", args[0])
 		}
 	}
+	if errors.Is(err, flag.ErrHelp) {
+		return 0
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "gtmux hq proposals:", err)
 		return 1
 	}
 	return 0
+}
+
+func hqProposalsUsage() {
+	i18n.Say(`usage: gtmux hq proposals <list|create|act> [options]
+
+  list [--all] [--json]
+    List open (or all) HQ proposals, ranked by preventable harm tier first.
+
+  create --category <neglect|momentum|hygiene|autonomy_upgrade>
+         --summary <text> --why-now <text> --action <text>
+         [--harm low|medium|high] [--level L1|L2|L3|L4]
+         [--reversibility reversible|irreversible] [--project <name>]
+         [--matter <id>] [--evidence a,b] [--ttl-hours 168] [--json]
+
+  act <id> <approve|defer|dismiss|always> [--reason <text>] [--defer-hours 4] [--json]
+    Apply a 1-tap disposition; standing auto-allow ("always") is restricted to
+    reversible L1/L2 proposals.`,
+		`用法：gtmux hq proposals <list|create|act> [参数]
+
+  list [--all] [--json]
+    查看待处理（或全部）HQ 主动提案，按可预防伤害等级优先排序。
+
+  create --category <neglect|momentum|hygiene|autonomy_upgrade>
+         --summary <摘要> --why-now <为何现在> --action <拟执行动作>
+         [--harm low|medium|high] [--level L1|L2|L3|L4]
+         [--reversibility reversible|irreversible] [--project <项目>]
+         [--matter <事项ID>] [--evidence a,b] [--ttl-hours 168] [--json]
+
+  act <id> <approve|defer|dismiss|always> [--reason <说明>] [--defer-hours 4] [--json]
+    一键处置提案；常驻自动许可（always）仅限可逆 L1/L2 提案。`)
 }
 
 func cmdHQProposalsList(args []string) error {
@@ -314,7 +367,11 @@ func cmdHQProposalsAct(args []string) error {
 }
 
 func cmdHQNotify(args []string) int {
-	if err := runHQNotify(args); err != nil {
+	err := runHQNotify(args)
+	if errors.Is(err, flag.ErrHelp) {
+		return 0
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "gtmux hq notify:", err)
 		return 1
 	}

@@ -1,6 +1,6 @@
 # Proactive HQ（主动式个人管家）—— 总体架构与分阶段设计权威文档
 
-> **状态**：生效设计权威文档（Phase 1 已落地；Phase 2–4 完整定义，作为后续迭代基线）
+> **状态**：生效设计权威文档（Phase 1–5 已全部落地）
 > **英文原版**：[PROACTIVE-HQ.md](PROACTIVE-HQ.md)
 > **覆盖面**：终端 CLI、`gtmux serve` 传感器、`internal/hq`、`internal/knowledge`、`internal/advice`、`internal/hqsurface`、`internal/hqwake`、`internal/hqworkspace`、macOS 菜单栏、iPhone/iPad 与 Web。
 
@@ -14,7 +14,7 @@
 
 $$\text{主动价值} = \text{零 Token 感知信噪比} \times \text{偏好对齐度} \times \text{打扰时机精度} \times \text{安全推进力}$$
 
-本架构以人机交互决策论（Horvitz 混合主动期望效用 $EU = P(\text{need}) \cdot V(\text{action}) - C(\text{interruption})$；Züger & Fritz *FlowLight* 开发者心流与认知断点；CHI 2025 *Inner Thoughts* 隐式思考与显式发言分离；*Collaborative Gym* 共享工作区；以及支持时间覆盖与冲突消解的三元记忆架构）为理论底座，并严格恪守 gtmux 的五条工程红线：
+本架构以人机交互决策论（Horvitz 混合主动期望效用 $EU = P(\text{need}) \cdot V(\text{action}) - C(\text{interruption})$；Züger & Fritz *FlowLight* 开发者心流与认知断点；CHI 2025 *Inner Thoughts* 隐式思考与显式发言分离；*Collaborative Gym* 共享工作区；支持时间覆盖与冲突消解的三元记忆架构；以及 Xin Heng, Tote AI, *"SilentEvo: How Proactive Agents Learn What to Check, Keep, and Change"*, 2026 年 11 月）为理论底座，并严格恪守 gtmux 的五条工程红线：
 
 ### 不可妥协的工程红线
 1. **确定性传感器先于 LLM Token（零变化门控）**：`gtmux serve` 绝不调用 LLM，无实质变化绝不唤醒 HQ；高频巡检全部由单协程确定性 Go 传感器完成。
@@ -42,7 +42,7 @@ flowchart TB
 
     subgraph S3["3. HQ 认知与偏好决策层"]
         K1["KB 偏好与品味引擎\n(Kind: preference / advice 反馈 / consult)"]
-        H1["HQ 中控参谋长\n(研判忽视事项、推进价值与汇报时机)"]
+        H1["HQ 参谋长\n(研判忽视事项、推进价值与汇报时机)"]
         Y1["Yield-to-Commander 实时防冲突门禁\n(执行前瞬间核对用户指令/焦点/草稿/新鲜度)"]
         A1["分级自治阶梯 (L0–L4)"]
     end
@@ -84,10 +84,10 @@ flowchart TB
 - **决策前按动作检索（`internal/knowledge/consult.go`）**：
   - 新增 4 个 HQ 专属检索动作：`communicate`、`prioritize`、`propose`、`escalate`。
   - `KindPreference` 条目对 `role == "hq"` 直接可检索，默认不混入普通 worker 的派发回显（除非显式标记 `machine`/`repo` 受众）。
-- **`internal/advice` 采纳率反馈与自动降噪**：
-  - 新增 `advice.StatsByAbout(live, since)` 按主题统计 `Given / Taken / Declined / Moot / Open` 与 `TakenRate`。
-  - **采纳率熔断机制**：某类建议在有效样本 `Taken + Declined >= 5` 且采纳率 `< 30%` 时自动标记 `ShouldThrottle = true`，驱动 HQ 降低该类建议频次或在 `distill`/`dream` 中主动请用户校准。
-  - Phase 4 将扩展 `internal/mine`，从只挖负面纠错扩展至挖掘正向批准、高频关注仓库与重复人工流程，并在 `dream` 中做时间冲突覆盖。
+- **`internal/advice` 采纳率反馈、双窗口防抖与漏报自恢复**：
+  - `advice.StatsByAboutAt(live, now, since)`（及 `StatsByAbout`）按主题统计 `Given / Taken / Declined / Moot / Open / Omissions`、可预防伤害权重（`low=1`、`medium=3`、`high=10`）以及 7 天短窗与长窗采纳率。
+  - **采纳率熔断、双窗口防抖门控与漏报恢复**：普通类别有效样本 `>= 5` 且采纳率 `< 30%` 标记 `ShouldThrottle = true`（高影响类别需 `>= 8` 且 `< 20%` 才降频）；有效样本 `>= 5`、采纳率 `>= 85%` 且无近期漏报标记 `EligibleForL3 = true`（仅发起显式 `autonomy_upgrade` 提案，绝不静默升档）。当短长窗口方向不一致时输出 `HoldState = "hold"`（`short-long-disagree`）避免策略抖动；一旦记录核实漏报（`gtmux advice --omission`），自动解除降频（`ThrottleRecovered = true`）并阻断 L3 升档，打破 Selective Labels 永久失明。
+  - Phase 4 已扩展 `internal/mine`，从只挖负面纠错扩展至挖掘正向批准（`KindApproval`）、高频关注仓库热度（`TopProjects`），并在 `knowledge dream` 中完成同范围重叠与 >90 天未命中的偏好漂移时间覆盖。
 
 ### 支柱二：沉浸感知、节律调度与 HQ 动态总结推送
 
@@ -110,7 +110,7 @@ flowchart TB
 - **HQ 动态总结手机推送（Phase 2）**：
   - 区别于死板预定义模板（如 `"Worker X waiting"`），为 HQ 提供受控推送能力（`gtmux hq notify` → `channel: "hq-highlight"`）：
     - **动态内容**：由 HQ 亲自用 1–2 句话提炼**此刻为什么值得你关注某个会话/事项**（核心进展、风险、或关键分叉），附带深链直达对应会话或工作台事项。
-    - **硬门控**：严格受静默时段、离席/在席状态、每小时频控与同事项去重约束，确保每条推送都高价值、不扰人。
+    - **硬门控**：严格受静默时段、`deep_focus` 抑制、可选 `--away-only`（默认 `false`）、VoI 聚焦跳过（`EvaluateVoI` 在用户正聚焦目标窗格 `<60s` 时跳过非紧急推送且不消耗小时配额）、每小时频控（默认 `3/h`，且对 `low` 影响预留最后一个槽位 `harm-budget-reserved`）与同事项去重（`2h`）约束，确保每条推送都高价值、不扰人。
 
 ### 支柱三：忽视发现与盲区雷达（Neglect & Blind-Spot Radar）
 
@@ -124,8 +124,8 @@ flowchart TB
 3. **定时地平线简报触发器（`horizon·brief`，Phase 1 — `internal/hq/horizon.go`）**：
    - 在配置的 `morningBrief` / `eodBrief` 时点触发，**严格零变化门控**：若当前没有任何陈旧事项、等待/空转窗格、超时建议或未读变化，则 100% 静默跳过（零 Token），静默时段内自动抑制。
 4. **窗格外只读仓库与 PR/CI 探针（Phase 3）**：
-   - **本地 Git 卫生（默认开启，仅限活跃 tmux 与已登记项目目录）**：单飞、只读、15–30 分钟节律，识别脏 worktree（含用户直连非 `spawn` 创建的）、超过 24h 未推送提交、可安全回收的已合并 worktree，以及**双窗格同时编辑同一仓库同一分支的冲突**。
-   - **开放 PR / CI 缓存探针（当本机已登录 `gh` 且用户显式开启）**：发现 CI 已全绿但遗忘合并的 PR、CI 失败但原 worker 已退出的 PR、以及无人跟进的新 Review 评论。
+   - **本地 Git 卫生（默认开启，扫描活跃非 HQ tmux 窗格所在仓库）**：单飞、只读、默认 20 分钟节律（`hqProactive.gitIntervalMinutes`），识别脏 worktree（含用户直连非 `spawn` 创建的）、超过 `24h` 未推送提交（`gitUnpushedHours`）、可安全回收的已合并 worktree，以及**双窗格同时编辑同一仓库同一分支的冲突**。
+   - **开放 PR / CI 缓存探针（当本机已登录 `gh` 且显式配置 `hqProactive.prWatch: true`）**：发现 CI 已全绿超过 1 小时仍未合并的 PR、CI 失败但原 worker 已退出的 PR、以及无人跟进的 `CHANGES_REQUESTED` 评审。
    - **事件条件驱动的 `GoalHold`（Phase 3）**：将 `GoalHold` 从哑定时轮询升级为确定性条件监听（`on_pane_done`、`on_pr_ci`、`on_user_return`、`on_resource_ok`）。
 
 ### 支柱四：分级自治（L0–L4）、主动提案与实时防冲突让行协议
@@ -150,12 +150,12 @@ flowchart TB
    - 检测到用户当前正聚焦在目标窗格（或同一仓库/worktree 的活跃窗格）且处于近期活跃窗口内 → **立即礼让中止（`active-user-focus`）**。
 4. **仓库/分支动作锁（Phase 2/3）**：按 `(repo_root, branch, action_kind)` 加单飞锁，避免相邻慢滴答或并发子任务在同一 worktree/PR 上竞争。
 
-一旦触发礼让，L2 动作**零副作用中止**，仅记一条审计记录，绝不反过来打扰用户。
+一旦触发礼让，`EnforceCommanderYield`（已通过 `gtmux send --l2` 与 `gtmux reap --l2` 接入运行时）会立即释放动作锁、**零副作用中止**，并追加写入 `gtmux:audit:yielded`（`yielded-to-user`）审计记录，绝不反过来打扰用户。
 
-#### 一等公民「主动提案卡片（Proposal）」（Phase 2）
+#### 一等公民「主动提案卡片（Proposal）」（Phase 2 & 5）
 与阻塞式 `Needs Input` 彻底分离，在 CLI（`gtmux hq proposals`）、macOS、移动端与 Web 提供轻量提案托盘：
-- 字段：`id`、`category`（`neglect | momentum | hygiene | autonomy_upgrade`）、`project`、`summary`、`why_now`、`evidence_refs`、`proposed_action`、`autonomy_level`、`reversibility`、`expires_at`。
-- 四键闭环：**批准执行** / **延后提醒** / **忽略（可选原因）** / **以后同类自动做（仅限 ≤L2 可逆动作）**，结果自动回流 `advice.jsonl` 与 KB `preferences`。
+- 字段：`id`、`category`（`neglect | momentum | hygiene | autonomy_upgrade`）、`project`、`matter_id`、`summary`、`why_now`、`evidence_refs`、`proposed_action`、`autonomy_level`、`reversibility`、`harm_tier`（`low | medium | high`，默认等效 `medium`；活跃提案按可预防伤害降序置顶）、`status`、`created_at`、`expires_at`、`decided_at`、`decision_reason`、`defer_until`、`advice_id`。
+- 四键闭环：**批准执行** / **延后提醒** / **忽略（可选原因）** / **以后同类自动做（仅限 ≤L2 可逆动作）**，结果自动回流 `advice.jsonl` 与 KB `preferences`。Web、移动端与 macOS 仅在 `harm_tier == "high"` 时克制展示「高影响 / High impact」标签。
 
 ---
 
@@ -170,7 +170,27 @@ flowchart TB
 | **Phase 5：SilentEvo 自演进校准** | 可预防伤害分级（`low=1`、`medium=3`、`high=10`）贯通 `advice`、按伤害权重优先排序的 `OpenProposals`（Web/Mobile/macOS 高影响提案显示「高影响」标签）与 `EvaluateHQNotifyGate` 小时末槽预留（`harm-budget-reserved`）；静默漏报审计（`gtmux advice --omission`）驱动被降频类别自动恢复（`ThrottleRecovered`）与短长双窗口防抖门控（`StatsByAboutAt`，高影响保守降频底线）；确定性 VoI 评估（`EvaluateVoI`）、按日有界静默抽检（`SelectSilentSpotChecks` 接入到期自检提示）与被动漏报检测（`DetectPassiveOmissions`）；Playbook v84 与 `PBT-030`。 | **已落地** |
 
 ### 核心验收指标
-- **建议/提案采纳率**：整体 **≥ 60%**；单类有效样本 ≥5 且低于 **30%** 时自动降权熔断。
-- **深度心流期误打扰率**：非 L3 紧急事件 **→ 0%**。
-- **L2 人机冲突率**：**0 次**与用户同时在同一窗口/仓库打架（通过 `yielded-to-user` 拦截率与用户纠正数跟踪）。
-- **零变化静默纪律**：无新事项/无漂移时 `horizon·brief` 与 `matter·neglect` **100% 静默跳过**。
+- **建议/提案采纳率**：整体 **≥ 60%**；普通类别有效样本 ≥5 且低于 **30%** 时自动降权熔断（高影响类别需 ≥8 且 <20%，并支持核实漏报自动恢复）。
+- **深度心流期误打扰率**：非 L3 紧急事件 **→ 0%**（由 `deep_focus` 门控与 `EvaluateVoI` 聚焦跳过双重兜底）。
+- **L2 人机冲突率**：**0 次**与用户同时在同一窗口/仓库打架（通过 `gtmux:audit:yielded` / `yielded-to-user` 拦截记录与用户纠正数跟踪）。
+- **零变化静默纪律**：无新事项/无漂移时 `horizon·brief`、`matter·neglect`、`distillSensor` 与 `selfCheckSensor` **100% 静默跳过**。
+
+---
+
+## 五、参考论文与理论溯源
+
+Phase 5 的自演进校准机制直接借鉴并适配了以下论文的核心决策论思想：
+
+- **Xin Heng (Tote AI), *"SilentEvo: How Proactive Agents Learn What to Check, Keep, and Change"*, 2026 年 11 月。**
+  - **选择性标签偏差（Selective Labels）与静默漏报审计**：针对被降频类别不再产生新反馈导致的永久失明，引入核实漏报记录（`gtmux advice --omission`、`ThrottleRecovered` 自动解除降频）、按日有界静默后台抽检（`SelectSilentSpotChecks` 挂载于到期 `selfCheckSensor`）以及零打扰被动漏报检测（`ExtractSuppressedAlerts` + `DetectPassiveOmissions`）。
+  - **可预防伤害加权（$h_i = L(\text{let go}) - L(\text{act})$）**：用 `low=1` / `medium=3` / `high=10` 取代平权计数，贯通建议校准、高影响优先的 `OpenProposals` 排序以及 `EvaluateHQNotifyGate` 小时末槽预留（`harm-budget-reserved`）。
+  - **学会“按兵不动”（Learning When to Hold）**：引入短长双窗口防抖门控（`StatsByAboutAt` 对比 7 天短窗与长窗），在短期波动与长期趋势冲突时保持现行策略，避免降频/升档来回震荡。
+  - **VoI 信息价值分层门控**：将论文的 `certify_act / unresolved_inspect / certify_skip` 转化为确定性 `EvaluateVoI` 并接入 `POST /api/hq/notify`，当用户正聚焦目标窗格（`<60s`）或已在自行处置时零成本判定可预防伤害为 0 并跳过打扰。
+  - *gtmux 工程取舍*：不同于论文中的在线 Bandit 与 LLM Judge 循环，gtmux 将全部感知、门控、VoI 评分与静默抽检保持在 `gtmux serve` 内零 Token、无 CGO 的纯确定性 Go 代码中，仅将 LLM 算力留给 HQ 有界的参谋长裁决。
+
+Phase 1–4 的核心理论参考还包括：
+- Eric Horvitz, *"Principles of Mixed-Initiative User Interfaces"* (CHI 1999) —— 混合主动期望效用门控。
+- Manuela Züger & Thomas Fritz, *FlowLight* (CHI 2015 / 2017) —— 开发者心流保护与认知断点。
+- *Inner Thoughts* (CHI 2025) —— 隐式状态追踪与显式发言分离。
+- *Collaborative Gym* (2025) —— 人机共享工作台与非阻塞提案交互。
+- *ProactiveBench* / *ProAgentBench* / *PROEVENT* (2024–2026) —— 前沿大模型过度行动偏差实证基准。

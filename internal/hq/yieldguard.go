@@ -1,6 +1,8 @@
 package hq
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -11,6 +13,12 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
 
+// AuditEventYielded is the audit event emitted whenever an L2 autonomous action aborts
+// and yields to live commander activity (Proactive HQ Yield-to-Commander protocol).
+// Uses the `gtmux:audit:` prefix so it is journaled for observability without creating
+// unread attention debt.
+const AuditEventYielded = "gtmux:audit:yielded"
+
 // DefaultYieldMaxAgeSec is the default freshness TTL for an L2 autonomous action plan.
 // If more than 30 seconds passed between HQ sensing state and executing the action,
 // the plan is treated as stale and must yield for fresh reconciliation.
@@ -19,6 +27,9 @@ const DefaultYieldMaxAgeSec int64 = 30
 // DefaultActiveFocusWindowSec is how recently a focused human client on the target
 // pane/repo causes an L2 autonomous action to yield immediately.
 const DefaultActiveFocusWindowSec int64 = 120
+
+// DefaultActionLeaseTTLSec is the default metadata TTL for single-flight L2 action leases.
+const DefaultActionLeaseTTLSec int64 = 120
 
 // YieldRequest describes a planned L2 autonomous action that must clear the
 // real-time Yield-to-Commander anti-collision guard before executing.
@@ -83,6 +94,77 @@ func CheckCommanderYield(req YieldRequest, snap YieldSnapshot) YieldVerdict {
 		return YieldVerdict{Yield: true, Reason: "action-lease-held"}
 	}
 	return YieldVerdict{Yield: false}
+}
+
+// EnforceCommanderYield executes the complete pre-flight Yield-to-Commander protocol
+// for an L2 autonomous action: gathers fresh snapshot evidence, acquires a single-flight
+// repo/branch action lease when repoRoot and actionKind are provided, evaluates
+// CheckCommanderYield, and on yield releases the lease and journals `gtmux:audit:yielded`
+// (`yielded-to-user`) with zero side effects. Callers MUST invoke the returned release
+// function (typically via defer) when Verdict.Yield is false.
+func EnforceCommanderYield(
+	req YieldRequest,
+	repoRoot, branch, actionKind string,
+	snapFn func(paneID, sessionName string, observedSeq int64) YieldSnapshot,
+) (YieldVerdict, func()) {
+	if req.Now <= 0 {
+		req.Now = time.Now().Unix()
+	}
+	if snapFn == nil {
+		snapFn = GatherYieldSnapshot
+	}
+	snap := snapFn(req.TargetPane, req.TargetSession, req.ObservedSeq)
+
+	var lease *ActionLease
+	if strings.TrimSpace(repoRoot) != "" && strings.TrimSpace(actionKind) != "" {
+		l, err := AcquireActionLease(repoRoot, branch, actionKind, DefaultActionLeaseTTLSec)
+		if errors.Is(err, ErrActionLeaseHeld) {
+			snap.ActionLeaseHeld = true
+		} else if err == nil {
+			lease = l
+		}
+	}
+	release := func() {
+		if lease != nil {
+			_ = lease.Release()
+			lease = nil
+		}
+	}
+
+	verdict := CheckCommanderYield(req, snap)
+	if verdict.Yield {
+		release()
+		kind := strings.TrimSpace(actionKind)
+		if kind == "" {
+			kind = "l2-action"
+		}
+		events.Append(events.Record{
+			Ts:      req.Now,
+			Event:   AuditEventYielded,
+			Pane:    req.TargetPane,
+			Session: req.TargetSession,
+			Summary: fmt.Sprintf("yielded-to-user (%s · %s)", kind, verdict.Reason),
+		})
+		return verdict, func() {}
+	}
+	return verdict, release
+}
+
+// PaneFocusIdle checks live tmux clients to report whether any attached human client is
+// currently focused on paneID and returns the minimum idle seconds across matching clients.
+func PaneFocusIdle(paneID string, now int64) (bool, int64) {
+	paneID = strings.TrimSpace(paneID)
+	if paneID == "" {
+		return false, 0
+	}
+	if now <= 0 {
+		now = time.Now().Unix()
+	}
+	raw, err := tmux.Run("list-clients", "-F", "#{pane_id}\t#{session_name}\t#{client_activity}")
+	if err != nil {
+		return false, 0
+	}
+	return parseFocusedClientIdle(raw, paneID, "", now)
 }
 
 // LatestUserInstructionSeqForTarget scans events after observedSeq for any user

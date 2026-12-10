@@ -332,6 +332,21 @@ func (s *Server) handleHQNotify(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, res)
 		return
 	}
+	isCritical := strings.EqualFold(strings.TrimSpace(req.Urgency), "critical")
+	if !isCritical && s.deps.HQNotifyVoI != nil {
+		if skip, reason := s.deps.HQNotifyVoI(req, presence, now); skip {
+			res.Suppressed = true
+			if reason == "" {
+				reason = "voi-skip"
+			}
+			res.Reason = reason
+			if s.deps.OnHQNotifyAudit != nil {
+				s.deps.OnHQNotifyAudit(req, res)
+			}
+			writeJSON(w, http.StatusOK, res)
+			return
+		}
+	}
 	if s.deps.Push == nil {
 		res.Suppressed = true
 		res.Reason = "push-unconfigured"

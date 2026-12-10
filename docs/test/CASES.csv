@@ -531,6 +531,8 @@ MAP-7addc3ca5e50,L1,go:internal,internal/app/hq_proactive_p5_test.go,34,reviewed
 MAP-2205ade7faa7,L2,reviewed implementation,internal/app/hq_relay_attention_test.go,17,reviewed-selector,TestHRA003ProspectiveRelayAttentionUsesExactSourceAndRealClaim,False,"HRA-002,HRA-003,HRA-004,HND-002"
 MAP-70f381b3e425,L2,reviewed implementation,internal/app/hq_relay_attention_test.go,119,reviewed-selector,TestHRA004BlockedExactRelayAlertsIndependentlyAndClearsOnClaim,False,"HRA-002,HRA-003,HRA-004,HND-002"
 MAP-9a2267e34534,L2,reviewed implementation,internal/app/hq_relay_attention_test.go,174,reviewed-selector,TestHRA004ResolvedRelayWithdrawsWithoutReconciledClaim,False,"HRA-002,HRA-003,HRA-004,HND-002"
+MAP-88029b55c0dc,L1,go:internal,internal/app/hq_runtime_wiring_test.go,12,reviewed-selector,TestPHRW001_SendAndReapL2FlagParsingAndYieldGuard,False,"PHRW-001,PHRW-004"
+MAP-507316054705,L1,go:internal,internal/app/hq_runtime_wiring_test.go,49,reviewed-selector,TestPHRW004_HQProposalsAndNotifyHelpExitZero,False,"PHRW-001,PHRW-004"
 MAP-19a5906d1fd5,L2,reviewed implementation,internal/app/hq_wake_deadline_test.go,10,reviewed-selector,TestHWA005DeadlineIsOwedUntilOriginalMatterSettles,False,"HWA-005,HND-001"
 LEG-22c10bb33192,L1,Go core / CLI / server,internal/app/hqmemory_row_test.go,30,Test,TestHQMemoryRowReadsItsThreeStates,False,legacy-not-retrospectively-reviewed
 LEG-7d78fb6a41eb,L1,Go core / CLI / server,internal/app/hqtranscript_agent_test.go,15,Test,TestStitchEarlierKeepsEachHQAgentsIdentity,False,legacy-not-retrospectively-reviewed
@@ -2140,6 +2142,9 @@ MAP-26c222f9b436,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,190
 MAP-27e9b5f03486,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,208,reviewed-selector,TestHQR004RefreshUsesExistingApplyLock,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
 MAP-564acb685125,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,229,reviewed-selector,TestHQR005RefreshRefusesUnsafeManagedFiles,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
 MAP-1b8457abb5dd,L2,reviewed implementation,internal/hq/rulesrefresh_test.go,288,reviewed-selector,TestHQR006RefreshPreservesBackupNamesAndFailsSafely,False,"HQIL-001,HQIL-002,HQR-001,HQR-002,HQR-003,HQR-004,HQR-005,HQR-006"
+MAP-bf2b21d2cdbb,L1,go:internal,internal/hq/runtime_wiring_test.go,11,reviewed-selector,TestPHRW001_EnforceCommanderYieldAuditsAndRespectsActionLease,False,"PHRW-001,PHRW-003,PHRW-004"
+MAP-106faa917820,L1,go:internal,internal/hq/runtime_wiring_test.go,95,reviewed-selector,TestPHRW003_ExtractSuppressedAlertsAndPassiveOmissionSelfCheckHint,False,"PHRW-001,PHRW-003,PHRW-004"
+MAP-4e3396ff8a08,L1,go:internal,internal/hq/runtime_wiring_test.go,128,reviewed-selector,TestPHRW004_HelpCatalogAndPlaybookV85Alignment,False,"PHRW-001,PHRW-003,PHRW-004"
 LEG-2a593377c08f,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,8,Test,TestShouldSelfCheck,False,legacy-not-retrospectively-reviewed
 LEG-aed11f21a248,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,47,Test,TestSelfCheckMarkerRoundTrip,False,legacy-not-retrospectively-reviewed
 MAP-58bfc3f277a7,L1,Go core / CLI / server,internal/hq/selfcheck_test.go,58,reviewed-selector,TestDUX003BoardCellBudgetSelfCheckAndPlaybooks,False,DUX-003
@@ -3468,8 +3473,9 @@ MAP-d01cbc08d9c0,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,113,
 MAP-7528d9c10277,L1,go:internal,internal/server/hq_knowledge_phase2_test.go,15,reviewed-selector,TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting,False,KBP2-002
 MAP-9e4f8b119cf2,L1,go:internal,internal/server/hq_knowledge_phase3_test.go,12,reviewed-selector,TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus,False,"KBP3-002,KBMH-002"
 MAP-d3367af8a59e,L1,go:internal,internal/server/hq_knowledge_phase3_test.go,101,reviewed-selector,TestKBMH002EntryAndHistorySetNoStoreAndPropagateVaultLocked,False,"KBP3-002,KBMH-002"
-MAP-34fff5d257d6,L1,go:internal,internal/server/hq_proactive_harm_test.go,10,reviewed-selector,TestPHP5002_HQNotifyFinalSlotReservedAgainstLowHarm,False,"PHP5-002,PBT-030"
-MAP-b3ca0924277f,L1,go:internal,internal/server/hq_proactive_harm_test.go,54,reviewed-selector,TestPBT030_HQNotifyFinalSlotBudgetReservationInvariant,False,"PHP5-002,PBT-030"
+MAP-34fff5d257d6,L1,go:internal,internal/server/hq_proactive_harm_test.go,14,reviewed-selector,TestPHP5002_HQNotifyFinalSlotReservedAgainstLowHarm,False,"PHP5-002,PBT-030,PHRW-002"
+MAP-b3ca0924277f,L1,go:internal,internal/server/hq_proactive_harm_test.go,58,reviewed-selector,TestPBT030_HQNotifyFinalSlotBudgetReservationInvariant,False,"PHP5-002,PBT-030,PHRW-002"
+MAP-489736048dba,L1,go:internal,internal/server/hq_proactive_harm_test.go,100,reviewed-selector,TestPHRW002_HQNotifyVoISuppressionPreservesHourlyQuota,False,"PHP5-002,PBT-030,PHRW-002"
 MAP-2d7a8e3f9bff,L2,go:internal,internal/server/hq_proactive_test.go,13,reviewed-selector,TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup,False,"PHP2-003,PHP2-004,PBT-025"
 MAP-65a51e73d1d0,L2,go:internal,internal/server/hq_proactive_test.go,127,reviewed-selector,TestPBT025_HQNotifyGateRateQuietAndDedupInvariants,False,"PHP2-003,PHP2-004,PBT-025"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed

@@ -5,17 +5,21 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/events"
+	"github.com/chenchaoyi/gtmux/internal/hq"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/native"
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
+
+var reapYieldSnapshot = hq.GatherYieldSnapshot
 
 // reapOps are the side-effecting operations reap performs. Injected so the safety
 // gate + reclamation logic is unit-testable without a real repo/tmux server.
@@ -36,6 +40,8 @@ type reapOps struct {
 type reapResult struct {
 	ResourceClosed bool     `json:"resource_closed"`
 	Reaped         bool     `json:"reaped"`
+	Yielded        bool     `json:"yielded,omitempty"`
+	YieldReason    string   `json:"yield_reason,omitempty"`
 	BlockedBy      []string `json:"blocked_by,omitempty"`
 	Actions        []string `json:"actions,omitempty"`
 	// Failed names the reclamation steps that ran and did NOT succeed. Every one of
@@ -252,11 +258,31 @@ func barePaneTask(pane, worktree, branch string, isLinked bool) dispatch.Task {
 	return dispatch.Task{Pane: pane, Worktree: worktree, Branch: branch}
 }
 
+// runReapYieldGuard enforces the Yield-to-Commander pre-flight protocol before an L2
+// autonomous reap runs, acquiring a single-flight repo/branch action lease when a
+// worktree is present and journaling `gtmux:audit:yielded` on abort.
+func runReapYieldGuard(t dispatch.Task, observedSeq, plannedAt, now int64) (hq.YieldVerdict, func()) {
+	repo := t.Worktree
+	if repo != "" {
+		if main := dispatch.MainRepo(repo); main != "" {
+			repo = main
+		}
+	}
+	return hq.EnforceCommanderYield(hq.YieldRequest{
+		TargetPane:    t.Pane,
+		TargetSession: t.Session,
+		ObservedSeq:   observedSeq,
+		PlannedAt:     plannedAt,
+		Now:           now,
+	}, repo, t.Branch, "reap", reapYieldSnapshot)
+}
+
 // cmdReap implements `gtmux reap <pane|task_id> [--abandon] [--keep-branch]
 // [--snooze [--for <dur>]] [--json]`.
 func cmdReap(args []string) int {
 	var target string
-	var abandon, keepBranch, snooze, forSet, asJSON bool
+	var abandon, keepBranch, snooze, forSet, asJSON, l2 bool
+	var observedSeq, plannedAt int64
 	var snoozeFor time.Duration
 	parseFor := func(raw string) bool {
 		if raw == "" {
@@ -307,6 +333,46 @@ func cmdReap(args []string) int {
 			}
 		case a == "--json":
 			asJSON = true
+		case a == "--l2":
+			l2 = true
+		case a == "--observed-seq":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux reap: --observed-seq expects a non-negative integer", "gtmux reap: --observed-seq 需要非负整数")
+				return 2
+			}
+			i++
+			v, err := strconv.ParseInt(args[i], 10, 64)
+			if err != nil || v < 0 {
+				i18n.Sae("gtmux reap: --observed-seq expects a non-negative integer", "gtmux reap: --observed-seq 需要非负整数")
+				return 2
+			}
+			observedSeq = v
+		case strings.HasPrefix(a, "--observed-seq="):
+			v, err := strconv.ParseInt(strings.TrimPrefix(a, "--observed-seq="), 10, 64)
+			if err != nil || v < 0 {
+				i18n.Sae("gtmux reap: --observed-seq expects a non-negative integer", "gtmux reap: --observed-seq 需要非负整数")
+				return 2
+			}
+			observedSeq = v
+		case a == "--planned-at":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux reap: --planned-at expects a unix timestamp", "gtmux reap: --planned-at 需要 Unix 时间戳")
+				return 2
+			}
+			i++
+			v, err := strconv.ParseInt(args[i], 10, 64)
+			if err != nil || v < 0 {
+				i18n.Sae("gtmux reap: --planned-at expects a unix timestamp", "gtmux reap: --planned-at 需要 Unix 时间戳")
+				return 2
+			}
+			plannedAt = v
+		case strings.HasPrefix(a, "--planned-at="):
+			v, err := strconv.ParseInt(strings.TrimPrefix(a, "--planned-at="), 10, 64)
+			if err != nil || v < 0 {
+				i18n.Sae("gtmux reap: --planned-at expects a unix timestamp", "gtmux reap: --planned-at 需要 Unix 时间戳")
+				return 2
+			}
+			plannedAt = v
 		case strings.HasPrefix(a, "-"):
 			i18n.Sae("gtmux reap: unknown option '"+a+"'", "gtmux reap: 未知选项 '"+a+"'")
 			return 2
@@ -361,6 +427,22 @@ func cmdReap(args []string) int {
 			i18n.Say("• snoozed reap suggestions for this task", "• 已静默该任务的回收建议")
 		}
 		return 0
+	}
+
+	if l2 {
+		verdict, releaseLease := runReapYieldGuard(t, observedSeq, plannedAt, time.Now().Unix())
+		defer releaseLease()
+		if verdict.Yield {
+			res := reapResult{Reaped: false, Yielded: true, YieldReason: verdict.Reason}
+			if asJSON {
+				b, _ := json.MarshalIndent(res, "", "  ")
+				fmt.Println(string(b))
+			} else {
+				i18n.Say("• yielded to commander ("+verdict.Reason+"); nothing reaped",
+					"• 已礼让用户（"+verdict.Reason+"），未回收")
+			}
+			return 0
+		}
 	}
 
 	identity := verifiedReapIdentity(t)

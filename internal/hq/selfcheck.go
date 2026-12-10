@@ -144,6 +144,10 @@ func selfCheckSensor(now int64) {
 	if scHint := spotCheckSelfCheckHint(SelectSilentSpotChecks(adviceStats, radar.CachedAgents(), pane, now, SpotCheckDefaultBudget)); scHint != "" {
 		hints = append(hints, scHint)
 	}
+	recentRecs := events.Read(2*60*60, now)
+	if poHint := passiveOmissionSelfCheckHint(DetectPassiveOmissions(recentRecs, ExtractSuppressedAlerts(recentRecs), pane, DefaultPassiveOmissionWindowSec)); poHint != "" {
+		hints = append(hints, poHint)
+	}
 	hint := strings.Join(hints, "; ")
 	raiseMaintenance(pane, hqwake.ClassSelfCheck, hqsurface.ControlSelfCheck, "due ("+reason+")",
 		"review feed/ledger/memory health, clean silently, brief only on real action",
