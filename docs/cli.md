@@ -160,14 +160,15 @@ pane the same way.
 
 ## `gtmux insights`: multi-agent session analytics
 
-Incrementally indexes native transcripts across Codex, Antigravity (`agy`), Claude Code, Kimi Code, OpenCode, and DeepSeek Harness into a single compact local ledger (zero model calls, cgo-free), subtracting `gtmux send` and wake noise.
+Incrementally indexes native transcripts across Codex, Antigravity (`agy`), Claude Code, Kimi Code, OpenCode, DeepSeek Harness (`dsh`), Cursor (`cursor`), and Gemini CLI (`gemini`) into a single compact local ledger (zero model calls, cgo-free), subtracting `gtmux send` and wake noise.
 
 ```bash
 gtmux insights [--days 30] [--agent codex] [--project gtmux] [--refresh] [--json]
 gtmux insights --sessions [--friction-only] [--limit 50] [--json]
+gtmux insights review [--days 30] [--agent codex] [--project gtmux] [--cached] [--json]
 ```
 
-Surfaces KPI totals (real prompts, sessions, avg turns, tokens & cache hit rate, correction/rework rate, high-friction count), a 24h × 7d activity heatmap, prompt-style vs. rework breakdown, Skills & slash-command rankings plus dormant installed skills, and tool failure rates & consecutive error loops (`>= 3`).
+Surfaces KPI totals (real prompts, sessions, avg turns, tokens & cache hit rate, correction/rework rate, high-friction count), a 24h × 7d activity heatmap, prompt-style vs. rework breakdown, Skills & slash-command rankings plus dormant installed skills, tool failure rates & consecutive error loops (`>= 3`), and an opt-in redacted 3-column coaching review (`gtmux insights review`) whose recommendations can be captured directly into HQ Knowledge.
 
 ## `gtmux usage`: token watch
 

@@ -311,3 +311,240 @@ test('INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode
   assert.match(cssSrc, /\.hq-ins-grid-2\s*\{[^}]*minmax\(min\(340px,\s*100%\),\s*1fr\)/);
   assert.match(cssSrc, /\.hq-ins-toolbar\s*\{[^}]*padding:\s*10px\s+0/);
 });
+
+function sampleReview() {
+  return {
+    version: 1,
+    id: 'rev-20261210-01',
+    generated_at: 1765351200,
+    days: 30,
+    agent: '',
+    project: '',
+    engine: 'deterministic-v1',
+    sampled_sessions: 12,
+    redacted_hits: 7,
+    headline: 'Grounded prompts cut rework by 3.8x; Bash test loops drive most friction.',
+    strengths: [
+      {
+        title: 'Strong context grounding',
+        detail: 'Prompts that attach files, logs, or screenshots complete with 9.3% rework.',
+        evidence: '54 grounded prompts across 10 sessions',
+        metric: '9.3% rework',
+        severity: 'positive',
+      },
+    ],
+    improvements: [
+      {
+        title: 'Consecutive Bash retry loops',
+        detail: 'Repeated failing test commands account for 2 tool loops in Codex sessions.',
+        evidence: 'sess-alpha-123456789 · exit status 1: test failed',
+        metric: '2 loops',
+        severity: 'high',
+      },
+    ],
+    recommendations: [
+      {
+        id: 'rec-grounding-1',
+        title: 'Attach failing test output before asking for fixes',
+        topic: 'workflows',
+        lesson: 'Include the exact failing command and file path in the initial prompt to avoid rework.',
+        kind: 'kb_rule',
+        evidence: '9.3% vs 35.7% rework rate',
+        saved_to_kb: false,
+      },
+      {
+        id: 'rec-skill-2',
+        title: 'Review dormant installed skills',
+        topic: 'best-practices',
+        lesson: 'Prune or invoke unused skills (humanizer, find-skills) to keep skill menus focused.',
+        kind: 'skill_prune',
+        evidence: '2 dormant skills over 30d',
+        saved_to_kb: true,
+      },
+    ],
+  };
+}
+
+test('INS2-004 Web HQ Insights renders empty opt-in Coaching Review callout and loading state', () => {
+  const doc = fakeDoc();
+  const container = doc.createElement('div');
+  let generated = 0;
+
+  const root = hqInsights.renderInsightsView(container, {
+    data: sampleReport(),
+    days: 30,
+  }, {
+    zh: false,
+    onGenerateReview: () => { generated += 1; },
+  });
+
+  const nodes = collect(root);
+  const coaching = nodes.find(n => n.attrs['data-testid'] === 'hq-ins-coaching');
+  assert.ok(coaching, 'coaching review card must render');
+
+  const pill = collect(coaching).find(n => n.attrs['data-testid'] === 'hq-ins-privacy-pill');
+  assert.ok(pill);
+  assert.match(allText(pill), /Local Redacted/);
+
+  const emptyCallout = collect(coaching).find(n => n.attrs['data-testid'] === 'hq-ins-coaching-empty');
+  assert.ok(emptyCallout);
+  assert.match(allText(emptyCallout), /Raw session logs stay local/);
+
+  const genBtn = collect(coaching).find(n => n.attrs['data-ins-action'] === 'generate-review');
+  assert.ok(genBtn);
+  assert.equal(genBtn.disabled, false);
+  assert.match(allText(genBtn), /Generate Review/);
+  genBtn.onclick();
+  assert.equal(generated, 1);
+
+  // Loading state disables Generate Review and switches copy (ZH).
+  const rootLoading = hqInsights.renderInsightsView(container, {
+    data: sampleReport(),
+    days: 30,
+    reviewLoading: true,
+  }, {
+    zh: true,
+    onGenerateReview: () => { generated += 1; },
+  });
+  const loadingCoaching = collect(rootLoading).find(n => n.attrs['data-testid'] === 'hq-ins-coaching');
+  const loadingBtn = collect(loadingCoaching).find(n => n.attrs['data-ins-action'] === 'generate-review');
+  assert.equal(loadingBtn.disabled, true);
+  assert.match(allText(loadingBtn), /正在生成…/);
+  assert.match(allText(loadingCoaching), /深度复盘建议/);
+  assert.match(allText(loadingCoaching), /本地脱敏/);
+  loadingBtn.onclick();
+  assert.equal(generated, 1, 'disabled button must not fire onGenerateReview');
+});
+
+test('INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB transition, and Discuss with HQ callback', () => {
+  const doc = fakeDoc();
+  const container = doc.createElement('div');
+  const savedCalls = [];
+  const discussCalls = [];
+
+  const report = sampleReport();
+  report.latest_review = sampleReview();
+
+  const root = hqInsights.renderInsightsView(container, {
+    data: report,
+    days: 30,
+  }, {
+    zh: false,
+    onSaveKB: (rec, rev) => savedCalls.push({ rec, rev }),
+    onDiscussHQ: (promptText, rec, rev) => discussCalls.push({ promptText, rec, rev }),
+  });
+
+  const coaching = collect(root).find(n => n.attrs['data-testid'] === 'hq-ins-coaching');
+  assert.ok(coaching);
+
+  // Privacy pill shows masked count and button flips to Regenerate.
+  const pill = collect(coaching).find(n => n.attrs['data-testid'] === 'hq-ins-privacy-pill');
+  assert.match(allText(pill), /Local Redacted · 7 masked/);
+  const regenBtn = collect(coaching).find(n => n.attrs['data-ins-action'] === 'generate-review');
+  assert.match(allText(regenBtn), /Regenerate/);
+
+  // Headline and all 3 columns render.
+  const headline = collect(coaching).find(n => n.attrs['data-testid'] === 'hq-ins-coaching-headline');
+  assert.ok(headline && allText(headline).includes('Grounded prompts cut rework by 3.8x'));
+
+  const grid = collect(coaching).find(n => n.attrs['data-testid'] === 'hq-ins-review-grid');
+  assert.ok(grid && grid.className.includes('hq-ins-review-grid'));
+  const colStrengths = collect(grid).find(n => n.attrs['data-testid'] === 'hq-ins-col-strengths');
+  const colImprovements = collect(grid).find(n => n.attrs['data-testid'] === 'hq-ins-col-improvements');
+  const colRecs = collect(grid).find(n => n.attrs['data-testid'] === 'hq-ins-col-recommendations');
+  assert.ok(colStrengths && colImprovements && colRecs);
+  assert.match(allText(colStrengths), /Strong context grounding/);
+  assert.match(allText(colImprovements), /Consecutive Bash retry loops/);
+  assert.match(allText(colRecs), /Attach failing test output/);
+
+  // All SVG icons inside Coaching Review meet the >= 14px UI Craft size floor.
+  const svgs = collect(coaching).filter(n => n.tagName === 'SVG');
+  assert.ok(svgs.length >= 7);
+  svgs.forEach(svg => {
+    assert.ok(Number(svg.attrs.width) >= 14 && Number(svg.attrs.height) >= 14);
+  });
+
+  // Unsaved recommendation invokes onSaveKB; already-saved recommendation stays disabled.
+  const saveBtns = collect(colRecs).filter(n => n.attrs['data-ins-action'] === 'save-kb');
+  assert.equal(saveBtns.length, 2);
+  assert.equal(saveBtns[0].disabled, false);
+  assert.match(allText(saveBtns[0]), /Save to KB/);
+  assert.equal(saveBtns[1].disabled, true);
+  assert.match(allText(saveBtns[1]), /Saved to KB/);
+
+  saveBtns[0].onclick();
+  saveBtns[1].onclick();
+  assert.equal(savedCalls.length, 1);
+  assert.equal(savedCalls[0].rec.id, 'rec-grounding-1');
+  assert.equal(savedCalls[0].rec.topic, 'workflows');
+  assert.equal(savedCalls[0].rev.id, 'rev-20261210-01');
+
+  // Re-rendering after save flips button 0 to disabled Saved to KB.
+  const afterSave = hqInsights.renderInsightsView(container, {
+    data: report,
+    days: 30,
+    savedRecIds: { 'rec-grounding-1': true },
+  }, {
+    zh: false,
+    onSaveKB: (rec, rev) => savedCalls.push({ rec, rev }),
+  });
+  const savedBtnsAfter = collect(afterSave).filter(n => n.attrs['data-ins-action'] === 'save-kb');
+  assert.equal(savedBtnsAfter[0].disabled, true);
+  assert.match(allText(savedBtnsAfter[0]), /Saved to KB/);
+  savedBtnsAfter[0].onclick();
+  assert.equal(savedCalls.length, 1);
+
+  // Discuss with HQ invokes callback with concise prompt referencing the recommendation.
+  const discussBtns = collect(colRecs).filter(n => n.attrs['data-ins-action'] === 'discuss-hq');
+  assert.equal(discussBtns.length, 2);
+  discussBtns[0].onclick();
+  assert.equal(discussCalls.length, 1);
+  assert.match(discussCalls[0].promptText, /Attach failing test output/);
+  assert.match(discussCalls[0].promptText, /workflows/);
+  assert.doesNotMatch(discussCalls[0].promptText, /Supervisor|中控/);
+
+  // Localized ZH rendering + inline error display without wiping review.
+  const zhRoot = hqInsights.renderInsightsView(container, {
+    data: report,
+    days: 30,
+    savedRecIds: { 'rec-grounding-1': true },
+    reviewError: '暂时无法生成深度复盘建议，请重试。',
+  }, {
+    zh: true,
+    onDiscussHQ: (promptText) => discussCalls.push({ promptText }),
+  });
+  const zhCoaching = collect(zhRoot).find(n => n.attrs['data-testid'] === 'hq-ins-coaching');
+  const zhText = allText(zhCoaching);
+  assert.match(zhText, /本地脱敏 · 已脱敏 7 处/);
+  assert.match(zhText, /重新生成/);
+  assert.match(zhText, /优势保持/);
+  assert.match(zhText, /摩擦与改进/);
+  assert.match(zhText, /可执行建议/);
+  assert.match(zhText, /已存入 KB/);
+  assert.match(zhText, /与 HQ 讨论/);
+  assert.match(zhText, /暂时无法生成深度复盘建议/);
+  assert.doesNotMatch(zhText, /Supervisor|中控|[▸▾▴◂]/);
+
+  const zhDiscuss = collect(zhCoaching).find(n => n.attrs['data-ins-action'] === 'discuss-hq');
+  zhDiscuss.onclick();
+  assert.match(discussCalls[1].promptText, /会话洞察复盘/);
+  assert.doesNotMatch(discussCalls[1].promptText, /Supervisor|中控/);
+});
+
+test('INS2-004 Web HQ Insights Phase 2 API wiring, Discuss handoff, and responsive CSS craft', () => {
+  const insSrc = fs.readFileSync(path.join(__dirname, 'hq-insights.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(__dirname, 'style.css'), 'utf8');
+
+  // No Supervisor / 中控 labels or bare Unicode triangles in hq-insights.js.
+  assert.doesNotMatch(insSrc, /Supervisor|中控|[▸▾▴◂]/);
+
+  // app.js wires POST /api/insights/review, POST /api/insights/kb, and Discuss with HQ prefill.
+  assert.match(appSrc, /api\('\/api\/insights\/review'/);
+  assert.match(appSrc, /api\('\/api\/insights\/kb'/);
+  assert.match(appSrc, /onDiscussHQ:\s*function\s*\(promptText\)\s*\{[^}]*sheet\.el\.close\(\);[^}]*prefillHQComposer\(promptText\)/);
+
+  // CSS defines responsive overflow-safe 3-column review grid collapsing to 1 column at <= 720px.
+  assert.match(cssSrc, /\.hq-ins-review-grid\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)[^}]*max-width:\s*100%[^}]*overflow:\s*hidden/s);
+  assert.match(cssSrc, /@media\s*\(max-width:\s*720px\)\s*\{[^}]*\.hq-ins-review-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+});

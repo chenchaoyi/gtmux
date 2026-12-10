@@ -271,4 +271,198 @@ final class ResourceReadFake: @unchecked Sendable {
         XCTAssertEqual(store.paneAgents["%7"]?.status, "working")
         XCTAssertNotNil(store.machineUpdatedAt)
     }
+
+    // INS2-004
+    @MainActor
+    func testINS2004_GenerateInsightsReviewAndSaveRecommendationToKB() async throws {
+        let lock = NSLock()
+        var apiCalls: [(path: String, body: [String: Any])] = []
+        var shouldFailKB = false
+
+        let reviewJSON = """
+        {
+          "version": 1,
+          "id": "rev-store-1",
+          "generated_at": 1765370200,
+          "days": 14,
+          "agent": "codex",
+          "project": "gtmux",
+          "engine": "deterministic",
+          "sampled_sessions": 4,
+          "redacted_hits": 2,
+          "headline": "Reviewed 4 sessions (2 sensitive spans masked).",
+          "strengths": [
+            {"title": "File-grounded prompts", "detail": "Fast convergence", "metric": "1.2 turns", "severity": "positive"}
+          ],
+          "improvements": [
+            {"title": "Recurring Bash failures", "detail": "Looping on build", "metric": "25% fail", "severity": "high"}
+          ],
+          "recommendations": [
+            {
+              "id": "rec-1",
+              "title": "Include target paths up front",
+              "topic": "workflows",
+              "lesson": "Name files and verification checks in the initial prompt.",
+              "kind": "kb_rule",
+              "evidence": "1.2 vs 2.4 turns",
+              "saved_to_kb": false
+            },
+            {
+              "id": "rec-2",
+              "title": "Fail fast on repeated Bash errors",
+              "topic": "pitfalls",
+              "lesson": "Stop and inspect environment after 2 identical errors.",
+              "kind": "workflow_fix",
+              "evidence": "2 loops",
+              "saved_to_kb": false
+            }
+          ]
+        }
+        """
+
+        let store = HQResourceStore(
+            read: { _ in nil },
+            postAPI: { path, data in
+                let parsed = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+                lock.lock()
+                apiCalls.append((path, parsed))
+                let failKB = shouldFailKB
+                lock.unlock()
+
+                if path == "/api/insights/review" {
+                    return .response(200, Data(reviewJSON.utf8))
+                }
+                if path == "/api/insights/kb" {
+                    if failKB {
+                        return .response(500, Data(#"{"error":"disk full"}"#.utf8))
+                    }
+                    return .response(200, Data(#"{"ok":true,"saved_to_kb":true,"marked":true}"#.utf8))
+                }
+                return .unavailable
+            }
+        )
+
+        // Seed base insights report with no review yet.
+        store.insightsDays = 14
+        store.insightsAgent = "codex"
+        store.insightsProject = "gtmux"
+        store.setInsightsForTest(HQInsightsReport(days: 14, summary: HQInsightsSummary(sessions: 4, prompts: 20)))
+        XCTAssertNil(store.insights?.latestReview)
+
+        // 1. Trigger opt-in Coaching Review via POST /api/insights/review.
+        store.generateInsightsReview()
+        XCTAssertTrue(store.isGeneratingInsightsReview)
+        for _ in 0..<200 {
+            if !store.isGeneratingInsightsReview { break }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertFalse(store.isGeneratingInsightsReview)
+        XCTAssertNil(store.insightsReviewError)
+        let review = try XCTUnwrap(store.insightsReport?.latestReview)
+        XCTAssertEqual(review.id, "rev-store-1")
+        XCTAssertEqual(review.redactedHits, 2)
+        XCTAssertEqual(review.recommendations.count, 2)
+
+        // 2. Save first recommendation to KB via POST /api/insights/kb.
+        let rec1 = review.recommendations[0]
+        store.saveInsightsRecommendationToKB(rec1, reviewID: review.id)
+        XCTAssertTrue(store.savingRecommendationIDs.contains("rec-1"))
+        // Optimistic update flips savedToKB immediately.
+        XCTAssertEqual(store.insights?.latestReview?.recommendations[0].savedToKB, true)
+        for _ in 0..<200 {
+            if !store.savingRecommendationIDs.contains("rec-1") { break }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertFalse(store.savingRecommendationIDs.contains("rec-1"))
+        XCTAssertEqual(store.insights?.latestReview?.recommendations[0].savedToKB, true)
+        XCTAssertNil(store.insightsKBError)
+
+        // 3. Simulate HTTP 500 on second recommendation and confirm optimistic rollback.
+        lock.withLock { shouldFailKB = true }
+        let rec2 = review.recommendations[1]
+        store.saveInsightsRecommendationToKB(rec2, reviewID: review.id)
+        for _ in 0..<200 {
+            if !store.savingRecommendationIDs.contains("rec-2") { break }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertEqual(store.insights?.latestReview?.recommendations[1].savedToKB, false)
+        XCTAssertEqual(store.insightsKBError, "disk full")
+
+        // Verify exact POST paths and payloads.
+        let recorded = lock.withLock { apiCalls }
+        XCTAssertEqual(recorded.map(\.path), ["/api/insights/review", "/api/insights/kb", "/api/insights/kb"])
+        XCTAssertEqual(recorded[0].body["days"] as? Int, 14)
+        XCTAssertEqual(recorded[0].body["agent"] as? String, "codex")
+        XCTAssertEqual(recorded[0].body["project"] as? String, "gtmux")
+        XCTAssertEqual(recorded[1].body["topic"] as? String, "workflows")
+        XCTAssertEqual(recorded[1].body["review_id"] as? String, "rev-store-1")
+        XCTAssertEqual(recorded[1].body["recommendation_id"] as? String, "rec-1")
+    }
+
+    // INS2-004
+    @MainActor
+    func testINS2004_InsightsReviewAndKBFallbackToCLIWhenServeUnavailable() async throws {
+        let lock = NSLock()
+        var cliReadCalls: [[String]] = []
+        var cliCaptureCalls: [(topic: String, lesson: String)] = []
+
+        let fallbackReviewJSON = """
+        {
+          "version": 1,
+          "id": "rev-cli-1",
+          "generated_at": 1765370300,
+          "days": 30,
+          "engine": "deterministic",
+          "sampled_sessions": 2,
+          "redacted_hits": 1,
+          "headline": "CLI fallback review",
+          "strengths": [],
+          "improvements": [],
+          "recommendations": [
+            {"id": "rec-cli", "title": "CLI Rule", "topic": "workflows", "lesson": "Use CLI fallback cleanly.", "kind": "kb_rule", "saved_to_kb": false}
+          ]
+        }
+        """
+
+        let store = HQResourceStore(
+            read: { args in
+                lock.lock()
+                cliReadCalls.append(args)
+                lock.unlock()
+                if args.prefix(2) == ["insights", "review"] {
+                    return Data(fallbackReviewJSON.utf8)
+                }
+                return nil
+            },
+            postAPI: { _, _ in .unavailable },
+            captureKBCLI: { topic, lesson in
+                lock.lock()
+                cliCaptureCalls.append((topic, lesson))
+                lock.unlock()
+                return nil
+            }
+        )
+        store.setInsightsForTest(HQInsightsReport(days: 30, summary: HQInsightsSummary(sessions: 2, prompts: 8)))
+
+        store.generateInsightsReview()
+        for _ in 0..<200 {
+            if !store.isGeneratingInsightsReview { break }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        let rev = try XCTUnwrap(store.insights?.latestReview)
+        XCTAssertEqual(rev.id, "rev-cli-1")
+
+        store.saveInsightsRecommendationToKB(rev.recommendations[0], reviewID: rev.id)
+        for _ in 0..<200 {
+            if !store.savingRecommendationIDs.contains("rec-cli") { break }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertEqual(store.insights?.latestReview?.recommendations[0].savedToKB, true)
+
+        let (reads, captures) = lock.withLock { (cliReadCalls, cliCaptureCalls) }
+        XCTAssertEqual(reads, [["insights", "review", "--days", "30", "--json"]])
+        XCTAssertEqual(captures.count, 1)
+        XCTAssertEqual(captures.first?.topic, "workflows")
+        XCTAssertEqual(captures.first?.lesson, "Use CLI fallback cleanly.")
+    }
 }

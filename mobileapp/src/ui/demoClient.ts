@@ -11,7 +11,7 @@ import {serverNowSec} from '../api/clock';
 // server (F7②). State resets whenever a fresh client is made (each time Demo mode
 // is opened).
 
-import {GtmuxClient, DigestRow, HQBoard, HQEvent, KnowledgeEntry, KnowledgeIndex, TranscriptTurn, SendPayload, UsageReport} from '../api/client';
+import {GtmuxClient, DigestRow, HQBoard, HQEvent, InsightsReviewReport, KnowledgeEntry, KnowledgeIndex, TranscriptTurn, SendPayload, UsageReport} from '../api/client';
 import {Agent, PaneResponse, ReplyOption, TermTheme} from '../api/types';
 import {sampleAgents, demoPanes, demoDigest, demoBoard, demoEvents, demoKnowledge, demoKnowledgeBody, demoPaneText, demoTranscript, demoOptions, demoDiff, demoReply, demoHQReply, demoTheme, DEMO_DESKTOP_ID, DEMO_HOME_ID} from './demoData';
 import {demoUsage} from './demoUsage';
@@ -74,6 +74,7 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
   const answered = new Set<string>();
   let phase: 'waiting' | 'working' | 'done' | 'declined' = 'waiting';
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let demoReview: InsightsReviewReport | undefined;
   const receipts = new Map<string, SendResult>();
   // Scripted overrides on top of sampleAgents — the hero's status arc + the
   // supervisor's subtitle following it.
@@ -195,7 +196,102 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
             friction_reasons: ['high_rework', 'tool_loop'],
           },
         ],
+        ...(demoReview ? {latest_review: demoReview} : {}),
       };
+    },
+    async generateInsightsReview(opts) {
+      const now = Math.floor(Date.now() / 1000);
+      const days = opts?.days ?? 30;
+      const zh = lang === 'zh';
+      demoReview = {
+        version: 1,
+        id: `demo-rev-${now}`,
+        generated_at: now,
+        days,
+        ...(opts?.agent ? {agent: opts.agent} : {}),
+        ...(opts?.project ? {project: opts.project} : {}),
+        engine: 'deterministic',
+        sampled_sessions: 4,
+        redacted_hits: 3,
+        headline: zh
+          ? '带文件与日志上下文的 Prompt 返工率仅 5.3%，但 exec_command 重试循环拉高了 api 项目的摩擦。'
+          : 'Grounded prompts rework at 5.3%, while exec_command retry loops drive friction in api.',
+        strengths: [
+          {
+            title: zh ? '缓存命中率稳定' : 'Strong prompt cache reuse',
+            detail: zh
+              ? '长上下文保持温热，显著降低重复输入 Token 开销。'
+              : 'Long-lived context stays warm across turns, reducing redundant input token cost.',
+            evidence: zh ? '12 个会话 · 71% 缓存命中' : '12 sessions · 71% cache hit rate',
+            metric: '71% cache',
+            severity: 'positive',
+          },
+          {
+            title: zh ? '有上下文依据的指令收敛更快' : 'File-grounded prompts drive fast convergence',
+            detail: zh
+              ? '附上文件路径和报错摘录的指令几乎无需二次纠偏。'
+              : 'Prompts anchored with file paths and error excerpts converge cleanly.',
+            evidence: zh ? '有依据 5.3% 纠偏 vs 简短模糊 33.3%' : 'Grounded 5.3% rework vs short/vague 33.3%',
+            metric: '1.4 turns',
+            severity: 'positive',
+          },
+        ],
+        improvements: [
+          {
+            title: zh ? '减少 exec_command 连续报错循环' : 'Break exec_command retry loops early',
+            detail: zh
+              ? '同一测试命令连续失败时应先核对环境与前置条件，再重新执行。'
+              : 'Inspect failing test preconditions before re-running the same shell command.',
+            evidence: 'exec_command: 10.0% fail · 1 loop',
+            metric: '10.0% fail',
+            severity: 'high',
+          },
+        ],
+        recommendations: [
+          {
+            id: 'rec-1',
+            title: zh ? '提需求时附带目标文件与报错摘录' : 'Include target file paths and error excerpts upfront',
+            topic: 'workflows',
+            lesson: zh
+              ? '发起复杂改动前，在首条 Prompt 中附上精确文件路径、复现命令或报错摘录，避免简短模糊指令引发返工。'
+              : 'Anchor complex requests with exact file paths, reproduction commands, or error excerpts in the first prompt to avoid short/vague rework.',
+            kind: 'kb_rule',
+            evidence: 'Grounded 5.3% vs short_vague 33.3% rework',
+            saved_to_kb: false,
+          },
+          {
+            id: 'rec-2',
+            title: zh ? '梳理沉睡 Skill 清单' : 'Prune or revisit dormant skills',
+            topic: 'workflows',
+            lesson: zh
+              ? '定期检查近 30 天零调用的已装 Skill（如 release-check），归档不再使用的规则以降低干扰。'
+              : 'Audit installed skills with zero invocations over 30 days (such as release-check) and archive unused entries.',
+            kind: 'skill_prune',
+            evidence: '1 dormant installed skill',
+            saved_to_kb: false,
+          },
+        ],
+      };
+      return {
+        ...demoReview,
+        strengths: [...demoReview.strengths],
+        improvements: [...demoReview.improvements],
+        recommendations: demoReview.recommendations.map(r => ({...r})),
+      };
+    },
+    async saveInsightsRecommendationToKB(payload) {
+      let marked = false;
+      if (demoReview && payload.recommendation_id) {
+        demoReview = {
+          ...demoReview,
+          recommendations: demoReview.recommendations.map(rec => {
+            if (rec.id !== payload.recommendation_id) return rec;
+            marked = true;
+            return {...rec, saved_to_kb: true};
+          }),
+        };
+      }
+      return {ok: true, saved_to_kb: true, marked, topic: payload.topic};
     },
     async insightsSessions(query) {
       const rep = await fake.insights(query);

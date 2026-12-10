@@ -1,5 +1,5 @@
-// Owner-only deterministic Session Insights renderer shared between the Web UI
-// and Node unit tests. Read-only by design: zero LLM tokens, no pane mutations.
+// Owner-only Session Insights renderer shared between the Web UI and Node unit
+// tests. Deterministic analytics plus opt-in redacted Coaching Review.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
@@ -93,6 +93,74 @@
     svg.appendChild(makeSvgEl(doc, 'circle', {cx: '12', cy: '12', r: '9'}));
     svg.appendChild(makeSvgEl(doc, 'path', {d: 'M12 10v6'}));
     svg.appendChild(makeSvgEl(doc, 'path', {d: 'M12 7.5h.01'}));
+    return svg;
+  }
+
+  function makeStrokeSvg(doc, cls, size) {
+    var s = String(size || 14);
+    return makeSvgEl(doc, 'svg', {
+      class: cls || 'hq-ins-icon',
+      viewBox: '0 0 24 24',
+      width: s,
+      height: s,
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '1.9',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true',
+      focusable: 'false',
+    });
+  }
+
+  function makeSparkleSvg(doc, size) {
+    var svg = makeStrokeSvg(doc, 'hq-ins-icon', size || 15);
+    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1L12 3z'}));
+    return svg;
+  }
+
+  function makeShieldSvg(doc) {
+    var svg = makeStrokeSvg(doc, 'hq-ins-icon', 14);
+    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z'}));
+    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M9.5 12.2l1.8 1.8 3.6-3.8'}));
+    return svg;
+  }
+
+  function makeCheckCircleSvg(doc) {
+    var svg = makeStrokeSvg(doc, 'hq-ins-col-icon', 15);
+    svg.appendChild(makeSvgEl(doc, 'circle', {cx: '12', cy: '12', r: '9'}));
+    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M8.8 12.3l2.2 2.2 4.3-4.6'}));
+    return svg;
+  }
+
+  function makeAlertSvg(doc) {
+    var svg = makeStrokeSvg(doc, 'hq-ins-col-icon', 15);
+    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M10.3 4.2L2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z'}));
+    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M12 9.5v4.2'}));
+    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M12 17h.01'}));
+    return svg;
+  }
+
+  function makeCompassSvg(doc) {
+    var svg = makeStrokeSvg(doc, 'hq-ins-col-icon', 15);
+    svg.appendChild(makeSvgEl(doc, 'circle', {cx: '12', cy: '12', r: '9'}));
+    svg.appendChild(makeSvgEl(doc, 'polygon', {points: '15.6 8.4 13.7 13.7 8.4 15.6 10.3 10.3 15.6 8.4'}));
+    return svg;
+  }
+
+  function makeBookmarkSvg(doc, saved) {
+    var svg = makeStrokeSvg(doc, 'hq-ins-icon', 14);
+    if (saved) {
+      svg.appendChild(makeSvgEl(doc, 'path', {d: 'M5 12.5l4.5 4.5L19 7.5'}));
+    } else {
+      svg.appendChild(makeSvgEl(doc, 'path', {d: 'M6 4h12v16l-6-4-6 4V4z'}));
+    }
+    return svg;
+  }
+
+  function makeChatSvg(doc) {
+    var svg = makeStrokeSvg(doc, 'hq-ins-icon', 14);
+    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z'}));
     return svg;
   }
 
@@ -195,11 +263,27 @@
     return 'ok';
   }
 
+  function normalizeIdMap(input) {
+    var out = Object.create(null);
+    if (!input) return out;
+    if (Array.isArray(input)) {
+      input.forEach(function (id) {
+        if (id) out[String(id)] = true;
+      });
+    } else if (typeof input === 'object') {
+      Object.keys(input).forEach(function (k) {
+        if (input[k]) out[k] = true;
+      });
+    }
+    return out;
+  }
+
   function normalizeState(state) {
     var st = state && typeof state === 'object' ? state : {};
     var data = st.data || st.report || (st.summary ? st : null);
     var days = st.days != null ? Number(st.days) : (data && data.days != null ? Number(data.days) : 30);
     if (!isFinite(days) || days < 0) days = 30;
+    var review = st.review !== undefined ? st.review : (data && data.latest_review ? data.latest_review : null);
     return {
       loading: !!st.loading,
       error: st.error ? String(st.error) : '',
@@ -208,7 +292,298 @@
       agent: st.agent != null ? String(st.agent) : (data && data.filter_agent ? String(data.filter_agent) : ''),
       project: st.project != null ? String(st.project) : (data && data.filter_project ? String(data.filter_project) : ''),
       showDormant: !!st.showDormant,
+      review: review,
+      reviewLoading: !!st.reviewLoading,
+      reviewError: st.reviewError ? String(st.reviewError) : '',
+      kbError: st.kbError ? String(st.kbError) : '',
+      savingRecIds: normalizeIdMap(st.savingRecIds),
+      savedRecIds: normalizeIdMap(st.savedRecIds),
     };
+  }
+
+  function recommendationKindLabel(kind, zh) {
+    var k = String(kind || '').trim();
+    if (k === 'kb_rule') return t(zh, 'KB rule', 'KB 规则');
+    if (k === 'skill_prune') return t(zh, 'Skill hygiene', 'Skill 精简');
+    if (k === 'workflow_fix') return t(zh, 'Workflow', '工作流');
+    return k;
+  }
+
+  function buildDiscussPrompt(rec, review, zh) {
+    var title = String((rec && rec.title) || '').trim();
+    var topic = String((rec && rec.topic) || '').trim();
+    var lesson = String((rec && rec.lesson) || '').trim();
+    var evidence = String((rec && rec.evidence) || '').trim();
+    var scope = review && Number(review.days) > 0
+      ? (zh ? '近 ' + review.days + ' 天' : review.days + 'd')
+      : (zh ? '全部窗口' : 'all-time');
+    if (zh) {
+      var headZh = '请结合会话洞察复盘（' + scope + '）帮我评估这条建议';
+      if (topic) headZh += '（' + topic + '）';
+      var bodyZh = title ? '：「' + title + '」' : '：';
+      if (lesson) bodyZh += (title ? '——' : '') + lesson;
+      if (evidence) bodyZh += '（依据：' + evidence + '）';
+      return headZh + bodyZh + '。建议如何落地或调整？';
+    }
+    var headEn = 'Let’s discuss this Session Insights (' + scope + ') recommendation';
+    if (topic) headEn += ' [' + topic + ']';
+    var bodyEn = title ? ': "' + title + '"' : ': ';
+    if (lesson) bodyEn += (title ? ' — ' : '') + lesson;
+    if (evidence) bodyEn += ' (Evidence: ' + evidence + ')';
+    return headEn + bodyEn + '. Should we apply or refine it?';
+  }
+
+  function buildReviewItemList(doc, items, emptyText, isImprovements) {
+    var list = makeEl(doc, 'div', 'hq-ins-review-list');
+    if (!items.length) {
+      list.appendChild(makeEl(doc, 'p', 'hq-ins-empty-inline', emptyText));
+      return list;
+    }
+    items.forEach(function (item) {
+      if (!item) return;
+      var sev = String(item.severity || '').trim();
+      var box = makeEl(doc, 'article', 'hq-ins-review-item' + (isImprovements && sev === 'high' ? ' is-high' : ''));
+      box.setAttribute('data-testid', isImprovements ? 'hq-ins-improvement-item' : 'hq-ins-strength-item');
+
+      var top = makeEl(doc, 'div', 'hq-ins-review-item-head');
+      top.appendChild(makeEl(doc, 'div', 'hq-ins-review-item-title', item.title || ''));
+      if (item.metric) {
+        var tone = isImprovements && sev === 'high' ? ' is-high' : (isImprovements ? ' is-amber' : ' is-positive');
+        top.appendChild(makeEl(doc, 'span', 'hq-ins-review-metric' + tone, item.metric));
+      }
+      box.appendChild(top);
+
+      if (item.detail) {
+        box.appendChild(makeEl(doc, 'p', 'hq-ins-review-detail', item.detail));
+      }
+      if (item.evidence) {
+        box.appendChild(makeEl(doc, 'div', 'hq-ins-review-evidence', item.evidence));
+      }
+      list.appendChild(box);
+    });
+    return list;
+  }
+
+  function buildCoachingCard(doc, st, zh, opts) {
+    var review = st.review && typeof st.review === 'object' ? st.review : null;
+    var card = makeEl(doc, 'section', 'hq-ins-card hq-ins-coaching');
+    card.setAttribute('data-testid', 'hq-ins-coaching');
+
+    var head = makeEl(doc, 'div', 'hq-ins-coaching-head');
+    var titleWrap = makeEl(doc, 'div', 'hq-ins-coaching-title-wrap');
+    titleWrap.appendChild(makeSparkleSvg(doc, 15));
+    titleWrap.appendChild(makeEl(doc, 'h4', 'hq-ins-card-title', t(zh, 'Coaching Review', '深度复盘建议')));
+
+    var redactedHits = review ? Math.max(0, Math.round(Number(review.redacted_hits) || 0)) : 0;
+    var privacyLabel = review
+      ? (zh ? '本地脱敏 · 已脱敏 ' + formatCount(redactedHits) + ' 处' : 'Local Redacted · ' + formatCount(redactedHits) + ' masked')
+      : t(zh, 'Local Redacted', '本地脱敏');
+    var privacyPill = makeEl(doc, 'span', 'hq-ins-privacy-pill');
+    privacyPill.setAttribute('data-testid', 'hq-ins-privacy-pill');
+    privacyPill.appendChild(makeShieldSvg(doc));
+    privacyPill.appendChild(makeEl(doc, 'span', '', privacyLabel));
+    titleWrap.appendChild(privacyPill);
+    head.appendChild(titleWrap);
+
+    var actions = makeEl(doc, 'div', 'hq-ins-coaching-actions');
+    var genBtn = makeEl(doc, 'button', 'hq-ins-coaching-btn');
+    genBtn.type = 'button';
+    genBtn.disabled = st.reviewLoading;
+    genBtn.setAttribute('data-ins-action', 'generate-review');
+    genBtn.setAttribute('data-testid', 'hq-ins-generate-review');
+    genBtn.appendChild(review ? makeRefreshSvg(doc) : makeSparkleSvg(doc, 14));
+    var btnLabel = st.reviewLoading
+      ? t(zh, 'Generating…', '正在生成…')
+      : (review ? t(zh, 'Regenerate', '重新生成') : t(zh, 'Generate Review', '生成复盘'));
+    genBtn.appendChild(makeEl(doc, 'span', '', btnLabel));
+    genBtn.onclick = function () {
+      if (genBtn.disabled) return;
+      if (typeof opts.onGenerateReview === 'function') opts.onGenerateReview();
+    };
+    actions.appendChild(genBtn);
+    head.appendChild(actions);
+    card.appendChild(head);
+
+    var inlineErr = st.reviewError || st.kbError;
+    if (inlineErr) {
+      var errEl = makeEl(doc, 'div', 'hq-ins-coaching-error', inlineErr);
+      errEl.setAttribute('role', 'alert');
+      errEl.setAttribute('data-testid', 'hq-ins-coaching-error');
+      card.appendChild(errEl);
+    }
+
+    if (!review) {
+      var emptyWrap = makeEl(doc, 'div', 'hq-ins-coaching-empty');
+      emptyWrap.setAttribute('data-testid', 'hq-ins-coaching-empty');
+      emptyWrap.appendChild(makeEl(
+        doc,
+        'p',
+        'hq-ins-coaching-empty-text',
+        t(
+          zh,
+          'Raw session logs stay local on this Mac. Sensitive tokens, API keys, and PII are masked before analysis. Click Generate Review to build a 3-column coaching review covering strengths, friction points, and actionable recommendations.',
+          '原始会话日志仅留在本地 Mac。分析前会自动对密钥、令牌与个人隐私信息进行本地脱敏。点击「生成复盘」即可生成包含优势保持、摩擦改进与可执行建议的三栏深度复盘。'
+        )
+      ));
+      card.appendChild(emptyWrap);
+      return card;
+    }
+
+    // Populated Coaching Review metadata and headline.
+    var metaBits = [];
+    var genTs = formatTimestamp(review.generated_at);
+    if (genTs) metaBits.push((zh ? '生成于 ' : 'Generated ') + genTs);
+    if (review.sampled_sessions != null) {
+      metaBits.push(zh
+        ? '抽样 ' + formatCount(review.sampled_sessions) + ' 个会话'
+        : formatCount(review.sampled_sessions) + ' sampled sessions');
+    }
+    if (review.days != null) {
+      metaBits.push(Number(review.days) > 0
+        ? (zh ? '近 ' + review.days + ' 天' : review.days + 'd window')
+        : t(zh, 'All time', '全部时间'));
+    }
+    if (review.agent) metaBits.push(review.agent);
+    if (review.project) metaBits.push(review.project);
+    if (review.engine) metaBits.push(review.engine);
+    if (metaBits.length > 0) {
+      var metaEl = makeEl(doc, 'div', 'hq-ins-coaching-meta', metaBits.join(' · '));
+      metaEl.setAttribute('data-testid', 'hq-ins-coaching-meta');
+      card.appendChild(metaEl);
+    }
+
+    if (review.headline) {
+      var headline = makeEl(doc, 'div', 'hq-ins-coaching-headline', review.headline);
+      headline.setAttribute('data-testid', 'hq-ins-coaching-headline');
+      card.appendChild(headline);
+    }
+
+    var grid = makeEl(doc, 'div', 'hq-ins-review-grid');
+    grid.setAttribute('data-testid', 'hq-ins-review-grid');
+
+    // Column 1: Strengths (emerald accent).
+    var strengths = Array.isArray(review.strengths) ? review.strengths : [];
+    var colStrengths = makeEl(doc, 'section', 'hq-ins-review-col is-strengths');
+    colStrengths.setAttribute('data-testid', 'hq-ins-col-strengths');
+    var sHead = makeEl(doc, 'div', 'hq-ins-review-col-head');
+    sHead.appendChild(makeCheckCircleSvg(doc));
+    sHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'Strengths', '优势保持')));
+    sHead.appendChild(makeEl(doc, 'span', 'hq-ins-review-col-count', String(strengths.length)));
+    colStrengths.appendChild(sHead);
+    colStrengths.appendChild(buildReviewItemList(
+      doc,
+      strengths,
+      t(zh, 'No strengths captured in this review.', '本次复盘暂未提取到显著优势项。'),
+      false
+    ));
+    grid.appendChild(colStrengths);
+
+    // Column 2: Friction & Improvements (amber/coral accent).
+    var improvements = Array.isArray(review.improvements) ? review.improvements : [];
+    var colImprovements = makeEl(doc, 'section', 'hq-ins-review-col is-improvements');
+    colImprovements.setAttribute('data-testid', 'hq-ins-col-improvements');
+    var iHead = makeEl(doc, 'div', 'hq-ins-review-col-head');
+    iHead.appendChild(makeAlertSvg(doc));
+    iHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'Friction & Improvements', '摩擦与改进')));
+    iHead.appendChild(makeEl(doc, 'span', 'hq-ins-review-col-count', String(improvements.length)));
+    colImprovements.appendChild(iHead);
+    colImprovements.appendChild(buildReviewItemList(
+      doc,
+      improvements,
+      t(zh, 'No major friction patterns detected.', '本次复盘未发现显著摩擦模式。'),
+      true
+    ));
+    grid.appendChild(colImprovements);
+
+    // Column 3: Actionable Recommendations (cyan/teal accent).
+    var recs = Array.isArray(review.recommendations) ? review.recommendations : [];
+    var colRecs = makeEl(doc, 'section', 'hq-ins-review-col is-recommendations');
+    colRecs.setAttribute('data-testid', 'hq-ins-col-recommendations');
+    var rHead = makeEl(doc, 'div', 'hq-ins-review-col-head');
+    rHead.appendChild(makeCompassSvg(doc));
+    rHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'Actionable Recommendations', '可执行建议')));
+    rHead.appendChild(makeEl(doc, 'span', 'hq-ins-review-col-count', String(recs.length)));
+    colRecs.appendChild(rHead);
+
+    var recList = makeEl(doc, 'div', 'hq-ins-review-list');
+    if (recs.length === 0) {
+      recList.appendChild(makeEl(doc, 'p', 'hq-ins-empty-inline', t(zh, 'No actionable recommendations in this snapshot.', '本次复盘暂无可执行建议。')));
+    } else {
+      recs.forEach(function (rec) {
+        if (!rec) return;
+        var recId = String(rec.id || '');
+        var isSaved = !!(rec.saved_to_kb || (recId && st.savedRecIds[recId]));
+        var isSaving = !!(recId && st.savingRecIds[recId]);
+
+        var item = makeEl(doc, 'article', 'hq-ins-review-item is-rec');
+        item.setAttribute('data-testid', 'hq-ins-rec-item');
+        if (recId) item.setAttribute('data-rec-id', recId);
+
+        var top = makeEl(doc, 'div', 'hq-ins-review-item-head');
+        top.appendChild(makeEl(doc, 'div', 'hq-ins-review-item-title', rec.title || ''));
+        var pills = makeEl(doc, 'div', 'hq-ins-rec-pills');
+        if (rec.topic) {
+          pills.appendChild(makeEl(doc, 'span', 'hq-ins-mono-chip hq-ins-rec-topic', rec.topic));
+        }
+        if (rec.kind) {
+          pills.appendChild(makeEl(doc, 'span', 'hq-ins-rec-kind', recommendationKindLabel(rec.kind, zh)));
+        }
+        if (pills.children.length > 0) top.appendChild(pills);
+        item.appendChild(top);
+
+        if (rec.lesson) {
+          item.appendChild(makeEl(doc, 'p', 'hq-ins-review-detail', rec.lesson));
+        }
+        if (rec.evidence) {
+          item.appendChild(makeEl(doc, 'div', 'hq-ins-review-evidence', rec.evidence));
+        }
+
+        var btnRow = makeEl(doc, 'div', 'hq-ins-rec-actions');
+
+        var saveBtn = makeEl(doc, 'button', 'hq-ins-rec-btn is-save' + (isSaved ? ' is-saved' : ''));
+        saveBtn.type = 'button';
+        saveBtn.disabled = isSaved || isSaving;
+        saveBtn.setAttribute('data-ins-action', 'save-kb');
+        saveBtn.setAttribute('data-testid', 'hq-ins-save-kb');
+        if (recId) saveBtn.setAttribute('data-rec-id', recId);
+        saveBtn.appendChild(makeBookmarkSvg(doc, isSaved));
+        saveBtn.appendChild(makeEl(
+          doc,
+          'span',
+          '',
+          isSaved
+            ? t(zh, 'Saved to KB', '已存入 KB')
+            : (isSaving ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save to KB', '存入 KB'))
+        ));
+        saveBtn.onclick = function () {
+          if (saveBtn.disabled) return;
+          if (typeof opts.onSaveKB === 'function') opts.onSaveKB(rec, review);
+        };
+        btnRow.appendChild(saveBtn);
+
+        var discussBtn = makeEl(doc, 'button', 'hq-ins-rec-btn is-discuss');
+        discussBtn.type = 'button';
+        discussBtn.setAttribute('data-ins-action', 'discuss-hq');
+        discussBtn.setAttribute('data-testid', 'hq-ins-discuss-hq');
+        if (recId) discussBtn.setAttribute('data-rec-id', recId);
+        discussBtn.appendChild(makeChatSvg(doc));
+        discussBtn.appendChild(makeEl(doc, 'span', '', t(zh, 'Discuss with HQ', '与 HQ 讨论')));
+        discussBtn.onclick = function () {
+          if (typeof opts.onDiscussHQ === 'function') {
+            opts.onDiscussHQ(buildDiscussPrompt(rec, review, zh), rec, review);
+          }
+        };
+        btnRow.appendChild(discussBtn);
+
+        item.appendChild(btnRow);
+        recList.appendChild(item);
+      });
+    }
+    colRecs.appendChild(recList);
+    grid.appendChild(colRecs);
+
+    card.appendChild(grid);
+    return card;
   }
 
   function buildToolbar(doc, st, zh, opts) {
@@ -851,6 +1226,7 @@
         root.appendChild(emptyBox);
       } else {
         root.appendChild(buildKPIs(doc, summary, zh));
+        root.appendChild(buildCoachingCard(doc, st, zh, opts));
 
         var row1 = makeEl(doc, 'div', 'hq-ins-grid-2');
         row1.appendChild(buildHeatmapCard(doc, data, zh));
@@ -881,6 +1257,7 @@
     bucketLabel: bucketLabel,
     reasonLabel: reasonLabel,
     heatmapLevel: heatmapLevel,
+    buildDiscussPrompt: buildDiscussPrompt,
     renderInsightsView: renderInsightsView,
   };
 });

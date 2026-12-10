@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"syscall"
 	"time"
 
@@ -32,6 +33,15 @@ func DefaultRoots() []Root {
 		for _, pattern := range globs[agent] {
 			out = append(out, Root{Agent: agent, Glob: pattern})
 		}
+	}
+	if home := state.Home(); home != "" {
+		// Pure-Go Cursor Agent JSONL transcripts and Gemini CLI session files (no cgo/SQLite).
+		out = append(out,
+			Root{Agent: "cursor", Glob: filepath.Join(home, ".cursor", "projects", "*", "agent-transcripts", "*", "*.jsonl")},
+			Root{Agent: "cursor", Glob: filepath.Join(home, ".cursor", "projects", "*", "agent-transcripts", "*.jsonl")},
+			Root{Agent: "gemini", Glob: filepath.Join(home, ".gemini", "tmp", "*", "chats", "session-*.json")},
+			Root{Agent: "gemini", Glob: filepath.Join(home, ".gemini", "tmp", "*", "chats", "session-*.jsonl")},
+		)
 	}
 	return out
 }
@@ -228,7 +238,8 @@ func Sync(dir string, opts SyncOptions) (SyncResult, error) {
 		if ok && existing.Size == cand.size && existing.Mtime == cand.mtime && existing.Offset == cand.size {
 			continue
 		}
-		if !ok || cand.size < existing.Offset {
+		isMonolithicJSON := strings.HasSuffix(strings.ToLower(cand.path), ".json")
+		if !ok || cand.size < existing.Offset || isMonolithicJSON {
 			existing = fileEntry{
 				Path:  cand.path,
 				Agent: cand.agent,

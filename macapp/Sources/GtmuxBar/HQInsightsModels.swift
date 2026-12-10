@@ -20,6 +20,7 @@ struct HQInsightsReport: Codable, Equatable, Sendable {
     let installedSkillsCount: Int
     let tools: [HQInsightsToolStat]
     let frictionSessions: [HQInsightsFrictionSession]
+    var latestReview: InsightsReviewReport?
 
     enum CodingKeys: String, CodingKey {
         case generatedAt = "generated_at"
@@ -40,6 +41,7 @@ struct HQInsightsReport: Codable, Equatable, Sendable {
         case installedSkillsCount = "installed_skills_count"
         case tools
         case frictionSessions = "friction_sessions"
+        case latestReview = "latest_review"
     }
 
     init(
@@ -60,7 +62,8 @@ struct HQInsightsReport: Codable, Equatable, Sendable {
         dormantSkills: [HQInsightsDormantSkill] = [],
         installedSkillsCount: Int = 0,
         tools: [HQInsightsToolStat] = [],
-        frictionSessions: [HQInsightsFrictionSession] = []
+        frictionSessions: [HQInsightsFrictionSession] = [],
+        latestReview: InsightsReviewReport? = nil
     ) {
         self.generatedAt = generatedAt
         self.days = days
@@ -80,6 +83,7 @@ struct HQInsightsReport: Codable, Equatable, Sendable {
         self.installedSkillsCount = installedSkillsCount
         self.tools = tools
         self.frictionSessions = frictionSessions
+        self.latestReview = latestReview
     }
 
     init(from decoder: Decoder) throws {
@@ -102,6 +106,7 @@ struct HQInsightsReport: Codable, Equatable, Sendable {
         installedSkillsCount = try c.decodeIfPresent(Int.self, forKey: .installedSkillsCount) ?? 0
         tools = try c.decodeIfPresent([HQInsightsToolStat].self, forKey: .tools) ?? []
         frictionSessions = try c.decodeIfPresent([HQInsightsFrictionSession].self, forKey: .frictionSessions) ?? []
+        latestReview = try c.decodeIfPresent(InsightsReviewReport.self, forKey: .latestReview)
     }
 }
 
@@ -553,5 +558,194 @@ struct HQInsightsFrictionSession: Codable, Equatable, Sendable, Identifiable {
         frictionScore = try c.decodeIfPresent(Int.self, forKey: .frictionScore) ?? 0
         frictionReasons = try c.decodeIfPresent([String].self, forKey: .frictionReasons) ?? []
         sourcePath = try c.decodeIfPresent(String.self, forKey: .sourcePath) ?? ""
+    }
+}
+
+/// One evidence-backed finding in the Coaching Review Strengths or Improvements column.
+struct InsightsReviewItem: Codable, Equatable, Sendable, Identifiable {
+    var id: String { "\(title)|\(metric)|\(severity)|\(evidence)" }
+    let title: String
+    let detail: String
+    let evidence: String
+    let metric: String
+    let severity: String
+
+    init(
+        title: String,
+        detail: String = "",
+        evidence: String = "",
+        metric: String = "",
+        severity: String = ""
+    ) {
+        self.title = title
+        self.detail = detail
+        self.evidence = evidence
+        self.metric = metric
+        self.severity = severity
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        detail = try c.decodeIfPresent(String.self, forKey: .detail) ?? ""
+        evidence = try c.decodeIfPresent(String.self, forKey: .evidence) ?? ""
+        metric = try c.decodeIfPresent(String.self, forKey: .metric) ?? ""
+        severity = try c.decodeIfPresent(String.self, forKey: .severity) ?? ""
+    }
+}
+
+/// One actionable suggestion that can be captured into HQ KB or discussed with HQ.
+struct InsightsReviewRecommendation: Codable, Equatable, Sendable, Identifiable {
+    let id: String
+    let title: String
+    let topic: String
+    let lesson: String
+    let kind: String
+    let evidence: String
+    var savedToKB: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case topic
+        case lesson
+        case kind
+        case evidence
+        case savedToKB = "saved_to_kb"
+    }
+
+    init(
+        id: String,
+        title: String = "",
+        topic: String = "",
+        lesson: String = "",
+        kind: String = "",
+        evidence: String = "",
+        savedToKB: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.topic = topic
+        self.lesson = lesson
+        self.kind = kind
+        self.evidence = evidence
+        self.savedToKB = savedToKB
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? ""
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        topic = try c.decodeIfPresent(String.self, forKey: .topic) ?? ""
+        lesson = try c.decodeIfPresent(String.self, forKey: .lesson) ?? ""
+        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? ""
+        evidence = try c.decodeIfPresent(String.self, forKey: .evidence) ?? ""
+        savedToKB = try c.decodeIfPresent(Bool.self, forKey: .savedToKB) ?? false
+    }
+}
+
+/// Persisted opt-in periodic deep coaching review attached to `HQInsightsReport`.
+struct InsightsReviewReport: Codable, Equatable, Sendable {
+    let version: Int
+    let id: String
+    let generatedAt: Int64
+    let days: Int
+    let agent: String
+    let project: String
+    let engine: String
+    let sampledSessions: Int
+    let redactedHits: Int
+    let headline: String
+    let strengths: [InsightsReviewItem]
+    let improvements: [InsightsReviewItem]
+    var recommendations: [InsightsReviewRecommendation]
+
+    enum CodingKeys: String, CodingKey {
+        case version
+        case id
+        case generatedAt = "generated_at"
+        case days
+        case agent
+        case project
+        case engine
+        case sampledSessions = "sampled_sessions"
+        case redactedHits = "redacted_hits"
+        case headline
+        case strengths
+        case improvements
+        case recommendations
+    }
+
+    init(
+        version: Int = 1,
+        id: String = "",
+        generatedAt: Int64 = 0,
+        days: Int = 30,
+        agent: String = "",
+        project: String = "",
+        engine: String = "deterministic",
+        sampledSessions: Int = 0,
+        redactedHits: Int = 0,
+        headline: String = "",
+        strengths: [InsightsReviewItem] = [],
+        improvements: [InsightsReviewItem] = [],
+        recommendations: [InsightsReviewRecommendation] = []
+    ) {
+        self.version = version
+        self.id = id
+        self.generatedAt = generatedAt
+        self.days = days
+        self.agent = agent
+        self.project = project
+        self.engine = engine
+        self.sampledSessions = sampledSessions
+        self.redactedHits = redactedHits
+        self.headline = headline
+        self.strengths = strengths
+        self.improvements = improvements
+        self.recommendations = recommendations
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? ""
+        generatedAt = try c.decodeIfPresent(Int64.self, forKey: .generatedAt) ?? 0
+        days = try c.decodeIfPresent(Int.self, forKey: .days) ?? 30
+        agent = try c.decodeIfPresent(String.self, forKey: .agent) ?? ""
+        project = try c.decodeIfPresent(String.self, forKey: .project) ?? ""
+        engine = try c.decodeIfPresent(String.self, forKey: .engine) ?? "deterministic"
+        sampledSessions = try c.decodeIfPresent(Int.self, forKey: .sampledSessions) ?? 0
+        redactedHits = try c.decodeIfPresent(Int.self, forKey: .redactedHits) ?? 0
+        headline = try c.decodeIfPresent(String.self, forKey: .headline) ?? ""
+        strengths = try c.decodeIfPresent([InsightsReviewItem].self, forKey: .strengths) ?? []
+        improvements = try c.decodeIfPresent([InsightsReviewItem].self, forKey: .improvements) ?? []
+        recommendations = try c.decodeIfPresent([InsightsReviewRecommendation].self, forKey: .recommendations) ?? []
+    }
+}
+
+/// Response returned by `POST /api/insights/kb`.
+struct InsightsKBCaptureResponse: Codable, Equatable, Sendable {
+    let ok: Bool
+    let savedToKB: Bool
+    let marked: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case ok
+        case savedToKB = "saved_to_kb"
+        case marked
+    }
+
+    init(ok: Bool = false, savedToKB: Bool = false, marked: Bool = false) {
+        self.ok = ok
+        self.savedToKB = savedToKB
+        self.marked = marked
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok) ?? false
+        savedToKB = try c.decodeIfPresent(Bool.self, forKey: .savedToKB) ?? false
+        marked = try c.decodeIfPresent(Bool.self, forKey: .marked) ?? false
     }
 }

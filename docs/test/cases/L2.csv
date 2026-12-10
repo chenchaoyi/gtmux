@@ -1176,7 +1176,7 @@ MAP-7db130c7c7dc,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swi
 MAP-9ec0e15ce678,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,240,reviewed-selector,testStoreActOnProposalErrorHandling,False,"PHP2-005,PHP5-004"
 MAP-dde660cf070c,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,257,reviewed-selector,testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow,False,"PHP2-005,PHP5-004"
 MAP-645875548aa6,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,311,reviewed-selector,testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper,False,"PHP2-005,PHP5-004"
-MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,222,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004"
+MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,222,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
 MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,"USG-CMP-004,AGY-LMT-002"
 MAP-c4231cd4ede9,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,6,reviewed-selector,testLAP005CanonicalFileLinkUsesSeparateArguments,False,LAP-005
 MAP-51e8de4c5d0c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,10,reviewed-selector,testLAP005RejectsOtherRoutesAndCommandText,False,LAP-005

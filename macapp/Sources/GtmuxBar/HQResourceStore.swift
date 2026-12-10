@@ -1,6 +1,12 @@
 import Combine
 import Foundation
 
+/// Result of a loopback HTTP API call to local `gtmux serve`.
+enum HQAPIResult: Sendable {
+    case response(Int, Data)
+    case unavailable
+}
+
 /// Cached feature data, read only for the selected visible workspace destination.
 final class HQResourceStore: ObservableObject {
     @Published private(set) var board: BoardDoc?
@@ -22,12 +28,17 @@ final class HQResourceStore: ObservableObject {
     @Published var insightsDays: Int = 30
     @Published var insightsAgent: String = ""
     @Published var insightsProject: String = ""
+    @Published private(set) var isGeneratingInsightsReview = false
+    @Published private(set) var insightsReviewError: String?
+    @Published private(set) var savingRecommendationIDs: Set<String> = []
+    @Published private(set) var insightsKBError: String?
     @Published private(set) var memory = HQMemoryState()
     @Published private(set) var refreshingPages: Set<HQResourcePage> = []
     @Published private(set) var loadedPages: Set<HQResourcePage> = []
     @Published private(set) var failedPages: Set<HQResourcePage> = []
     let knowledgeNavigation = HQKnowledgeNavigation()
     let usageNavigation = HQUsageNavigation()
+    var insightsReport: HQInsightsReport? { insights }
     var loading: Bool { refreshingPages.contains(.knowledge) }
     private(set) var activePage: HQResourcePage?
     var isPolling: Bool { timer != nil }
@@ -38,8 +49,22 @@ final class HQResourceStore: ObservableObject {
     private let gates = Dictionary(
         uniqueKeysWithValues: HQResourcePage.allCases.map { ($0, AgentRefreshGate()) })
     private let read: ([String]) -> Data?
+    private let postAPI: (String, Data) -> HQAPIResult
+    private let captureKBCLI: (String, String) -> String?
 
-    init(read: @escaping ([String]) -> Data? = { GtmuxCLI.capturePoll($0) }) { self.read = read }
+    init(
+        read: @escaping ([String]) -> Data? = { GtmuxCLI.capturePoll($0) },
+        postAPI: @escaping (String, Data) -> HQAPIResult = { path, body in
+            HQResourceStore.postLocalServeAPI(path: path, body: body)
+        },
+        captureKBCLI: @escaping (String, String) -> String? = { topic, lesson in
+            HQResourceStore.captureKBViaCLI(topic: topic, lesson: lesson)
+        }
+    ) {
+        self.read = read
+        self.postAPI = postAPI
+        self.captureKBCLI = captureKBCLI
+    }
     deinit { timer?.invalidate() }
 
     func start(page: HQResourcePage) {
@@ -89,6 +114,225 @@ final class HQResourceStore: ObservableObject {
             pendingInsightsForceRefresh = true
         }
         refreshPage(.insights, queueIfBusy: true)
+    }
+
+    /// Builds the `gtmux insights review` CLI arguments for the current filter state.
+    static func insightsReviewArgv(days: Int, agent: String, project: String) -> [String] {
+        var args = ["insights", "review", "--days", String(max(0, days))]
+        let trimmedAgent = agent.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedAgent.isEmpty {
+            args.append(contentsOf: ["--agent", trimmedAgent])
+        }
+        let trimmedProject = project.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedProject.isEmpty {
+            args.append(contentsOf: ["--project", trimmedProject])
+        }
+        args.append("--json")
+        return args
+    }
+
+    /// Generates an opt-in Coaching Review via `POST /api/insights/review`, falling back
+    /// to `gtmux insights review --json` when local `gtmux serve` is not running.
+    func generateInsightsReview(done: ((String?) -> Void)? = nil) {
+        guard !isGeneratingInsightsReview else { return }
+        isGeneratingInsightsReview = true
+        insightsReviewError = nil
+
+        let days = max(0, insightsDays)
+        let agent = insightsAgent.trimmingCharacters(in: .whitespacesAndNewlines)
+        let project = insightsProject.trimmingCharacters(in: .whitespacesAndNewlines)
+        let postAPI = self.postAPI
+        let read = self.read
+
+        struct ReviewRequestPayload: Encodable {
+            let days: Int
+            let agent: String
+            let project: String
+        }
+        let body = (try? JSONEncoder().encode(ReviewRequestPayload(days: days, agent: agent, project: project))) ?? Data()
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            var review: InsightsReviewReport?
+            var errorMessage: String?
+
+            switch postAPI("/api/insights/review", body) {
+            case let .response(status, data):
+                if (200..<300).contains(status),
+                   let decoded = try? JSONDecoder().decode(InsightsReviewReport.self, from: data)
+                {
+                    review = decoded
+                } else {
+                    errorMessage = Self.decodeAPIError(data) ?? "HTTP \(status)"
+                }
+            case .unavailable:
+                let argv = Self.insightsReviewArgv(days: days, agent: agent, project: project)
+                if let data = read(argv),
+                   let decoded = try? JSONDecoder().decode(InsightsReviewReport.self, from: data)
+                {
+                    review = decoded
+                } else {
+                    errorMessage = "Unable to generate coaching review"
+                }
+            }
+
+            DispatchQueue.main.async {
+                self.isGeneratingInsightsReview = false
+                if let review {
+                    self.insightsReviewError = nil
+                    if var current = self.insights {
+                        current.latestReview = review
+                        self.insights = current
+                    }
+                    done?(nil)
+                } else {
+                    let msg = errorMessage ?? "Unable to generate coaching review"
+                    self.insightsReviewError = msg
+                    done?(msg)
+                }
+            }
+        }
+    }
+
+    /// Saves one coaching recommendation to HQ KB via `POST /api/insights/kb`, falling back
+    /// to `gtmux capture` when local `gtmux serve` is unavailable. Updates `savedToKB` optimistically
+    /// and rolls back on failure.
+    func saveInsightsRecommendationToKB(
+        _ rec: InsightsReviewRecommendation,
+        reviewID: String,
+        done: ((String?) -> Void)? = nil
+    ) {
+        let recID = rec.id.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanTopic = rec.topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanLesson = rec.lesson.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !recID.isEmpty, !rec.savedToKB, !savingRecommendationIDs.contains(recID) else { return }
+        guard !cleanTopic.isEmpty, !cleanLesson.isEmpty else {
+            let msg = "Topic and lesson are required"
+            insightsKBError = msg
+            done?(msg)
+            return
+        }
+
+        savingRecommendationIDs.insert(recID)
+        insightsKBError = nil
+        setRecommendationSaved(recID: recID, reviewID: reviewID, saved: true)
+
+        struct KBCaptureRequestPayload: Encodable {
+            let topic: String
+            let lesson: String
+            let reviewID: String
+            let recommendationID: String
+
+            enum CodingKeys: String, CodingKey {
+                case topic
+                case lesson
+                case reviewID = "review_id"
+                case recommendationID = "recommendation_id"
+            }
+        }
+        let body =
+            (try? JSONEncoder().encode(
+                KBCaptureRequestPayload(
+                    topic: cleanTopic,
+                    lesson: cleanLesson,
+                    reviewID: reviewID.trimmingCharacters(in: .whitespacesAndNewlines),
+                    recommendationID: recID
+                )
+            )) ?? Data()
+        let postAPI = self.postAPI
+        let captureKBCLI = self.captureKBCLI
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            var errorMessage: String?
+
+            switch postAPI("/api/insights/kb", body) {
+            case let .response(status, data):
+                if (200..<300).contains(status),
+                   let resp = try? JSONDecoder().decode(InsightsKBCaptureResponse.self, from: data),
+                   resp.ok || resp.savedToKB
+                {
+                    errorMessage = nil
+                } else {
+                    errorMessage = Self.decodeAPIError(data) ?? "HTTP \(status)"
+                }
+            case .unavailable:
+                errorMessage = captureKBCLI(cleanTopic, cleanLesson)
+            }
+
+            DispatchQueue.main.async {
+                self.savingRecommendationIDs.remove(recID)
+                if let errorMessage {
+                    self.setRecommendationSaved(recID: recID, reviewID: reviewID, saved: false)
+                    self.insightsKBError = errorMessage
+                    done?(errorMessage)
+                } else {
+                    self.setRecommendationSaved(recID: recID, reviewID: reviewID, saved: true)
+                    self.insightsKBError = nil
+                    done?(nil)
+                }
+            }
+        }
+    }
+
+    private func setRecommendationSaved(recID: String, reviewID: String, saved: Bool) {
+        guard var current = insights, var review = current.latestReview else { return }
+        if !reviewID.isEmpty, !review.id.isEmpty, review.id != reviewID { return }
+        guard let idx = review.recommendations.firstIndex(where: { $0.id == recID }) else { return }
+        review.recommendations[idx].savedToKB = saved
+        current.latestReview = review
+        insights = current
+    }
+
+    private static func decodeAPIError(_ data: Data) -> String? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let msg = root["error"] as? String
+        else { return nil }
+        let trimmed = msg.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private static func postLocalServeAPI(path: String, body: Data, timeout: TimeInterval = 30) -> HQAPIResult {
+        guard let ep = RadarSnapshotReader.currentServeEndpoint() else { return .unavailable }
+        let normalizedPath = path.hasPrefix("/") ? String(path.dropFirst()) : path
+        let url = ep.baseURL.appendingPathComponent(normalizedPath)
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
+        req.httpBody = body
+
+        let sem = DispatchSemaphore(value: 0)
+        var result: HQAPIResult = .unavailable
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.connectionProxyDictionary = [:]
+        cfg.urlCache = nil
+        cfg.httpCookieStorage = nil
+        let session = URLSession(configuration: cfg)
+        let task = session.dataTask(with: req) { data, resp, _ in
+            if let http = resp as? HTTPURLResponse {
+                result = .response(http.statusCode, data ?? Data())
+            }
+            sem.signal()
+        }
+        task.resume()
+        if sem.wait(timeout: .now() + timeout + 0.5) != .success {
+            task.cancel()
+            session.invalidateAndCancel()
+            return .unavailable
+        }
+        session.finishTasksAndInvalidate()
+        return result
+    }
+
+    private static func captureKBViaCLI(topic: String, lesson: String) -> String? {
+        let home = GtmuxCLI.captureFull(["hq", "--home"])
+        let path = home.stdout.split(separator: "\n").last.map(String.init) ?? ""
+        if home.status != 0 || path.isEmpty {
+            return home.stderr.isEmpty ? "Couldn't find HQ's folder." : home.stderr
+        }
+        let r = GtmuxCLI.captureFull(["capture", "--", lesson, "@\(topic)"], cwd: path)
+        if r.status == 0 { return nil }
+        return r.stderr.isEmpty ? "Unable to capture recommendation into KB." : r.stderr
     }
 
     /// Updates one or more Session Insights filters and triggers an immediate refresh.

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -65,6 +66,82 @@ func TestINS003_InsightsEndpointsOwnerAllowedGuestForbidden(t *testing.T) {
 		h.ServeHTTP(grec, greq)
 		if grec.Code != http.StatusForbidden {
 			t.Fatalf("guest %s status = %d, want 403", path, grec.Code)
+		}
+	}
+}
+
+func TestINS2_003_InsightsReviewAndKBEndpointsAuth(t *testing.T) {
+	var gotTopic, gotLesson, gotRecID string
+	var gotDays int
+
+	enroll := NewEnrollManager(nil, nil)
+	guestTok := enroll.MintGuest("guest", []string{"%1"}, nil, 0).Token
+
+	s := New(Config{Addr: "127.0.0.1:0", Token: testToken}, Deps{
+		Enroll: enroll,
+		InsightsLatestReview: func() (any, error) {
+			return map[string]any{"id": "rev-1", "headline": "Cached review"}, nil
+		},
+		InsightsGenerateReview: func(days int, agent, project string) (any, error) {
+			gotDays = days
+			return map[string]any{"id": "rev-2", "days": days, "redacted_hits": 2}, nil
+		},
+		InsightsCaptureKB: func(topic, lesson, reviewID, recID string) (any, error) {
+			gotTopic, gotLesson, gotRecID = topic, lesson, recID
+			return map[string]any{"ok": true, "saved_to_kb": true}, nil
+		},
+	})
+	h := s.Handler()
+
+	// Owner GET /api/insights/review
+	reqGet := httptest.NewRequest(http.MethodGet, "/api/insights/review", nil)
+	reqGet.Header.Set("Authorization", "Bearer "+testToken)
+	recGet := httptest.NewRecorder()
+	h.ServeHTTP(recGet, reqGet)
+	if recGet.Code != http.StatusOK {
+		t.Fatalf("owner GET /api/insights/review = %d, want 200", recGet.Code)
+	}
+
+	// Owner POST /api/insights/review
+	reqPost := httptest.NewRequest(http.MethodPost, "/api/insights/review", bytes.NewBufferString(`{"days":14,"agent":"codex"}`))
+	reqPost.Header.Set("Authorization", "Bearer "+testToken)
+	recPost := httptest.NewRecorder()
+	h.ServeHTTP(recPost, reqPost)
+	if recPost.Code != http.StatusOK || gotDays != 14 {
+		t.Fatalf("owner POST /api/insights/review = %d days=%d, want 200/14", recPost.Code, gotDays)
+	}
+
+	// Owner POST /api/insights/kb
+	reqKB := httptest.NewRequest(http.MethodPost, "/api/insights/kb", bytes.NewBufferString(`{"topic":"workflow","lesson":"Include file paths","review_id":"rev-2","recommendation_id":"rec-1"}`))
+	reqKB.Header.Set("Authorization", "Bearer "+testToken)
+	recKB := httptest.NewRecorder()
+	h.ServeHTTP(recKB, reqKB)
+	if recKB.Code != http.StatusOK || gotTopic != "workflow" || gotLesson != "Include file paths" || gotRecID != "rec-1" {
+		t.Fatalf("owner POST /api/insights/kb = %d topic=%q lesson=%q rec=%q", recKB.Code, gotTopic, gotLesson, gotRecID)
+	}
+
+	// Owner POST /api/insights/kb rejects missing fields with 400.
+	reqBad := httptest.NewRequest(http.MethodPost, "/api/insights/kb", bytes.NewBufferString(`{"topic":""}`))
+	reqBad.Header.Set("Authorization", "Bearer "+testToken)
+	recBad := httptest.NewRecorder()
+	h.ServeHTTP(recBad, reqBad)
+	if recBad.Code != http.StatusBadRequest {
+		t.Fatalf("bad /api/insights/kb = %d, want 400", recBad.Code)
+	}
+
+	// Guest token must receive 403 on GET/POST /api/insights/review and POST /api/insights/kb.
+	cases := []struct{ method, path, body string }{
+		{http.MethodGet, "/api/insights/review", ""},
+		{http.MethodPost, "/api/insights/review", `{"days":30}`},
+		{http.MethodPost, "/api/insights/kb", `{"topic":"workflow","lesson":"x"}`},
+	}
+	for _, tc := range cases {
+		greq := httptest.NewRequest(tc.method, tc.path, bytes.NewBufferString(tc.body))
+		greq.Header.Set("Authorization", "Bearer "+guestTok)
+		grec := httptest.NewRecorder()
+		h.ServeHTTP(grec, greq)
+		if grec.Code != http.StatusForbidden {
+			t.Fatalf("guest %s %s = %d, want 403", tc.method, tc.path, grec.Code)
 		}
 	}
 }

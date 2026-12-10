@@ -15,8 +15,12 @@ import type {WebPreviewRequest} from '../preview/nativeWebPreview';
 import type {ParticipantProfile, ConversationObservation} from './types';
 import type {AccessPage, AccessFilter} from './accessHistory';
 import type {
+  InsightsKBCaptureRequest,
+  InsightsKBCaptureResponse,
   InsightsQuery,
   InsightsReport,
+  InsightsReviewReport,
+  InsightsReviewRequest,
   InsightsSessionsResponse,
 } from './insights';
 export type {
@@ -25,10 +29,16 @@ export type {
   InsightsFrictionSession,
   InsightsHeatmap,
   InsightsIndexMeta,
+  InsightsKBCaptureRequest,
+  InsightsKBCaptureResponse,
   InsightsProjectShare,
   InsightsPromptBucket,
   InsightsQuery,
   InsightsReport,
+  InsightsReviewItem,
+  InsightsReviewRecommendation,
+  InsightsReviewReport,
+  InsightsReviewRequest,
   InsightsSessionsResponse,
   InsightsSkillStat,
   InsightsSummary,
@@ -1054,6 +1064,27 @@ export class DesktopTranscriptError extends Error {
   constructor(public status: number) { super(`desktop transcript: ${status}`); }
 }
 
+function parseInsightsReview(raw: unknown): InsightsReviewReport | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Partial<InsightsReviewReport>;
+  if (typeof r.id !== 'string' || !r.id) return undefined;
+  return {
+    version: typeof r.version === 'number' ? r.version : 1,
+    id: r.id,
+    generated_at: typeof r.generated_at === 'number' ? r.generated_at : 0,
+    days: typeof r.days === 'number' ? r.days : 30,
+    ...(typeof r.agent === 'string' && r.agent ? {agent: r.agent} : {}),
+    ...(typeof r.project === 'string' && r.project ? {project: r.project} : {}),
+    engine: typeof r.engine === 'string' && r.engine ? r.engine : 'deterministic',
+    sampled_sessions: typeof r.sampled_sessions === 'number' ? r.sampled_sessions : 0,
+    redacted_hits: typeof r.redacted_hits === 'number' ? r.redacted_hits : 0,
+    headline: typeof r.headline === 'string' ? r.headline : '',
+    strengths: Array.isArray(r.strengths) ? r.strengths : [],
+    improvements: Array.isArray(r.improvements) ? r.improvements : [],
+    recommendations: Array.isArray(r.recommendations) ? r.recommendations : [],
+  };
+}
+
 export class GtmuxClient {
   constructor(
     public base: string,
@@ -1793,6 +1824,7 @@ export class GtmuxClient {
     const grid = Array.isArray(rawHeat?.grid)
       ? rawHeat.grid.map(row => (Array.isArray(row) ? row : []))
       : [];
+    const latestReview = parseInsightsReview(raw.latest_review);
     return {
       generated_at: typeof raw.generated_at === 'number' ? raw.generated_at : 0,
       days: typeof raw.days === 'number' ? raw.days : (query?.days ?? 30),
@@ -1824,6 +1856,62 @@ export class GtmuxClient {
             friction_reasons: Array.isArray(s.friction_reasons) ? s.friction_reasons : [],
           }))
         : [],
+      ...(latestReview ? {latest_review: latestReview} : {}),
+    };
+  }
+
+  // generateInsightsReview triggers an opt-in redacted deep coaching review
+  // (POST /api/insights/review). Owner-only on the server.
+  async generateInsightsReview(
+    opts?: InsightsReviewRequest,
+    signal?: AbortSignal,
+  ): Promise<InsightsReviewReport> {
+    const body: InsightsReviewRequest = {};
+    if (opts?.days !== undefined) body.days = opts.days;
+    if (opts?.agent) body.agent = opts.agent;
+    if (opts?.project) body.project = opts.project;
+    const r = await tfetch(`${this.base}/api/insights/review`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) throw new ApiError(r.status, 'insights/review');
+    const j = await unreadAnswer(r, 'insights/review');
+    const parsed = parseInsightsReview(j);
+    if (!parsed) throw new Error('Invalid insights review report');
+    return parsed;
+  }
+
+  // saveInsightsRecommendationToKB captures a coaching recommendation into the
+  // HQ knowledge base and persists its saved state (POST /api/insights/kb).
+  async saveInsightsRecommendationToKB(
+    payload: InsightsKBCaptureRequest,
+    signal?: AbortSignal,
+  ): Promise<InsightsKBCaptureResponse> {
+    const r = await tfetch(`${this.base}/api/insights/kb`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        topic: payload.topic,
+        lesson: payload.lesson,
+        ...(payload.review_id ? {review_id: payload.review_id} : {}),
+        ...(payload.recommendation_id ? {recommendation_id: payload.recommendation_id} : {}),
+      }),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) throw new ApiError(r.status, 'insights/kb');
+    const j = await unreadAnswer(r, 'insights/kb');
+    if (!j || typeof j !== 'object') {
+      throw new Error('Invalid insights KB capture response');
+    }
+    const raw = j as Partial<InsightsKBCaptureResponse>;
+    return {
+      ok: raw.ok !== false,
+      saved_to_kb: raw.saved_to_kb ?? true,
+      marked: !!raw.marked,
+      ...(typeof raw.topic === 'string' ? {topic: raw.topic} : {}),
+      ...(typeof raw.key === 'string' ? {key: raw.key} : {}),
     };
   }
 

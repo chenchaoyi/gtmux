@@ -10,6 +10,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/insights"
+	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"github.com/chenchaoyi/gtmux/internal/mine"
 )
 
@@ -47,12 +48,66 @@ func loadOrSyncInsights(days int, agent, project string, refresh bool) (insights
 			return insights.Report{}, err
 		}
 	}
-	return insights.BuildReport(idx, size, insights.QueryOptions{
+	rep := insights.BuildReport(idx, size, insights.QueryOptions{
 		Now:     now,
 		Days:    days,
 		Agent:   agent,
 		Project: project,
-	}), nil
+	})
+	if rev, rerr := insights.LoadLatestReview(dir); rerr == nil && rev != nil {
+		rep.LatestReview = rev
+	}
+	return rep, nil
+}
+
+func loadInsightsLatestReview() (*insights.ReviewReport, error) {
+	return insights.LoadLatestReview(insights.Dir())
+}
+
+func runInsightsReview(days int, agent, project string) (insights.ReviewReport, error) {
+	now := time.Now()
+	dir := insights.Dir()
+	idx, _, err := insights.LoadIndex(dir)
+	if err != nil {
+		return insights.ReviewReport{}, err
+	}
+	if idx.LastSyncAt == 0 || now.Unix()-idx.LastSyncAt > 600 {
+		_, _ = insights.Sync(dir, insights.SyncOptions{
+			Now:          now,
+			MachineHeads: insightsMachineHeads(),
+			Budget:       2 * time.Second,
+		})
+		idx, _, err = insights.LoadIndex(dir)
+		if err != nil {
+			return insights.ReviewReport{}, err
+		}
+	}
+	return insights.GenerateReview(dir, idx, insights.ReviewOptions{
+		Now:     now,
+		Days:    days,
+		Agent:   agent,
+		Project: project,
+	})
+}
+
+func captureInsightsKB(topic, lesson, reviewID, recID string) (map[string]any, error) {
+	if strings.EqualFold(strings.TrimSpace(topic), "workflow") {
+		topic = "workflows"
+	}
+	cand, err := knowledge.KnowledgeCapture(topic, lesson)
+	if err != nil {
+		return nil, err
+	}
+	marked := false
+	if recID != "" {
+		marked, _ = insights.MarkRecommendationSaved(insights.Dir(), reviewID, recID)
+	}
+	return map[string]any{
+		"ok":          true,
+		"candidate":   cand,
+		"saved_to_kb": true,
+		"marked":      marked,
+	}, nil
 }
 
 func loadOrSyncInsightsSessions(days int, agent, project string, frictionOnly bool, limit int) (insights.SessionsResponse, error) {
@@ -84,6 +139,9 @@ func loadOrSyncInsightsSessions(days int, agent, project string, frictionOnly bo
 }
 
 func cmdInsights(args []string) int {
+	if len(args) > 0 && args[0] == "review" {
+		return cmdInsightsReview(args[1:])
+	}
 	days := 30
 	var agent, project string
 	var asJSON, sessionsOnly, frictionOnly, refresh bool
@@ -231,6 +289,117 @@ func renderInsightsText(rep insights.Report) {
 				break
 			}
 			fmt.Printf("  %-18s %5d calls  %5.1f%% fail  %2d loops\n", tl.Tool, tl.Calls, tl.FailureRate*100, tl.Loops)
+		}
+	}
+}
+
+func cmdInsightsReview(args []string) int {
+	days := 30
+	var agent, project string
+	var asJSON, cached bool
+
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "-h", "--help":
+			commandHelp("insights")
+			return 0
+		case "--json":
+			asJSON = true
+		case "--cached":
+			cached = true
+		case "--days":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux insights review: --days requires a number (0 for all)", "gtmux insights review: --days 需要数字（0 表示全部）")
+				return 2
+			}
+			i++
+			n, err := strconv.Atoi(args[i])
+			if err != nil || n < 0 {
+				i18n.Sae("gtmux insights review: invalid --days "+args[i], "gtmux insights review: 无效的 --days 参数 "+args[i])
+				return 2
+			}
+			days = n
+		case "--agent":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux insights review: --agent requires a value", "gtmux insights review: --agent 需要参数值")
+				return 2
+			}
+			i++
+			agent = strings.TrimSpace(args[i])
+		case "--project":
+			if i+1 >= len(args) {
+				i18n.Sae("gtmux insights review: --project requires a value", "gtmux insights review: --project 需要参数值")
+				return 2
+			}
+			i++
+			project = strings.TrimSpace(args[i])
+		default:
+			i18n.Sae("gtmux insights review: unknown option "+args[i], "gtmux insights review: 未知选项 "+args[i])
+			return 2
+		}
+	}
+
+	var rev insights.ReviewReport
+	if cached {
+		prev, err := loadInsightsLatestReview()
+		if err != nil {
+			i18n.Sae("gtmux insights review: "+err.Error(), "gtmux insights review: "+err.Error())
+			return 1
+		}
+		if prev == nil {
+			if asJSON {
+				fmt.Println(`{"review":null}`)
+				return 0
+			}
+			fmt.Println(i18n.Tr("No cached coaching review yet. Run `gtmux insights review` to generate one.", "暂无已生成的复盘缓存，请运行 `gtmux insights review` 生成。"))
+			return 0
+		}
+		rev = *prev
+	} else {
+		var err error
+		rev, err = runInsightsReview(days, agent, project)
+		if err != nil {
+			i18n.Sae("gtmux insights review: "+err.Error(), "gtmux insights review: "+err.Error())
+			return 1
+		}
+	}
+
+	if asJSON {
+		b, _ := json.Marshal(rev)
+		fmt.Println(string(b))
+		return 0
+	}
+	renderInsightsReviewText(rev)
+	return 0
+}
+
+func renderInsightsReviewText(rev insights.ReviewReport) {
+	fmt.Printf("%s · %s\n", i18n.Tr("gtmux insights review", "gtmux 会话复盘"), rev.ID)
+	fmt.Printf("  %s\n", rev.Headline)
+	fmt.Printf("  %s: %d  ·  %s: %d\n",
+		i18n.Tr("Sampled sessions", "抽样会话"), rev.SampledSessions,
+		i18n.Tr("Redacted spans", "脱敏命中"), rev.RedactedHits,
+	)
+	if len(rev.Strengths) > 0 {
+		fmt.Println("\n" + i18n.Tr("Strengths:", "做得好的地方："))
+		for _, item := range rev.Strengths {
+			fmt.Printf("  + %s (%s)\n    %s\n", item.Title, item.Metric, item.Evidence)
+		}
+	}
+	if len(rev.Improvements) > 0 {
+		fmt.Println("\n" + i18n.Tr("Friction & improvements:", "主要摩擦与改进点："))
+		for _, item := range rev.Improvements {
+			fmt.Printf("  ! %s (%s)\n    %s\n", item.Title, item.Metric, item.Evidence)
+		}
+	}
+	if len(rev.Recommendations) > 0 {
+		fmt.Println("\n" + i18n.Tr("Actionable recommendations:", "可执行沉淀建议："))
+		for _, rec := range rev.Recommendations {
+			saved := ""
+			if rec.SavedToKB {
+				saved = " [KB]"
+			}
+			fmt.Printf("  * [%s] %s%s\n    %s\n", rec.Topic, rec.Title, saved, rec.Lesson)
 		}
 	}
 }
