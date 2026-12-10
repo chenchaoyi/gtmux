@@ -44,7 +44,7 @@ func screenshotHelpText() string {
 	text := screenshotHelp
 	if i18n.Lang() == "zh" {
 		text = `gtmux screenshot <operation> [--json]
-截图、滚动长截图、敏感检测、标注并发送到指定会话。所有操作均输出 JSON，可直接用于脚本。
+截图、标注、滚动长截图、敏感检测并发送到指定会话。所有操作均输出 JSON，可直接用于脚本。
 
 操作步骤：
   capabilities
