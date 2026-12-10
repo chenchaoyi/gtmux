@@ -114,6 +114,25 @@ enum HQKnowledgeFilter {
     }
 }
 
+/// Cached locale-specific relative date formatters for knowledge list rows.
+enum HQKnowledgeDateFormatters {
+    private static let en: RelativeDateTimeFormatter = {
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(identifier: "en_US")
+        return f
+    }()
+    private static let zh: RelativeDateTimeFormatter = {
+        let f = RelativeDateTimeFormatter()
+        f.locale = Locale(identifier: "zh_Hans")
+        return f
+    }()
+
+    static func relativeString(for timestamp: Int64, lang: String, relativeTo now: Date = Date()) -> String {
+        let formatter = lang == "zh" ? zh : en
+        return formatter.localizedString(for: Date(timeIntervalSince1970: TimeInterval(timestamp)), relativeTo: now)
+    }
+}
+
 final class HQKnowledgeNavigation: ObservableObject {
     @Published var pane: KnowledgePane = .index
     @Published var query = ""
@@ -252,11 +271,11 @@ struct HQKnowledgeView: View {
     @ViewBuilder private func knowledgeBody(_ p: Theme.Palette) -> some View {
         HSplitView {
             knowledgeNavRail(p)
-                .frame(minWidth: 164, idealWidth: 184, maxWidth: 230)
+                .frame(minWidth: 144, idealWidth: 176, maxWidth: 220)
             knowledgeList(p)
-                .frame(minWidth: 230, idealWidth: 276, maxWidth: 380)
+                .frame(minWidth: 200, idealWidth: 264, maxWidth: 360)
             knowledgeDetail(p)
-                .frame(minWidth: 360, maxWidth: .infinity)
+                .frame(minWidth: 260, maxWidth: .infinity)
         }
     }
 
@@ -528,7 +547,7 @@ struct HQKnowledgeView: View {
                     }
                     Spacer(minLength: 4)
                     if let at = e.at, at > 0 {
-                        Text(RelativeDateTimeFormatter().localizedString(for: Date(timeIntervalSince1970: TimeInterval(at)), relativeTo: Date()))
+                        Text(HQKnowledgeDateFormatters.relativeString(for: at, lang: l10n.lang))
                             .font(HQTypography.caption)
                             .foregroundStyle(p.fg3)
                             .lineLimit(1)
@@ -647,9 +666,13 @@ struct HQKnowledgeView: View {
             }
             .padding(.horizontal, 18).padding(.vertical, 8)
             Divider()
-            HStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+            GeometryReader { geo in
+                let inlineInspector = geo.size.width >= 520
+                let inspectorWidth = min(240, max(190, geo.size.width * 0.42))
+                ZStack(alignment: .trailing) {
+                    HStack(spacing: 0) {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 14) {
                         Text(e.titleParts(activeLang).rest)
                             .font(.system(size: 22, weight: .bold))
                             .foregroundStyle(p.fg)
@@ -785,95 +808,112 @@ struct HQKnowledgeView: View {
                                 .padding(.vertical, 4)
                         }
                     }
-                    .padding(24)
-                    .frame(maxWidth: 720, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                }
-
-                if navigation.showInspector {
-                    Divider()
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(l10n.tr("Entry info", "条目信息"))
-                                .font(HQTypography.rowTitle)
-                                .foregroundStyle(p.fg)
-                            inspectorField(l10n.tr("Entry ID", "条目 ID"), value: e.id, mono: true, p: p)
-                            if let rev = e.revision, !rev.isEmpty {
-                                inspectorField(l10n.tr("Revision", "版本校验"), value: String(rev.prefix(12)), mono: true, p: p)
-                            }
-                            if let why = e.promoteWhy, !why.isEmpty {
-                                inspectorField(l10n.tr("Reason", "使用原因"), value: why, mono: false, p: p)
-                            }
-                            if let ref = e.landedRef, !ref.isEmpty {
-                                inspectorField(l10n.tr("Recorded destination", "写入位置"), value: ref, mono: true, p: p)
-                            }
-                            if let target = e.promoteTarget, !target.isEmpty {
-                                inspectorField(l10n.tr("Earlier destination", "原计划位置"), value: target, mono: false, p: p)
-                            }
-                            Divider()
-                            DisclosureGroup(
-                                l10n.tr("Revision history", "修订历史"),
-                                isExpanded: Binding(
-                                    get: { showHistory },
-                                    set: { next in
-                                        showHistory = next
-                                        if next { store.loadEntryHistory(e.id) }
-                                    }
-                                )
-                            ) {
-                                if store.loadingHistoryIDs.contains(e.id) {
-                                    ProgressView().controlSize(.small).padding(.vertical, 4)
-                                } else {
-                                    let rows = store.entryHistory[e.id] ?? []
-                                    if rows.isEmpty {
-                                        Text(l10n.tr("No revisions recorded.", "暂无修订记录。"))
-                                            .font(HQTypography.caption)
-                                            .foregroundStyle(p.fg3)
-                                    } else {
-                                        VStack(alignment: .leading, spacing: 8) {
-                                            ForEach(rows) { rev in
-                                                VStack(alignment: .leading, spacing: 2) {
-                                                    HStack(spacing: 4) {
-                                                        Text(String(rev.revision.prefix(8)))
-                                                            .font(HQTypography.code)
-                                                            .foregroundStyle(p.fg2)
-                                                        if rev.current == true {
-                                                            Text(l10n.tr("Current", "当前"))
-                                                                .font(HQTypography.caption)
-                                                                .foregroundStyle(p.fg3)
-                                                        }
-                                                    }
-                                                    Text(rev.title)
-                                                        .font(HQTypography.caption)
-                                                        .foregroundStyle(p.fg)
-                                                        .lineLimit(2)
-                                                    if let why = rev.why, !why.isEmpty {
-                                                        Text(why)
-                                                            .font(HQTypography.caption)
-                                                            .foregroundStyle(p.fg3)
-                                                            .lineLimit(2)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        .padding(.top, 4)
-                                    }
-                                }
-                            }
-                            .font(HQTypography.caption)
-                            Divider()
-                            ForEach(knowledgeActs(for: e).filter { $0.removes }, id: \.self) { act in
-                                actButton(act, subject: e.titleParts(activeLang).rest, p)
-                            }
+                            .padding(24)
+                            .frame(maxWidth: 720, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .center)
                         }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(minWidth: 0, maxWidth: .infinity)
+
+                        if navigation.showInspector && inlineInspector {
+                            Divider()
+                            entryInspectorPanel(e, activeLang: activeLang, p: p)
+                                .frame(width: inspectorWidth)
+                        }
                     }
-                    .frame(width: 240)
-                    .background(p.rowSelected.opacity(0.25))
+
+                    if navigation.showInspector && !inlineInspector {
+                        HStack(spacing: 0) {
+                            Divider()
+                            entryInspectorPanel(e, activeLang: activeLang, p: p)
+                                .frame(width: min(inspectorWidth, max(180, geo.size.width - 24)))
+                        }
+                        .background(p.bg)
+                        .shadow(color: .black.opacity(0.14), radius: 8, x: -2, y: 0)
+                    }
                 }
             }
         }
+    }
+
+    @ViewBuilder private func entryInspectorPanel(_ e: KBEntry, activeLang: String, p: Theme.Palette) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(l10n.tr("Entry info", "条目信息"))
+                    .font(HQTypography.rowTitle)
+                    .foregroundStyle(p.fg)
+                inspectorField(l10n.tr("Entry ID", "条目 ID"), value: e.id, mono: true, p: p)
+                if let rev = e.revision, !rev.isEmpty {
+                    inspectorField(l10n.tr("Revision", "版本校验"), value: String(rev.prefix(12)), mono: true, p: p)
+                }
+                if let why = e.promoteWhy, !why.isEmpty {
+                    inspectorField(l10n.tr("Reason", "使用原因"), value: why, mono: false, p: p)
+                }
+                if let ref = e.landedRef, !ref.isEmpty {
+                    inspectorField(l10n.tr("Recorded destination", "写入位置"), value: ref, mono: true, p: p)
+                }
+                if let target = e.promoteTarget, !target.isEmpty {
+                    inspectorField(l10n.tr("Earlier destination", "原计划位置"), value: target, mono: false, p: p)
+                }
+                Divider()
+                DisclosureGroup(
+                    l10n.tr("Revision history", "修订历史"),
+                    isExpanded: Binding(
+                        get: { showHistory },
+                        set: { next in
+                            showHistory = next
+                            if next { store.loadEntryHistory(e.id) }
+                        }
+                    )
+                ) {
+                    if store.loadingHistoryIDs.contains(e.id) {
+                        ProgressView().controlSize(.small).padding(.vertical, 4)
+                    } else {
+                        let rows = store.entryHistory[e.id] ?? []
+                        if rows.isEmpty {
+                            Text(l10n.tr("No revisions recorded.", "暂无修订记录。"))
+                                .font(HQTypography.caption)
+                                .foregroundStyle(p.fg3)
+                        } else {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(rows) { rev in
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack(spacing: 4) {
+                                            Text(String(rev.revision.prefix(8)))
+                                                .font(HQTypography.code)
+                                                .foregroundStyle(p.fg2)
+                                            if rev.current == true {
+                                                Text(l10n.tr("Current", "当前"))
+                                                    .font(HQTypography.caption)
+                                                    .foregroundStyle(p.fg3)
+                                            }
+                                        }
+                                        Text(rev.title)
+                                            .font(HQTypography.caption)
+                                            .foregroundStyle(p.fg)
+                                            .lineLimit(2)
+                                        if let why = rev.why, !why.isEmpty {
+                                            Text(why)
+                                                .font(HQTypography.caption)
+                                                .foregroundStyle(p.fg3)
+                                                .lineLimit(2)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(.top, 4)
+                        }
+                    }
+                }
+                .font(HQTypography.caption)
+                Divider()
+                ForEach(knowledgeActs(for: e).filter { $0.removes }, id: \.self) { act in
+                    actButton(act, subject: e.titleParts(activeLang).rest, p)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(p.rowSelected.opacity(0.25))
     }
 
     @ViewBuilder private func inspectorField(_ label: String, value: String, mono: Bool, p: Theme.Palette) -> some View {

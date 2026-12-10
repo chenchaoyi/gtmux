@@ -205,9 +205,13 @@ final class Updater: ObservableObject {
             // bare-`open` re-activate of the dying old instance, or the app step
             // silently skipped. Decide via the on-disk bundle version so we never spin
             // forever on "Updating…".
-            if exitZeroAt == nil { exitZeroAt = Date() }
+            let exitedAt = exitZeroAt ?? {
+                let now = Date()
+                exitZeroAt = now
+                return now
+            }()
             switch postExitZeroAction(
-                secondsSinceExitZero: Date().timeIntervalSince(exitZeroAt!),
+                secondsSinceExitZero: Date().timeIntervalSince(exitedAt),
                 grace: Self.graceAfterExit,
                 runningVersion: Self.runningVersion(),
                 installedVersion: Self.installedAppVersion(),
@@ -349,17 +353,14 @@ final class Updater: ObservableObject {
             p.executableURL = URL(fileURLWithPath: cli)
             p.arguments = ["update", "--check", "--json"]
             p.environment = detachedEnvironment()
-            let out = Pipe()
-            p.standardOutput = out
-            p.standardError = FileHandle.nullDevice
-            if (try? p.run()) != nil {
-                data = out.fileHandleForReading.readDataToEndOfFile()
-                p.waitUntilExit()
+            let result = GtmuxCLI.runBounded(p, timeout: 15, outputLimit: 1_048_576, terminateDescendants: true)
+            if result.status == 0 {
+                data = result.stdout.data(using: .utf8)
             } else {
-                data = GtmuxCLI.capture(["update", "--check", "--json"])
+                data = GtmuxCLI.capturePoll(["update", "--check", "--json"], timeout: 15)
             }
         } else {
-            data = GtmuxCLI.capture(["update", "--check", "--json"])
+            data = GtmuxCLI.capturePoll(["update", "--check", "--json"], timeout: 15)
         }
         guard let payload = data else { return nil }
         return parseCheckResult(payload)

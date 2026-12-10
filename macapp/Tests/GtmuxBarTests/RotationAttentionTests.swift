@@ -48,6 +48,7 @@ final class RotationAttentionTests: XCTestCase {
             }
             let waiting: Set<String> = mode == "waiting-input" ? ["%6"] : []
             subject.reconcile(waitingPanes: waiting)
+            await subject.flushIOForTesting()
             try FileManager.default.createDirectory(at: queue, withIntermediateDirectories: true)
             var req = original
             if mode == "stale" { req["ts"] = ts - 31 }
@@ -56,6 +57,7 @@ final class RotationAttentionTests: XCTestCase {
             try JSONSerialization.data(withJSONObject: req).write(to: path, options: .atomic)
             subject.reconcile(waitingPanes: waiting)
             subject.reconcile(waitingPanes: waiting)
+            await subject.flushIOForTesting()
             for _ in 0..<4 { await Task.yield() }
             let shouldPost = mode == "attention" || mode == "waiting-input"
             XCTAssertEqual(center.requests.count, shouldPost ? 1 : 0, mode)

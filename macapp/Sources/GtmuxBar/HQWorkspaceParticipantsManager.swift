@@ -229,10 +229,14 @@ struct HQManagedConversationLabel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 6) {
-                if let exact = info.current, let status = Status(rawValue: exact.status) { StatusBadge(status: status, size: 12) }
-                Text(info.current == nil ? l10n.tr("Saved record · no current terminal found", "已保存记录 · 未找到当前终端")
-                    : l10n.tr("In Terminal · ", "终端可用 · ") + hqConversationStatus(info.current!.status, l10n))
-                    .font(HQTypography.caption)
+                if let exact = info.current {
+                    if let status = Status(rawValue: exact.status) { StatusBadge(status: status, size: 12) }
+                    Text(l10n.tr("In Terminal · ", "终端可用 · ") + hqConversationStatus(exact.status, l10n))
+                        .font(HQTypography.caption)
+                } else {
+                    Text(l10n.tr("Saved record · no current terminal found", "已保存记录 · 未找到当前终端"))
+                        .font(HQTypography.caption)
+                }
             }
             Text(record.activity(l10n)).font(HQTypography.caption).foregroundStyle(.secondary)
         }.accessibilityElement(children: .combine)

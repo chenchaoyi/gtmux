@@ -49,6 +49,7 @@ struct MenuView: View {
     @State private var searchText = ""
     @State private var selected = 0
     @State private var expanded: String? // paneID of the waiting row showing 1/2/3
+    @State private var expandedOptionNumbers: Set<Int> = []
     @State private var copiedRemotePane: String? = nil
     @State private var contentHeight: CGFloat = 0 // measured height of the agent list (see listHeight)
     @State private var chromeHeight: CGFloat = 0 // measured height of everything that is NOT the list
@@ -146,7 +147,11 @@ struct MenuView: View {
         .onChange(of: remoteServers.selectedID) { _, _ in
             selected = 0
             expanded = nil
+            expandedOptionNumbers = []
             copiedRemotePane = nil
+        }
+        .onChange(of: expanded) { _, _ in
+            expandedOptionNumbers = []
         }
         .onAppear {
             remoteServers.refreshList(probe: false)
@@ -182,7 +187,13 @@ struct MenuView: View {
                 return .handled
             }
             if remoteServers.isViewingRemote {
-                guard let n = Int(press.characters), (1...9).contains(n),
+                guard let n = Self.replyOptionNumber(
+                        characters: press.characters,
+                        modifiersEmpty: press.modifiers.isEmpty,
+                        searchActive: searchActive,
+                        expandedPane: expanded,
+                        loadedOptionNumbers: expandedOptionNumbers
+                      ),
                       let pane = expanded,
                       filteredRemoteAgents.contains(where: { $0.paneID == pane && $0.state == .waiting })
                 else { return .ignored }
@@ -190,7 +201,13 @@ struct MenuView: View {
                 expanded = nil
                 return .handled
             }
-            guard let n = Int(press.characters), (1...9).contains(n),
+            guard let n = Self.replyOptionNumber(
+                    characters: press.characters,
+                    modifiersEmpty: press.modifiers.isEmpty,
+                    searchActive: searchActive,
+                    expandedPane: expanded,
+                    loadedOptionNumbers: expandedOptionNumbers
+                  ),
                   let pane = expanded, let a = flat.first(where: { $0.paneID == pane })
             else { return .ignored }
             onSend(a, n); expanded = nil
@@ -492,6 +509,11 @@ struct MenuView: View {
                                     onJump: {
                                         remoteServers.openInWeb(paneID: agent.paneID)
                                         onClose()
+                                    },
+                                    onOptionsLoaded: { opts in
+                                        if expanded == agent.paneID {
+                                            expandedOptionNumbers = Set(opts.map(\.n))
+                                        }
                                     }
                                 )
                             }
@@ -894,7 +916,12 @@ struct MenuView: View {
                                 if agent.state == .waiting, expanded == agent.paneID {
                                     WaitingReplyView(agent: agent, l10n: l10n,
                                                      onSend: { n in onSend(agent, n); expanded = nil },
-                                                     onJump: { onJump(agent) })
+                                                     onJump: { onJump(agent) },
+                                                     onOptionsLoaded: { opts in
+                                                         if expanded == agent.paneID {
+                                                             expandedOptionNumbers = Set(opts.map(\.n))
+                                                         }
+                                                     })
                                 }
                             }
                         case let .nativeHeader(count):
@@ -1299,10 +1326,32 @@ struct MenuView: View {
         guard selected >= 0, selected < flat.count else { return }
         onJump(flat[selected])
     }
+    /// Validate digit reply shortcuts so digits never hijack active search, modifier chords,
+    /// or option numbers that were not loaded for the expanded waiting row.
+    static func replyOptionNumber(
+        characters: String,
+        modifiersEmpty: Bool,
+        searchActive: Bool,
+        expandedPane: String?,
+        loadedOptionNumbers: Set<Int>
+    ) -> Int? {
+        guard !searchActive, modifiersEmpty, expandedPane != nil,
+              let n = Int(characters), (1...9).contains(n),
+              loadedOptionNumbers.contains(n)
+        else { return nil }
+        return n
+    }
+
     private func toggleSearch() {
         searchActive.toggle()
-        if searchActive { DispatchQueue.main.async { searchFocused = true } }
-        else { searchText = ""; rootFocused = true }
+        if searchActive {
+            expanded = nil
+            expandedOptionNumbers = []
+            DispatchQueue.main.async { searchFocused = true }
+        } else {
+            searchText = ""
+            rootFocused = true
+        }
     }
     private func onEscape() {
         if searchActive { searchActive = false; searchText = ""; rootFocused = true }
@@ -1781,7 +1830,7 @@ struct WaitingReplyView: View {
             onOptionsLoaded(decoded)
             return
         }
-        let data = await Task.detached { GtmuxCLI.capture(["options", pane]) ?? Data("[]".utf8) }.value
+        let data = await Task.detached { GtmuxCLI.capturePoll(["options", pane], timeout: 5) ?? Data("[]".utf8) }.value
         let decoded = (try? JSONDecoder().decode([ReplyOption].self, from: data)) ?? []
         options = decoded
         onOptionsLoaded(decoded)

@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1822 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1823 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4467 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4480 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -866,6 +866,10 @@
 | HMQ-003 | Non-agent 0 MB / 0.0% panes are partitioned into idleShellRows with localized fallback titles ('空闲终端'/'Idle shell'); activeRows carry matched Agent metadata and relative RSS/CPU ratios; totals equal exact sum of RSS and CPU; sorting orders rows deterministically. |
 | HMQ-004 | Rendered description contains zero raw backticks and uses localized Chinese/English copy for known kinds; extracted command equals the exact shell snippet (e.g. 'xcrun simctl shutdown all') or falls back to 'kill <pid>'. |
 | HMQ-005 | Exactly ['resource', '--json'] and ['agents', '--json'] are called; store.paneAgents maps each paneID to its full Agent; store.resource.machine.warnKey decodes accurately; store.machineUpdatedAt is stamped. |
+| MSH-001 | Digits are ignored during search, with modifiers, or outside loaded option numbers; webPaneURL emits #c=<code>&pane=... and never emits #t=; Go nativeTimeout returns 30s for scroll and 10s for other operations with matching request deadline_ms. |
+| MSH-002 | Transient 1-frame static bottom and uniform page margins never commit stickyFooterRows; shrinking sticky footers keep stickyFooterCount equal to stickyFooterRows.count and compose cleanly; omitted maxHeight auto-clamps to 32 MP budget while explicit oversize maxHeight refuses; localRect clamps inside display bounds; cropped annotate offsets source_rect_pt and source_to_image accurately. |
+| MSH-003 | NotificationManager never performs queue directory or attention snapshot reads on the main thread and preserves all notification withdrawal guarantees; ScreenshotEditorController sets .sending/busy immediately, rejects duplicate actions while busy, and delivers/saves/copies after off-main flatten and PNG encode. |
+| MSH-004 | Typing into draft triggers zero row/SHA256 recomputations; mosaic cache regenerates on rect or width change; secondary-monitor frames are preserved while off-screen frames re-center on main; scroll bar expands and stays inside safe screen frame; text field stays clamped inside displaySize; remote waiting keeps status glyph urgent; yellow and red resource tiers alert. |
 | AOP-006 | Return button, avatar, tile-identity and window controls occupy separate columns with no overlap; the identity wrapper uses flexible remaining width (at least 180px in maximized fixtures), and the title and complete pane ID share one line. At the 180px resize limit the title can truncate, keeping the entire real pane ID, and the read-only chip and action controls all stay visible and clear of each other. Narrow actual board keeps the named return control. Restore removes maximized state and returns original dimensions. Production strings/source/raw records unchanged. No device/VO or real-session acceptance claimed. Both direct avatar forms occupy column2 without covering the return control. |
 | MUN-001 | CLI-only exit:0 returns .complete immediately without waiting for app swap or failing; parseCheckResult preserves cliUpdate/appUpdate flags; detached environment preserves /opt/homebrew/bin and /usr/local/bin. |
 | MUN-002 | Every callback and waitingBanners mutation executes on Thread.isMainThread without data races. |

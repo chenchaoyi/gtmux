@@ -349,9 +349,19 @@ final class MarksView: NSView {
     var pendingCrop: CGRect? { didSet { needsDisplay = true } }
     var suggestionRects: [CGRect] = [] { didSet { needsDisplay = true } }
     var showSuggestions: Bool = false { didSet { needsDisplay = true } }
+    struct MosaicTileKey: Equatable {
+        let rect: CGRect
+        let block: CGFloat
+    }
+    private struct CachedMosaicTile {
+        let key: MosaicTileKey
+        let image: CGImage
+    }
     private(set) var draws = 0
     private let source: AnnotationRenderer.Source
-    private var tiles: [UUID: CGImage] = [:]
+    private var tiles: [UUID: CachedMosaicTile] = [:]
+
+    func cachedTileForTesting(id: UUID) -> CGImage? { tiles[id]?.image }
 
     init(factor: CGFloat, source: AnnotationRenderer.Source) {
         self.factor = factor
@@ -369,9 +379,17 @@ final class MarksView: NSView {
         let keep = Set(items.map(\.id))
         tiles = tiles.filter { keep.contains($0.key) }
         for item in items {
-            if case .mosaic(let r) = item.kind, tiles[item.id] == nil,
-               let tile = AnnotationRenderer.mosaicTile(source, rect: r, block: item.width.block) {
-                tiles[item.id] = tile
+            guard case .mosaic(let r) = item.kind else {
+                tiles.removeValue(forKey: item.id)
+                continue
+            }
+            let key = MosaicTileKey(rect: r, block: item.width.block)
+            if tiles[item.id]?.key != key {
+                if let tile = AnnotationRenderer.mosaicTile(source, rect: r, block: item.width.block) {
+                    tiles[item.id] = CachedMosaicTile(key: key, image: tile)
+                } else {
+                    tiles.removeValue(forKey: item.id)
+                }
             }
         }
     }
@@ -386,7 +404,7 @@ final class MarksView: NSView {
             if let moving = movingPreview, moving.id == item.id {
                 AnnotationRenderer.draw(moving, in: ctx, source: source, tile: nil)
             } else {
-                AnnotationRenderer.draw(item, in: ctx, source: source, tile: tiles[item.id])
+                AnnotationRenderer.draw(item, in: ctx, source: source, tile: tiles[item.id]?.image)
             }
         }
         if let draft {

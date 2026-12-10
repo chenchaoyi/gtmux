@@ -5227,11 +5227,13 @@
   },
   "internal/screenshot/transport_test.go": {
     "cases": [
-      "ASC-002"
+      "ASC-002",
+      "MSH-001"
     ],
     "selectors": [
       "TestASC002NativeTransportPinsHostAndBoundsReplies",
-      "TestASC006NativeInterop"
+      "TestASC006NativeInterop",
+      "TestMSH001NativeTimeoutAllowsThirtySecondsForScroll"
     ]
   },
   "internal/server/artifacts_test.go": {
@@ -5580,7 +5582,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -6490,7 +6492,8 @@
   "macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift": {
     "cases": [
       "HND-008",
-      "HND-009"
+      "HND-009",
+      "MSH-003"
     ],
     "selectors": [
       "testUnknownLateSuccessRetriesCleanupAfterSameSnapshotRecovers",
@@ -6499,7 +6502,8 @@
   },
   "macapp/Tests/GtmuxBarTests/HQAttentionPublicationTests.swift": {
     "cases": [
-      "HND-004"
+      "HND-004",
+      "MSH-003"
     ],
     "selectors": [
       "testRequestPublishedDuringDrainAndLateCallbackUseCurrentSnapshot"
@@ -6507,7 +6511,8 @@
   },
   "macapp/Tests/GtmuxBarTests/HQAttentionSweepRecoveryTests.swift": {
     "cases": [
-      "HND-007"
+      "HND-007",
+      "MSH-003"
     ],
     "selectors": [
       "testSameSnapshotAfterReadOutageRetriesIncompleteSweep"
@@ -6766,6 +6771,25 @@
       "testSOF002_SOF003_EditorWindowStaysOnActiveSpaceAndClearsNotch"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift": {
+    "cases": [
+      "MSH-001",
+      "MSH-002",
+      "MSH-003",
+      "MSH-004"
+    ],
+    "selectors": [
+      "testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions",
+      "testMSH002_ScrollBudgetAutoClampsRetinaAndRefusesExplicitOversize",
+      "testMSH002_ScrollLocalRectClampsToDisplayBounds",
+      "testMSH002_AgentAnnotateWithCropOffsetsSourceRectAndTransform",
+      "testMSH003_EditorRenderSnapshotFlattensAndEncodesOffMainActor",
+      "testMSH004_HQWorkspaceStoreCachesConversationRowsAcrossDraftTyping",
+      "testMSH004_MarksViewMosaicTileCacheInvalidatesOnMoveAndBlockWidthChange",
+      "testMSH004_MultiMonitorHQWindowPreservesSecondaryDisplayAndRecentersOffscreen",
+      "testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/MarkdownTests.swift": {
     "cases": [
       "SBP-004"
@@ -6800,13 +6824,15 @@
     "cases": [
       "HND-003",
       "CPH-007",
-      "HQW-003"
+      "HQW-003",
+      "MSH-003"
     ],
     "selectors": [
       "testHQAttentionUpdatesItsIdentityAndWithdrawsLateAcceptance",
       "testHQAttentionRestartWithdrawsOwnedLegacyAndResolvedNoticesOnly",
       "testInputNotificationResolvesOptionsOffMainActorBeforePosting",
-      "testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices"
+      "testHQW003_ChannelAttentionSweepsLegacyAndResolvedChannelNotices",
+      "testMSH003_ReconcilePerformsQueueAndAttentionDiskIOOffMainThread"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ObservedIdentityTests.swift": {
@@ -6850,7 +6876,8 @@
     "cases": [
       "SSD-005",
       "SSP-003",
-      "SSP2-003"
+      "SSP2-003",
+      "MSH-001"
     ],
     "selectors": [
       "testRemoteServersDecodeSelectionAndHonestWebDeepLink",
@@ -6868,7 +6895,8 @@
   },
   "macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift": {
     "cases": [
-      "HRW-011"
+      "HRW-011",
+      "MSH-003"
     ],
     "selectors": [
       "testHRW011AttentionUsesActualConsumerWithoutWaitingAndRespectsGuards"
@@ -6937,6 +6965,15 @@
       "testASC010BackgroundWorkOwnsBoundedDuplicatesAndCannotReuseClosedDescriptors"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift": {
+    "cases": [
+      "MSH-003"
+    ],
+    "selectors": [
+      "testDeliveryLocksNativeEditorAndFailureRestoresWork",
+      "testSuccessKeepsTheCapturedDestinationAndCannotCloseANewerEditor"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/ScreenshotPreviewAspectTests.swift": {
     "cases": [
       "ASC-012"
@@ -6983,7 +7020,8 @@
     "cases": [
       "SCW-003",
       "DCC-004",
-      "SMU-003"
+      "SMU-003",
+      "MSH-003"
     ],
     "selectors": [
       "testStatusLineSaysWhatHappened",
@@ -6991,7 +7029,9 @@
       "testRefusedWaitingSaysWhetherTheTextWasPasted",
       "testEditorLifecycle",
       "testSingleKeysChooseToolsAndColours",
-      "testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences"
+      "testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences",
+      "testTitleBarCarriesCopyAndSave",
+      "testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift": {
@@ -7009,7 +7049,8 @@
       "SCW-003",
       "SCW-004",
       "SMR-004",
-      "MACS-002"
+      "MACS-002",
+      "MSH-003"
     ],
     "selectors": [
       "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
@@ -7112,11 +7153,14 @@
   },
   "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift": {
     "cases": [
-      "SMU-002"
+      "SMU-002",
+      "MSH-002"
     ],
     "selectors": [
       "testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome",
-      "testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates"
+      "testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates",
+      "testMSH002_StickyFooterRequiresTwoScrolledFramesIgnoresUniformMarginsAndTracksShrink",
+      "testMSH002_ScrollingCaptureEngineConcurrentStopAndCancelAreRaceSafe"
     ]
   },
   "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift": {
@@ -7284,7 +7328,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -8332,7 +8376,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -8734,7 +8778,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+      "folds by sliding, never by resizing — the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -9508,7 +9552,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]

@@ -194,15 +194,13 @@ import ScreenCaptureKit
         guard unchanged(source) else {
             throw ScreenshotAgentFailure.refused("source-changed", "The selected source moved, closed or changed owner; observe it again")
         }
-        let cap = min(max(64, maxHeight ?? ScrollStitcher.defaultMaxHeight), ScrollStitcher.hardMaxHeight)
         let pxW = max(8, Int((roi.width * source.scale).rounded()))
         let pxH = max(16, Int((roi.height * source.scale).rounded()))
-        guard Int64(pxW) * Int64(cap) <= ScreenshotAgentRendering.maximumPixels else {
-            throw ScreenshotAgentFailure.refused("image-budget", "Requested scroll height exceeds the 32 MP image budget for this width")
-        }
+        let cap = try Self.resolveScrollMaxHeight(requested: maxHeight, pixelWidth: pxW, pixelHeight: pxH)
 
         if let scrollProvider {
             let (img, sz) = try await scrollProvider(source, roi, cap, context)
+            try context.check()
             guard unchanged(source) else {
                 throw ScreenshotAgentFailure.refused("source-changed", "The source changed during scrolling capture; no result was published")
             }
@@ -215,14 +213,14 @@ import ScreenCaptureKit
               let scDisplay = scContent.displays.first(where: { $0.displayID == targetDisplay.id }) else {
             throw ScreenshotAgentFailure.refused("source-unavailable", "Target display is unavailable for scrolling capture")
         }
-        let pid = ProcessInfo.processInfo.processIdentifier
-        let excluded = scContent.applications.filter { $0.processID == pid }
-        let filter = excluded.isEmpty
-            ? SCContentFilter(display: scDisplay, excludingWindows: [])
-            : SCContentFilter(display: scDisplay, excludingApplications: excluded, exceptingWindows: [])
-        let localRect = SelectionGeometry.local(globalROI, displayBounds: targetDisplay.bounds)
+        // Headless agent scroll has no overlay windows, so keep Gtmux's own windows visible in capture.
+        let filter = SCContentFilter(display: scDisplay, excludingWindows: [])
+        let localRect = try Self.clampedScrollLocalRect(globalROI: globalROI, displayBounds: targetDisplay.bounds)
+        let localPxW = max(8, Int((localRect.width * source.scale).rounded()))
+        let localPxH = max(16, Int((localRect.height * source.scale).rounded()))
+        let effectiveCap = try Self.resolveScrollMaxHeight(requested: maxHeight, pixelWidth: localPxW, pixelHeight: localPxH)
 
-        let engine = ScrollingCaptureEngine(pointWidth: roi.width, scale: source.scale, maxHeight: cap)
+        let engine = ScrollingCaptureEngine(pointWidth: localRect.width, scale: source.scale, maxHeight: effectiveCap)
         let scroller = AutoScroller(areaQuartz: globalROI, config: AutoScrollConfig(speedMultiplier: 1.25, tickInterval: 0.08, basePixelsPerTick: 48, maxStallTicks: 8))
         var done = false
         scroller.onStop = { _ in done = true }
@@ -230,8 +228,8 @@ import ScreenCaptureKit
         try await engine.start(
             filter: filter,
             sourceRect: localRect,
-            pixelWidth: pxW,
-            pixelHeight: pxH,
+            pixelWidth: localPxW,
+            pixelHeight: localPxH,
             onProgress: { progress in
                 Task { @MainActor in
                     scroller.observeStitcher(step: progress.step)
@@ -246,8 +244,15 @@ import ScreenCaptureKit
             throw ScreenshotAgentFailure.refused("accessibility-required", "Could not start synthetic scrolling")
         }
 
-        // Wait cleanly until auto-scroll finishes (reachedEnd/heightLimit), source moves, or budget nears expiry.
+        // Wait cleanly until auto-scroll finishes (reachedEnd/heightLimit), caller disconnects, source moves, or budget nears expiry.
         while !done {
+            do {
+                try context.check()
+            } catch {
+                scroller.stop(reason: nil)
+                await engine.cancel()
+                throw error
+            }
             let remaining = context.end - ProcessInfo.processInfo.systemUptime
             if remaining <= 1.2 { break }
             if !unchanged(source) {
@@ -258,13 +263,43 @@ import ScreenCaptureKit
             try? await Task.sleep(nanoseconds: 100_000_000)
         }
         scroller.stop(reason: nil)
+        try context.check()
         guard let (image, size) = await engine.stopAndCompose() else {
             throw ScreenshotAgentFailure.refused("capture-failed", "Scrolling capture produced no image")
         }
+        try context.check()
         guard unchanged(source) else {
             throw ScreenshotAgentFailure.refused("source-changed", "The source changed during scrolling capture; no result was published")
         }
         return (image, size, roi, source.scale, "scroll")
+    }
+
+    /// Resolves vertical scroll pixel height against the 32 MP image budget.
+    /// Omitted `maxHeight` auto-clamps cleanly for wide Retina sources; explicit caller overrides exceeding the cap are refused upfront.
+    static func resolveScrollMaxHeight(requested: Int?, pixelWidth: Int, pixelHeight: Int) throws -> Int {
+        let pxW = max(8, pixelWidth)
+        let budgetMaxH = Int(Int64(ScreenshotAgentRendering.maximumPixels) / Int64(pxW))
+        guard budgetMaxH >= 64, budgetMaxH >= pixelHeight else {
+            throw ScreenshotAgentFailure.refused("image-budget", "Selected width exceeds the 32 MP image budget for scrolling capture")
+        }
+        if let requested {
+            let clamped = min(max(64, requested), ScrollStitcher.hardMaxHeight)
+            guard Int64(pxW) * Int64(clamped) <= ScreenshotAgentRendering.maximumPixels else {
+                throw ScreenshotAgentFailure.refused("image-budget", "Requested scroll height exceeds the 32 MP image budget for this width")
+            }
+            return clamped
+        }
+        return min(ScrollStitcher.defaultMaxHeight, ScrollStitcher.hardMaxHeight, budgetMaxH)
+    }
+
+    /// Clamps a global ROI into display-local points so partially off-screen windows stay within valid SCStream sourceRect bounds.
+    static func clampedScrollLocalRect(globalROI: CGRect, displayBounds: CGRect) throws -> CGRect {
+        let local = SelectionGeometry.local(globalROI, displayBounds: displayBounds)
+            .intersection(CGRect(origin: .zero, size: displayBounds.size))
+        guard !local.isNull, local.width >= 8, local.height >= 16 else {
+            throw ScreenshotAgentFailure.refused("invalid-region", "Scrolling region does not intersect the target display")
+        }
+        return local
     }
 
     func finishCapture(_ image: CGImage, source: Source, roi: CGRect) throws -> (CGImage, CGSize, CGRect, CGFloat, String) {

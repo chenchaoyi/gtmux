@@ -96,11 +96,12 @@ enum Pairing {
         reachable == true ? tick % reachSettledEvery == 0 : true
     }
 
-    /// mintEnrollCode asks the local radar (loopback :8765, the default serve port)
+    /// mintEnrollCode asks the local radar (loopback :8765, or explicit serve baseURL)
     /// for a short-lived single-use pairing code. completion(nil) when it can't —
-    /// callers then fall back to the legacy token QR.
-    static func mintEnrollCode(token: String, completion: @escaping (EnrollCode?) -> Void) {
-        guard let u = URL(string: "http://127.0.0.1:8765/api/enroll/mint") else {
+    /// callers then fall back to the legacy token QR or unauthenticated open.
+    static func mintEnrollCode(token: String, baseURL: URL? = nil, completion: @escaping (EnrollCode?) -> Void) {
+        let root = (baseURL?.absoluteString ?? "http://127.0.0.1:8765").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let u = URL(string: root + "/api/enroll/mint") else {
             completion(nil)
             return
         }

@@ -477,8 +477,16 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertNil(doc.cropRect)
     }
 
+    @MainActor private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(3)
+        while !condition(), Date() < deadline {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertTrue(condition(), "async screenshot export did not finish")
+    }
+
     /// Copy and Save live in the title bar, and their keys work from there.
-    func testTitleBarCarriesCopyAndSave() throws {
+    @MainActor func testTitleBarCarriesCopyAndSave() async throws {
         let c = ScreenshotEditorController()
         let pb = NSPasteboard(name: NSPasteboard.Name("gtmux-test-\(UUID().uuidString)"))
         c.pasteboard = pb
@@ -526,6 +534,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(c.isOpen)
         // ⇧⌘C copies the image and finishes this editing task.
         XCTAssertTrue(w.performKeyEquivalent(with: key("C", [.command, .shift], 8)))
+        try await waitUntil { !c.isOpen }
         XCTAssertFalse(c.isOpen)
         XCTAssertNotNil(pb.data(forType: .png))
     }
@@ -542,7 +551,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertFalse(c.isOpen)
     }
 
-    func testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile() throws {
+    @MainActor func testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -551,9 +560,12 @@ final class ScreenshotTests: XCTestCase {
         let destination = dir.appendingPathComponent("screenshot.png")
         c.show(doc: doc, captureFile: destination, target: nil, store: AgentStore(), l10n: .shared)
         let w = try XCTUnwrap(c.window)
-        c.finishSaving(to: dir.appendingPathComponent("absent/output.png"), from: w)
+        let badDest = dir.appendingPathComponent("absent/output.png")
+        c.finishSaving(to: badDest, from: w)
+        try await waitUntil { c.model?.busyExporting == false }
         XCTAssertTrue(c.isOpen)
         c.finishSaving(to: destination, from: w)
+        try await waitUntil { !c.isOpen }
         XCTAssertFalse(c.isOpen)
         XCTAssertNotNil(NSBitmapImageRep(data: try Data(contentsOf: destination)))
     }

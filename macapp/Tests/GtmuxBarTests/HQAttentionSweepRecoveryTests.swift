@@ -21,22 +21,28 @@ final class HQAttentionSweepRecoveryTests: XCTestCase {
             try await Task.sleep(nanoseconds: 5_000_000)
         }
         XCTAssertTrue(manager.authorization.allowsDelivery)
+        await manager.flushIOForTesting()
         await drainMainQueue()
 
         let verified = try JSONEncoder().encode([active])
         center.holdDeliveredRead = true
         try verified.write(to: path, options: .atomic)
         manager.reconcile(waitingPanes: [])
+        for _ in 0..<200 where center.heldDeliveredRead == nil {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
         let captured = try XCTUnwrap(center.heldDeliveredRead)
         center.heldDeliveredRead = nil
         try Data("temporarily unreadable".utf8).write(to: path, options: .atomic)
         captured(center.presented)
+        await manager.flushIOForTesting()
         await drainMainQueue()
         XCTAssertTrue(center.removed.isEmpty, "unavailable scope cannot revoke either notice")
 
         center.holdDeliveredRead = false
         try verified.write(to: path, options: .atomic)
         manager.reconcile(waitingPanes: [])
+        await manager.flushIOForTesting()
         await drainMainQueue()
         XCTAssertEqual(center.removed, [prefix + resolved])
         XCTAssertEqual(center.presented.map(\.identifier), [prefix + active])

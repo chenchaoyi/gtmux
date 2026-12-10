@@ -9,11 +9,18 @@ struct HQConversationRow: Identifiable {
     var order: UInt64 = 0
     var message: HQWorkspaceMessage?
     var turn: HQChatTurn?
-    var changeToken: String {
+    let changeToken: String
+
+    init(id: String, at: Int64, order: UInt64 = 0, message: HQWorkspaceMessage? = nil, turn: HQChatTurn? = nil) {
+        self.id = id
+        self.at = at
+        self.order = order
+        self.message = message
+        self.turn = turn
         let text =
             (message?.body ?? "") + (message?.delivery ?? "") + (message?.reply?.response ?? "")
             + (turn?.response ?? "")
-        return id + SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+        self.changeToken = id + SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
     static func rows(_ detail: HQWorkspaceDetail?) -> [HQConversationRow] {
         guard let detail else { return [] }
@@ -99,9 +106,8 @@ struct HQWorkspaceConversationView: View {
     @State private var expandedReports: Set<String> = []
     @State private var expandedDecisions: Set<String> = []
     var body: some View {
-        let rows = HQConversationRow.rows(store.detail)
-        let separators = HQChatTimeline.separators(rows.map { $0.at })
-        let groups = HQConversationRowGroup.group(rows, separators: separators)
+        let rows = store.cachedConversationRows
+        let groups = store.cachedConversationGroups
         GeometryReader { bounds in
             ScrollViewReader { proxy in
                 ZStack(alignment: .bottom) {
@@ -179,7 +185,7 @@ struct HQWorkspaceConversationView: View {
                             if atTail { newContent = false }
                             scrollObserver?(proxy, atTail, !positioning)
                         }
-                        .onChange(of: rows.map(\.changeToken)) { old, new in
+                        .onChange(of: store.cachedConversationChangeTokens) { old, new in
                             guard old != new else { return }
                             if atTail || old.isEmpty {
                                 proxy.scrollTo("tail", anchor: .bottom)

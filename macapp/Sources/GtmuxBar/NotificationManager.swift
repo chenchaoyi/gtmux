@@ -21,6 +21,10 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
     private let bundleIdentifier: String?
     private let now: () -> Date
     private let postQueue = DispatchQueue(label: "com.gtmux.menubar.notify-post", qos: .userInitiated)
+    private let ioQueue = DispatchQueue(label: "com.gtmux.menubar.notify-io", qos: .utility)
+    private var drainInFlight = false
+    private var drainPending = false
+    var onDiskScanForTesting: ((Bool) -> Void)?
     @Published private(set) var authorization = DesktopNotificationAuthorization(permission: .checking)
     enum TestState { case idle, sending, accepted, blocked, failed }
     @Published private(set) var testState = TestState.idle
@@ -236,20 +240,74 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         watcher.resume()
     }
 
+    private struct ScannedQueueFile {
+        let url: URL
+        let request: Request?
+    }
+
+    private struct DrainDiskSnapshot {
+        let checkedAttentionScopes: Set<String>
+        let attentionByScope: [String: Set<String>]
+        let files: [ScannedQueueFile]?
+    }
+
     private func drain() {
+        guard bundleIdentifier != nil else { return }
+        if drainInFlight {
+            drainPending = true
+            return
+        }
+        drainInFlight = true
+        let dir = queueDir
+        let scopes = attentionScopes
+        let canReadQueue = !readingSettings && authorization.permission != .checking
+        let scanHook = onDiskScanForTesting
+        ioQueue.async { [weak self] in
+            scanHook?(Thread.isMainThread)
+            let snapshot = Self.scanQueueDisk(queueDir: dir, scopes: scopes, readQueueFiles: canReadQueue)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.applyDrainSnapshot(snapshot)
+                self.drainInFlight = false
+                if self.drainPending {
+                    self.drainPending = false
+                    self.drain()
+                }
+            }
+        }
+    }
+
+    private static func scanQueueDisk(queueDir: URL, scopes: [String], readQueueFiles: Bool) -> DrainDiskSnapshot {
         let fm = FileManager.default
         // The producer publishes state before each request. List first so the
         // snapshot checked here cannot precede a request in this batch.
-        let files = try? fm.contentsOfDirectory(at: queueDir, includingPropertiesForKeys: nil,
-                                               options: [.skipsHiddenFiles])
-        let checkedAttentionScopes = refreshHQAttention()
+        let listed = try? fm.contentsOfDirectory(at: queueDir, includingPropertiesForKeys: nil,
+                                                 options: [.skipsHiddenFiles])
+        let (checked, attention) = readAttentionSnapshots(queueDir: queueDir, scopes: scopes)
+        let scannedFiles: [ScannedQueueFile]?
+        if readQueueFiles, let listed {
+            scannedFiles = listed
+                .sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
+                .filter { $0.pathExtension == "json" }
+                .map { url in
+                    let req: Request? = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(Request.self, from: $0) }
+                    return ScannedQueueFile(url: url, request: req)
+                }
+        } else {
+            scannedFiles = nil
+        }
+        return DrainDiskSnapshot(checkedAttentionScopes: checked, attentionByScope: attention, files: scannedFiles)
+    }
+
+    private func applyDrainSnapshot(_ snapshot: DrainDiskSnapshot) {
+        let checkedAttentionScopes = applyAttentionSnapshots(snapshot.attentionByScope)
         sweepHQAttentionIfNeeded(checked: checkedAttentionScopes)
-        guard !readingSettings, authorization.permission != .checking, let files else { return }
-        for f in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) where f.pathExtension == "json" {
+        guard !readingSettings, authorization.permission != .checking, let files = snapshot.files else { return }
+        var filesToRemove: [URL] = []
+        for entry in files {
             var consume = true
-            defer { if consume { try? fm.removeItem(at: f) } }
-            guard let data = try? Data(contentsOf: f),
-                  let req = try? JSONDecoder().decode(Request.self, from: data) else {
+            defer { if consume { filesToRemove.append(entry.url) } }
+            guard let req = entry.request else {
                 DiagLog.act("act.notify.post", target: "", outcome: "refused",
                             "notification request could not be read", ["reason": "invalid_request"])
                 continue
@@ -292,6 +350,32 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
                 continue
             }
             post(req)
+        }
+        if !filesToRemove.isEmpty {
+            ioQueue.async {
+                let fm = FileManager.default
+                for f in filesToRemove { try? fm.removeItem(at: f) }
+            }
+        }
+    }
+
+    @MainActor
+    func flushIOForTesting() async {
+        for _ in 0..<200 {
+            await withCheckedContinuation { cont in
+                ioQueue.async {
+                    DispatchQueue.main.async { cont.resume() }
+                }
+            }
+            await withCheckedContinuation { cont in
+                postQueue.async {
+                    DispatchQueue.main.async { cont.resume() }
+                }
+            }
+            if !drainInFlight && !drainPending && !attentionSweepInFlight {
+                return
+            }
+            try? await Task.sleep(nanoseconds: 5_000_000)
         }
     }
 
@@ -365,16 +449,24 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
                         } else { self.waitingBanners.insert(pane) }
                     }
                     if kind == "attention", let scope = self.attentionScope(req.attentionID) {
-                        let checked = self.refreshHQAttention()
-                        if checked.contains(scope), self.attentionActive(req.attentionID) == false {
-                            self.center.removeDelivered([id])
-                        } else {
-                            // A success under unknown state can introduce a
-                            // notification after the last completed sweep.
-                            self.pendingAttentionSweep.insert(scope)
-                            if scope == "relay" { self.replacedLegacyReports.insert(req.attentionID) }
+                        let dir = self.queueDir
+                        let scopes = self.attentionScopes
+                        self.ioQueue.async { [weak self] in
+                            let (_, attention) = Self.readAttentionSnapshots(queueDir: dir, scopes: scopes)
+                            DispatchQueue.main.async { [weak self] in
+                                guard let self else { return }
+                                let checked = self.applyAttentionSnapshots(attention)
+                                if checked.contains(scope), self.attentionActive(req.attentionID) == false {
+                                    self.center.removeDelivered([id])
+                                } else {
+                                    // A success under unknown state can introduce a
+                                    // notification after the last completed sweep.
+                                    self.pendingAttentionSweep.insert(scope)
+                                    if scope == "relay" { self.replacedLegacyReports.insert(req.attentionID) }
+                                }
+                                self.sweepHQAttentionIfNeeded(checked: checked)
+                            }
                         }
-                        self.sweepHQAttentionIfNeeded(checked: checked)
                     }
                     DiagLog.act("act.notify.post", target: pane, outcome: "ok",
                                 "submitted a notification to macOS", ["kind": kind])
@@ -385,8 +477,12 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
 
     private let attentionScopes = ["workspace", "relay", "channel"]
 
+    private static func attentionScope(for identity: String, scopes: [String]) -> String? {
+        scopes.first { identity.hasPrefix($0 + "/") && identity.count > $0.count + 1 }
+    }
+
     private func attentionScope(_ identity: String) -> String? {
-        attentionScopes.first { identity.hasPrefix($0 + "/") && identity.count > $0.count + 1 }
+        Self.attentionScope(for: identity, scopes: attentionScopes)
     }
 
     private func attentionActive(_ identity: String) -> Bool? {
@@ -394,17 +490,27 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         return hqAttention[scope]?.contains(identity)
     }
 
-    private func refreshHQAttention() -> Set<String> {
+    private static func readAttentionSnapshots(queueDir: URL, scopes: [String]) -> (Set<String>, [String: Set<String>]) {
         // A missing or unreadable snapshot is not evidence of resolution.
         let limit = 128 * 1024
         var checked = Set<String>()
-        for scope in attentionScopes {
+        var loaded: [String: Set<String>] = [:]
+        for scope in scopes {
             let path = queueDir.appendingPathComponent("hq-\(scope).attention")
             guard let handle = try? FileHandle(forReadingFrom: path) else { continue }
             defer { try? handle.close() }
             guard let data = try? handle.read(upToCount: limit + 1), data.count <= limit,
                   let keys = try? JSONDecoder().decode(Set<String>.self, from: data),
-                  keys.allSatisfy({ attentionScope($0) == scope }) else { continue }
+                  keys.allSatisfy({ attentionScope(for: $0, scopes: scopes) == scope }) else { continue }
+            checked.insert(scope)
+            loaded[scope] = keys
+        }
+        return (checked, loaded)
+    }
+
+    private func applyAttentionSnapshots(_ loaded: [String: Set<String>]) -> Set<String> {
+        var checked = Set<String>()
+        for (scope, keys) in loaded {
             checked.insert(scope)
             guard hqAttention[scope] != keys else { continue }
             hqAttention[scope] = keys
@@ -440,25 +546,31 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         attentionSweepInFlight = true
         nextAttentionSweep = current.addingTimeInterval(60)
         center.delivered { [weak self] notifications in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                let checked = self.refreshHQAttention()
-                let obsolete = notifications.filter { notification in
-                    if notification.identifier.hasPrefix(self.hqAttentionPrefix) {
-                        let identity = String(notification.identifier.dropFirst(self.hqAttentionPrefix.count))
-                        guard let scope = self.attentionScope(identity), checked.contains(scope) else { return false }
-                        return self.attentionActive(identity) == false
+            guard let self else { return }
+            let dir = self.queueDir
+            let scopes = self.attentionScopes
+            self.ioQueue.async { [weak self] in
+                let (_, attention) = Self.readAttentionSnapshots(queueDir: dir, scopes: scopes)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    let checked = self.applyAttentionSnapshots(attention)
+                    let obsolete = notifications.filter { notification in
+                        if notification.identifier.hasPrefix(self.hqAttentionPrefix) {
+                            let identity = String(notification.identifier.dropFirst(self.hqAttentionPrefix.count))
+                            guard let scope = self.attentionScope(identity), checked.contains(scope) else { return false }
+                            return self.attentionActive(identity) == false
+                        }
+                        return notification.pane.isEmpty && UUID(uuidString: notification.identifier) != nil &&
+                            self.obsoleteLegacyAttention(notification.title, notification.body, checked: checked,
+                                                         replacing: self.replacedLegacyReports)
                     }
-                    return notification.pane.isEmpty && UUID(uuidString: notification.identifier) != nil &&
-                        self.obsoleteLegacyAttention(notification.title, notification.body, checked: checked,
-                                                     replacing: self.replacedLegacyReports)
+                    if !obsolete.isEmpty { self.center.removeDelivered(obsolete.map(\.identifier)) }
+                    // An unreadable scope still owes a sweep, even if its next
+                    // successful read matches a snapshot already in memory.
+                    self.pendingAttentionSweep.subtract(checked)
+                    if checked.contains("relay") { self.replacedLegacyReports.removeAll() }
+                    self.attentionSweepInFlight = false
                 }
-                if !obsolete.isEmpty { self.center.removeDelivered(obsolete.map(\.identifier)) }
-                // An unreadable scope still owes a sweep, even if its next
-                // successful read matches a snapshot already in memory.
-                self.pendingAttentionSweep.subtract(checked)
-                if checked.contains("relay") { self.replacedLegacyReports.removeAll() }
-                self.attentionSweepInFlight = false
             }
         }
     }

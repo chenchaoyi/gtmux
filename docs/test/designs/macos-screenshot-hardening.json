@@ -1,0 +1,68 @@
+{
+  "id": "macos-screenshot-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve macOS & screenshot hardening test design (MSH-001 through MSH-004) covering menu digit-shortcut guards, enroll-code web deep links, Retina scroll pixel budgets & 30s Go transport timeout, scrolling concurrency/sticky-footer invariants, off-main notification I/O & screenshot flatten/encode, HQ workspace row caching, mosaic tile invalidation, crop geometry, and multi-monitor/UI polish before modifying test code",
+    "notes": "Self-reviewed by the implementing agent before editing any test file. Live ScreenCaptureKit stream/HID wheel delivery and interactive NSSavePanel sheets remain covered via pure geometry/budget/state unit tests and existing mock providers."
+  },
+  "cases": [
+    {
+      "id": "MSH-001",
+      "layer": "L1",
+      "description": "Menu digit reply guard prevents hijacking search/modifier/unloaded options, RemoteServersStore web deep links use single-use enroll codes (#c=...) instead of raw master tokens (#t=...), and Go native screenshot transport grants 30s timeout to scroll operations",
+      "setup": "MenuView reply-option helper inputs across searchActive/modifier/loaded-option combinations, RemoteServersStore URL builder inputs, and Go nativeAt unix socket fixture with scroll vs capture requests.",
+      "action": "Evaluate MenuView.replyOptionNumber across valid and invalid keypress states, build RemoteServersStore.webPaneURL with enrollCode and paneID, and execute Go nativeTimeout/nativeAt for scroll and non-scroll operations.",
+      "expected": "Digits are ignored during search, with modifiers, or outside loaded option numbers; webPaneURL emits #c=<code>&pane=... and never emits #t=; Go nativeTimeout returns 30s for scroll and 10s for other operations with matching request deadline_ms.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift",
+        "macapp/Tests/GtmuxBarTests/RemoteServersTests.swift",
+        "internal/screenshot/transport_test.go"
+      ]
+    },
+    {
+      "id": "MSH-002",
+      "layer": "L1",
+      "description": "Scrolling capture engine synchronizes state under concurrent access, ScrollStitcher stabilizes sticky footers (>= 2 scrolled frames, uniform-color margin immunity, shrink consistency), and agent scroll/annotate enforces Retina auto-clamp, display-clamped localRect, cancellation, and crop geometry offsets",
+      "setup": "Synthetic multi-frame RGBA viewports with transient static bottom rows, uniform-color page margins matching content background, shrinking sticky footers, ScrollingCaptureEngine concurrent cancel/stop calls, ScreenshotAgentSources Retina width/bounds/cancellation fixtures, and cropped ScreenshotAgentService annotate requests.",
+      "action": "Run ScrollStitcher across transient, uniform-margin, and shrinking-footer sequences; invoke ScrollingCaptureEngine cancel/stopAndCompose concurrently; resolve scroll maxHeight for omitted vs explicit Retina requests and clamp out-of-bounds localRect; run ScreenshotAgentService annotate with a crop rectangle.",
+      "expected": "Transient 1-frame static bottom and uniform page margins never commit stickyFooterRows; shrinking sticky footers keep stickyFooterCount equal to stickyFooterRows.count and compose cleanly; omitted maxHeight auto-clamps to 32 MP budget while explicit oversize maxHeight refuses; localRect clamps inside display bounds; cropped annotate offsets source_rect_pt and source_to_image accurately.",
+      "planned_files": [
+        "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift",
+        "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift"
+      ]
+    },
+    {
+      "id": "MSH-003",
+      "layer": "L1",
+      "description": "NotificationManager executes directory listing and .attention/.json disk I/O off the main thread while preserving delivery/withdrawal/recovery invariants, and ScreenshotEditorController/ScreenshotScrollOverlay perform flatten and PNG encoding asynchronously off MainActor",
+      "setup": "NotificationManager with temp queue directory and FixtureNotificationCenter / PublicationNotificationCenter, plus ScreenshotEditorController delivery, save, copy, and multi-window workflow fixtures.",
+      "action": "Trigger NotificationManager.reconcile and verify disk scans run off-main while existing late-delivery, publication, and sweep-recovery sequences settle; trigger ScreenshotEditorController send/copy/save and verify .sending/busy state engages immediately before async render completes.",
+      "expected": "NotificationManager never performs queue directory or attention snapshot reads on the main thread and preserves all notification withdrawal guarantees; ScreenshotEditorController sets .sending/busy immediately, rejects duplicate actions while busy, and delivers/saves/copies after off-main flatten and PNG encode.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/NotificationManagerTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQAttentionPublicationTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQAttentionSweepRecoveryTests.swift",
+        "macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift",
+        "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift"
+      ]
+    },
+    {
+      "id": "MSH-004",
+      "layer": "L1",
+      "description": "HQWorkspaceStore caches derived conversation rows/tokens across draft typing, MarksView invalidates mosaic tile cache on rect/block changes, HQWorkspaceController preserves multi-monitor frames, and overlay/editor/board/status-bar polish helpers satisfy bounds and state invariants",
+      "setup": "HQWorkspaceStore with populated conversation detail, MarksView with a mosaic annotation, multi-screen NSRect layouts, ScreenshotScrollSession control bar fitting sizes, ScreenshotLayout text field coordinates near edges, AppDelegate status glyph inputs with remote waiting, and HQBoardView resource tiers.",
+      "action": "Mutate store.draft repeatedly vs updating detail; move and resize block width of a mosaic annotation in MarksView; compute adjustedWindowFrame on secondary vs disconnected screens; compute dynamic barFrame with statusNote; clamp textFieldPlacement near canvas edges; evaluate statusGlyphState, isResourceTierAlert, and cached relative date formatters.",
+      "expected": "Typing into draft triggers zero row/SHA256 recomputations; mosaic cache regenerates on rect or width change; secondary-monitor frames are preserved while off-screen frames re-center on main; scroll bar expands and stays inside safe screen frame; text field stays clamped inside displaySize; remote waiting keeps status glyph urgent; yellow and red resource tiers alert.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift"
+      ]
+    }
+  ],
+  "seal": "1c38b497a110257f2e78a5bf5f31e1232292d21081374577f64056cc5f1a503d"
+}

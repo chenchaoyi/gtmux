@@ -153,6 +153,7 @@ struct HQUsageView: View {
             }
 
             if navigation.pickerOpen {
+                let accentBlue = scheme == .dark ? Theme.Quota.blueDark : Theme.Quota.blueLight
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(l10n.tr("Displayed agents", "选择展示的 Agent"))
@@ -167,7 +168,7 @@ struct HQUsageView: View {
                         }
                         .buttonStyle(.plain)
                         .font(HQTypography.caption)
-                        .foregroundStyle(Theme.Quota.blueLight)
+                        .foregroundStyle(accentBlue)
 
                         Button(l10n.tr("Select all", "全选")) {
                             navigation.hiddenAgents.removeAll()
@@ -175,7 +176,7 @@ struct HQUsageView: View {
                         }
                         .buttonStyle(.plain)
                         .font(HQTypography.caption)
-                        .foregroundStyle(Theme.Quota.blueLight)
+                        .foregroundStyle(accentBlue)
                     }
                     Text(l10n.tr(
                         "Saved on this Mac. Limits, token charts, comparison, and sessions follow your selection.",
@@ -191,7 +192,7 @@ struct HQUsageView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: checked ? "checkmark.square.fill" : "square")
                                     .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(checked ? Theme.Quota.blueLight : p.fg3)
+                                    .foregroundStyle(checked ? accentBlue : p.fg3)
                                 Text(c.name).font(HQTypography.caption).foregroundStyle(p.fg)
                                 Text("· " + capabilityLabel(c)).font(HQTypography.caption).foregroundStyle(p.fg3)
                                 Spacer()
@@ -317,37 +318,42 @@ struct HQUsageView: View {
             }
             if navigation.mode == 0 {
                 VStack(alignment: .leading, spacing: 3) {
-                    ZStack(alignment: .topLeading) {
-                        ForEach(Array(grid.months.enumerated()), id: \.offset) { _, m in
-                            Text(m.1).font(HQTypography.caption).foregroundStyle(p.fg3).offset(
-                                x: CGFloat(26 + m.0 * 14))
-                        }
-                    }
-                    .frame(height: 13, alignment: .topLeading)
-                    ForEach(Array(grid.rows.enumerated()), id: \.offset) { ri, row in
-                        HStack(spacing: 3) {
-                            Text(grid.rowLabels[ri]).font(HQTypography.caption).foregroundStyle(p.fg3)
-                                .lineLimit(1).minimumScaleFactor(0.75).frame(
-                                width: 23, alignment: .trailing)
-                            ForEach(Array(row.enumerated()), id: \.offset) { _, c in
-                                if c.level < 0 {
-                                    Color.clear.frame(width: 11, height: 11)
-                                } else {
-                                    let ringed = navigation.picked.isEmpty ? c.today : navigation.picked == c.date
-                                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                                        .fill(ramp[c.level])
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 2.5, style: .continuous).stroke(
-                                                ringed ? (navigation.picked.isEmpty ? p.fg2 : p.fg) : .clear,
-                                                lineWidth: 1.5
-                                            )
-                                        )
-                                        .frame(width: 11, height: 11)
-                                        .help("\(c.date) · \(hqCompactTok(c.out))")
-                                        .onTapGesture { navigation.picked = c.date }
+                    ScrollView(.horizontal, showsIndicators: true) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            ZStack(alignment: .topLeading) {
+                                ForEach(Array(grid.months.enumerated()), id: \.offset) { _, m in
+                                    Text(m.1).font(HQTypography.caption).foregroundStyle(p.fg3).offset(
+                                        x: CGFloat(26 + m.0 * 14))
+                                }
+                            }
+                            .frame(height: 13, alignment: .topLeading)
+                            ForEach(Array(grid.rows.enumerated()), id: \.offset) { ri, row in
+                                HStack(spacing: 3) {
+                                    Text(grid.rowLabels[ri]).font(HQTypography.caption).foregroundStyle(p.fg3)
+                                        .lineLimit(1).minimumScaleFactor(0.75).frame(
+                                        width: 23, alignment: .trailing)
+                                    ForEach(Array(row.enumerated()), id: \.offset) { _, c in
+                                        if c.level < 0 {
+                                            Color.clear.frame(width: 11, height: 11)
+                                        } else {
+                                            let ringed = navigation.picked.isEmpty ? c.today : navigation.picked == c.date
+                                            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                                                .fill(ramp[c.level])
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: 2.5, style: .continuous).stroke(
+                                                        ringed ? (navigation.picked.isEmpty ? p.fg2 : p.fg) : .clear,
+                                                        lineWidth: 1.5
+                                                    )
+                                                )
+                                                .frame(width: 11, height: 11)
+                                                .help("\(c.date) · \(hqCompactTok(c.out))")
+                                                .onTapGesture { navigation.picked = c.date }
+                                        }
+                                    }
                                 }
                             }
                         }
+                        .padding(.bottom, 2)
                     }
                     HStack(spacing: 3) {
                         Text(readout).font(HQTypography.code).foregroundStyle(p.fg2).lineLimit(1)

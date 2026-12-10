@@ -15,6 +15,14 @@ import XCTest
         try await Task.sleep(nanoseconds: 80_000_000)
         window.contentView?.layoutSubtreeIfNeeded()
     }
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(3)
+        while !condition(), Date() < deadline {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertTrue(condition(), "async screenshot render/delivery did not settle")
+    }
+
     func testDeliveryLocksNativeEditorAndFailureRestoresWork() async throws {
         NativeUIProbe.prepareAccessibility()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -44,6 +52,8 @@ import XCTest
         let canvasFrame = canvas.convert(canvas.bounds, to: nil)
         window.makeFirstResponder(note)
         controller.send()
+        XCTAssertEqual(model.status, .sending, "status must flip to .sending immediately before async flatten/encode finishes")
+        try await waitUntil { sends.count == 1 }
         XCTAssertEqual(sends.count, 1)
         XCTAssertEqual(sends[0].0, "%fixture")
         XCTAssertEqual(sends[0].2, "**Keep my draft**")
@@ -112,6 +122,8 @@ import XCTest
         let first = try XCTUnwrap(controller.window)
         let model = try XCTUnwrap(controller.model)
         controller.send()
+        XCTAssertEqual(model.status, .sending)
+        try await waitUntil { finish != nil }
         model.targetID = "%changed"
         finish?(.delivered(queued: true))
         try await flush(first)

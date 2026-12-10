@@ -194,7 +194,11 @@ final class HQExportFlow: ObservableObject {
         step = .exporting
         let pass = passphrase
         DispatchQueue.global(qos: .userInitiated).async {
-            let r = GtmuxCLI.captureFull(["hq", "--export", url.path, "--passphrase-stdin"], stdin: pass)
+            let r = GtmuxCLI.captureBounded(
+                ["hq", "--export", url.path, "--passphrase-stdin"],
+                timeout: 60,
+                stdin: Data((pass + "\n").utf8)
+            )
             // The CLI adds .age when the name lacks it; read the size from the file it says
             // it wrote rather than the one we asked for.
             let written = url.path.hasSuffix(".age") ? url.path : url.path + ".age"

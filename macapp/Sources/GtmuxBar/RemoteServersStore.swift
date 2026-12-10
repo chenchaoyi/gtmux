@@ -99,14 +99,14 @@ final class RemoteServersStore: ObservableObject {
         ["-na", "Ghostty", "--args", "-e", gtmuxPath, "attach", remoteURL, paneID]
     }
 
-    static func webPaneURL(baseURL: URL, remoteID: String, paneID: String?, ownerToken: String? = nil) -> URL? {
+    static func webPaneURL(baseURL: URL, remoteID: String, paneID: String?, enrollCode: String? = nil) -> URL? {
         var comps = URLComponents(url: baseURL, resolvingAgainstBaseURL: false)
         comps?.path = "/"
         comps?.queryItems = [URLQueryItem(name: "server", value: remoteID)]
         var fragParts: [String] = []
-        if let tok = ownerToken, !tok.isEmpty {
-            let encodedTok = tok.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? tok
-            fragParts.append("t=\(encodedTok)")
+        if let code = enrollCode, !code.isEmpty {
+            let encodedCode = code.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? code
+            fragParts.append("c=\(encodedCode)")
         }
         if let pane = paneID, !pane.isEmpty {
             let encoded = pane.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? pane
@@ -262,9 +262,19 @@ final class RemoteServersStore: ObservableObject {
 
     func openInWeb(paneID: String?) {
         guard let id = selectedID,
-              let ep = RadarSnapshotReader.currentServeEndpoint(),
-              let url = Self.webPaneURL(baseURL: ep.baseURL, remoteID: id, paneID: paneID, ownerToken: ep.token) else { return }
-        NSWorkspace.shared.open(url)
+              let ep = RadarSnapshotReader.currentServeEndpoint() else { return }
+        // Mint a short-lived single-use enroll code instead of placing the master token in a browser URL.
+        Pairing.mintEnrollCode(token: ep.token, baseURL: ep.baseURL) { code in
+            DispatchQueue.main.async {
+                guard let url = Self.webPaneURL(
+                    baseURL: ep.baseURL,
+                    remoteID: id,
+                    paneID: paneID,
+                    enrollCode: code?.code
+                ) else { return }
+                NSWorkspace.shared.open(url)
+            }
+        }
     }
 
     func openInTerminal(paneID: String) {
