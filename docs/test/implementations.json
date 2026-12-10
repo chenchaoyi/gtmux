@@ -10169,7 +10169,8 @@
       "TD-006",
       "ARP-001",
       "ARP-003",
-      "CIH-001"
+      "CIH-001",
+      "XMF-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -10185,7 +10186,8 @@
       "test_ENG_001_workflow_timeouts_and_design_gates",
       "test_ARP_001_release_metadata_only_scope_and_fail_closed",
       "test_ARP_003_release_and_ios_workflow_speedup_contracts",
-      "test_CIH_001_web_shared_generators_and_workflow_hardening"
+      "test_CIH_001_web_shared_generators_and_workflow_hardening",
+      "test_XMF_001_resolve_xcode_minor_fallback_and_workflow_wiring"
     ]
   },
   "scripts/mac_widget_test.py": {

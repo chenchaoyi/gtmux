@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.0.254",
+    "en": [
+      "Session Insights & Coaching Review across macOS, Mobile, Web, and CLI: explore prompt effectiveness, cache reuse, top skills, tool reliability, and late-night patterns from your session history, generate optional redacted coaching reviews, and save actionable takeaways to HQ Knowledge in one tap.",
+      "Sharper macOS screenshot experience: live crosshair coordinates and color hex readout follow your cursor, capturing from the menu bar preserves your gtmux windows without focus jumps, top controls stay clear of the camera notch, and Retina scrolling captures stitch more reliably.",
+      "Clearer HQ chat & cross-surface reliability: gtmux system wake signals now render as calm system notices instead of human chat bubbles and stay excluded from prompt analytics, alongside broad stability, performance, and accessibility improvements across macOS, Mobile, Web, and HQ."
+    ],
+    "zh": [
+      "全端上线「会话洞察与教练复盘」（macOS / 移动端 / Web / CLI）：汇总提示效率、缓存命中率、高频 Skill、工具稳定性与深夜习惯，支持按需生成脱敏三栏复盘并将可执行建议一键沉淀至 HQ 知识库。",
+      "macOS 截图体验再升级：十字准星实时跟随显示坐标与吸色色值，从菜单栏发起截图不再跳转抢焦并保留 gtmux 窗口，顶部菜单自动避开刘海遮挡，Retina 滚动长截图更稳健。",
+      "HQ 对话更清晰、全端更稳健：gtmux 系统唤醒通知改为独立系统提示样式而非人类气泡，并彻底排除出会话提示统计；同时完成 macOS、移动端、Web 与 HQ 核心的全面稳定性、性能与无障碍加固。"
+    ]
+  },
+  {
     "version": "1.0.253",
     "en": [
       "Redesigned Situation Board across macOS, Mobile, and Web: scan fleet health, host resources, pending decisions, live panes, and chronological handoffs in seconds with one-tap pane focus, inline reply prefill, search/filtering, and a Raw Markdown toggle.",

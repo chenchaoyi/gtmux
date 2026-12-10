@@ -534,7 +534,7 @@ jobs:
       - name: Runner space and SDK preflight
         run: |
           test "$(uname -m)" = arm64
-          test -d "$DEVELOPER_DIR"
+          source scripts/resolve-xcode.sh
           python3 -c 'import shutil; n=shutil.disk_usage(".").free; print(f"Available: {n/1024**3:.1f} GiB"); assert n >= 25*1024**3, "Insufficient space for native CI build"'
           xcodebuild -version
           xcodebuild -showsdks
@@ -665,7 +665,7 @@ jobs:
       - name: Verify pinned Mac toolchain
         run: |
           test "$(uname -m)" = arm64
-          test -d "$DEVELOPER_DIR"
+          source scripts/resolve-xcode.sh
           xcodebuild -version
           xcrun swift --version
 

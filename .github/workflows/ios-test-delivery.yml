@@ -113,7 +113,6 @@ jobs:
       - name: Initialize private runner paths
         run: |
           test "$(uname -m)" = arm64
-          test -d "$DEVELOPER_DIR"
           umask 077
           mkdir -p "$RUNNER_TEMP/ios-delivery/logs"
           echo "DELIVERY_ROOT=$RUNNER_TEMP/ios-delivery" >> "$GITHUB_ENV"
@@ -122,6 +121,10 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           path: workflow
+      - name: Verify pinned Mac toolchain
+        run: |
+          source workflow/scripts/resolve-xcode.sh
+          xcodebuild -version
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.trusted-source.outputs.commit }}
