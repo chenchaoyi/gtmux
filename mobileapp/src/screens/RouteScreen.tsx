@@ -104,7 +104,10 @@ export function RouteScreen({navigation}: any) {
     <SafeAreaView style={[s.fill, {backgroundColor: pal.bg}]} edges={['top', 'bottom', 'left', 'right']}>
       <ContentColumn>
         <View style={s.head}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => navigation.goBack()}
+          hitSlop={{top: 12, bottom: 12, left: 10, right: 10}}>
           <Text style={[s.back, {color: pal.fg2}]}>{zh ? '‹ 设置' : '‹ Settings'}</Text>
         </TouchableOpacity>
         <Text style={[s.title, {color: pal.fg}]}>{zh ? '线路' : 'Route'}</Text>
@@ -151,7 +154,12 @@ export function RouteScreen({navigation}: any) {
             {routes.length > 0 && (
               <View style={[s.row, {borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: pal.divider}]}>
                 <Text style={[s.measured, {color: pal.fg3}]}>{measuredText}</Text>
-                <TouchableOpacity onPress={() => void load()} disabled={busy || moving !== null || conn !== 'live'}>
+                <TouchableOpacity
+                  testID="route-measure-again"
+                  accessibilityRole="button"
+                  hitSlop={{top: 14, bottom: 14, left: 12, right: 12}}
+                  onPress={() => void load()}
+                  disabled={busy || moving !== null || conn !== 'live'}>
                   <Text style={[s.again, {color: pal.fg2}]}>{zh ? '重新测量' : 'Measure again'}</Text>
                 </TouchableOpacity>
               </View>
@@ -189,7 +197,7 @@ const s = StyleSheet.create({
   backSpacer: {width: 90},
   title: {flex: 1, fontSize: 15, fontWeight: '600', textAlign: 'center'},
   body: {paddingBottom: 28, gap: 10},
-  row: {flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 13},
+  row: {flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 14, paddingVertical: 13},
   current: {fontSize: 12, fontWeight: '600', paddingHorizontal: 14, paddingVertical: 10},
   dot: {width: 7, height: 7, borderRadius: 4},
   name: {flex: 1, fontSize: 14},

@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1824 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1826 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4484 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 2999 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4500 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3001 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 176 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -935,6 +935,10 @@
 | RDR-002 | Only one HTTP read is active per scope; at most one trailing refresh is kept per in-flight burst, rather than losing the event. Refreshing stays true until the owned lane really settles; full response deadline15s retires late results, releases lane and allows explicit retry. No new timerpoll. Existing two401/403, share and activity behavior stays. |
 | RDR-003 | Initial loading has BrandLoader/copy and no zero summary/tutorial/quote. Failure/access remains actionable without a playful quote; cached rows remain. Only successful unfiltered worker-empty shows stable existing browser short Dune excerpt/attribution, with existing gated New session for owner; guests never gain creation. Expired share messaging remains both banner and state. Pull refresh uses actual provider settlement, no decorative600ms timer. |
 | RDR-004 | [] remains successful empty; non-array2xx throws instead of becoming an empty fleet. Valid mapping, credentials, non-ok/auth failures and original usage-read contract assertions remain unchanged. |
+| MRU-001 | LiveActivity.stop is not called on AgentsProvider unmount; HQWorkspaceView retains the pending matter ID on mount; HQScreen invokes select on unmount for pendingUsagePaneRef; RootPushListener preserves the 30m snooze timer across mac switches and alerts using the latest lang; Android delivers the cold-start notification tap on the surviving setupPush call. |
+| MRU-002 | Active DetailScreen marks the command receipt failed and both DetailScreen and HQScreen record outcome-unconfirmed via recovery while ignoring post-unmount/stale-identity rejections; LiveTerminalModal keeps polled cols and cursor unchanged when initialText updates; Composer.sendText returns false without invoking onSend or clobbering the new draftKey. |
+| MRU-003 | No unhandled rejections escape client.theme, Composer.paste, or NativeTerm; sendStatus returns {status:'unknown'} with zero fetch calls; ServersScreen does not retry the spent enroll code on alt URLs after a Keychain pair failure and suppresses post-unmount alerts/state updates; useDesktopTranscript omits stale ETag after 401/403; ManageMacScreen drops overlapping run() calls and stale load() responses. |
+| MRU-004 | ChatView renders act bursts with zero console.error duplicate-key warnings; HQActsSheet renders 'HQ has not acted recently.' and demoData omits banned supervisor/chief-of-staff phrasing; all targeted controls provide >=44pt touch targets and HQActsSheet applies Math.max(28, insets.bottom). |
 | MRG-001 | A different ID retires the old view and its frozen rows. Repeated ID and ordinary empty history preserve the reopened reader. |
 | SFR-001 | Only explicit native question yields question code. Generic waiting and unknown native evidence remain neutral. Existing association text, draft refusal and unconfirmed no-replay advice stay; no dispatch mutation. |
 | SFR-002 | 400/error wrapper stays compatible; valid code survives errors.As, absent/unknown code omitted. 401/403 and callback count unchanged; no receipt is invented. Old server must fail the code assertion semantically, not due to compilation. |

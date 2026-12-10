@@ -25,6 +25,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {ERRORED_COLOR, Palette} from '../ui/theme';
 import {SizeClass} from '../ui/layout';
 import {useModalEscape} from '../keys/useModalEscape';
@@ -69,6 +70,7 @@ export function HQActsSheet({
 }) {
   useModalEscape(visible, onClose);
   const {height} = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const regular = layout === 'regular';
   // The same 24-hour tally the header row shows, so the row and the sheet agree.
   const day = useMemo(() => tally(acts, now, DAY), [acts, now]);
@@ -79,13 +81,22 @@ export function HQActsSheet({
         <View
           testID="hq-acts-sheet"
           onStartShouldSetResponder={() => true}
-          style={[styles.sheet, {backgroundColor: pal.surface, maxHeight: Math.round(height * MAX_FRACTION)}, regular && styles.sheetRegular]}>
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: pal.surface,
+              maxHeight: Math.round(height * MAX_FRACTION),
+              paddingBottom: Math.max(28, insets.bottom),
+            },
+            regular && styles.sheetRegular,
+          ]}>
           <View style={[styles.grabber, {backgroundColor: pal.divider}]} />
           <View style={styles.head}>
             <TouchableOpacity
               testID="hq-acts-sheet-close"
               accessibilityRole="button"
               accessibilityLabel={zh ? '关闭' : 'Close'}
+              hitSlop={{top: 6, bottom: 6, left: 6, right: 6}}
               onPress={onClose}
               style={[styles.close, {backgroundColor: pal.raised}]}>
               <Text style={[styles.closeMark, {color: pal.fg}]}>✕</Text>
@@ -96,7 +107,7 @@ export function HQActsSheet({
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
             {acts.length === 0 ? (
               <Text style={[styles.empty, {color: pal.fg3}]}>
-                {zh ? 'HQ 最近没有动作。' : 'Your supervisor has not acted recently.'}
+                {zh ? 'HQ 最近没有动作。' : 'HQ has not acted recently.'}
               </Text>
             ) : (
               <>

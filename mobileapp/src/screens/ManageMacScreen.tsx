@@ -161,11 +161,21 @@ export function ManageMacScreen({navigation}: any) {
     },
     [client],
   );
+  const mountedRef = useRef(true);
+  const busyRef = useRef(false);
+  const loadSeq = useRef(0);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const readServerMode = useCallback(() => {
     const n = ++srvSeq.current;
     return client.serverMode().then(
       sm => {
-        if (n === srvSeq.current) setSrv(sm);
+        if (mountedRef.current && n === srvSeq.current) setSrv(sm);
       },
       () => {}, // a failed read leaves the last-known state, as the page's other reads do
     );
@@ -174,15 +184,18 @@ export function ManageMacScreen({navigation}: any) {
   const [loadErr, setLoadErr] = useState(false);
   const [loadedOnce, setLoadedOnce] = useState(false);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     const sm = readServerMode();
     try {
       const [c, d] = await Promise.all([client.shareConfig(), client.devices()]);
+      if (!mountedRef.current || seq !== loadSeq.current) return;
       setCfg(c);
       setGuests(d.guests);
       setDevices(d.devices);
       setLoadErr(false);
       setLoadedOnce(true);
     } catch {
+      if (!mountedRef.current || seq !== loadSeq.current) return;
       setLoadErr(true);
     }
     await sm;
@@ -207,19 +220,25 @@ export function ManageMacScreen({navigation}: any) {
   // retry can fix.
   const [writeFail, setWriteFail] = useState<{kind: ShareWriteFailure; again: () => void} | null>(null);
   const run = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
-    if (busy) return undefined;
-    setBusy(true);
-    setWriteFail(null);
+    if (busyRef.current) return undefined;
+    busyRef.current = true;
+    if (mountedRef.current) {
+      setBusy(true);
+      setWriteFail(null);
+    }
     try {
       return await fn();
     } catch (e) {
-      const kind = classifyShareWriteFailure(e);
-      setWriteFail({kind, again: () => { run(fn); }});
-      AccessibilityInfo.announceForAccessibility(shareWriteFailureText(kind, zh).text);
+      if (mountedRef.current) {
+        const kind = classifyShareWriteFailure(e);
+        setWriteFail({kind, again: () => { run(fn); }});
+        AccessibilityInfo.announceForAccessibility(shareWriteFailureText(kind, zh).text);
+      }
       return undefined;
     } finally {
-      await load();
-      setBusy(false);
+      if (mountedRef.current) await load();
+      busyRef.current = false;
+      if (mountedRef.current) setBusy(false);
     }
   };
 

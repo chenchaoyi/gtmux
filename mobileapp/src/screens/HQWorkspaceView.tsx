@@ -237,7 +237,23 @@ export function HQWorkspaceView(
       setResource(props.openResource);
     }
   }, [props.prefill, props.openResource]);
+  const prevResetScopeRef = useRef({
+    client,
+    navigationIdentity,
+    initialMatterId: props.initialMatterId,
+  });
   useEffect(() => {
+    const prev = prevResetScopeRef.current;
+    const changed =
+      prev.client !== client ||
+      prev.navigationIdentity !== navigationIdentity ||
+      prev.initialMatterId !== props.initialMatterId;
+    prevResetScopeRef.current = {
+      client,
+      navigationIdentity,
+      initialMatterId: props.initialMatterId,
+    };
+    if (!changed) return;
     setSelected(props.initialMatterId ?? null);
     setBusyProposalId(null);
     setProposalError(null);

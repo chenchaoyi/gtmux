@@ -192,6 +192,8 @@ function RootPushListener({handoff}: {handoff: ReturnType<typeof usePaneIntent>}
   handoffRef.current = handoff;
   const setServerPushRef = useRef(setServerPushEnabled);
   setServerPushRef.current = setServerPushEnabled;
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const snoozeTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const live = useRef(true);
 
@@ -210,7 +212,7 @@ function RootPushListener({handoff}: {handoff: ReturnType<typeof usePaneIntent>}
     if (pane === 'gtmux-test') return;
     const source = sourceForPush(serversRef.current, server ?? '', meta?.serverId);
     if (!source) {
-      Alert.alert(lang === 'zh' ? '无法确认这条通知来自哪台已保存的服务器' : 'Could not match this notification to a saved server');
+      Alert.alert(langRef.current === 'zh' ? '无法确认这条通知来自哪台已保存的服务器' : 'Could not match this notification to a saved server');
       return;
     }
     handoffRef.current.request(pane, source.url, meta?.sessionId, meta?.homeId, meta?.kind);
@@ -503,66 +505,63 @@ function Root() {
     return <SafeAreaProvider><Splash pal={pal} lang={lang} /></SafeAreaProvider>;
   }
 
-  // No active server → the connection page (it lists saved Macs + lets you add).
-  // RootPushListener stays mounted here too so taps and background quick-replies work!
-  if (!mac) {
-    return (
-      <SafeAreaProvider>
-        <RootPushListener handoff={paneIntent} />
-        <ServersScreen />
-      </SafeAreaProvider>
-    );
-  }
-
+  // Keep RootPushListener in one stable tree position across mac null/non-null
+  // transitions so active snooze timers and push subscriptions are never wiped.
   // key={mac.url}: switching to another Mac fully remounts the agent store +
   // navigator with the new base/token (no stale SSE / selection bleed-over).
   return (
     <>
       <RootPushListener handoff={paneIntent} />
-      <AgentsProvider
-        key={mac.url}
-        base={mac.url}
-        token={mac.token}
-        name={mac.name}
-        serverId={mac.serverId}
-        scope={mac.scope}
-        liveActivity={mayNotify(pushEnabled, pushKinds, mac)}
-        alts={mac.alts}
-        onAddresses={(list, route) => void rememberAddresses(mac.url, list, route)}
-        onServerId={id => void rememberServerId(mac.url, id)}
-        onMoved={to => void followMove(mac.url, to)}
-        onRevoked={
-          mac.scope === 'guest'
-            ? () => {
-                Alert.alert(t('guestRevokedTitle'), t('guestRevokedBody').replace('{name}', mac.name));
-                void removeServer(mac.url);
-              }
-            : undefined
-        }>
-        <WorkspaceProvider mode={sizeClass} navigate={navigateSel} inlineSelection={inlineSplit} onInlineSelect={inlineSplit ? returnToWorkspace : undefined}>
-        <WorkspaceSurface background={<WorkspacePushConsumer navRef={navRef} handoff={paneIntent} />}>
-        <SizeClassSync navRef={navRef} inlineSelection={inlineSplit} />
-        <KeyCommandBridge navRef={navRef} />
-        <UsageWidgetBridge />
-        <WhatsNew />
-        <NavigationContainer ref={navRef} theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <Stack.Navigator screenOptions={APP_STACK_OPTIONS}>
-            <Stack.Screen name="Radar" component={RadarRoute} />
-            <Stack.Screen name="Detail" component={DetailScreen} />
-            <Stack.Screen name="Panes" component={PaneBrowserScreen} />
-            <Stack.Screen name="HQ" component={HQScreen} />
-            <Stack.Screen name="Servers" component={ServersScreen} />
-            <Stack.Screen name="Settings" component={SettingsScreen} />
-            <Stack.Screen name="ManageMac" component={ManageMacScreen} />
-            <Stack.Screen name="Route" component={RouteScreen} />
-            <Stack.Screen name="AccessHistory" component={AccessHistoryScreen} />
-            <Stack.Screen name="Diag" component={DiagScreen} />
-          </Stack.Navigator>
-        </NavigationContainer>
-        <WorkspaceAlertBanner />
-        </WorkspaceSurface>
-        </WorkspaceProvider>
-      </AgentsProvider>
+      {!mac ? (
+        <SafeAreaProvider>
+          <ServersScreen />
+        </SafeAreaProvider>
+      ) : (
+        <AgentsProvider
+          key={mac.url}
+          base={mac.url}
+          token={mac.token}
+          name={mac.name}
+          serverId={mac.serverId}
+          scope={mac.scope}
+          liveActivity={mayNotify(pushEnabled, pushKinds, mac)}
+          alts={mac.alts}
+          onAddresses={(list, route) => void rememberAddresses(mac.url, list, route)}
+          onServerId={id => void rememberServerId(mac.url, id)}
+          onMoved={to => void followMove(mac.url, to)}
+          onRevoked={
+            mac.scope === 'guest'
+              ? () => {
+                  Alert.alert(t('guestRevokedTitle'), t('guestRevokedBody').replace('{name}', mac.name));
+                  void removeServer(mac.url);
+                }
+              : undefined
+          }>
+          <WorkspaceProvider mode={sizeClass} navigate={navigateSel} inlineSelection={inlineSplit} onInlineSelect={inlineSplit ? returnToWorkspace : undefined}>
+          <WorkspaceSurface background={<WorkspacePushConsumer navRef={navRef} handoff={paneIntent} />}>
+          <SizeClassSync navRef={navRef} inlineSelection={inlineSplit} />
+          <KeyCommandBridge navRef={navRef} />
+          <UsageWidgetBridge />
+          <WhatsNew />
+          <NavigationContainer ref={navRef} theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+            <Stack.Navigator screenOptions={APP_STACK_OPTIONS}>
+              <Stack.Screen name="Radar" component={RadarRoute} />
+              <Stack.Screen name="Detail" component={DetailScreen} />
+              <Stack.Screen name="Panes" component={PaneBrowserScreen} />
+              <Stack.Screen name="HQ" component={HQScreen} />
+              <Stack.Screen name="Servers" component={ServersScreen} />
+              <Stack.Screen name="Settings" component={SettingsScreen} />
+              <Stack.Screen name="ManageMac" component={ManageMacScreen} />
+              <Stack.Screen name="Route" component={RouteScreen} />
+              <Stack.Screen name="AccessHistory" component={AccessHistoryScreen} />
+              <Stack.Screen name="Diag" component={DiagScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>
+          <WorkspaceAlertBanner />
+          </WorkspaceSurface>
+          </WorkspaceProvider>
+        </AgentsProvider>
+      )}
     </>
   );
 }

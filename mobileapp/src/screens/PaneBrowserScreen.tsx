@@ -152,18 +152,24 @@ export function PaneBrowserView({onBack, onShowSidebar, layout = 'compact'}: {on
 
   // Collapsed sessions persist across launches (mirrors the radar, MOBILE §3).
   useEffect(() => {
-    AsyncStorage.getItem(COLLAPSED_KEY).then(raw => {
-      if (!raw) return;
-      try {
-        setCollapsed(new Set(JSON.parse(raw) as string[]));
-      } catch {
-        // ignore a corrupt value — start expanded
-      }
-    });
+    let alive = true;
+    AsyncStorage.getItem(COLLAPSED_KEY)
+      .then(raw => {
+        if (!alive || !raw) return;
+        try {
+          setCollapsed(new Set(JSON.parse(raw) as string[]));
+        } catch {
+          // ignore a corrupt value — start expanded
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
   const persist = (next: Set<string>) => {
     setCollapsed(next);
-    AsyncStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]));
+    AsyncStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next])).catch(() => {});
   };
   const toggle = (name: string) => {
     const next = new Set(collapsed);

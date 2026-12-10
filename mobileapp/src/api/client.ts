@@ -1352,9 +1352,13 @@ export class GtmuxClient {
   // theme returns the host terminal's resolved appearance (colors + font) so the
   // pane mirror matches the user's real terminal. null on failure.
   async theme(): Promise<TermTheme | null> {
-    const r = await tfetch(`${this.base}/api/theme`, {headers: this.h()});
-    if (!r.ok) return null;
-    return r.json().catch(() => null);
+    try {
+      const r = await tfetch(`${this.base}/api/theme`, {headers: this.h()});
+      if (!r.ok) return null;
+      return r.json().catch(() => null);
+    } catch {
+      return null;
+    }
   }
 
   // diff fetches a unified `git diff` of the pane's cwd ("what the agent changed").
@@ -1967,7 +1971,7 @@ export class GtmuxClient {
   // Read-only lookup of a prior send_id's delivery state. Safe to call after
   // ambiguous network/deadline failures without risking a duplicate submission.
   async sendStatus(id: string, sendId: string, signal?: AbortSignal): Promise<SendStatusResult> {
-    if (!id || !sendId) return {status: 'unknown'};
+    if (!id || !sendId || signal?.aborted) return {status: 'unknown'};
     const controller = new AbortController();
     const timer = setTimeout(() => abortAtDeadline(controller, 3000), 3000);
     const onAbort = () => controller.abort();

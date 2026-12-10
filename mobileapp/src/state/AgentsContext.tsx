@@ -453,9 +453,6 @@ export function AgentsProvider({
     };
   }, [base, token, client, refresh, setConn]);
 
-  // End the Live Activity when this Mac is unpaired (the provider unmounts).
-  useEffect(() => () => LiveActivity.stop(), []);
-
   // Dismiss the Live Activity when the server has been offline a while: its tally is
   // frozen/stale (no refresh reaches it), so a lingering lock-screen card is
   // misleading. A grace period avoids flapping on brief blips. On reconnect the next

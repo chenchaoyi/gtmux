@@ -514,7 +514,7 @@ function PaneDetailView({
     let alive = true;
     AsyncStorage.getItem(MODE_KEY(agent.pane_id)).then(v => {
       if (alive && (v === 'chat' || v === 'terminal')) setMode(v);
-    });
+    }).catch(() => {});
     return () => {
       alive = false;
     };
@@ -533,7 +533,7 @@ function PaneDetailView({
   const pickModeRef = useRef<(m: DetailMode) => void>(() => {});
   const pickMode = (m: DetailMode, persist = true) => {
     if (m === mode) return;
-    if (persist) AsyncStorage.setItem(MODE_KEY(agent.pane_id), m);
+    if (persist) AsyncStorage.setItem(MODE_KEY(agent.pane_id), m).catch(() => {});
     // full-screen carries across modes now (both 对话 + 终端 support it)
     // Show the spinner on EVERY switch: the first mount is slow (heavy layout) and
     // even a subsequent opacity swap has a slight composite delay — the spinner
@@ -563,7 +563,7 @@ function PaneDetailView({
   // Fetch the host terminal's appearance once so the pane matches it (global, not per-pane).
   useEffect(() => {
     let alive = true;
-    client.theme().then(t => { if (alive && t) setTheme(t); });
+    client.theme().then(t => { if (alive && t) setTheme(t); }).catch(() => {});
     return () => { alive = false; };
   }, [client]);
 
@@ -717,6 +717,15 @@ function PaneDetailView({
   const [openLiveSeq, setOpenLiveSeq] = useState(0);
   const textRef = useRef(text);
   textRef.current = text;
+  const commandMountedRef = useRef(true);
+  const chatIdentityRef = useRef(chatIdentity);
+  chatIdentityRef.current = chatIdentity;
+  useEffect(() => {
+    commandMountedRef.current = true;
+    return () => {
+      commandMountedRef.current = false;
+    };
+  }, []);
   const cmdScopeKey = `${client.base}|${agent.pane_id}`;
   useEffect(() => {
     setCommandReceipts([]);
@@ -725,12 +734,18 @@ function PaneDetailView({
   const onRunCommand = useCallback(
     async (payload: CommandPayload) => {
       if (historyReadOnlyRef.current) return;
+      const activeIdentity = chatIdentity;
       const isSkill = payload.kind === 'skill';
       const sendId = payload.send_id ?? newSendId();
       const requestPayload = payload.send_id ? payload : {...payload, send_id: sendId};
       const cmdLabel = !isSkill ? formatCommandDisplay(requestPayload) : '';
       const interactive = !isSkill && isInteractiveCommand(requestPayload);
       const beforeText = textRef.current;
+      const fallbackPayload: SendPayload = {
+        text: requestPayload.prompt || requestPayload.slash || requestPayload.action || '',
+        enter: true,
+        send_id: sendId,
+      };
       if (!isSkill && cmdLabel) {
         const entry: ChatCommandReceipt = {
           id: sendId,
@@ -742,18 +757,29 @@ function PaneDetailView({
         };
         setCommandReceipts(prev => [...prev.slice(-19), entry]);
       }
-      const r = await client.runCommandResult(agent.pane_id, requestPayload);
+      let r: Awaited<ReturnType<typeof client.runCommandResult>>;
+      try {
+        r = await client.runCommandResult(agent.pane_id, requestPayload);
+      } catch {
+        if (!commandMountedRef.current || chatIdentityRef.current !== activeIdentity) return undefined;
+        const reason = lang === 'zh'
+          ? '命令执行结果未确认，请先查看对话。'
+          : 'Command status unknown. Check the conversation before retrying.';
+        if (!isSkill && cmdLabel) {
+          setCommandReceipts(prev =>
+            prev.map(item => (item.id === sendId ? {...item, status: 'failed', error: reason} : item)),
+          );
+        }
+        recovery.record(fallbackPayload, reason, undefined, 'outcome-unconfirmed');
+        return {ok: false as const, status: 0, reason, code: 'outcome-unconfirmed' as const};
+      }
+      if (!commandMountedRef.current || chatIdentityRef.current !== activeIdentity) return r;
       if (!r.ok) {
         if (!isSkill && cmdLabel) {
           setCommandReceipts(prev =>
             prev.map(item => (item.id === sendId ? {...item, status: 'failed', error: r.reason} : item)),
           );
         }
-        const fallbackPayload: SendPayload = {
-          text: requestPayload.prompt || requestPayload.slash || requestPayload.action || '',
-          enter: true,
-          send_id: sendId,
-        };
         recovery.record(fallbackPayload, r.reason, r.status, r.code);
         return r;
       }
@@ -779,7 +805,7 @@ function PaneDetailView({
       bumpPane();
       return r;
     },
-    [client, agent.pane_id, bumpPane, recovery],
+    [client, agent.pane_id, chatIdentity, bumpPane, recovery, lang],
   );
 
   const [chatLiveOpen, setChatLiveOpen] = useState(false);

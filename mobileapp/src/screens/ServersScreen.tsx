@@ -136,11 +136,20 @@ export function ServersScreen({navigation}: {navigation?: any}) {
     });
   }, [hostRemotes, servers]);
 
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
   const importRemote = async (remote: RemoteServerInfo) => {
     if (!client || typeof client.mintRemoteEnrollCode !== 'function' || importingId) return;
     setImportingId(remote.id);
     try {
       const minted = await client.mintRemoteEnrollCode(remote.id);
+      if (!alive.current) return;
       if (!minted?.enrollCode) {
         Alert.alert(
           lang === 'zh' ? '无法导入服务器' : 'Could not import server',
@@ -151,30 +160,45 @@ export function ServersScreen({navigation}: {navigation?: any}) {
         return;
       }
       const candidates = [remote.url, ...(remote.alts ?? []).filter(a => a && a !== remote.url)];
-      let saved = false;
+      let redeemed: PairedMac | null = null;
       let lastErr: unknown;
       for (const candidateUrl of candidates) {
         try {
           await enrollAndSave(
             {kind: 'enroll', url: candidateUrl, enrollCode: minted.enrollCode, name: remote.name || labelFromUrl(candidateUrl)},
             deviceLabel(Platform.OS, (Platform.constants as {interfaceIdiom?: string}).interfaceIdiom),
-            mac => pair(mac),
+            async mac => {
+              redeemed = mac;
+            },
           );
-          saved = true;
           break;
         } catch (err) {
           lastErr = err;
         }
       }
-      if (!saved) {
+      if (!alive.current) return;
+      if (!redeemed) {
         const msg = lastErr instanceof Error ? lastErr.message : '';
         Alert.alert(
           lang === 'zh' ? '导入失败' : 'Import failed',
           msg || (lang === 'zh' ? '无法连接到该远端服务器完成配对。' : 'Could not reach the remote server to finish pairing.'),
         );
+        return;
+      }
+      // Persist the redeemed credential outside the candidate loop so a Keychain
+      // error never retries a spent single-use enrollment code.
+      try {
+        await pair(redeemed);
+      } catch (err) {
+        if (!alive.current) return;
+        const msg = err instanceof Error ? err.message : '';
+        Alert.alert(
+          lang === 'zh' ? '导入失败' : 'Import failed',
+          msg || (lang === 'zh' ? '已完成配对，但无法将凭证保存到设备。' : 'Pairing succeeded, but the credential could not be saved on this device.'),
+        );
       }
     } finally {
-      setImportingId(null);
+      if (alive.current) setImportingId(null);
     }
   };
   // First run (no servers) opens the add sheet straight away — same as before.
@@ -656,8 +680,10 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 8,
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    minHeight: 34,
+    paddingVertical: 10,
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   importBtnText: {fontSize: 13.5, fontWeight: '600'},

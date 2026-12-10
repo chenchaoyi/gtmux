@@ -95,9 +95,9 @@ export function canOpen(t: BackgroundTask): boolean {
 /** The second line under a goal: which agent has it, which pane, and how long. */
 export function rowDetail(t: BackgroundTask, nowSec: number, zh: boolean, age: (s: number) => string): string {
   const where = [t.agent, t.pane].filter(Boolean).join(' · ');
-  const elapsed = t.since > 0 ? age(Math.max(0, nowSec - t.since)) : '';
+  const duration = t.since > 0 ? age(Math.max(0, nowSec - t.since)) : '';
   const state = statusWord(t.status, zh);
-  return [where, elapsed ? `${state} ${elapsed}` : state].filter(Boolean).join(' · ');
+  return [where, duration ? `${state} ${duration}` : state].filter(Boolean).join(' · ');
 }
 
 export function statusWord(s: TaskStatus, zh: boolean): string {
