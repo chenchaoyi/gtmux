@@ -426,9 +426,9 @@ LEG-c77bc44423da,G,CI / tooling,scripts/check_private_source_test.py,48,unittest
 LEG-3a0cbcd63152,G,CI / tooling,scripts/check_private_source_test.py,55,unittest,test_private_filenames_fail_without_repeating_the_name_in_diagnostics,False,legacy-not-retrospectively-reviewed
 LEG-36acddae2fe2,G,CI / tooling,scripts/check_private_source_test.py,63,unittest,test_unreadable_source_fails_and_exception_text_never_reaches_output,False,legacy-not-retrospectively-reviewed
 LEG-046c8bb3bdbc,G,CI / tooling,scripts/check_private_source_test.py,71,unittest,test_wrapper_clears_private_environment_before_build_or_spec_helpers,False,legacy-not-retrospectively-reviewed
-MAP-95b2d459c856,G,reviewed implementation,scripts/ci.py,28,reviewed-selector,QUALITY_ONLY_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
-MAP-38dd12ab9f25,G,reviewed implementation,scripts/ci.py,38,reviewed-selector,GO_GATE_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
-MAP-515053c33d08,G,reviewed implementation,scripts/ci.py,256,reviewed-selector,classify,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001"
+MAP-95b2d459c856,G,reviewed implementation,scripts/ci.py,28,reviewed-selector,QUALITY_ONLY_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+MAP-38dd12ab9f25,G,reviewed implementation,scripts/ci.py,38,reviewed-selector,GO_GATE_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+MAP-515053c33d08,G,reviewed implementation,scripts/ci.py,257,reviewed-selector,classify,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
 LEG-bb0f4dd7bc8b,G,CI / tooling,scripts/ci_test.py,35,unittest,test_docs_only_and_mixed_changes,False,legacy-not-retrospectively-reviewed
 LEG-5e8793132c96,G,CI / tooling,scripts/ci_test.py,215,unittest,test_shared_or_unknown_impact_is_full,True,legacy-not-retrospectively-reviewed
 LEG-7bbcfe8992be,G,CI / tooling,scripts/ci_test.py,226,unittest,test_recognized_modules_include_consumers,False,legacy-not-retrospectively-reviewed
@@ -443,11 +443,11 @@ LEG-ecfb4bf818ba,G,CI / tooling,scripts/ci_test.py,379,unittest,test_missing_ski
 LEG-252965413bf3,G,CI / tooling,scripts/ci_test.py,398,unittest,test_bad_plans_or_unselected_failure_are_rejected,False,legacy-not-retrospectively-reviewed
 LEG-8a6a845c7484,G,CI / tooling,scripts/ci_test.py,408,unittest,test_mac_host_keeps_both_architectures_and_native_checks,False,legacy-not-retrospectively-reviewed
 LEG-28f4d1551b14,G,CI / tooling,scripts/ci_test.py,282,unittest,test_ios_delivery_pins_the_same_arm_toolchain_and_keeps_protection,False,legacy-not-retrospectively-reviewed
-MAP-abc39513e700,G,CI / tooling,scripts/ci_test.py,91,reviewed-selector,test_WFH_002_mobile_release_metadata_and_web_shared_boundaries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
-MAP-871c9155622c,G,CI / tooling,scripts/ci_test.py,426,reviewed-selector,test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
-MAP-9986bcf32af7,G,CI / tooling,scripts/ci_test.py,78,reviewed-selector,test_RWN_002_release_source_guard_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
-MAP-a24f6708dac6,G,CI / tooling,scripts/ci_test.py,83,reviewed-selector,test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
-MAP-3aa7ae8dc30b,G,CI / tooling,scripts/ci_test.py,458,reviewed-selector,test_ENG_001_workflow_timeouts_and_design_gates,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003"
+MAP-abc39513e700,G,CI / tooling,scripts/ci_test.py,91,reviewed-selector,test_WFH_002_mobile_release_metadata_and_web_shared_boundaries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+MAP-871c9155622c,G,CI / tooling,scripts/ci_test.py,426,reviewed-selector,test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+MAP-9986bcf32af7,G,CI / tooling,scripts/ci_test.py,78,reviewed-selector,test_RWN_002_release_source_guard_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+MAP-a24f6708dac6,G,CI / tooling,scripts/ci_test.py,83,reviewed-selector,test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+MAP-3aa7ae8dc30b,G,CI / tooling,scripts/ci_test.py,458,reviewed-selector,test_ENG_001_workflow_timeouts_and_design_gates,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
 LEG-0a1ce627fdd1,G,CI / tooling,scripts/install_platform_test.py,70,unittest,test_linux_archives_install_without_any_mac_application,True,legacy-not-retrospectively-reviewed
 LEG-8ccffb001b09,G,CI / tooling,scripts/install_platform_test.py,80,unittest,test_checksum_failure_never_installs,False,legacy-not-retrospectively-reviewed
 LEG-c81cb29009cc,G,CI / tooling,scripts/install_platform_test.py,86,unittest,test_existing_optional_client_is_updated_only_by_capable_release,True,legacy-not-retrospectively-reviewed

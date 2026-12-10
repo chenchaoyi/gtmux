@@ -858,10 +858,12 @@
   },
   "internal/app/help_test.go": {
     "cases": [
-      "RLR-001"
+      "RLR-001",
+      "CIH-002"
     ],
     "selectors": [
-      "TestEveryCommandYouCanRunIsInTheHelp"
+      "TestEveryCommandYouCanRunIsInTheHelp",
+      "TestCIH002HelpCatalogParityWrappingAndRouting"
     ]
   },
   "internal/app/hold_reader_test.go": {
@@ -4002,6 +4004,14 @@
       "TestClosedMatterHoldsInstructionButDoesNotBlockOtherGoals"
     ]
   },
+  "internal/humanize/humanize_test.go": {
+    "cases": [
+      "CIH-003"
+    ],
+    "selectors": [
+      "TestCIH003AgeShortBoundaries"
+    ]
+  },
   "internal/insights/insights_test.go": {
     "cases": [
       "INS-001",
@@ -5582,7 +5592,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -7328,7 +7338,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -8376,7 +8386,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -8778,7 +8788,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -9552,7 +9562,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]
@@ -10017,14 +10027,16 @@
       "RWN-002",
       "MDH-003",
       "DCC-001",
-      "ARP-001"
+      "ARP-001",
+      "CIH-001"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
       "GO_GATE_SCRIPTS",
       "document",
       "classify",
-      "confirmed_release_metadata_only"
+      "confirmed_release_metadata_only",
+      "WEB_SHARED_MOBILE_PATHS"
     ]
   },
   "scripts/ci_test.py": {
@@ -10043,7 +10055,8 @@
       "WFG-004",
       "TD-006",
       "ARP-001",
-      "ARP-003"
+      "ARP-003",
+      "CIH-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -10058,7 +10071,8 @@
       "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
       "test_ENG_001_workflow_timeouts_and_design_gates",
       "test_ARP_001_release_metadata_only_scope_and_fail_closed",
-      "test_ARP_003_release_and_ios_workflow_speedup_contracts"
+      "test_ARP_003_release_and_ios_workflow_speedup_contracts",
+      "test_CIH_001_web_shared_generators_and_workflow_hardening"
     ]
   },
   "scripts/mac_widget_test.py": {

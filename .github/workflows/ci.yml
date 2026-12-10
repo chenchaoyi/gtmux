@@ -87,7 +87,9 @@ jobs:
   test:
     needs: scope
     if: needs.scope.outputs.core == 'true'
-    runs-on: ubuntu-latest
+    # Pinned to Ubuntu 24.04 so Ubuntu 26.04 rollouts do not break systemd
+    # user-service or tmux acceptance tests.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -248,7 +250,9 @@ jobs:
     name: Android QA build and native policies
     needs: scope
     if: needs.scope.outputs.android == 'true'
-    runs-on: ubuntu-latest
+    # Pinned to Ubuntu 24.04 so Ubuntu 26.04 rollouts do not disrupt Android
+    # SDK/Gradle toolchains.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
       package: ${{ steps.package.outputs.name }}
@@ -305,7 +309,9 @@ jobs:
     name: Android phone emulator shard ${{ matrix.shard }}
     needs: [scope, android-native]
     if: needs.scope.outputs.android == 'true'
-    runs-on: ubuntu-latest
+    # Pinned to Ubuntu 24.04 so Ubuntu 26.04 rollouts do not disrupt
+    # KVM/Android emulator hosting.
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false
@@ -390,7 +396,9 @@ jobs:
     name: Android tablet emulator shard ${{ matrix.shard }}
     needs: [scope, android-native]
     if: needs.scope.outputs.android == 'true'
-    runs-on: ubuntu-latest
+    # Pinned to Ubuntu 24.04 so Ubuntu 26.04 rollouts do not disrupt
+    # KVM/Android emulator hosting.
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
       fail-fast: false

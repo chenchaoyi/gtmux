@@ -375,6 +375,7 @@ writes `$DSH_HOME/gtmux/gtmux.mjs` and `gtmux.cordis.yml`; no separate npm packa
 required. On the next intentional launch, select the printed
 `dsh web --patch '…/gtmux/gtmux.cordis.yml'` overlay. It never restarts running work. For an existing dst profile, installation also manages a marked native-component block while preserving other configuration.
 
+### DeepSeek terminal session titles
 
 Verified DeepSeek terminal rows use their exact saved conversation title when available.
 Until DSH persists one, the TUI's pane title is used after removing standalone status

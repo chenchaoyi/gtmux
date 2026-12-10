@@ -13,9 +13,10 @@
 | 仅已识别的文档、翻译、规格 Markdown、`.openspec.yaml` 元数据、OpenSpec 技能或纯规范门禁脚本 | 规范与文档检查 |
 | 菜单栏 Swift 源码或测试 | 规范与文档 + Swift 构建与测试 |
 | 内嵌 Web 资源或浏览器测试 | 规范与文档 + 完整 Go + Web 逻辑与浏览器测试 |
-| 已由完整 Metro 配置摘要证明不进入产品包的 `mobileapp/src/**/*.test.ts(x)` | 规范与文档 + 完整 RN + Web；证明缺失则保留原生检查 |
+| 已由完整 Metro 配置摘要证明不进入产品包的 `mobileapp/src/**/*.test.ts(x)` | 规范与文档 + RN 类型/lint/全量 Jest；证明缺失则保留原生检查 |
 | 经不可变 Git 差异证明仅含移动端发版元数据（`version.ts`、生成的 `releaseNotes.ts`、仅改 `MARKETING_VERSION` 的 `project.pbxproj`、`android.json`、`.srchash`、`.txt` 说明） | 规范与文档 + RN 类型/lint/全量 Jest；任何未通过证明或非版本号 Xcode 改动均回退全量原生与模拟器检查 |
-| 其他手机/iPad JS/TS 源码或测试 | 规范与文档 + RN 类型、lint、Jest + Web + iOS 无签名构建 + Android QA/原生 + 手机/平板模拟器 |
+| 与 Web 共享的移动端模型/展示源码（`WEB_SHARED_MOBILE_PATHS` 及非测试 `mobileapp/src/trace/*`） | 规范与文档 + RN 类型、lint、Jest + Web + iOS 无签名构建 + Android QA/原生 + 手机/平板模拟器 |
+| 其他手机/iPad JS/TS 源码或测试 | 规范与文档 + RN 类型、lint、Jest + iOS 无签名构建 + Android QA/原生 + 手机/平板模拟器 |
 | iOS Swift/Objective-C 源码 | 规范与文档 + RN + iOS 无签名构建 |
 | 推送中继 TS 源码或测试 | 规范与文档 + 中继 + 完整 Go + RN + Android QA/原生 + 手机/平板模拟器 |
 | 仅 Go 测试文件或与 Go 耦合的设计/安全检查脚本 | 规范与文档 + 完整 Go |
@@ -92,7 +93,7 @@ systemd 验收任务会创建专用的临时 Linux 账号。停止其用户管�
 发生竞态。测试失败或账号删除失败仍会使 CI 失败，不会终止其他用户的进程。
 
 提交前运行 `make check`，它仍执行完整核心检查，并补跑受影响的平台测试。
-Web 可运行 `node --test internal/server/web/app.test.cjs`，再进入 `tests/web` 执行
+Web 可运行 `node --test internal/server/web/*.test.cjs`，再进入 `tests/web` 执行
 `npm ci && npx playwright install chromium && npm test`。已有兼容 Chromium 时可设置
 `GTMUX_TEST_CHROMIUM`，无需重复下载。
 

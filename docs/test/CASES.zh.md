@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1823 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1824 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4480 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4484 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -346,6 +346,9 @@
 | DTV-004 | JSON-quoted root identifies linked worktree, branch matches that worktree, diff/untracked data stay present. Existing8s deadline,400KiB cap and no-repo/error semantics remain; the extra metadata read uses the same deadline. Server pane authorization and response envelope are unchanged. |
 | DTV-005 | Owner receives original root/branch/patch byte-for-byte. Allowed guest receives branch and original patch without the new absolute root preamble; root-looking code remains. Denied/unauthenticated requests do not call the capture dependency. No audience/credential/permission setting changes. |
 | DSS-001 | Unconfigured host omits secret and receives only public servers; configured host sends deviceId and exact secret and receives code-reserved servers and current assignment. |
+| CIH-001 | Every web-shared mobile generator input selects web alongside mobile/native jobs; test/android-native/android-phone-shards/android-emulator-shards and android-test-delivery.yml pin ubuntu-24.04; android-test-delivery.yml installs build-tools;36.0.0 and invokes aapt2 dump badging; release.yml uses set -euo pipefail (without -x) near HOMEBREW_TAP_TOKEN and uses sha256sum instead of shasum -a 256. |
+| CIH-002 | --help --json exposes advice --harm/--omission and screenshot operations/flags; screenshot help states scroll defaults to 20s (max 30s); send and reap help document --l2 and --observed-seq and wrap within 80 columns in EN and ZH; help hq proposals and help hq notify exit 0 with subcommand usage; English usage footer says checks this machine rather than checks this Mac. |
+| CIH-003 | Values <60s return "just now" (EN) or "刚刚" (ZH); 60..3599 return Nm; 3600..48h-1 return Nh (preserving 24h..47h as hours rather than rounding to 1d); >=48h return Nd. |
 | DBR-004 | The historical failure remains readable. Focus and managed resume guidance never applies to the active Claude terminal. A current Codex pane in a mixed report gets only its own focus command along with draft and launch-context guidance. |
 | DBR-003 | The note carries each applicable Codex pane's focus command, save-draft and managed resume steps, and original launcher or Codex home guidance. Other agents receive no Codex command. Existing severity and evidence files are preserved. No repair action sends input or changes association evidence. |
 | DCA-001 | A missing/expired managed proof is not OK/live; reason and exact pane are visible, no state changes or guessed thread |

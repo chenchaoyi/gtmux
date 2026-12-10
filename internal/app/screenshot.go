@@ -37,7 +37,7 @@ Capture, scroll, redact-scan and annotate never send implicitly. Outputs stay in
 Send refuses drafts, approvals, changed targets and unknown delivery retries.
 Target references currently require a verified managed Codex or DSH native binding;
 other agents keep the existing explicit gtmux send --attach interface.
-Every operation emits versioned JSON; --timeout defaults to 10s (maximum 10s; scroll allows up to 30s).
+Every operation emits versioned JSON; --timeout defaults to 10s (maximum 10s; scroll defaults to 20s, maximum 30s).
 `
 
 func screenshotHelpText() string {
@@ -75,7 +75,7 @@ func screenshotHelpText() string {
 有未提交草稿、待确认选项、目标变化或发送结果未知时，会拒绝发送。
 精确目标引用目前支持已核实关联的 Codex 和 DSH 会话；
 其他助手可使用 gtmux send --attach 显式发送。
---timeout 默认 10 秒，最大 10 秒（scroll 允许最大 30 秒）。
+--timeout 默认 10 秒，最大 10 秒（scroll 默认 20 秒，最大 30 秒）。
 `
 	}
 	return wrapHelpLines(text, helpWidth())

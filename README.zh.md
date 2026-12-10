@@ -184,7 +184,7 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 - [Android 指南](mobileapp/ANDROID.zh.md)：Android 手机和平板构建、安装与测试说明。
 - [故障排查](docs/TROUBLESHOOTING.md)：常见问题与恢复手册。
 
-参与开发：[CONTRIBUTING.md](CONTRIBUTING.md)、[设计文档](docs/design/README.md)、[测试分层与用例目录](docs/test/TEST-PLAN.md)。
+参与开发：[CONTRIBUTING.md](CONTRIBUTING.md)、[设计文档](docs/design/README.zh.md)、[测试分层与用例目录](docs/test/TEST-PLAN.zh.md)。
 
 ## 许可
 

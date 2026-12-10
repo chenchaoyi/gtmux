@@ -571,8 +571,16 @@ func resolveTask(target string) (dispatch.Task, bool) {
 }
 
 func reapHelp(toStderr bool) {
-	en := "usage: gtmux reap <pane|task_id> [--abandon] [--keep-branch] [--snooze [--for <dur>]] [--json]"
-	zh := "用法：gtmux reap <pane|task_id> [--abandon] [--keep-branch] [--snooze [--for <时长>]] [--json]"
+	en := `usage: gtmux reap <pane|task_id> [--abandon] [--keep-branch]
+         [--snooze [--for <dur>]] [--l2] [--observed-seq <seq>] [--json]
+  --l2 --observed-seq <seq> enables Yield-to-Commander checks for autonomous
+  L2 reclaim (aborts with gtmux:audit:yielded on newer human activity or lock).`
+	zh := `用法：gtmux reap <pane|task_id> [--abandon] [--keep-branch]
+        [--snooze [--for <时长>]] [--l2] [--observed-seq <seq>] [--json]
+  --l2 --observed-seq <seq> 为 L2 自主回收启用礼让核验（有更新的人类操作或
+  冲突锁时立即零副作用中止并写 gtmux:audit:yielded）。`
+	en = strings.TrimSuffix(wrapHelpLines(en, helpWidth()), "\n")
+	zh = strings.TrimSuffix(wrapHelpLines(zh, helpWidth()), "\n")
 	if toStderr {
 		i18n.Sae(en, zh)
 		return

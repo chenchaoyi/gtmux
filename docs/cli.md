@@ -29,6 +29,9 @@ start with [the phone and browser guide](guides/phone-and-web.md) if this is you
 - `gtmux --help --json` returns the structured command catalogue for scripts and agents.
 - `gtmux --lang=zh --help` selects Chinese; use `--lang=en` for English.
 
+Long top-level command syntax is shown in full on a separate line when it would
+collide with its description; narrow terminals use stacked descriptions.
+
 For agent-driven screenshots (`gtmux screenshot --help` and `gtmux screenshot capabilities`), capture, annotation and delivery are separate operations; see the [agent screenshot guide](guides/agent-screenshots.md).
 
 ### `gtmux codex`
@@ -1035,6 +1038,8 @@ one short reminder to fetch that receipt and continue the authorized step. Inspe
 `intent_attempts` and `next_responsibility` for blockers. The source reports actual
 work using the existing drive envelope with `drive.evidence` citing an execution
 result. Ordinary replies keep their existing pull and active-turn hint behavior.
+
+HQ UI readers may use `gtmux hq workspace list --overview --stored --json` for authoritative stored matters without session discovery; `sources_included:false` denotes unavailable optional session metadata. Ordinary list retains live/historical sources. See [HQ choice response](design/HQ-CHOICE-RESPONSE.md).
 
 <a id="gtmux-digest--gtmux-hq-hq-the-supervisor-session"></a>
 
@@ -2219,17 +2224,13 @@ code, and open the same access.
 
 | Command | Purpose |
 |---|---|
-| `gtmux doctor [--fix [--yes] \| --bundle \| --prune-profile-locks]` | check this host and review available repairs |
+| `gtmux doctor [--fix [--yes] \| --bundle \| --storage-layout \| --prune-profile-locks]` | check this host and review available repairs |
 | `gtmux install [hooks\|app\|cloudflared]` | install agent hooks or the menu-bar app |
 | `gtmux uninstall [hooks\|app]` | take back out what gtmux installed |
 | `gtmux update [--check]` | update gtmux, the CLI and the menu-bar app |
 | `gtmux app` | open the menu-bar app |
 
 `gtmux install cloudflared [--yes]` maintains the optional Standard client. Normal updates also check an existing client; `--cli-only` skips it. Dependency or running-connector verification failure returns 1 without undoing installed components. See [security updates](install.md#standard-tunnel-security-updates).
-
-`gtmux doctor --progress` also shows progress in piped output; `--bundle` collects diagnostics. See [installation](install.md) for setup.
-
-The knowledge queue count matches `gtmux capture --list --json`: processed observations remain in history but no longer count as pending. If the queue cannot be read, doctor reports it as unavailable.
 
 `gtmux update` installs release assets using local code and never executes a downloaded
 installer script. Defaults first authenticate a signed release manifest from the owned
@@ -2262,6 +2263,12 @@ where each action is explained and confirmed. Opening or returning to the report
 window automatically runs a fresh read-only check, including immediately after
 repairs. The first menu opening after launching repairs also refreshes its summary.
 Concurrent checks are combined; opening the terminal alone never clears findings.
+
+## `gtmux doctor`
+
+`gtmux doctor --progress` also shows progress in piped output; `--bundle` collects diagnostics. See [installation](install.md) for setup.
+
+The knowledge queue count matches `gtmux capture --list --json`: processed observations remain in history but no longer count as pending. If the queue cannot be read, doctor reports it as unavailable.
 
 `doctor --json` returns schema 1, CLI version, `checked_at` (Unix seconds), grouped
 rows (`status`, `label`, `value`, `note`, optional `description`) and counts.
@@ -2315,6 +2322,16 @@ The information button explains the four result classes.
 
 Expanded check rows show the result once, with distinct technical guidance below.
 Long results expand in full; identical summary text is not repeated in details.
+
+### Data directory layout
+
+Run `gtmux doctor --storage-layout` to see the current location and grouped target of each known store. Doctor reports HQ wake entries by stage, input archive health and expired cache stages that it can clear.
+
+The HQ wake delivery row in `gtmux doctor` counts queued, claimed, refused and retained, unknown, awaiting proof, and unrecognized entries. Check delivery evidence by batch for unknown outcomes. If distinct claimed and retained files share a wake slot, keep both. The inventory uses filesystem metadata and preserves the records.
+
+Start with `gtmux doctor`. If existing data can move, the report explains when to proceed. An up-to-date layout reports “organized by purpose.” Conflicting copies, older clients and an existing independent input-store generation receive their own diagnostics.
+
+After reboot, before restoring tmux, run `gtmux doctor --fix` in a standalone terminal. Quit the menu bar if it is running. After confirmation, Doctor pauses recognized services, moves the data, verifies the layout and restores the services. Use the same command to continue interrupted maintenance. Historical attachment links continue to open. For a downgrade, use the current CLI’s `gtmux doctor --flatten-storage` in the same offline window and verify the result before launching older clients. [Storage by purpose](design/state-storage-lifecycle.md#storage-by-purpose)
 
 ## `gtmux awake`: keep working with the lid closed
 
@@ -2886,7 +2903,7 @@ Each read scans at most 4 MiB. Log mode returns up to the chosen record limit; g
 
 The default range is `--origin external`. Local tools and ambiguous historical sources remain in diagnostics: use `--origin local`, `--origin unknown`, or `--origin all` with `--access`. Origin applies before filtering, pagination and summaries, and is bound to the continuation cursor. Verified clients remain external through loopback tunnels/proxies; master scope or loopback alone never proves a device.
 
-## gtmux artifact
+## `gtmux artifact`
 
 Explicitly provide a fixed server-local document revision for paired devices. Guest links
 cannot read it. Supported file links in verified conversations open directly without this
@@ -2911,32 +2928,33 @@ and copies already downloaded by devices remain. See
 With the local workspace running, include both links from `add` for a fixed revision: the App file reference and **Open on this computer** for a Codex terminal. JSON always includes `reference`. A verified running workspace adds `local_preview_url`. Offline registration still provides the App reference. The HTTP link opens on the computer hosting the running workspace. Pair the browser when prompted. Every read requires owner/full access to that document in its original conversation and home.
 `open ID` opens the same preview. Use `--print-url` to print its credential-free address and `--port PORT` to require a specific running workspace port. The CLI detects the active port by default. The macOS menu-bar app also handles canonical `gtmux-file:` URLs.
 
-HQ UI readers may use `gtmux hq workspace list --overview --stored --json` for authoritative stored matters without session discovery; `sources_included:false` denotes unavailable optional session metadata. Ordinary list retains live/historical sources. See [HQ choice response](design/HQ-CHOICE-RESPONSE.md).
-
-
 Registration is not App-open verification. Omit `--home-id` when the tmux conversation has no home_id; verify resolve/content and SHA with the recipient’s actual session/home before delivery, as described by FILE-SCOPE.
 
-## Screenshots for agents
+## `gtmux screenshot`
 
-`gtmux screenshot` provides capabilities, source selection, region capture, import, structured annotation, editing and exact conversation delivery. See the [agent screenshot workflow](guides/agent-screenshots.md). Local CLI use requires no MCP server.
+`gtmux screenshot` provides capabilities, source selection, region capture, bounded vertical scroll capture, import, structured annotation, sensitive-text redaction scanning, native editing and exact conversation delivery. See the [agent screenshot workflow](guides/agent-screenshots.md). Local CLI use requires no MCP server.
 
-### Finding screenshot commands
+```sh
+gtmux screenshot capabilities [--timeout 10s] [--json]
+gtmux screenshot sources (--app <bundle-id> | --displays) [--timeout 10s] [--json]
+gtmux screenshot capture --source-ref REF [--rect x,y,w,h --unit pt] --output FILE.png [--timeout 10s] [--json]
+gtmux screenshot scroll --source-ref REF [--rect x,y,w,h --unit pt] [--max-height 18000] --output FILE.png [--timeout 20s] [--json]
+gtmux screenshot import --input FILE --output FILE.png [--timeout 10s] [--json]
+gtmux screenshot annotate --capture FILE.capture.json --spec MARKS.json --output FILE.png [--timeout 10s] [--json]
+gtmux screenshot redact-scan --capture FILE.capture.json [--timeout 10s] [--json]
+gtmux screenshot edit --document FILE.capture.json [--timeout 10s] [--json]
+gtmux screenshot target --pane %N [--session-id SID] [--timeout 10s] [--json]
+gtmux screenshot send --image FILE --target-ref REF --request-id ID [--message-file FILE] [--timeout 10s] [--json]
+gtmux screenshot status ID [--timeout 10s] [--json]
+```
 
 `gtmux --help` lists screenshots in a dedicated **SCREENSHOTS** group. Run
 `gtmux screenshot --help` for the operation sequence and flags; it follows the
 selected English/Chinese help language. Start with `gtmux screenshot capabilities`
-to check the running Mac App without prompting for permissions. Capture and
-annotation are separate from explicit delivery. See the [screenshot guide](guides/agent-screenshots.md).
+to check the running Mac App without prompting for permissions. Capture, scroll,
+redact-scan, import and annotation are separate from explicit delivery.
 
-Long top-level command syntax is shown in full on a separate line when it would
-collide with its description; narrow terminals use stacked descriptions.
-
-### Data directory layout
-
-Run `gtmux doctor --storage-layout` to see the current location and grouped target of each known store. Doctor reports HQ wake entries by stage, input archive health and expired cache stages that it can clear.
-
-The HQ wake delivery row in `gtmux doctor` counts queued, claimed, refused and retained, unknown, awaiting proof, and unrecognized entries. Check delivery evidence by batch for unknown outcomes. If distinct claimed and retained files share a wake slot, keep both. The inventory uses filesystem metadata and preserves the records.
-
-Start with `gtmux doctor`. If existing data can move, the report explains when to proceed. An up-to-date layout reports “organized by purpose.” Conflicting copies, older clients and an existing independent input-store generation receive their own diagnostics.
-
-After reboot, before restoring tmux, run `gtmux doctor --fix` in a standalone terminal. Quit the menu bar if it is running. After confirmation, Doctor pauses recognized services, moves the data, verifies the layout and restores the services. Use the same command to continue interrupted maintenance. Historical attachment links continue to open. For a downgrade, use the current CLI’s `gtmux doctor --flatten-storage` in the same offline window and verify the result before launching older clients. [Storage by purpose](design/state-storage-lifecycle.md#storage-by-purpose)
+- `--rect x,y,w,h` with `--unit pt` selects a source-local region for `capture` and `scroll`.
+- `--max-height N` bounds vertical stitched height in pixels for `scroll` (default `18000`, range `64`–`24000`).
+- `--timeout <dur>` sets the request timeout (default and maximum `10s`; `scroll` defaults to `20s`, maximum `30s`).
+- `--json` is always enabled; every operation emits versioned JSON.

@@ -42,6 +42,7 @@ GO_GATE_SCRIPTS = {
 }
 WEB_SHARED_MOBILE_PATHS = {
     "mobileapp/src/documents/references.ts",
+    "mobileapp/src/screens/promptIdentity.js",
     "mobileapp/src/screens/promptIdentityCases.json",
     "mobileapp/src/ui/ActionIcon.tsx",
     "mobileapp/src/ui/ActivityIcon.tsx",
