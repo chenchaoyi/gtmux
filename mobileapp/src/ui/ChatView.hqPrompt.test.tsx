@@ -48,3 +48,29 @@ test('the same prompt dispatched by another session is still collapsed', () => {
   const t = mount({from: {kind: 'agent', label: 'Codex', agent: 'Codex'}} as Partial<TranscriptTurn>);
   expect(promptText(t).props.numberOfLines).toBe(8);
 });
+
+test('SWK-003 gtmux system wake renders as muted system notification without human bubble or avatar', () => {
+  const wake = '» · gtmux·tick workspace reconciliation | pending:3 | pull: gtmux hq workspace reconcile --json · #8a8bd9';
+
+  // Server-stamped system sender
+  const stamped = mount({
+    prompt: wake,
+    from: {kind: 'system', label: 'gtmux'},
+  } as Partial<TranscriptTurn>);
+  expect(stamped.root.findAllByProps({testID: 'chat-system-wake'}).length).toBeGreaterThan(0);
+  expect(stamped.root.findAllByProps({testID: 'chat-user-bubble'}).length).toBe(0);
+  expect(stamped.root.findAllByProps({testID: 'chat-user-avatar'}).length).toBe(0);
+
+  // Legacy server fallback (from omitted) still recognizes gtmux wake and avoids human avatar
+  const legacy = mount({prompt: wake} as Partial<TranscriptTurn>);
+  expect(legacy.root.findAllByProps({testID: 'chat-system-wake'}).length).toBeGreaterThan(0);
+  expect(legacy.root.findAllByProps({testID: 'chat-user-bubble'}).length).toBe(0);
+  expect(legacy.root.findAllByProps({testID: 'chat-user-avatar'}).length).toBe(0);
+
+  // Real human workspace message keeps human user bubble
+  const ws = mount({
+    prompt: '[gtmux workspace message msg-1; matter fleet]\nPlease review PR #2142',
+  } as Partial<TranscriptTurn>);
+  expect(ws.root.findAllByProps({testID: 'chat-system-wake'}).length).toBe(0);
+  expect(ws.root.findAllByProps({testID: 'chat-user-bubble'}).length).toBeGreaterThan(0);
+});

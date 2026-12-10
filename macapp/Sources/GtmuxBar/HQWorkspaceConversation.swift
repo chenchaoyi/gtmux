@@ -337,8 +337,8 @@ struct HQTranscriptExchange: View {
             Label(l10n.tr("HQ conversation changed", "HQ 会话已切换"), systemImage: "arrow.triangle.2.circlepath")
                 .font(HQTypography.caption).foregroundStyle(.secondary).help(sessionBreak.kind)
         }
-        if turn.signal == true {
-            DisclosureGroup(l10n.tr("Background check", "后台自动巡检")) {
+        if turn.signal == true || turn.isSystemWake {
+            DisclosureGroup(turn.isSystemWake ? l10n.tr("gtmux · System wake", "gtmux · 系统唤醒") : l10n.tr("Background check", "后台自动巡检")) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(turn.prompt).font(HQTypography.code).textSelection(.enabled)
                     HQChatResponse(l10n: l10n, turn: turn, speakerLabel: speakerLabel, icon: icon)

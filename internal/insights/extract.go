@@ -142,9 +142,10 @@ func (a *sessionAccumulator) extractSkillsFromText(raw string, allowDollar bool)
 func (a *sessionAccumulator) humanPrompt(raw string, ts int64, hasImage bool) {
 	a.touchTime(ts)
 	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
+	if trimmed == "" || transcript.IsSystemWakePrompt(trimmed) {
 		return
 	}
+	trimmed = transcript.UnwrapWorkspaceMessage(trimmed)
 	text, kind := transcript.ClassifyUserPrompt(trimmed)
 	if kind == transcript.PromptDrop {
 		return

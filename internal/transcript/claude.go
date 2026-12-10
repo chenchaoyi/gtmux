@@ -377,19 +377,13 @@ func UnwrapPasted(s string) string {
 	return strings.TrimSpace(pastedTagRe.ReplaceAllString(s, ""))
 }
 
-// isGtmuxEchoLine reports whether a line is one of gtmux's own injected wake lines.
+// isGtmuxEchoLine reports whether a line is one of gtmux's own injected wake or control lines.
+// Real human workspace messages (`[gtmux workspace message ...]`) are never matched here.
 func isGtmuxEchoLine(t string) bool {
-	for _, p := range gtmuxEchoPrefixes {
-		if strings.HasPrefix(t, p) {
-			return true
-		}
+	if strings.HasPrefix(t, "[gtmux workspace message ") {
+		return false
 	}
-	return false
-}
-
-// isInjectedLine reports whether a line was injected rather than typed.
-func isInjectedLine(t string) bool {
-	if strings.HasPrefix(t, "[SYSTEM NOTIFICATION") {
+	if strings.HasPrefix(t, "[CONTROL gtmux:") {
 		return true
 	}
 	for _, p := range gtmuxEchoPrefixes {
@@ -397,7 +391,79 @@ func isInjectedLine(t string) bool {
 			return true
 		}
 	}
+	if strings.HasPrefix(t, Sigil) {
+		rest := strings.TrimSpace(strings.TrimPrefix(t, Sigil))
+		if strings.HasPrefix(rest, "gtmux·") {
+			return true
+		}
+		for _, g := range []string{"·", "◆", "▸", "●", "▲"} {
+			if strings.HasPrefix(rest, g) && strings.Contains(rest, "gtmux·") {
+				return true
+			}
+		}
+	}
 	return false
+}
+
+// IsSystemWakePrompt reports whether raw consists solely of gtmux system-injected wake,
+// control, or notification lines (as opposed to human prose or a real
+// `[gtmux workspace message ...]` turn).
+func IsSystemWakePrompt(raw string) bool {
+	s := strings.TrimSpace(UnwrapPasted(raw))
+	if s == "" || strings.HasPrefix(s, "[gtmux workspace message ") {
+		return false
+	}
+	s = harnessBlockRe.ReplaceAllString(s, "")
+	s = harnessOpenRe.ReplaceAllString(s, "")
+	matchedSystem := false
+	inQuote := false
+	for _, ln := range strings.Split(s, "\n") {
+		t := strings.TrimSpace(ln)
+		if t == "" || sessionBindingLine.MatchString(t) {
+			continue
+		}
+		if isGtmuxEchoLine(t) {
+			matchedSystem = true
+			inQuote = strings.Count(t, `"`)%2 == 1
+			continue
+		}
+		if inQuote {
+			if strings.Count(t, `"`)%2 == 1 {
+				inQuote = false
+			}
+			continue
+		}
+		if isInjectedLine(t) {
+			matchedSystem = true
+			continue
+		}
+		return false
+	}
+	return matchedSystem
+}
+
+// UnwrapWorkspaceMessage strips the `[gtmux workspace message <id>; <ctx>]` delivery
+// header from a human-authored HQ workspace message so analytics classify the real
+// user body accurately. Non-workspace prompts are returned unchanged.
+func UnwrapWorkspaceMessage(raw string) string {
+	s := strings.TrimSpace(UnwrapPasted(raw))
+	if !strings.HasPrefix(s, "[gtmux workspace message ") {
+		return raw
+	}
+	if _, body, ok := strings.Cut(s, "\n"); ok {
+		if trimmed := strings.TrimSpace(body); trimmed != "" {
+			return trimmed
+		}
+	}
+	return raw
+}
+
+// isInjectedLine reports whether a line was injected rather than typed.
+func isInjectedLine(t string) bool {
+	if strings.HasPrefix(t, "[SYSTEM NOTIFICATION") {
+		return true
+	}
+	return isGtmuxEchoLine(t)
 }
 
 // claudeWrapperTags are the exact synthetic tags Claude injects as "user" content.

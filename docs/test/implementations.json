@@ -1714,6 +1714,14 @@
       "TestLegacySelfTunnelReadSideAndTeardownCompatibility"
     ]
   },
+  "internal/app/turnsender_test.go": {
+    "cases": [
+      "SWK-001"
+    ],
+    "selectors": [
+      "TestSWK001_StampSendersMarksSystemWakesAndKeepsWorkspaceHuman"
+    ]
+  },
   "internal/app/update_test.go": {
     "cases": [
       "RLR-003"
@@ -3933,11 +3941,13 @@
   "internal/insights/insights_test.go": {
     "cases": [
       "INS-001",
-      "INS-002"
+      "INS-002",
+      "SWK-002"
     ],
     "selectors": [
       "TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning",
-      "TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction"
+      "TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction",
+      "TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages"
     ]
   },
   "internal/insights/pbt_test.go": {
@@ -5468,7 +5478,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -5517,7 +5527,8 @@
       "CQL-001",
       "CQL-003",
       "SDH-002",
-      "PMU-002"
+      "PMU-002",
+      "SWK-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -5570,7 +5581,8 @@
       "CQL-001 Web Chat deduplicates agent.queued_prompts against the active trailing persisted turn without hiding genuinely different queued prompts",
       "CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main",
       "activity counts repeated tools and renders ordered plain-text details",
-      "PMU-002 Web style.css spans single or odd trailing .profile-field full width without dangling borders"
+      "PMU-002 Web style.css spans single or odd trailing .profile-field full width without dangling borders",
+      "SWK-003 Web renders gtmux system wake turns as muted system-wake-row without human bubble or avatar"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -6081,6 +6093,14 @@
       "TestCHQ001ClaudeCommandPromotionAndLocalOutputExtraction"
     ]
   },
+  "internal/transcript/cleanprompt_test.go": {
+    "cases": [
+      "SWK-001"
+    ],
+    "selectors": [
+      "TestSWK001_IsSystemWakePromptAndWorkspaceMessageSeparation"
+    ]
+  },
   "internal/transcript/codex_large_cache_test.go": {
     "cases": [
       "LCL-001"
@@ -6339,10 +6359,12 @@
   },
   "macapp/Tests/GtmuxBarTests/DesktopChatPresentationTests.swift": {
     "cases": [
-      "SDH-003"
+      "SDH-003",
+      "SWK-003"
     ],
     "selectors": [
-      "testSDH003StepGroupHeadingIsStateInvariantAndMatchesCrossSurfaceSummary"
+      "testSDH003StepGroupHeadingIsStateInvariantAndMatchesCrossSurfaceSummary",
+      "testSWK003_SystemWakeTurnsNeverRenderAsHuman"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift": {
@@ -7142,7 +7164,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -8190,7 +8212,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -8592,7 +8614,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -8936,6 +8958,14 @@
     "selectors": [
       "CHP-003 floating Collapse all renders a compact opaque surface pill while keeping the outer bar transparent",
       "the detail screen hands the chat the chrome height and its slide"
+    ]
+  },
+  "mobileapp/src/ui/ChatView.hqPrompt.test.tsx": {
+    "cases": [
+      "SWK-003"
+    ],
+    "selectors": [
+      "SWK-003 gtmux system wake renders as muted system notification without human bubble or avatar"
     ]
   },
   "mobileapp/src/ui/ChatView.liveDisclosure.test.tsx": {
@@ -9358,7 +9388,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]

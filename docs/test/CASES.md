@@ -6,7 +6,7 @@ The catalogue covers 1810 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4437 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4443 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -587,6 +587,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HQP1-006 | Source ingestion uses exact conversation/time attribution, records ambiguous/unassigned observations and source gaps; cursor advances only with durable inbox. |
 | HQP1-007 | CLI operations enforce HQ authority and expose pending reconciliation; periodic ingestion/wake is independent from delivery and restart-safe. |
 | HQP1-008 | Schema 1 reads migrate without invented history, schema 2 prevents old writer loss, and seeded bilingual playbook explains safe processing. |
+| SWK-001 | Pure gtmux system wakes return IsSystemWakePrompt=true, PromptDrop, and receive From={Kind:system, Label:gtmux}; real workspace messages and user text stay human (From=nil) and are preserved. |
+| SWK-002 | Zero system wake/control messages are counted in PromptCount, TurnCount, HourBins, PromptBuckets, or CorrectionCount; real human and workspace messages are counted and classified accurately. |
+| SWK-003 | System wake turns render dedicated system wake UI (chat-system-wake / desktop-system-wake) with no human user bubble or human avatar; real human and workspace message turns keep human rendering. |
 | HTR-001 | Active inline survey returns 4 replyable options (1, 2, 3, 0); prose citations and dismissed surveys above a composer return nil. |
 | HTR-002 | Historical prompt above turn output + inline survey yields structured=false/draft='', Reach returns ReachWaiting, Deliver returns StateRefusedWaiting (not StateRefusedDraft); genuine no-box drafts with a compact footer remain protected as StateRefusedDraft. |
 | HTR-003 | Digit 0 dispatches key '0'; SendFailedBar renders and triggers View Terminal for draft/asking/unavailable/unconfirmed refusals; LiveTerminalModal displays fetched pane output and sends recovery keys via onSendKey. |

@@ -948,6 +948,37 @@
   // pane and never who caused it to arrive. gtmux performed the delivery and now says so
   // (`from` on a turn), so HQ's relay stops appearing under the reader's own face.
   // HQ is a role and wears a word; another session wears its agent's icon.
+  function isSystemWakePrompt(prompt, from) {
+    if (from && from.kind === 'system') return true;
+    if (from) return false;
+    var raw = String(prompt || '').replace(/<\/?pasted_content(?:\s+id="[^"]*")?\s*>/g, '').trim();
+    if (!raw || raw.indexOf('[gtmux workspace message ') === 0) return false;
+    var matched = false, inQuote = false;
+    var lines = raw.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i].trim();
+      if (!t) continue;
+      var isWake = t.indexOf('[CONTROL gtmux:') === 0 ||
+        t.indexOf('[SYSTEM NOTIFICATION') === 0 ||
+        t.indexOf('[gtmux]') === 0 ||
+        t.indexOf('» ') === 0 ||
+        (t.indexOf('»') === 0 && t.indexOf('gtmux·') >= 0);
+      if (isWake) {
+        matched = true;
+        var q = t.match(/"/g);
+        if (q && q.length % 2 === 1) inQuote = !inQuote;
+        continue;
+      }
+      if (inQuote) {
+        var q2 = t.match(/"/g);
+        if (q2 && q2.length % 2 === 1) inQuote = false;
+        continue;
+      }
+      return false;
+    }
+    return matched;
+  }
+
   function senderAvatarEl(from, size) {
     if (from.kind === 'agent') {
       var av = avatarEl({agent: from.agent || '', icon: !!from.agent}, size, false);
@@ -955,10 +986,10 @@
       return av;
     }
     var el = document.createElement('div');
-    el.className = 'sender-hq';
+    el.className = from.kind === 'system' ? 'sender-hq sender-system' : 'sender-hq';
     if (size) { el.style.width = size + 'px'; el.style.height = size + 'px'; }
-    el.textContent = 'HQ';
-    el.title = from.label || 'HQ';
+    el.textContent = from.kind === 'system' ? 'SYS' : 'HQ';
+    el.title = from.label || (from.kind === 'system' ? 'gtmux' : 'HQ');
     return el;
   }
 
@@ -968,7 +999,9 @@
     p.className = 'sender-note';
     p.textContent = from.kind === 'hq'
       ? T('from HQ', '来自 HQ')
-      : T('from ' + (from.label || 'another session'), '来自 ' + (from.label || '其他会话'));
+      : from.kind === 'system'
+        ? T('gtmux · System wake', 'gtmux · 系统唤醒')
+        : T('from ' + (from.label || 'another session'), '来自 ' + (from.label || '其他会话'));
     return p;
   }
 
@@ -4974,11 +5007,35 @@
       return ct;
     }
     if (t.prompt) {
-      var ur = document.createElement('div'); ur.className = 'urow';
-      var us = document.createElement('div'); us.className = 'message-stack user-message';
-      var ub = document.createElement('div'); ub.className = 'ububble'; ub.appendChild(mdRender(t.prompt, {codeKey: 'prompt-'+turnKey, session_id: t.session_id || currentAgent.session_id, home_id: currentAgent.home_id || ''})); us.appendChild(ub);
-      us.appendChild(messageMeta(t.prompt, t.time, t.from));
-      ur.appendChild(us); ur.appendChild(speakerAvatar(t.from ? t.from.kind : 'user', t.from || {}, t.from ? senderAvatarEl(t.from, 26) : userAvatarEl(26))); ct.appendChild(ur);
+      if (isSystemWakePrompt(t.prompt, t.from)) {
+        var sw = document.createElement('div');
+        sw.className = 'system-wake-row';
+        sw.setAttribute('data-testid', 'chat-system-wake');
+        var swHead = document.createElement('div');
+        swHead.className = 'system-wake-head';
+        var swIcon = document.createElement('span');
+        swIcon.className = 'system-wake-icon';
+        swIcon.setAttribute('aria-hidden', 'true');
+        swIcon.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.5L3.5 9h4.5l-1 5.5L12.5 7H8l1-5.5z"/></svg>';
+        var swLabel = document.createElement('span');
+        swLabel.className = 'system-wake-label';
+        swLabel.textContent = T('gtmux · System wake', 'gtmux · 系统唤醒');
+        swHead.appendChild(swIcon);
+        swHead.appendChild(swLabel);
+        var swBody = document.createElement('div');
+        swBody.className = 'system-wake-body';
+        swBody.textContent = t.prompt;
+        sw.appendChild(swHead);
+        sw.appendChild(swBody);
+        sw.appendChild(messageMeta(t.prompt, t.time, null));
+        ct.appendChild(sw);
+      } else {
+        var ur = document.createElement('div'); ur.className = 'urow';
+        var us = document.createElement('div'); us.className = 'message-stack user-message';
+        var ub = document.createElement('div'); ub.className = 'ububble'; ub.appendChild(mdRender(t.prompt, {codeKey: 'prompt-'+turnKey, session_id: t.session_id || currentAgent.session_id, home_id: currentAgent.home_id || ''})); us.appendChild(ub);
+        us.appendChild(messageMeta(t.prompt, t.time, t.from));
+        ur.appendChild(us); ur.appendChild(speakerAvatar(t.from ? t.from.kind : 'user', t.from || {}, t.from ? senderAvatarEl(t.from, 26) : userAvatarEl(26))); ct.appendChild(ur);
+      }
     }
     // A stitched HQ history may contain several different agent sessions.
     var a = Object.assign({}, currentAgent, {agent: t.agent || currentAgent.agent, profileTurn: {session_id: t.session_id, time: t.time}});

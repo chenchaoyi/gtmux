@@ -29,6 +29,24 @@ import XCTest
         XCTAssertTrue(human.isHuman)
         XCTAssertEqual(turn.identity(index: 0), turn.identity(index: 12), "source time preserves fold identity across positional changes")
     }
+    func testSWK003_SystemWakeTurnsNeverRenderAsHuman() throws {
+        let wake = "» · gtmux·tick workspace reconciliation | pending:3 · #8a8bd9"
+        let stamped = DesktopChatTurn(prompt: wake, response: "ok", segments: nil, time: nil, from: DesktopChatSender(kind: "system", label: "gtmux"))
+        XCTAssertTrue(stamped.isSystemWake)
+        XCTAssertFalse(stamped.isHuman)
+        XCTAssertEqual(stamped.senderLabel(.shared), L10n.shared.tr("gtmux · System wake", "gtmux · 系统唤醒"))
+
+        let legacy = DesktopChatTurn(prompt: wake, response: "ok", segments: nil, time: nil, from: nil)
+        XCTAssertTrue(legacy.isSystemWake)
+        XCTAssertFalse(legacy.isHuman)
+
+        let workspaceMsg = DesktopChatTurn(prompt: "[gtmux workspace message m1; matter auth]\nPlease check PR", response: "ok", segments: nil, time: nil, from: nil)
+        XCTAssertFalse(workspaceMsg.isSystemWake)
+        XCTAssertTrue(workspaceMsg.isHuman)
+
+        let hqTurn = HQChatTurn(prompt: wake, response: "ok", from: nil)
+        XCTAssertTrue(hqTurn.isSystemWake)
+    }
     func testParametersDescribeRequestedWorkWithoutInventingSuccessOrDuration() throws {
         let json = #"[{"title":"unknown","operation":"agent","input_kind":"parameters","input":"{\"description\":\"Review the adapter\",\"message\":\"Full instructions\"}"},{"title":"wait_agent","input_kind":"parameters","input":"{\"timeout_ms\":2500}"},{"title":"wait_agent","input_kind":"parameters","input":"{\"timeout_ms\":true}"},{"title":"vendor_tool"}]"#
         let steps = try JSONDecoder().decode([DesktopChatStep].self, from: Data(json.utf8))

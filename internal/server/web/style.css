@@ -3998,3 +3998,41 @@ select:disabled { opacity: .55; cursor: not-allowed; }
   color: var(--fg2);
   font-size: 11.5px;
 }
+
+/* gtmux system-injected wake/control signal — muted notice, never a human bubble. */
+.system-wake-row {
+  margin: 0 0 8px 36px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--divider);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(760px, 100%);
+}
+.system-wake-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.system-wake-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--fg2);
+  flex: 0 0 auto;
+}
+.system-wake-body {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .system-wake-row { margin-left: 0; }
+}

@@ -830,10 +830,45 @@ export interface TranscriptContext {
  * browser — which is nearly all of them, and those keep the reader's own avatar.
  */
 export interface TranscriptSender {
-  kind: 'hq' | 'agent';
-  label: string; // "HQ", or the sending session's name
+  kind: 'hq' | 'agent' | 'system';
+  label: string; // "HQ", "gtmux", or the sending session's name
   agent?: string; // the sender's agent, for its icon
   pane?: string; // the sending pane, when it has one
+}
+
+/**
+ * Reports whether a turn prompt is a gtmux system-injected wake/control signal
+ * (such as `» · gtmux·tick`, `» gtmux·startup`, `» ◆ gtmux·...`, `[CONTROL gtmux:...]`)
+ * rather than human-authored text or a real `[gtmux workspace message ...]` turn.
+ */
+export function isSystemWakePrompt(prompt?: string, from?: TranscriptSender): boolean {
+  if (from?.kind === 'system') return true;
+  if (from) return false;
+  const raw = (prompt || '').replace(/<\/?pasted_content(?:\s+id="[^"]*")?\s*>/g, '').trim();
+  if (!raw || raw.startsWith('[gtmux workspace message ')) return false;
+  let matched = false;
+  let inQuote = false;
+  for (const line of raw.split('\n')) {
+    const t = line.trim();
+    if (!t) continue;
+    const isWake =
+      t.startsWith('[CONTROL gtmux:') ||
+      t.startsWith('[SYSTEM NOTIFICATION') ||
+      t.startsWith('[gtmux]') ||
+      t.startsWith('» ') ||
+      (t.startsWith('»') && t.includes('gtmux·'));
+    if (isWake) {
+      matched = true;
+      if ((t.match(/"/g) || []).length % 2 === 1) inQuote = !inQuote;
+      continue;
+    }
+    if (inQuote) {
+      if ((t.match(/"/g) || []).length % 2 === 1) inQuote = false;
+      continue;
+    }
+    return false;
+  }
+  return matched;
 }
 export interface TranscriptTurn {
   turn_ordinal?: number;

@@ -99,3 +99,42 @@ func TestOwnWakeLineIsNotAUserGoal(t *testing.T) {
 		}
 	}
 }
+
+func TestSWK001_IsSystemWakePromptAndWorkspaceMessageSeparation(t *testing.T) {
+	systemCases := []string{
+		"» · gtmux·tick workspace reconciliation | pending:3 | HQ has not completed its coordination after repeated reminders; pull: gtmux hq workspace reconcile --json · #8a8bd9",
+		"» gtmux·startup │ your first turn — produce your STARTUP BRIEFING per AGENTS.md.",
+		"» ◆ gtmux·waiting  gtmux:0.0 (%14) │ goal:\"fix bug\nline 2\" · #112233",
+		"» ▸ gtmux·done  web:2.0 (%11) │ 3m",
+		"»· gtmux·tick compact without space",
+		"[CONTROL gtmux:self-rotate] ctx 82%",
+		"[SYSTEM NOTIFICATION] wake degraded",
+		"[gtmux] waiting·permission api:0.0",
+		"<pasted_content id=\"676c\">\n» · gtmux·tick  seq 1-2 · #abcdef\n</pasted_content id=\"676c\">",
+	}
+	for _, s := range systemCases {
+		if !IsSystemWakePrompt(s) {
+			t.Errorf("IsSystemWakePrompt(%q) = false, want true", s)
+		}
+		if txt, kind := ClassifyUserPrompt(s); kind != PromptDrop || txt != "" {
+			t.Errorf("ClassifyUserPrompt(%q) = (%q, %q), want (\"\", %q)", s, txt, kind, PromptDrop)
+		}
+	}
+
+	humanCases := []string{
+		"我睡觉了，你跟进整体工作，注意系统状态，明早向我汇报。",
+		"[gtmux workspace message msg-1; matter fleet]\nPlease review PR #2142",
+		"Check why » · gtmux·tick showed a human avatar",
+		"» · gtmux·tick  │ 2 done\nUser typed follow-up instruction",
+	}
+	for _, s := range humanCases {
+		if IsSystemWakePrompt(s) {
+			t.Errorf("IsSystemWakePrompt(%q) = true, want false (human prompt)", s)
+		}
+	}
+
+	ws := "[gtmux workspace message msg-1; matter fleet]\nInspect internal/app/turnsender.go"
+	if got := UnwrapWorkspaceMessage(ws); got != "Inspect internal/app/turnsender.go" {
+		t.Errorf("UnwrapWorkspaceMessage = %q, want stripped body", got)
+	}
+}

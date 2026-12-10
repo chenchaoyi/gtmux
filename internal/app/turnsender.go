@@ -42,8 +42,11 @@ const (
 // the last request. This used to parse the whole journal for every chat request, about
 // 110ms on a real 16 MB journal, every 8 seconds for as long as a chat was open.
 func stampSenders(turns []transcript.Turn, pane string, now int64) []transcript.Turn {
-	if pane == "" || len(turns) == 0 {
+	if len(turns) == 0 {
 		return turns
+	}
+	if pane == "" {
+		return stampSendersBy(turns, func(transcript.Turn) string { return "" }, paneLabel)
 	}
 	return stampSendersWith(turns, events.Sends.Senders(pane, now-sendLookback(turns, now)), paneLabel)
 }
@@ -83,6 +86,10 @@ func stampSendersBy(turns []transcript.Turn, actor func(transcript.Turn) string,
 	}
 	for i := range turns {
 		if turns[i].From != nil || turns[i].Prompt == "" {
+			continue
+		}
+		if transcript.IsSystemWakePrompt(turns[i].Prompt) {
+			turns[i].From = &transcript.Sender{Kind: "system", Label: "gtmux"}
 			continue
 		}
 		if s := senderFor(actor(turns[i]), once); s != nil {
