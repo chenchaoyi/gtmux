@@ -736,11 +736,8 @@ func loadPushTokens() []server.DeviceToken {
 
 func savePushTokens(toks []server.DeviceToken) {
 	path := pushTokensPath()
-	if err := state.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return
-	}
 	if b, err := json.Marshal(toks); err == nil {
-		_ = state.WriteFile(path, b, 0o600)
+		_ = state.WritePrivateFile(path, b)
 	}
 }
 
@@ -763,11 +760,8 @@ func loadShareState() server.ShareState {
 
 func saveShareState(st server.ShareState) {
 	path := sharePath()
-	if err := state.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return
-	}
 	if b, err := json.Marshal(st); err == nil {
-		_ = state.WriteFile(path, b, 0o600)
+		_ = state.WritePrivateFile(path, b)
 	}
 }
 
@@ -783,11 +777,8 @@ func loadDevices() []server.EnrolledDevice {
 
 func saveDevices(d []server.EnrolledDevice) {
 	path := devicesPath()
-	if err := state.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return
-	}
 	if b, err := json.Marshal(d); err == nil {
-		_ = state.WriteFile(path, b, 0o600)
+		_ = state.WritePrivateFile(path, b)
 	}
 }
 

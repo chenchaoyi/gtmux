@@ -23,7 +23,7 @@ func idleSinceWith(pane, loc, cwd, agent string, activityAt int64, scope *transc
 		return marked
 	}
 	fallback := activityAt
-	if rec, ok := rc.boundResume(loc, agent); ok && (rec.Agent != "codex" || hqpane.SameDir(rec.Cwd, cwd)) {
+	if rec, ok := rc.boundResumePane(pane, loc, agent); ok && (rec.Agent != "codex" || hqpane.SameDir(rec.Cwd, cwd)) {
 		last := scopedLastMessageTime(scope, rec.Agent, rec.SessionID)
 		if rec.Agent == "codex" {
 			// A known rollout without supported activity must not inherit a fresh

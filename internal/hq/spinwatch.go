@@ -17,8 +17,10 @@ import (
 const spinWatchThreshold int64 = 25 * 60
 
 var (
-	spinWatchMu   sync.Mutex
-	spinWorkSince = map[string]int64{} // paneID -> unix timestamp when continuous working started
+	spinWatchMu      sync.Mutex
+	spinWorkSince    = map[string]int64{} // paneID -> unix timestamp when continuous working started
+	spinWatchFindHQ  = hqpane.Find
+	spinWatchDeliver = hqnudge.Deliver
 )
 
 func spinWatchMarker(pane string) string { return state.StorePath("spinwatch", pane) }
@@ -28,13 +30,12 @@ func spinWatchMarker(pane string) string { return state.StorePath("spinwatch", p
 // spinWatchThreshold. Leaving `working` resets both the episode timer and the dedup
 // marker so a subsequent long run can escalate again.
 func spinWatchSweep(now int64, gather func() []radar.Pane) {
-	hq := hqpane.Find()
+	hq := spinWatchFindHQ()
 	panes := gather()
 	live := make(map[string]bool, len(panes))
 
+	var deliveries []string
 	spinWatchMu.Lock()
-	defer spinWatchMu.Unlock()
-
 	for _, p := range panes {
 		if p.PaneID == "" {
 			continue
@@ -61,12 +62,18 @@ func spinWatchSweep(now int64, gather func() []radar.Pane) {
 		mins := (now - since) / 60
 		msg := hqwake.Line(hqwake.ClassStuckWorking, fmt.Sprintf("%s (%s)", p.Loc, p.PaneID),
 			fmt.Sprintf("working continuously for %dm — check for spinning/thrashing", mins))
-		hqnudge.Deliver(hq, msg)
+		deliveries = append(deliveries, msg)
 	}
 	for pane := range spinWorkSince {
 		if !live[pane] {
 			delete(spinWorkSince, pane)
+			state.Remove(spinWatchMarker(pane))
 		}
+	}
+	spinWatchMu.Unlock()
+
+	for _, msg := range deliveries {
+		spinWatchDeliver(hq, msg)
 	}
 }
 

@@ -24,6 +24,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -152,11 +153,48 @@ func Dir() string { return state.HQHome() }
 // Path is the ledger file.
 func Path() string { return filepath.Join(Dir(), "advice.jsonl") }
 
-// FromHQHome reports whether this process is running as the supervisor, by the same
-// cwd-keyed rule the knowledge verbs and `events --ack` use.
+func lockPath() string { return filepath.Join(Dir(), ".advice.lock") }
+
+func withAdviceLock(fn func() error) error {
+	if err := state.MkdirAll(Dir(), 0o700); err != nil {
+		return err
+	}
+	f, err := state.OpenFile(lockPath(), os.O_CREATE|os.O_RDWR, 0o600)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
+	defer syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+	return fn()
+}
+
+func normalizeDirPath(p string) string {
+	if p == "" {
+		return ""
+	}
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return filepath.Clean(r)
+	}
+	return filepath.Clean(p)
+}
+
+// FromHQHome reports whether this process is running as the supervisor inside
+// HQ's home directory or any subdirectory beneath it, normalizing symlinks so
+// logical and physical paths agree.
 func FromHQHome() bool {
 	cwd, err := os.Getwd()
-	return err == nil && cwd == state.HQHome()
+	if err != nil {
+		return false
+	}
+	home := normalizeDirPath(state.HQHome())
+	cur := normalizeDirPath(cwd)
+	if home == "" || cur == "" {
+		return false
+	}
+	return cur == home || strings.HasPrefix(cur, home+string(filepath.Separator))
 }
 
 // read returns every record in order, skipping lines that do not parse (a truncated write
@@ -258,25 +296,28 @@ func Give(what, why, about string, now int64) (string, error) {
 	return GiveWithHarm(what, why, about, "", now)
 }
 
-// GiveWithHarm records a piece of advice tagged with an optional harm tier (low|medium|high).
-func GiveWithHarm(what, why, about, harmTier string, now int64) (string, error) {
+func validateGiveInputs(what, why, about, harmTier string) (string, string, string, string, error) {
 	what, why, about = strings.TrimSpace(what), strings.TrimSpace(why), strings.TrimSpace(about)
 	if what == "" {
-		return "", errors.New("advice: nothing to record (say what you advised)")
+		return "", "", "", "", errors.New("advice: nothing to record (say what you advised)")
 	}
 	if len(what) > whatMax {
-		return "", fmt.Errorf("advice: what is %d bytes, over the %d limit", len(what), whatMax)
+		return "", "", "", "", fmt.Errorf("advice: what is %d bytes, over the %d limit", len(what), whatMax)
 	}
 	if len(why) > whyMax {
-		return "", fmt.Errorf("advice: why is %d bytes, over the %d limit", len(why), whyMax)
+		return "", "", "", "", fmt.Errorf("advice: why is %d bytes, over the %d limit", len(why), whyMax)
 	}
 	if len(about) > aboutMax {
-		return "", fmt.Errorf("advice: about is %d bytes, over the %d limit", len(about), aboutMax)
+		return "", "", "", "", fmt.Errorf("advice: about is %d bytes, over the %d limit", len(about), aboutMax)
 	}
 	normHarm, ok := NormalizeHarmTier(harmTier)
 	if !ok {
-		return "", fmt.Errorf("advice: unknown harm tier %q (low | medium | high)", harmTier)
+		return "", "", "", "", fmt.Errorf("advice: unknown harm tier %q (low | medium | high)", harmTier)
 	}
+	return what, why, about, normHarm, nil
+}
+
+func giveWithHarmLocked(what, why, about, normHarm string, now int64) (string, error) {
 	live, err := List()
 	if err != nil {
 		return "", err
@@ -285,15 +326,42 @@ func GiveWithHarm(what, why, about, harmTier string, now int64) (string, error) 
 	return id, appendRecord(record{V: schemaV, Op: opGive, ID: id, At: now, What: what, Why: why, About: about, HarmTier: normHarm})
 }
 
+// GiveWithHarm records a piece of advice tagged with an optional harm tier (low|medium|high).
+func GiveWithHarm(what, why, about, harmTier string, now int64) (string, error) {
+	what, why, about, normHarm, err := validateGiveInputs(what, why, about, harmTier)
+	if err != nil {
+		return "", err
+	}
+	var id string
+	err = withAdviceLock(func() error {
+		var gerr error
+		id, gerr = giveWithHarmLocked(what, why, about, normHarm, now)
+		return gerr
+	})
+	if err != nil {
+		return "", err
+	}
+	return id, nil
+}
+
 // RecordOmission logs a verified silent omission (HQ skipped, throttled, or missed an
 // issue that later caused user intervention or failed a silent spot-check). It uses the
 // existing append-only give+mark ledger format for full backward compatibility.
 func RecordOmission(what, why, about, harmTier string, now int64) (string, error) {
-	id, err := GiveWithHarm(what, why, about, harmTier, now)
+	what, why, about, normHarm, err := validateGiveInputs(what, why, about, harmTier)
 	if err != nil {
 		return "", err
 	}
-	if err := appendRecord(record{V: schemaV, Op: opMark, ID: id, At: now, Outcome: Omission, Words: strings.TrimSpace(why)}); err != nil {
+	var id string
+	err = withAdviceLock(func() error {
+		var gerr error
+		id, gerr = giveWithHarmLocked(what, why, about, normHarm, now)
+		if gerr != nil {
+			return gerr
+		}
+		return appendRecord(record{V: schemaV, Op: opMark, ID: id, At: now, Outcome: Omission, Words: why})
+	})
+	if err != nil {
 		return "", err
 	}
 	return id, nil
@@ -310,21 +378,23 @@ func Mark(id, outcome, words string, now int64) error {
 	if len(words) > wordsMax {
 		return fmt.Errorf("advice: their words are %d bytes, over the %d limit", len(words), wordsMax)
 	}
-	live, err := List()
-	if err != nil {
-		return err
-	}
-	found := false
-	for _, a := range live {
-		if a.ID == id {
-			found = true
-			break
+	return withAdviceLock(func() error {
+		live, err := List()
+		if err != nil {
+			return err
 		}
-	}
-	if !found {
-		return fmt.Errorf("advice: no advice called %q", id)
-	}
-	return appendRecord(record{V: schemaV, Op: opMark, ID: id, At: now, Outcome: outcome, Words: words})
+		found := false
+		for _, a := range live {
+			if a.ID == id {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return fmt.Errorf("advice: no advice called %q", id)
+		}
+		return appendRecord(record{V: schemaV, Op: opMark, ID: id, At: now, Outcome: outcome, Words: words})
+	})
 }
 
 // Tally is the count over a window: the answer to "am I still advising, and is any of it

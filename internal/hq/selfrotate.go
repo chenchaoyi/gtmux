@@ -353,6 +353,8 @@ func selfRotateSensor(now int64) {
 	if agent == "codex" && sess != st.Session {
 		kind, at := transcript.CodexLastTurnBoundary(sess)
 		if transcript.CodexRecovery(sess).State != transcript.RecoveryReady || kind == "" || at.IsZero() {
+			st.CheckedAt = now
+			writeRotateState(st)
 			return // live identity alone does not establish a durable working generation
 		}
 	}

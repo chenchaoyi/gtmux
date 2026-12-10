@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1811 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1822 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4443 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4467 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 174 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -302,6 +302,16 @@
 | CHH-006 | Unresponsive or oversized WebSocket peers are closed promptly and their PTY child processes reaped even when the pane prints nothing; AttachCursor never forks when predict=0, while paused, or once idle quiescence is reached, and resumes on fresh activity when prediction is enabled. |
 | CHH-007 | Revoked device and expired guest SSE streams close on the next event/ping; /api/addresses returns 403 to guests; guest /api/agents omits cwd, icon, and launch_host; oversized POST bodies and >512-byte tokens return 400; iOS tokens are retired on 410 or 400 BadDeviceToken but retained on other errors; and oversized native collapse IDs hash to <=64 ASCII hex bytes. |
 | CHH-008 | Board truncates cleanly on valid UTF-8 runes and flags >32 KiB or >250 lines while playbook v70 caps handoff entries to 10; managedSnapshotPoints validates receipts without reading tar.gz archives twice; valid codex-frontends socket symlinks pass inspection while dead sockets and retired receipts are reaped/ignored past 128 files; hqworkspace logs error attributes; mine locks, bounds emitted IDs, reads LastPassAt cheaply, and backs off on errors; prompt matches display labels and all registered choosers; and /api/send marks delivered tasks, audits non-user actors, and reads width+cursor in one tmux query. |
+| CQH-001 | Raw .ledger.jsonl contains neither the candidate Lesson/Context plaintext nor Memory Summary/Exceptions plaintext in either path, while non-secret structural metadata (candidate IDs, counts, protected reason, encrypted BodyEnc) remains intact. |
+| CQH-002 | Every persisted file is replaced atomically with 0600 mode (no in-place O_TRUNC exposure or retained 0644 mode) and valid JSON/text payload. |
+| CQH-003 | Flags after positionals apply --reason, --defer-hours, and --json accurately; unknown flags and extra positional args return non-nil errors; EN and ZH `--help` output localized usage without Go's raw English flag dump. |
+| CQH-004 | Mixed fresh+stale reports display the fresh source age (e.g. just now / 2m ago), never 75d ago; all-stale reports fall back accurately to the newest observation or Report.At. |
+| CQH-005 | TasksByPane returns the newest live-epoch task per pane matching TaskForPane; pre-errored idle handling skips redundant transcript error re-reads; boundResumeForPaneWith resolves without invoking tmux.Display. |
+| CQH-006 | Oversized line is skipped without unbounded allocation, subsequent normal lines are parsed with exact source offsets, incomplete tail does not advance watermark, and dsh.Sessions.List is called at most once per mine.Run pass. |
+| CQH-007 | Truncated outputs stay within byte bounds and satisfy utf8.ValidString without split multi-byte runes or U+FFFD corruption. |
+| CQH-008 | FromHQHome returns true for symlinked HQ home and subdirs and false for sibling dirs; concurrent writes produce unique sequential IDs with zero lost records, deadlocks, or data races. |
+| CQH-009 | Exactly 1 duplicate push is delivered (others suppressed with dedup-cooldown), hourly cap is strictly enforced with zero race detector findings, and hq-notify-ledger.json stays valid JSON. |
+| CQH-010 | Failed repo preserves prior cached PRs and 0 succeeded repos never overwrites UpdatedAt; unready Codex updates CheckedAt to stop per-tick storms; HoldTriggerPRCI continues past PENDING to match later SUCCESS PR; spinWatchSweep unlocks before Deliver and removes dead-pane markers; diskHygieneSweep prunes stale spinwatch/gitwatch/prwatch markers while keeping last-run/cache.json; EnforceCommanderYield acquires lease before snapFn and yields closed on non-nil lease errors; repairStranded settles directly on waitAckConfirmed without recursing. |
 | CRA-001 | Codex folder-access dialog returns actionable WaitingOptions (2 choices) while Claude's default startup gate remains excluded from WaitingOptions. |
 | CRA-002 | Both logs preserve live CtxTok/CtxFrac and Codex preserves cumulative OutTok/InTok instead of falling back to zeroed delta counters. |
 | CRA-003 | baseComm extracts the clean executable basename without slicing mid-path, and limits evaluates Codex rollouts once per Get call. |

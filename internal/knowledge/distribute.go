@@ -592,7 +592,22 @@ func IssueURL(op knowledgeOp) string {
 	title := "[knowledge] " + t
 	body := renderPromotionCore(op)
 	if len(body) > 6000 {
-		body = body[:6000] + "\n…"
+		body = truncateUTF8Bytes(body, 6000) + "\n…"
 	}
 	return repo + "?title=" + url.QueryEscape(title) + "&body=" + url.QueryEscape(body)
+}
+
+// truncateUTF8Bytes shortens s to at most maxBytes without splitting a multi-byte UTF-8 rune.
+func truncateUTF8Bytes(s string, maxBytes int) string {
+	if maxBytes <= 0 {
+		return ""
+	}
+	if len(s) <= maxBytes {
+		return s
+	}
+	cut := maxBytes
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut]
 }

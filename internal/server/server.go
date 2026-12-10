@@ -36,6 +36,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -377,6 +378,7 @@ type Server struct {
 	preview          *previewStore
 	previewTransport *http.Transport
 	remoteRoutes     remoteRouteCache
+	hqNotifyMu       sync.Mutex
 	listenPort       atomic.Int32
 }
 

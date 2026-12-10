@@ -170,7 +170,7 @@ func saveHQNotifyLedger(l HQNotifyLedger) {
 	if err != nil {
 		return
 	}
-	_ = state.WriteFile(hqNotifyLedgerPath(), b, 0o600)
+	_ = state.WritePrivateFile(hqNotifyLedgerPath(), b)
 }
 
 // PushHQHighlight delivers an HQ-authored dynamic summary push to all eligible
@@ -304,66 +304,60 @@ func (s *Server) handleHQNotify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "title and body are required", http.StatusBadRequest)
 		return
 	}
-	now := time.Now().Unix()
-	quietActive := false
-	presence := "available"
-	if s.deps.HQNotifyContext != nil {
-		quietActive, presence = s.deps.HQNotifyContext(now)
-	}
-	ledger := loadHQNotifyLedger()
-	verdict := EvaluateHQNotifyGate(HQNotifyGateInput{
-		Req:         req,
-		Now:         now,
-		QuietActive: quietActive,
-		Presence:    presence,
-		Ledger:      ledger,
-	})
-	res := HQNotifyResult{
-		Channel:  KindHQHighlight,
-		DedupKey: verdict.DedupKey,
-		Presence: presence,
-	}
-	if !verdict.Allow {
-		res.Suppressed = true
-		res.Reason = verdict.Reason
-		if s.deps.OnHQNotifyAudit != nil {
-			s.deps.OnHQNotifyAudit(req, res)
+	var res HQNotifyResult
+	func() {
+		s.hqNotifyMu.Lock()
+		defer s.hqNotifyMu.Unlock()
+
+		now := time.Now().Unix()
+		quietActive := false
+		presence := "available"
+		if s.deps.HQNotifyContext != nil {
+			quietActive, presence = s.deps.HQNotifyContext(now)
 		}
-		writeJSON(w, http.StatusOK, res)
-		return
-	}
-	isCritical := strings.EqualFold(strings.TrimSpace(req.Urgency), "critical")
-	if !isCritical && s.deps.HQNotifyVoI != nil {
-		if skip, reason := s.deps.HQNotifyVoI(req, presence, now); skip {
+		ledger := loadHQNotifyLedger()
+		verdict := EvaluateHQNotifyGate(HQNotifyGateInput{
+			Req:         req,
+			Now:         now,
+			QuietActive: quietActive,
+			Presence:    presence,
+			Ledger:      ledger,
+		})
+		res = HQNotifyResult{
+			Channel:  KindHQHighlight,
+			DedupKey: verdict.DedupKey,
+			Presence: presence,
+		}
+		if !verdict.Allow {
 			res.Suppressed = true
-			if reason == "" {
-				reason = "voi-skip"
-			}
-			res.Reason = reason
-			if s.deps.OnHQNotifyAudit != nil {
-				s.deps.OnHQNotifyAudit(req, res)
-			}
-			writeJSON(w, http.StatusOK, res)
+			res.Reason = verdict.Reason
 			return
 		}
-	}
-	if s.deps.Push == nil {
-		res.Suppressed = true
-		res.Reason = "push-unconfigured"
-		if s.deps.OnHQNotifyAudit != nil {
-			s.deps.OnHQNotifyAudit(req, res)
+		isCritical := strings.EqualFold(strings.TrimSpace(req.Urgency), "critical")
+		if !isCritical && s.deps.HQNotifyVoI != nil {
+			if skip, reason := s.deps.HQNotifyVoI(req, presence, now); skip {
+				res.Suppressed = true
+				if reason == "" {
+					reason = "voi-skip"
+				}
+				res.Reason = reason
+				return
+			}
 		}
-		writeJSON(w, http.StatusOK, res)
-		return
-	}
-	sent := s.deps.Push.PushHQHighlight(req, verdict.DedupKey)
-	res.Sent = sent
-	if sent > 0 {
-		saveHQNotifyLedger(verdict.Next)
-	} else {
-		res.Suppressed = true
-		res.Reason = "no-eligible-devices"
-	}
+		if s.deps.Push == nil {
+			res.Suppressed = true
+			res.Reason = "push-unconfigured"
+			return
+		}
+		sent := s.deps.Push.PushHQHighlight(req, verdict.DedupKey)
+		res.Sent = sent
+		if sent > 0 {
+			saveHQNotifyLedger(verdict.Next)
+		} else {
+			res.Suppressed = true
+			res.Reason = "no-eligible-devices"
+		}
+	}()
 	if s.deps.OnHQNotifyAudit != nil {
 		s.deps.OnHQNotifyAudit(req, res)
 	}

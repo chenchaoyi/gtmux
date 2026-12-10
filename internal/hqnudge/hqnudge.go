@@ -493,7 +493,7 @@ func enqueueKeyed(x io, key, msg string, dueNano int64) {
 	now := x.nowNano()
 	if name := pendingKey(field); name != "" {
 		wakeStage("act.wake.scheduled", name, "", diag.OK, "updated")
-		if err := state.WriteFile(filepath.Join(queueDir(), name), []byte(msg), 0600); err != nil {
+		if err := state.WritePrivateFile(filepath.Join(queueDir(), name), []byte(msg)); err != nil {
 			queueFailure(now, err)
 		} else {
 			wakeStage("act.wake.merged", name, "", diag.OK, "pending-key")

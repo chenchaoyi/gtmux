@@ -320,7 +320,7 @@ func savePresence(snap PresenceSnapshot) {
 	if err != nil {
 		return
 	}
-	_ = state.WriteFile(presenceFilePath(), b, 0o600)
+	_ = state.WritePrivateFile(presenceFilePath(), b)
 }
 
 // presenceSweep runs inside serve's SlowTickEval. It samples platform HID idle and

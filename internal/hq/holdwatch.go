@@ -53,14 +53,14 @@ func EvaluateHoldTriggerPredicate(h hqworkspace.GoalHold, env HoldTriggerEnv) (b
 				if st == "SUCCESS" || st == "FAILURE" || st == "ERROR" {
 					return true, fmt.Sprintf("%s#%d CI %s", pr.Repo, pr.Number, st)
 				}
-				return false, ""
+				continue
 			}
 			if numTarget == 0 && strings.EqualFold(pr.Branch, target) {
 				st := strings.ToUpper(strings.TrimSpace(pr.CheckState))
 				if st == "SUCCESS" || st == "FAILURE" || st == "ERROR" {
 					return true, fmt.Sprintf("%s#%d (%s) CI %s", pr.Repo, pr.Number, pr.Branch, st)
 				}
-				return false, ""
+				continue
 			}
 		}
 		return false, ""

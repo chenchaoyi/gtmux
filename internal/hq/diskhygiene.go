@@ -56,7 +56,7 @@ const (
 // churnMarkerDirs are the per-pane ephemeral marker dirs that accumulate a file per pane
 // and never clean up a dead pane's leftover. Deliberately NOT resume/usage/usagewarn —
 // those back the digest + idle-since computation and must not be aged out.
-var churnMarkerDirs = []string{"frame", "cpu", "goalchanged", "sends"}
+var churnMarkerDirs = []string{"frame", "cpu", "goalchanged", "sends", "spinwatch"}
 
 // LaunchdCaptures are the launchd StandardOut/ErrPath redirects, which launchd never
 // rotates: the ones under logs/ and, until each plist is regenerated, the legacy names in
@@ -100,6 +100,13 @@ func diskHygieneSweep(now int64) {
 				return live[strings.TrimSuffix(file, ".json")] // "%12", or the send record "%12.json"
 			})
 		}
+	}
+	// Prune stale dedup markers under gitwatch/ and prwatch/, preserving active
+	// scheduler/cache files (`last-run`, `cache.json`).
+	for _, dir := range []string{"gitwatch", "prwatch"} {
+		_ = pruneDir(state.StorePath(dir), markerMaxAge, noSizeCap, nowT, func(file string) bool {
+			return !strings.HasPrefix(file, "seen-")
+		})
 	}
 	// 4) dead Codex frontend socket dirs, retired frontend receipts, and stale orphan
 	// per-session usage counter files whose backing native transcripts no longer exist.

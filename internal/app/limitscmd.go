@@ -110,17 +110,63 @@ func cmdLimits(args []string) int {
 		fmt.Println()
 		fmt.Println("  " + line)
 	}
-	if r.At > 0 {
-		delta := now.Sub(time.Unix(r.At, 0))
-		if delta < time.Minute {
-			i18n.Say(i18n.Dim+"read just now"+i18n.Reset, i18n.Dim+"刚刚读取"+i18n.Reset)
-		} else {
-			age := humanize.AgeShort(int64(delta.Seconds()))
-			i18n.Say(fmt.Sprintf("%sread %s ago%s", i18n.Dim, age, i18n.Reset),
-				fmt.Sprintf("%s%s 前读取%s", i18n.Dim, age, i18n.Reset))
-		}
+	if footer := formatLimitsFooter(r, now); footer != "" {
+		fmt.Println(footer)
 	}
 	return 0
+}
+
+// limitsFooterReadAt picks the newest fresh source observation time so live
+// Codex/Agy/balance readings are not labeled with an older cached Claude scrape
+// timestamp. When all sources are stale or lack per-window timestamps, it falls
+// back to the newest observed timestamp, then r.At.
+func limitsFooterReadAt(r limits.Report) int64 {
+	var freshMax, anyMax int64
+	for _, w := range r.Windows {
+		if w.ObservedAt <= 0 {
+			continue
+		}
+		if w.ObservedAt > anyMax {
+			anyMax = w.ObservedAt
+		}
+		if !w.Stale && w.ObservedAt > freshMax {
+			freshMax = w.ObservedAt
+		}
+	}
+	for _, b := range r.Balances {
+		if b.ObservedAt <= 0 {
+			continue
+		}
+		if b.ObservedAt > anyMax {
+			anyMax = b.ObservedAt
+		}
+		if b.ObservedAt > freshMax {
+			freshMax = b.ObservedAt
+		}
+	}
+	if freshMax > 0 {
+		return freshMax
+	}
+	if anyMax > 0 {
+		return anyMax
+	}
+	return r.At
+}
+
+func formatLimitsFooter(r limits.Report, now time.Time) string {
+	readAt := limitsFooterReadAt(r)
+	if readAt <= 0 {
+		return ""
+	}
+	delta := now.Sub(time.Unix(readAt, 0))
+	if delta < time.Minute {
+		return i18n.Tr(i18n.Dim+"read just now"+i18n.Reset, i18n.Dim+"刚刚读取"+i18n.Reset)
+	}
+	age := humanize.AgeShort(int64(delta.Seconds()))
+	return i18n.Tr(
+		fmt.Sprintf("%sread %s ago%s", i18n.Dim, age, i18n.Reset),
+		fmt.Sprintf("%s%s 前读取%s", i18n.Dim, age, i18n.Reset),
+	)
 }
 
 // unknownLine says why an agent's plan is missing, and what brings it back.

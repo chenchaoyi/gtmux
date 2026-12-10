@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/chenchaoyi/gtmux/internal/advice"
 	"github.com/chenchaoyi/gtmux/internal/events"
@@ -94,7 +95,11 @@ func hqProposalActWithFeedback(req server.HQProposalActRequest, now int64) (hqPr
 		}
 		title := fmt.Sprintf("Auto-allow %s: %s", updated.Category, updated.Summary)
 		if len(title) > 180 {
-			title = title[:180]
+			cut := 180
+			for cut > 0 && !utf8.RuneStart(title[cut]) {
+				cut--
+			}
+			title = title[:cut]
 		}
 		body := fmt.Sprintf("Commander granted standing L2 auto-allow for reversible action (%s).\n\nAction: %s", updated.Category, updated.ProposedAction)
 		if updated.Project != "" {
@@ -238,12 +243,95 @@ func hqProposalsUsage() {
     一键处置提案；常驻自动许可（always）仅限可逆 L1/L2 提案。`)
 }
 
+func hqNotifyUsage() {
+	i18n.Say(`usage: gtmux hq notify --title <text> --body <text> [options]
+
+  --title <text>       Short notification title (required)
+  --body <text>        1-2 sentence HQ dynamic summary (required)
+  --pane <%N>          Optional target tmux pane
+  --session <id>       Optional target session ID
+  --home <id>          Optional target home ID
+  --matter <id>        Optional workspace matter ID
+  --proposal <id>      Optional proposal ID
+  --urgency <level>    normal|high|critical (default normal)
+  --harm <tier>        Preventable harm tier: low|medium|high
+  --away-only          Deliver only when commander presence is Away
+  --port <port>        Local gtmux serve port
+  --json               Output raw JSON response`,
+		`用法：gtmux hq notify --title <标题> --body <内容> [参数]
+
+  --title <标题>       简短通知标题（必填）
+  --body <内容>        1-2 句 HQ 动态摘要（必填）
+  --pane <%N>          可选目标 tmux pane
+  --session <id>       可选目标会话 ID
+  --home <id>          可选目标 home ID
+  --matter <id>        可选工作区事项 ID
+  --proposal <id>      可选提案 ID
+  --urgency <级别>     normal|high|critical（默认 normal）
+  --harm <等级>        可预防伤害等级：low|medium|high
+  --away-only          仅在指挥官离开（Away）时推送
+  --port <端口>        本地 gtmux serve 端口
+  --json               输出原始 JSON 响应`)
+}
+
+// parseInterleavedFlags parses flags and positional arguments in any order
+// while preserving Go flag semantics, `--` termination, and `-h`/`--help`.
+func parseInterleavedFlags(fs *flag.FlagSet, args []string) ([]string, error) {
+	type boolFlag interface{ IsBoolFlag() bool }
+	var pos []string
+	for len(args) > 0 {
+		a := args[0]
+		if a == "--" {
+			pos = append(pos, args[1:]...)
+			break
+		}
+		if !strings.HasPrefix(a, "-") || a == "-" {
+			pos = append(pos, a)
+			args = args[1:]
+			continue
+		}
+		name := strings.TrimLeft(a, "-")
+		hasEq := false
+		if eq := strings.IndexByte(name, '='); eq >= 0 {
+			name = name[:eq]
+			hasEq = true
+		}
+		f := fs.Lookup(name)
+		if f == nil {
+			// Unknown flag or -h/--help: let fs.Parse invoke fs.Usage / return standard error.
+			if err := fs.Parse(args[:1]); err != nil {
+				return nil, err
+			}
+			args = args[1:]
+			continue
+		}
+		isBool := false
+		if bf, ok := f.Value.(boolFlag); ok && bf.IsBoolFlag() {
+			isBool = true
+		}
+		take := 1
+		if !hasEq && !isBool && len(args) >= 2 {
+			take = 2
+		}
+		if err := fs.Parse(args[:take]); err != nil {
+			return nil, err
+		}
+		args = args[take:]
+	}
+	return pos, nil
+}
+
 func cmdHQProposalsList(args []string) error {
 	fs := flag.NewFlagSet("gtmux hq proposals list", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = hqProposalsUsage
 	asJSON := fs.Bool("json", false, "output JSON")
 	all := fs.Bool("all", false, "include decided and expired proposals")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
 	b, err := hqProposalsJSON(*all)
 	if err != nil {
@@ -276,6 +364,8 @@ func cmdHQProposalsList(args []string) error {
 
 func cmdHQProposalsCreate(args []string) error {
 	fs := flag.NewFlagSet("gtmux hq proposals create", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = hqProposalsUsage
 	category := fs.String("category", hqworkspace.ProposalCategoryMomentum, "neglect|momentum|hygiene|autonomy_upgrade")
 	project := fs.String("project", "", "project name")
 	matterID := fs.String("matter", "", "linked workspace matter ID")
@@ -290,6 +380,9 @@ func cmdHQProposalsCreate(args []string) error {
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
 	now := time.Now().Unix()
 	var refs []string
@@ -331,19 +424,28 @@ func cmdHQProposalsCreate(args []string) error {
 
 func cmdHQProposalsAct(args []string) error {
 	fs := flag.NewFlagSet("gtmux hq proposals act", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = hqProposalsUsage
 	id := fs.String("id", "", "proposal ID")
 	action := fs.String("action", "", "approve|defer|dismiss|always")
 	reason := fs.String("reason", "", "optional note or dismissal reason")
 	deferHours := fs.Int("defer-hours", 4, "defer duration in hours when --action defer")
 	asJSON := fs.Bool("json", false, "output JSON")
-	if err := fs.Parse(args); err != nil {
+	pos, err := parseInterleavedFlags(fs, args)
+	if err != nil {
 		return err
 	}
-	if *id == "" && fs.NArg() >= 1 {
-		*id = fs.Arg(0)
+	idx := 0
+	if *id == "" && idx < len(pos) {
+		*id = pos[idx]
+		idx++
 	}
-	if *action == "" && fs.NArg() >= 2 {
-		*action = fs.Arg(1)
+	if *action == "" && idx < len(pos) {
+		*action = pos[idx]
+		idx++
+	}
+	if idx < len(pos) {
+		return fmt.Errorf("unexpected argument %q", pos[idx])
 	}
 	res, err := hqProposalActWithFeedback(server.HQProposalActRequest{
 		ID:       *id,
@@ -380,6 +482,8 @@ func cmdHQNotify(args []string) int {
 
 func runHQNotify(args []string) error {
 	fs := flag.NewFlagSet("gtmux hq notify", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = hqNotifyUsage
 	title := fs.String("title", "", "short notification title")
 	body := fs.String("body", "", "1-2 sentence HQ dynamic summary")
 	pane := fs.String("pane", "", "optional target tmux pane (%N)")
@@ -394,6 +498,9 @@ func runHQNotify(args []string) error {
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
 	if strings.TrimSpace(*title) == "" || strings.TrimSpace(*body) == "" {
 		return fmt.Errorf("gtmux hq notify requires --title and --body")

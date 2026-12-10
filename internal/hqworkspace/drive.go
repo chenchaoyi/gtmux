@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
@@ -150,10 +151,7 @@ func (s *Store) driveIntent(matter, action, reply string, revision uint64, at in
 			return ErrConflict
 		}
 		out.State = verdict.State
-		out.Evidence = verdict.Evidence
-		if len(out.Evidence) > 4096 {
-			out.Evidence = out.Evidence[:4096]
-		}
+		out.Evidence = truncateUTF8Bytes(verdict.Evidence, 4096)
 		if out.State != "queued" && out.State != "landed" {
 			out.State = "uncertain"
 			if verdict.SafeHold {
@@ -253,4 +251,19 @@ func reserveDriverHistory(d *Database, m Matter, o Observation, at int64) {
 			return
 		}
 	}
+}
+
+// truncateUTF8Bytes shortens s to at most maxBytes without splitting a multi-byte UTF-8 rune.
+func truncateUTF8Bytes(s string, maxBytes int) string {
+	if maxBytes <= 0 {
+		return ""
+	}
+	if len(s) <= maxBytes {
+		return s
+	}
+	cut := maxBytes
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut]
 }

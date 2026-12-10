@@ -10,10 +10,12 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/dsh"
 )
 
+var listDSHSessionsFn = func() ([]dsh.Session, error) { return dsh.Sessions.List() }
+
 func dshIdentity(path string) (dsh.Session, error) {
 	// The header's ID may contain escapes, so resolve the selected artifact by its
 	// parent segment through discovery. Never mine historical generations or copies.
-	sessions, err := dsh.Sessions.List()
+	sessions, err := listDSHSessionsFn()
 	if err != nil {
 		return dsh.Session{}, err
 	}
@@ -24,10 +26,29 @@ func dshIdentity(path string) (dsh.Session, error) {
 	}
 	return dsh.Session{}, os.ErrNotExist
 }
-func readDSH(path string, start int64, o readOpts) (readResult, int64, error) {
-	session, err := dshIdentity(path)
+
+func dshSessionsByPath() (map[string]dsh.Session, error) {
+	sessions, err := listDSHSessionsFn()
 	if err != nil {
-		return readResult{}, start, err
+		return nil, err
+	}
+	byPath := make(map[string]dsh.Session, len(sessions))
+	for _, s := range sessions {
+		byPath[filepath.Clean(s.Path)] = s
+	}
+	return byPath, nil
+}
+
+func readDSH(path string, start int64, o readOpts) (readResult, int64, error) {
+	var session dsh.Session
+	if o.dshSession != nil {
+		session = *o.dshSession
+	} else {
+		var err error
+		session, err = dshIdentity(path)
+		if err != nil {
+			return readResult{}, start, err
+		}
 	}
 	fi, err := os.Stat(path)
 	if err != nil {

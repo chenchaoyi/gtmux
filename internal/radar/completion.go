@@ -33,7 +33,7 @@ func paneCompletionWith(pane, loc, cwd, agent string, pid int, status string, at
 		}
 		return "", 0, instance
 	}
-	rec, bound := rc.boundResume(loc, agent)
+	rec, bound := rc.boundResumePane(pane, loc, agent)
 	if bound {
 		instance += ":" + rec.HomeID + ":" + rec.SessionID
 	}

@@ -1,0 +1,131 @@
+{
+  "id": "core-hq-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, agent self-review",
+    "date": "2026-12-10",
+    "decision": "Approve Core & HQ security, reliability, CLI, and performance hardening test design (CQH-001 through CQH-010) before creating any test files",
+    "notes": "Pins vault plaintext scrubbing on sensitive commits and migration, atomic WritePrivateFile persistence across state writers, interleaved positional/flag parsing and bilingual usage for hq proposals/notify, accurate limits footer timestamps across mixed-age sources, O(Panes + Tasks) radar/digest task indexing and redundant probe elimination, bounded 4 MiB mine readLog plus single-pass DSH listing, UTF-8 rune-safe truncation, advice symlink/subtree HQ detection and flock serialization, concurrent handleHQNotify serialization, and HQ sensor/reliability fixes (prwatch, selfrotate, holdwatch, spinwatch, diskhygiene, yieldguard, repairStranded)."
+  },
+  "cases": [
+    {
+      "id": "CQH-001",
+      "layer": "L1",
+      "description": "Sensitive knowledge commits and vault migration scrub plaintext from candidate source Lesson/Context and Memory Summary/Exceptions before writing .ledger.jsonl",
+      "setup": "Isolated HQ knowledge home with a pending capture candidate carrying secret Lesson and Context strings, a sensitive knowledgeOp carrying Memory Summary and Exceptions, and a legacy plaintext sensitive ledger record containing source Lesson, Context, and Memory fields.",
+      "action": "Commit a sensitive entry accepting the pending capture candidate via commitKnowledgeInternal, and run EncryptSensitiveLedger against the legacy sensitive ledger.",
+      "expected": "Raw .ledger.jsonl contains neither the candidate Lesson/Context plaintext nor Memory Summary/Exceptions plaintext in either path, while non-secret structural metadata (candidate IDs, counts, protected reason, encrypted BodyEnc) remains intact.",
+      "planned_files": [
+        "internal/knowledge/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-002",
+      "layer": "L1",
+      "description": "Persisted configuration, credentials, queue, vault key/pub, notify ledger, PR cache, and presence files publish atomically with 0600 private permissions via WritePrivateFile (or atomic 0600 temp+rename outside managed roots)",
+      "setup": "Isolated HOME with permissive umask (0) and pre-existing 0644 files across config, devices, share, push tokens, remotes, hqnudge keyed queue entry, vault key/pub (both managed and custom GTMUX_HQ_HOME), hq-notify-ledger, prwatch cache, and presence.",
+      "action": "Invoke each persistence writer to overwrite the existing files and verify resulting file modes, inode replacement (atomic publish), and valid persisted contents.",
+      "expected": "Every persisted file is replaced atomically with 0600 mode (no in-place O_TRUNC exposure or retained 0644 mode) and valid JSON/text payload.",
+      "planned_files": [
+        "internal/app/core_hardening_test.go",
+        "internal/connect/core_hardening_test.go",
+        "internal/hq/core_hardening_test.go",
+        "internal/hqnudge/core_hardening_test.go",
+        "internal/knowledge/core_hardening_test.go",
+        "internal/server/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-003",
+      "layer": "L1",
+      "description": "gtmux hq proposals act parses positional <id> and <action> interleaved with flags in any order, rejects unknown flags and extra positional args cleanly, and hq proactive subcommands print bilingual EN/ZH usage",
+      "setup": "Isolated HQ workspace containing an open reversible proposal and GTMUX_LANG switched between en and zh.",
+      "action": "Run cmdHQProposalsAct with flags after positionals (`<id> dismiss --reason later --json`), flags before/between positionals (`--defer-hours 6 <id> defer --reason busy`), unknown flags, extra positional args, and `--help` across proposals and notify subcommands in EN and ZH.",
+      "expected": "Flags after positionals apply --reason, --defer-hours, and --json accurately; unknown flags and extra positional args return non-nil errors; EN and ZH `--help` output localized usage without Go's raw English flag dump.",
+      "planned_files": [
+        "internal/app/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-004",
+      "layer": "L1",
+      "description": "gtmux limits footer timestamp uses the newest fresh source observation instead of an older cached Claude scrape timestamp",
+      "setup": "Synthetic limits.Report fixtures: (a) stale 75d-old Claude window + Report.At alongside fresh today Codex/Agy windows; (b) filtered Codex-only report inheriting old Report.At; (c) all-stale windows falling back to newest observation/Report.At.",
+      "action": "Compute footer timestamp and render formatted EN/ZH footer lines at pinned `now`.",
+      "expected": "Mixed fresh+stale reports display the fresh source age (e.g. just now / 2m ago), never 75d ago; all-stale reports fall back accurately to the newest observation or Report.At.",
+      "planned_files": [
+        "internal/app/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-005",
+      "layer": "L1",
+      "description": "dispatch.TasksByPane indexes live-epoch tasks once in O(Tasks) for O(1) per-pane lookups, radar skips redundant second scopedLastMessageError when already errored, and boundResumeForPaneWith avoids tmux.Display when paneID is supplied",
+      "setup": "Dispatch ledger with multiple tasks across panes and epochs (including pre-epoch stale tasks and multiple generations per pane), plus radar unit fixtures with pre-errored state and terminal-client pane attachment.",
+      "action": "Run dispatch.TasksByPane / IndexTasksByPane, invoke stuckDispatchKindForTask with pre-indexed tasks, verify GatherDigest/agents lookup parity, and exercise boundResumeForPaneWith with an explicit paneID.",
+      "expected": "TasksByPane returns the newest live-epoch task per pane matching TaskForPane; pre-errored idle handling skips redundant transcript error re-reads; boundResumeForPaneWith resolves without invoking tmux.Display.",
+      "planned_files": [
+        "internal/dispatch/core_hardening_test.go",
+        "internal/radar/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-006",
+      "layer": "L1",
+      "description": "mine readLog caps line buffering at 4 MiB via ReadSlice while advancing exact byte offsets past oversized lines, and mine.Run lists DSH sessions once per pass instead of O(F^2)",
+      "setup": "Synthetic transcript containing a normal line, a >4 MiB oversized line terminated by newline, another normal line, and an incomplete trailing line; plus a multi-file DSH root with a counting spy around dsh.Sessions.List.",
+      "action": "Run readLog incrementally across the oversized-line fixture and run mine.Run across multiple DSH session files.",
+      "expected": "Oversized line is skipped without unbounded allocation, subsequent normal lines are parsed with exact source offsets, incomplete tail does not advance watermark, and dsh.Sessions.List is called at most once per mine.Run pass.",
+      "planned_files": [
+        "internal/mine/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-007",
+      "layer": "L1",
+      "description": "Truncation in knowledge.IssueURL, hqworkspace drive evidence, and hqworkspace delivery evidence cuts strictly on valid UTF-8 rune boundaries",
+      "setup": "Long multi-byte CJK/emoji strings exceeding 6000 bytes (knowledge promotion body) and 4096 bytes (hqworkspace drive and delivery evidence) whose byte cap lands mid-rune.",
+      "action": "Generate IssueURL and execute drive/delivery receipt recording with oversized multi-byte UTF-8 evidence.",
+      "expected": "Truncated outputs stay within byte bounds and satisfy utf8.ValidString without split multi-byte runes or U+FFFD corruption.",
+      "planned_files": [
+        "internal/knowledge/core_hardening_test.go",
+        "internal/hqworkspace/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-008",
+      "layer": "L1",
+      "description": "advice.FromHQHome resolves symlinks and accepts HQ subdirectories while rejecting sibling prefix directories, and GiveWithHarm/RecordOmission/Mark serialize under advisory flock without duplicate IDs or deadlocks",
+      "setup": "Temp HQ home accessed via symlinked parent and subdirectory (`notes/`), sibling directory with matching prefix (`hq-other`), and concurrent goroutines calling GiveWithHarm, RecordOmission, and Mark.",
+      "action": "Evaluate FromHQHome from symlinked root, subdirectory, and sibling directory; run concurrent GiveWithHarm/RecordOmission/Mark calls under `-race`.",
+      "expected": "FromHQHome returns true for symlinked HQ home and subdirs and false for sibling dirs; concurrent writes produce unique sequential IDs with zero lost records, deadlocks, or data races.",
+      "planned_files": [
+        "internal/advice/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-009",
+      "layer": "L1",
+      "description": "POST /api/hq/notify serializes ledger load, gate check, push delivery, and atomic ledger save under Server mutex so concurrent duplicate requests cannot bypass dedup or hourly caps",
+      "setup": "httptest Server with master token, registered push device token, and stubbed relay transport receiving concurrent identical /api/hq/notify POSTs.",
+      "action": "Fire N concurrent identical POST /api/hq/notify requests and concurrent distinct requests exceeding DefaultHQNotifyMaxPerHour under `-race`.",
+      "expected": "Exactly 1 duplicate push is delivered (others suppressed with dedup-cooldown), hourly cap is strictly enforced with zero race detector findings, and hq-notify-ledger.json stays valid JSON.",
+      "planned_files": [
+        "internal/server/core_hardening_test.go"
+      ]
+    },
+    {
+      "id": "CQH-010",
+      "layer": "L1",
+      "description": "HQ sensors and wake recovery harden partial PR failures, selfRotate Codex backoff, multi-PR HoldTriggerPRCI, spinwatch unlock/cleanup and diskHygiene marker pruning, EnforceCommanderYield lease-before-snap fail-closed, and non-recursive repairStranded settlement",
+      "setup": "Isolated HQ state fixtures for PR cache merge/timeout, Codex unready selfRotate state, multi-PR HoldTriggerPRCI cache (PENDING before SUCCESS), spinWatchSweep with dead panes and diskHygieneSweep with stale spinwatch/gitwatch/prwatch markers, EnforceCommanderYield with ordering probe and injected lease error, and stranded legacy repair fixture whose ack confirms after Enter.",
+      "action": "Execute each sensor/guard/recovery routine and assert state transitions, persistence, and cleanup.",
+      "expected": "Failed repo preserves prior cached PRs and 0 succeeded repos never overwrites UpdatedAt; unready Codex updates CheckedAt to stop per-tick storms; HoldTriggerPRCI continues past PENDING to match later SUCCESS PR; spinWatchSweep unlocks before Deliver and removes dead-pane markers; diskHygieneSweep prunes stale spinwatch/gitwatch/prwatch markers while keeping last-run/cache.json; EnforceCommanderYield acquires lease before snapFn and yields closed on non-nil lease errors; repairStranded settles directly on waitAckConfirmed without recursing.",
+      "planned_files": [
+        "internal/hq/core_hardening_test.go",
+        "internal/hqnudge/core_hardening_test.go"
+      ]
+    }
+  ],
+  "seal": "6f709d2e947bc19424986a863432ebdcb86145e202a2c0054c3b90485ef0a5b0"
+}
