@@ -65533,10 +65533,10 @@
           "name": "async function start",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-HTTP,HITL-008,WFP-003,SSD-004"
+          "design": "CT-HTTP,HITL-008,WFP-003,SSD-004,W2H-003"
         }
       ],
-      "sha256": "3fff3b2e6051630ed8fd8351e4b01bb0f167509a67076a0712245089bd1ef5d8"
+      "sha256": "06af8b03b1b4d028c14d1cc0cbaa407e7c7d1f57e8d619113d98cd6ce2d795b7"
     },
     "tests/web/full-input.test.cjs": {
       "sha256": "95eb1ce8fd86c4884441e694932d1fd3b1e69ebd20beebb8bf9be62ee3e13c6b",
@@ -82139,6 +82139,79 @@
         }
       ],
       "sha256": "dab0f48cbe552508cf81311bed714a5f098fc1abf643dc1a79e14f245aaecf61"
+    },
+    "internal/hq/wave2_memory_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-e047e1f9fd7c",
+          "line": 48,
+          "kind": "reviewed-selector",
+          "name": "TestW2H002_VerifyMemoryArchiveMatchesReadValidationStreaming",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "W2H-002"
+        }
+      ],
+      "sha256": "22fd8f8b264a2b60bafebdd64270190be0d3254d632f243d8cb25f211f5bca6e"
+    },
+    "internal/insights/wave2_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-a2c56fcb4cec",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "TestW2H001_SchemaV2InvalidatesStaleLedgerAndFiltersSkillNoise",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "W2H-001"
+        },
+        {
+          "id": "MAP-fcaf6d89c535",
+          "line": 101,
+          "kind": "reviewed-selector",
+          "name": "TestW2H001_DeterministicReviewLocalizesBilingual",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "W2H-001"
+        }
+      ],
+      "sha256": "7e8d2865dc6f116558c175f266b4d5fb6247b85e79abda05eed58e2b62d2f1b8"
+    },
+    "internal/knowledge/wave2_history_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-0712e8135578",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestW2H002_KnowledgeHistoryIncrementalFoldMatchesFullPrefixReplay",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "W2H-002"
+        }
+      ],
+      "sha256": "20fcb8d2ec64f99366a8c97b19ba3911da72219a0286ccdb20c0f3b858678c19"
+    },
+    "tests/web/hq-hub-insights.test.cjs": {
+      "layer": "L2",
+      "stack": "web:browser",
+      "cases": [
+        {
+          "id": "MAP-c5b3565396f2",
+          "line": 7,
+          "kind": "reviewed-selector",
+          "name": "W2H-003 Executive Situation Board search & wikilink, Proactive HQ Proposals, Session Insights Coaching Review, and HQ Chat system wake notice",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "W2H-003"
+        }
+      ],
+      "sha256": "685c882c473d190a962b5e39c580b89484a14c96f44b0ea2400435bfc869feee"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

@@ -37,6 +37,18 @@ type memoryArchive struct {
 // readMemoryArchive validates the entire stream before anything can reach the live home.
 // The in-memory bound also bounds private staging and decompression on a small disk.
 func readMemoryArchive(src, pass string) (memoryArchive, error) {
+	return readMemoryArchiveMode(src, pass, true)
+}
+
+// verifyMemoryArchive enforces the same safety, integrity, and restore-record checks as
+// readMemoryArchive while streaming regular file bodies to io.Discard so exports do not
+// spike daemon memory up to archiveMaxBytes just to validate a freshly written tarball.
+func verifyMemoryArchive(src, pass string) error {
+	_, err := readMemoryArchiveMode(src, pass, false)
+	return err
+}
+
+func readMemoryArchiveMode(src, pass string, retainPayloads bool) (memoryArchive, error) {
 	a := memoryArchive{files: map[string]memoryFile{}, encrypted: IsEncryptedArchive(src)}
 	f, err := os.Open(src)
 	if err != nil {
@@ -74,6 +86,8 @@ func readMemoryArchive(src, pass string) (memoryArchive, error) {
 	bounded := &io.LimitedReader{R: gz, N: archiveMaxBytes + 1}
 	tr := tar.NewReader(bounded)
 	seen := map[string]bool{}
+	regFiles := map[string]bool{}
+	var workspaceSnap []byte
 	recognized := false
 	count := 0
 	for {
@@ -108,12 +122,24 @@ func readMemoryArchive(src, pass string) (memoryArchive, error) {
 		if h.Size >= bounded.N {
 			return a, errors.New("archive exceeds the 128 MiB decompression limit")
 		}
-		b := make([]byte, int(h.Size))
-		_, err = io.ReadFull(tr, b)
-		if err != nil {
-			return a, err
+		regFiles[name] = true
+		if retainPayloads || name == hqworkspace.SnapshotArchivePath {
+			b := make([]byte, int(h.Size))
+			_, err = io.ReadFull(tr, b)
+			if err != nil {
+				return a, err
+			}
+			if name == hqworkspace.SnapshotArchivePath {
+				workspaceSnap = b
+			}
+			if retainPayloads {
+				a.files[name] = memoryFile{b, os.FileMode(h.Mode) & 0700}
+			}
+		} else {
+			if _, err = io.CopyN(io.Discard, tr, h.Size); err != nil {
+				return a, err
+			}
 		}
-		a.files[name] = memoryFile{b, os.FileMode(h.Mode) & 0700}
 		if name == "AGENTS.md" || name == "CLAUDE.md" || name == "LOCAL.md" || strings.HasPrefix(name, "notes/") || strings.HasPrefix(name, "knowledge/") || name == hqworkspace.SnapshotArchivePath {
 			recognized = true
 		}
@@ -128,17 +154,20 @@ func readMemoryArchive(src, pass string) (memoryArchive, error) {
 	if !recognized {
 		return a, errors.New("archive carries no HQ records")
 	}
-	for name := range a.files {
+	for name := range regFiles {
 		for parent := path.Dir(name); parent != "."; parent = path.Dir(parent) {
-			if _, ok := a.files[parent]; ok {
+			if regFiles[parent] {
 				return a, fmt.Errorf("archive path is both a file and a directory: %s", parent)
 			}
 		}
 	}
-	if f, ok := a.files[hqworkspace.SnapshotArchivePath]; ok {
-		if err := hqworkspace.ValidateRestoreRecords(f.data); err != nil {
+	if workspaceSnap != nil {
+		if err := hqworkspace.ValidateRestoreRecords(workspaceSnap); err != nil {
 			return a, fmt.Errorf("workspace restore validation: %w", err)
 		}
+	}
+	if !retainPayloads {
+		return a, nil
 	}
 	names := make([]string, 0, len(a.files))
 	for name := range a.files {

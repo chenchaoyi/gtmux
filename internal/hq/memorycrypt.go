@@ -119,7 +119,7 @@ func ExportMemoryEncrypted(dst, passphrase string) (path string, n int64, err er
 		_ = os.Remove(tmp)
 		return "", 0, err
 	}
-	if _, err := readMemoryArchive(tmp, passphrase); err != nil {
+	if err := verifyMemoryArchive(tmp, passphrase); err != nil {
 		return "", 0, err
 	}
 	if err := os.Rename(tmp, dst); err != nil {

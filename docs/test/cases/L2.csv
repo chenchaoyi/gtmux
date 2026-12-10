@@ -2930,7 +2930,8 @@ MAP-c856d62bb0c7,L2,reviewed implementation,tests/contracts/http-contract.cjs,36
 MAP-aeaadc032b3b,L2,reviewed implementation,tests/contracts/http-contract.json,307,reviewed-selector,"""hq-overview""",False,"HGD-007,HITL-008"
 MAP-233816800d4e,L2,reviewed implementation,tests/contracts/http-contract.json,413,reviewed-selector,"""hq-detail-page""",False,"HGD-007,HITL-008"
 MAP-184f052913f1,L2,reviewed implementation,tests/web/backend-contract.test.cjs,34,reviewed-selector,Web fake / Go contract:,False,CT-HTTP
-MAP-c9d3762e7230,L2,reviewed implementation,tests/web/fixture.cjs,59,reviewed-selector,async function start,False,"CT-HTTP,HITL-008,WFP-003,SSD-004"
+MAP-c9d3762e7230,L2,reviewed implementation,tests/web/fixture.cjs,59,reviewed-selector,async function start,False,"CT-HTTP,HITL-008,WFP-003,SSD-004,W2H-003"
+MAP-c5b3565396f2,L2,web:browser,tests/web/hq-hub-insights.test.cjs,7,reviewed-selector,"W2H-003 Executive Situation Board search & wikilink, Proactive HQ Proposals, Session Insights Coaching Review, and HQ Chat system wake notice",False,W2H-003
 MAP-e5604b1208c7,L2,reviewed implementation,tests/web/http-contract-validator.test.cjs,4,reviewed-selector,"wire contract rejects type, permission, ordinal, omission and security-header drift",False,CT-HTTP
 MAP-4d6e719d741b,L2,web:browser,tests/web/web-feature-parity.test.cjs,7,reviewed-selector,"WFP-003 Web HQ Hub tabs, Workbench All-Panes plain tile, in-app Layout Preset modal, and Settings Disconnect",False,WFP-003
 MAP-7c302e814600,L2,reviewed implementation,tests/web/workbench-placement.test.cjs,15,reviewed-selector,WWP001 Opens two actionable workbench tiles,False,"WWP-001,WWP-002"

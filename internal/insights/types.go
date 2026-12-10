@@ -9,7 +9,10 @@ package insights
 
 import "time"
 
-const indexSchemaVersion = 1
+// Bump indexSchemaVersion whenever prompt or skill extraction semantics change
+// so existing incremental index.json ledgers rebuild cleanly on the next sync
+// (v2: exclude gtmux system wakes and filter shell-variable skill false positives).
+const indexSchemaVersion = 2
 
 // Prompt style bucket identifiers used across CLI, HTTP API, Web, macOS, and Mobile.
 const (
