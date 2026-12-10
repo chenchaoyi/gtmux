@@ -1,0 +1,85 @@
+{
+  "id": "proactive-hq-phase5",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve Proactive HQ Phase 5 (SilentEvo) test design (unit + cross-surface + PBT-030) before test code",
+    "notes": "Covers harm-weighted advice ledger, verified omission recording & automatic throttle recovery, Dual-Window Hold Gate, high-harm conservative throttle floor, Proposal HarmTier ranking, HQ notify final-slot budget reservation, deterministic VoI ranking, daily bounded silent spot-checks, passive omission detection, cross-surface high-impact Proposal badges, Playbook v84 alignment, and PBT-030 invariants."
+  },
+  "cases": [
+    {
+      "id": "PHP5-001",
+      "layer": "L1",
+      "description": "Advice HarmTier weighting, verified omission recording, Dual-Window Hold Gate, high-harm conservative floor, and automatic throttle recovery",
+      "setup": "Synthetic advice ledgers spanning >7d with disagreeing short vs long windows, predominantly high-harm categories, and throttled categories receiving verified omissions via GiveWithHarm and RecordOmission.",
+      "action": "Run advice.GiveWithHarm, advice.RecordOmission, advice.StatsByAboutAt, and advice.CalibrationSummaryExtended.",
+      "expected": "Short-vs-long window disagreement sets HoldState=hold (short-long-disagree) with ShouldThrottle=false and EligibleForL3=false; high-harm categories require >=8 decided and <20% before throttling; recent verified omissions clear ShouldThrottle with ThrottleRecovered=true and block EligibleForL3.",
+      "planned_files": [
+        "internal/advice/silentevo_test.go"
+      ]
+    },
+    {
+      "id": "PHP5-002",
+      "layer": "L1",
+      "description": "Proposal HarmTier validation & harm-first OpenProposals sorting, plus HQ notify final-slot budget reservation against low-harm pushes",
+      "setup": "hqworkspace Database with mixed low/medium/high harm proposals across varied timestamps, and EvaluateHQNotifyGate inputs with rolling hourly sends approaching MaxPerHour.",
+      "action": "Run hqworkspace.ApplyProposalCreate, hqworkspace.OpenProposals, and server.EvaluateHQNotifyGate with low/medium/high HarmTier.",
+      "expected": "OpenProposals sorts high-harm proposals ahead of medium and low regardless of timestamp (breaking ties by newest CreatedAt then ID); EvaluateHQNotifyGate suppresses low-harm pushes on the final hourly slot (Reason=harm-budget-reserved) while allowing high-harm pushes through.",
+      "planned_files": [
+        "internal/hqworkspace/proposals_harm_test.go",
+        "internal/server/hq_proactive_harm_test.go"
+      ]
+    },
+    {
+      "id": "PHP5-003",
+      "layer": "L1",
+      "description": "Deterministic VoI check/notify ranking, day-seeded silent spot-check selection, passive omission detection, and zero-change selfCheck/distill hint wiring",
+      "setup": "Synthetic VoIInput states (focused, mitigating, away high-harm, deep_focus low-harm), throttled advice stats + idle active radar agents, suppressed alerts paired with event journal records, and distill/selfCheck hint inputs.",
+      "action": "Run hq.EvaluateVoI, hq.SelectSilentSpotChecks, hq.DetectPassiveOmissions, hq.spotCheckSelfCheckHint, and hq.distillCalibrationHint.",
+      "expected": "Focused (<60s) or mitigating targets always yield PreventableHarm=0 and certify_skip; SelectSilentSpotChecks deterministically selects throttled categories before >=24h idle panes within budget with Silent=true; DetectPassiveOmissions flags deduplicated human takeovers within the window; distillCalibrationHint formats recovered/hold hints cleanly.",
+      "planned_files": [
+        "internal/hq/silentevo_test.go"
+      ]
+    },
+    {
+      "id": "PHP5-004",
+      "layer": "L1",
+      "description": "CLI --harm / --omission / --tally parity and calm high-impact Proposal badge across Web, Mobile, and macOS",
+      "setup": "Isolated HQ home for CLI advice & proposal commands, and Proposal fixtures with high/medium/low/unset harm_tier across Web (hq-hub.js), Mobile (HQOverview.tsx), and macOS (HQProposal).",
+      "action": "Execute CmdAdvice (--harm, --omission, --tally [--json]), cmdHQProposalsCreate (--harm), Web renderProposalsTray, Mobile HQOverview render, and Swift HQProposal decode/helpers.",
+      "expected": "CLI accepts --harm and --omission and prints omission/recovered/hold markers cleanly; Web, Mobile, and macOS render a localized High impact / \u9ad8\u5f71\u54cd badge strictly when harm_tier==high without cluttering low/medium proposals.",
+      "planned_files": [
+        "internal/app/hq_proactive_p5_test.go",
+        "internal/server/web/hq-hub.test.cjs",
+        "mobileapp/src/screens/HQOverview.proposals.test.tsx",
+        "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift"
+      ]
+    },
+    {
+      "id": "PHP5-005",
+      "layer": "L1",
+      "description": "Playbook v84 fingerprint and bilingual SilentEvo Phase 5 guidance alignment",
+      "setup": "Loaded English and Chinese HQ playbooks at hqPlaybookVersion 84.",
+      "action": "Verify hqPlaybookVersion >= 84, charter fingerprint, and presence of Phase 5 SilentEvo concepts in both languages.",
+      "expected": "Both en and zh playbooks teach --harm tiers, --omission recording, silent spot-check background audits, Dual-Window Hold discipline, and VoI focus-skip rules.",
+      "planned_files": [
+        "internal/hq/silentevo_test.go"
+      ]
+    },
+    {
+      "id": "PBT-030",
+      "layer": "L1",
+      "description": "Property-based invariants for SilentEvo Phase 5: omission recovery & dual-window hold, VoI focus/mitigation monotonicity, bounded silent spot-checks, and harm-budget reservation",
+      "setup": "Randomized multi-week advice ledgers with harm tiers and omissions, randomized VoI inputs, randomized radar fleets/budgets, and randomized hourly notify streams.",
+      "action": "Execute rapid property-based trials in internal/advice and internal/hq.",
+      "expected": "(a) Verified recent high-harm omission always clears ShouldThrottle and blocks EligibleForL3, and ShouldThrottle/EligibleForL3 remain mutually exclusive across all harm/window combinations; (b) EvaluateVoI returns PreventableHarm==0 and certify_skip whenever AlreadyMitigating or UserFocusedOnTarget with FocusedIdleSec<60, and PreventableHarm is monotone in HarmWeight; (c) SelectSilentSpotChecks never exceeds clamped budget, marks every target Silent=true, never picks HQ panes, and is deterministic for a UTC day; (d) Low-harm pushes never consume the final reserved hourly slot when MaxPerHour>=2.",
+      "planned_files": [
+        "internal/advice/silentevo_pbt_test.go",
+        "internal/hq/silentevo_pbt_test.go",
+        "internal/server/hq_proactive_harm_test.go"
+      ]
+    }
+  ],
+  "seal": "cb4ca85e635ca144485fcfb1d92470e12932cfeb4b2ba11f058ef8df7fcc26a5"
+}
