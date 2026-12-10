@@ -1,0 +1,79 @@
+{
+  "id": "web-ui-craft-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent self-review (not independent human approval)",
+    "date": "2026-12-10",
+    "decision": "Approve Web UI craft & reliability hardening test design (WUH-001 through WUH-006) before test implementation",
+    "notes": "Covers P0 desktop KB workspace trap, Board wikilink ReferenceError, vault/cross-server KB retirement & async guards, P1 Board IME-safe search, CSS responsive/token/amber/kb-btn/hover/reduced-motion rules, Workbench tree & Terminal Keys focus memoization, keyboard/navigation/HQ Hub open regressions, UI Craft \u00a72 vector icons, https issue_url validation, and P2 copy/storage_full/localization/timer/zero-height guards."
+  },
+  "cases": [
+    {
+      "id": "WUH-001",
+      "layer": "L1",
+      "description": "Web app.js closes desktop #kb-workspace cleanly via startWorkbench, switches Board [[wikilink]] via selectTab without ReferenceError, and retires KB state/DOM on gate() and switchServer() while rejecting stale credential/remote KB async continuations",
+      "setup": "VM harness for internal/server/web/app.js with wide viewport, active token, remotes list, and stubbed Knowledge Workspace / HQ Hub responses.",
+      "action": "Open #kb-workspace from Workbench and return via startWorkbench; trigger Board markdown [[wikilink]] click; open KB workspace with revealed vault entry then invoke gate('expired') and switchServer('r1') while an older KB fetch resolves.",
+      "expected": "startWorkbench hides #kb-workspace; Board wikilink switches to Knowledge tab with query set and zero ReferenceError; gate() and switchServer() clear #kb-workspace DOM, reset kbWSState/kbWS, bump sequence counters, and drop stale cross-server/expired responses.",
+      "planned_files": [
+        "internal/server/web/web-ui-craft-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "WUH-002",
+      "layer": "L1",
+      "description": "Web hq-hub.js keeps Situation Board search input mounted across typing/filter/expand changes, validates entry.issue_url strictly as https://, localizes provenance/panes/revision-op labels, renders vault-locked CLI hint with <code>, and deduplicates kb-ws-act-retire",
+      "setup": "Fake DOM fixtures for renderBoardView, renderKnowledgeDetail, and createKnowledgeWorkspace with CJK query input, unsafe javascript: and valid https:// issue_url, multi-pane shell card, history revisions, and locked vault entry.",
+      "action": "Type into hq-board-search, toggle filters and drawers, render detail & workspace views in EN and ZH with inspector open.",
+      "expected": "hq-board-search keeps the exact same DOM node identity across oninput/filter/expand updates; non-https issue_url never renders href; provenance, multi-pane pill, and rv.op are localized; locked vault hint renders a <code> element without raw backticks; toolbar uses kb-ws-act-retire and inspector uses kb-ws-ins-act-retire.",
+      "planned_files": [
+        "internal/server/web/web-ui-craft-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "WUH-003",
+      "layer": "L1",
+      "description": "Web Workbench renderTree memoizes unchanged polls and restores focus including hq-hub-btn, terminal-keys.js memoizes unchanged grid renders and handles document Escape while open, and conversation-map.js guards zero-height track pointer events",
+      "setup": "VM harness for app.js renderTree, fake DOM for terminal-keys.js with 8s refresh & document keydown listener, and fake DOM for conversation-map.js with track.clientHeight = 0.",
+      "action": "Call renderTree twice with identical agents then with changed status while hq-hub-btn is focused; refresh terminal-keys while a key button is focused and dispatch Escape on document; dispatch pointermove/pointerdown on a zero-height conversation-map track.",
+      "expected": "Unchanged renderTree skips DOM rebuild and changed renderTree restores focus to hq-hub-btn; terminal-keys preserves grid button node on unchanged refresh, restores focus on rebuild, and closes on document Escape with listener cleanup; zero-height conversation-map pointer events do not throw or produce NaN.",
+      "planned_files": [
+        "internal/server/web/web-ui-craft-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "WUH-004",
+      "layer": "L1",
+      "description": "Web keyboard shortcuts, resize retention, cmdk IME Enter guard, duplicate wb-panes removal, and HQ Hub Board/Machine Open fallback behave cleanly across Desktop and Mobile",
+      "setup": "VM harness for app.js covering setupKeyboard, setupRail, labelChrome, window resize, and HQ Hub Board/Machine callbacks.",
+      "action": "Press Escape in #panes, Cmd/Ctrl+F in #kb-workspace, resize across wide threshold while #kb-workspace is open, press Enter with isComposing/keyCode 229 in cmdk-input, inspect wb-panes after labelChrome, and invoke Board/Machine Open on a plain shell pane on wide Workbench and narrow Radar.",
+      "expected": "#panes Escape clicks panes-back; Cmd/Ctrl+F focuses kb-ws-search; resize preserves #kb-workspace; composing Enter does not pick cmdk item; wb-panes retains its SVG layout icon; HQ Hub Open falls back to {pane_id, source:'tmux'} and uses flashTile(addTile) on wide Workbench.",
+      "planned_files": [
+        "internal/server/web/web-ui-craft-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "WUH-005",
+      "layer": "L1",
+      "description": "Web P2 runtime fixes preserve reader scroll on KB Copy via copyText, surface storage_full on HTTP 507 document resolve, clear remotesProbeTimer on gate, avoid redundant pollConversation redraws when externalSettings is already null, and skip ensureTerm resize work when #pane is hidden",
+      "setup": "VM harness for app.js with mocked clipboard, HTTP 507 artifact response, active remotesProbeTimer, failing /api/session-follow poll, and hidden #pane resize.",
+      "action": "Click KB Copy, open a document returning 507, invoke gate('unpaired'), trigger pollConversation follow catch twice, and trigger ensureTerm window resize while #pane is hidden.",
+      "expected": "KB Copy calls copyText and updates the button label in place without re-rendering reader DOM; 507 renders the storage_full message; gate clears remotesProbeTimer; pollConversation catch skips drawChat when externalSettings is already null; hidden #pane resize does not refit or rewrite terminal.",
+      "planned_files": [
+        "internal/server/web/web-ui-craft-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "WUH-006",
+      "layer": "L1",
+      "description": "Web UI Craft \u00a72 vector icons and style.css token, amber severity, mobile #kb-btn, wrapping/overflow grids, interactive hover/focus-visible states, and prefers-reduced-motion guards hold across light and dark themes",
+      "setup": "Rendered DOM outputs from app.js, hq-hub.js, and hq-matter.js plus static CSS inspection of internal/server/web/style.css.",
+      "action": "Inspect interactive controls for bare Unicode glyphs and SVG sizes, verify Inspector close aria-label, parse light/dark :root tokens and contrast ratios, and check CSS rules for .kb-ws-bar, .kb-ws-reader-bar, grid minmax(min(...)), .hq-machine-*.is-amber, #kb-btn, .server-switcher/.server-switch-item, and prefers-reduced-motion.",
+      "expected": "Zero bare Unicode control glyphs in interactive fold/close/back/chevron buttons; topic chip and control SVGs >= 14px; Inspector close button has aria-label; --red, --green, --mono are defined in light and dark :root with WCAG-AA contrast; .hq-machine-*.is-amber uses amber tokens; #kb-btn and server switcher controls have hover/focus-visible/active styles; headers wrap and grids use minmax(min(Xpx, 100%), 1fr).",
+      "planned_files": [
+        "internal/server/web/web-ui-craft-hardening.test.cjs"
+      ]
+    }
+  ],
+  "seal": "74f843053fe7a2abcb03c3acaebe4ab89992692af9f16bd1432b7d5b6448e452"
+}
