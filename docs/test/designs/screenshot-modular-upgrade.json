@@ -1,0 +1,77 @@
+{
+  "id": "screenshot-modular-upgrade",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve modular GtmuxScreenshot engine, Route-A Auto capture, scrolling capture, contextual annotation bar, and agent CLI parity test design (including PBT-029) before test code",
+    "notes": "Covers isolated GtmuxScreenshot SwiftPM library target (annotation engine, hit-testing/move/delete, counter, highlight, opaque redact+crop, ShareableContentCache, SelectionGeometry Auto/Space-pan/nudge/timer, ScrollStitcher/AutoScroller, SensitiveTextScanner), GtmuxBar interactive UI integration, Go+Swift agent-friendly CLI parity (annotate extensions, scroll, redact-scan), and PBT-029 stitcher/crop invariants."
+  },
+  "cases": [
+    {
+      "id": "SMU-001",
+      "layer": "L1",
+      "description": "GtmuxScreenshot core engine supports Select hit-test/move/delete/restyle, Counter, Highlight, opaque Redact/Mosaic, undoable Crop, 6 colors, ShareableContentCache invalidation, SelectionGeometry Auto/Space-pan/nudge/self-timer, and SensitiveTextScanner precision",
+      "setup": "Synthetic CGImages, AnnotationDocument instances, mock display/window layouts, and synthetic text lines containing API keys, JWTs, labeled passwords, emails, Chinese mobiles, Luhn cards, git SHAs, UUIDs, and code identifiers.",
+      "action": "Execute annotation creation/selection/movement/restyle/deletion/crop/undo/redo/flattening, SelectionGeometry Auto click-vs-drag, Space-pan, arrow nudge, self-timer transitions, and SensitiveTextScanner matching.",
+      "expected": "Marks hit-test, move, restyle, delete, and undo/redo cleanly; Crop constrains output while preserving opaque pixel-aligned redactions; Auto click selects window while drag >= 6pt selects area; Space-pan translates rect within bounds; SensitiveTextScanner flags real secrets/PII while ignoring plain git SHAs, UUIDs, and camelCase identifiers.",
+      "planned_files": [
+        "macapp/Tests/GtmuxScreenshotTests/AnnotationEngineTests.swift",
+        "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift",
+        "macapp/Tests/GtmuxScreenshotTests/SensitiveTextScannerTests.swift"
+      ]
+    },
+    {
+      "id": "SMU-002",
+      "layer": "L1",
+      "description": "GtmuxScreenshot ScrollStitcher and AutoScroller stitch vertical scroll frames cleanly while excluding scrollbars, deduplicating sticky headers/footers, capping height, and honoring Accessibility and user-takeover gates",
+      "setup": "Synthetic scrolling CGImage sequences with persistent sticky header/footer bars, fluctuating right-edge scrollbar indicators, elastic overscroll bounce, and mock AutoScroller state.",
+      "action": "Feed frame sequences into ScrollStitcher and verify Accessibility gate, takeover transitions, and stitched PNG output.",
+      "expected": "ScrollStitcher accurately computes vertical offsets, ignores scrollbar edge noise, keeps sticky header/footer once rather than repeating per frame, ignores elastic overscroll, enforces maxHeight cap, and AutoScroller refuses cleanly when Accessibility is unavailable without prompting.",
+      "planned_files": [
+        "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift"
+      ]
+    },
+    {
+      "id": "SMU-003",
+      "layer": "L1",
+      "description": "GtmuxBar interactive selector, scroll overlay, and contextual annotation editor integrate GtmuxScreenshot with Route-A Auto selection, upgraded toolbar without Spotlight/Magnifier, remembered styles, and low-latency capture launch",
+      "setup": "In-process GtmuxBar SelectionView, ScreenshotEditorModel, ScreenshotToolPill, AnnotationCanvasView, and ScreenshotController fixtures.",
+      "action": "Test Auto window-hover click vs drag-to-area, Space pan, D self-timer toggle, S scroll mode transition, contextual toolbar shortcuts (V/A/L/R/O/H/T/N/M/C/1-6/Delete), remembered style defaults, and popover-aware capture delay.",
+      "expected": "Selector highlights hovered windows in Auto mode and opens editor on click or drag; toolbar exposes Select/Counter/Highlight/Privacy/Crop without Spotlight or Magnifier; selected marks move and delete cleanly; capture skips blind 250ms delay when no popover needs dismissal.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift",
+        "macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift"
+      ]
+    },
+    {
+      "id": "SMU-004",
+      "layer": "L1",
+      "description": "Agent-friendly gtmux screenshot CLI and native Unix bridge support extended annotate primitives, bounded scroll capture, and box-only redact-scan without leaking raw secrets or prompting permissions",
+      "setup": "Go internal/screenshot and internal/app unit tests with stubbed native transport plus Swift ScreenshotAgentService/Protocol/Sources unit tests with synthetic images and mock sources.",
+      "action": "Invoke capabilities, annotate (highlight, counter, crop, 6 colors), scroll (with and without Accessibility, with max-height/timeout bounds), and redact-scan.",
+      "expected": "capabilities advertises scroll_available and redact_scan_available without prompting; annotate validates and renders highlight, counter, crop, and all 6 colors; scroll revalidates source authority and refuses with accessibility-required when ungranted; redact-scan returns only bounding boxes and categories with zero raw secret values.",
+      "planned_files": [
+        "internal/screenshot/protocol_extended_test.go",
+        "internal/app/screenshot_extended_test.go",
+        "macapp/Tests/GtmuxBarTests/ScreenshotAgentIPCTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotAgentRenderingTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotAgentSourceTests.swift"
+      ]
+    },
+    {
+      "id": "PBT-029",
+      "layer": "L1",
+      "description": "Property-based invariants for ScrollStitcher height conservation/idempotence/determinism and AnnotationDocument crop/move/redact coordinate safety",
+      "setup": "Deterministic seeded pseudo-random generators producing arbitrary vertical scroll strips, duplicate frames, randomized crop rects, mark translations, and fractional redact rectangles.",
+      "action": "Run randomized ScrollStitcher and AnnotationDocument property checks across >= 100 generated inputs.",
+      "expected": "ScrollStitcher never crashes, never exceeds maxHeight, identical duplicate frames add zero height, and identical frame sequences produce byte-identical outputs; AnnotationDocument crop stays clamped within image bounds, moved marks stay finite and reversible via undo, and redacted pixels remain fully opaque across arbitrary crop and scale combinations.",
+      "planned_files": [
+        "macapp/Tests/GtmuxScreenshotTests/ScreenshotPBTTests.swift"
+      ]
+    }
+  ],
+  "seal": "2d7f5fb22da2b3bb6cce6055a9672333687fb226e716fd6e2cca95c261837966"
+}
