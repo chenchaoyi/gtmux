@@ -53,7 +53,8 @@
       "planned_files": [
         "internal/server/web/hq-insights.test.cjs",
         "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift",
-        "mobileapp/src/screens/InsightsSheet.test.tsx"
+        "mobileapp/src/screens/InsightsSheet.test.tsx",
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
       ]
     },
     {
@@ -68,5 +69,5 @@
       ]
     }
   ],
-  "seal": "227e4e22dc6587b7e81c36b67b27318592790e0fd00b36166358efa7e9400fbe"
+  "seal": "afa582da651d28285a4f6b037f5f7e5c162bff3297f86190c1f09a849f3530e9"
 }
