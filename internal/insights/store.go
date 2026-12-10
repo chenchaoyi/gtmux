@@ -1,0 +1,264 @@
+package insights
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sort"
+	"syscall"
+	"time"
+
+	"github.com/chenchaoyi/gtmux/internal/dsh"
+	"github.com/chenchaoyi/gtmux/internal/state"
+	"github.com/chenchaoyi/gtmux/internal/transcript"
+)
+
+// Dir returns the single-ledger insights storage directory.
+func Dir() string { return state.StorePath("insights") }
+
+func indexPath(dir string) string { return filepath.Join(dir, "index.json") }
+func lockPath(dir string) string  { return filepath.Join(dir, "insights.lock") }
+
+// DefaultRoots returns the native transcript globs across all supported agents.
+func DefaultRoots() []Root {
+	globs := transcript.LogGlobs()
+	agents := make([]string, 0, len(globs))
+	for a := range globs {
+		agents = append(agents, a)
+	}
+	sort.Strings(agents)
+	var out []Root
+	for _, agent := range agents {
+		for _, pattern := range globs[agent] {
+			out = append(out, Root{Agent: agent, Glob: pattern})
+		}
+	}
+	return out
+}
+
+// LoadIndex reads the persisted single-ledger index (or returns an empty one when absent).
+func LoadIndex(dir string) (Index, int64, error) {
+	if dir == "" {
+		dir = Dir()
+	}
+	p := indexPath(dir)
+	fi, err := os.Stat(p)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return Index{Version: indexSchemaVersion, Files: map[string]fileEntry{}}, 0, nil
+		}
+		return Index{}, 0, err
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return Index{}, 0, err
+	}
+	var idx Index
+	if err := json.Unmarshal(b, &idx); err != nil || idx.Version != indexSchemaVersion {
+		return Index{Version: indexSchemaVersion, Files: map[string]fileEntry{}}, 0, nil
+	}
+	if idx.Files == nil {
+		idx.Files = map[string]fileEntry{}
+	}
+	return idx, fi.Size(), nil
+}
+
+func saveIndex(dir string, idx Index) error {
+	if err := state.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	idx.Version = indexSchemaVersion
+	b, err := json.Marshal(idx)
+	if err != nil {
+		return err
+	}
+	p := indexPath(dir)
+	if state.IsManagedPath(p) {
+		return state.WritePrivateFile(p, b)
+	}
+	return state.WriteFile(p, b, 0o600)
+}
+
+// LastSyncAt returns the epoch seconds of the most recent completed Sync pass (0 if never).
+func LastSyncAt(dir string) int64 {
+	idx, _, err := LoadIndex(dir)
+	if err != nil {
+		return 0
+	}
+	return idx.LastSyncAt
+}
+
+func lockInsightsDir(dir string) (func(), error) {
+	if err := state.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	lp := lockPath(dir)
+	var f *os.File
+	var err error
+	if state.IsManagedPath(lp) {
+		f, err = state.OpenPrivateLock(lp)
+	} else {
+		f, err = state.OpenFile(lp, os.O_CREATE|os.O_RDWR, 0o600)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return func() {
+		_ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
+		_ = f.Close()
+	}, nil
+}
+
+// Sync incrementally scans all configured agent transcript roots from per-file
+// byte watermarks, updates the single-ledger index atomically, and prunes
+// entries whose source files were deleted.
+func Sync(dir string, opts SyncOptions) (SyncResult, error) {
+	if dir == "" {
+		dir = Dir()
+	}
+	now := opts.Now
+	if now.IsZero() {
+		now = time.Now()
+	}
+	unlock, err := lockInsightsDir(dir)
+	if err != nil {
+		return SyncResult{}, err
+	}
+	defer unlock()
+
+	idx, _, err := LoadIndex(dir)
+	if err != nil {
+		return SyncResult{}, err
+	}
+
+	type discovered struct {
+		agent string
+		path  string
+		size  int64
+		mtime int64
+	}
+
+	roots := opts.Roots
+	includeDSH := opts.IncludeDSH
+	if roots == nil {
+		roots = DefaultRoots()
+		includeDSH = true
+	}
+
+	seen := map[string]bool{}
+	var candidates []discovered
+	for _, root := range roots {
+		pattern := root.Glob
+		if root.Dir != "" {
+			pattern = filepath.Join(root.Dir, root.Glob)
+		}
+		matches, _ := filepath.Glob(pattern)
+		for _, p := range matches {
+			p = filepath.Clean(p)
+			if seen[p] {
+				continue
+			}
+			fi, err := os.Stat(p)
+			if err != nil || fi.IsDir() {
+				continue
+			}
+			seen[p] = true
+			candidates = append(candidates, discovered{
+				agent: root.Agent,
+				path:  p,
+				size:  fi.Size(),
+				mtime: fi.ModTime().UnixNano(),
+			})
+		}
+	}
+	if includeDSH {
+		if sessions, err := dsh.Sessions.List(); err == nil {
+			for _, s := range sessions {
+				p := filepath.Clean(s.Path)
+				if seen[p] {
+					continue
+				}
+				fi, err := os.Stat(p)
+				if err != nil || fi.IsDir() {
+					continue
+				}
+				seen[p] = true
+				candidates = append(candidates, discovered{
+					agent: "dsh",
+					path:  p,
+					size:  fi.Size(),
+					mtime: fi.ModTime().UnixNano(),
+				})
+			}
+		}
+	}
+
+	// Scan newest files first so bounded background ticks surface recent activity immediately.
+	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].mtime != candidates[j].mtime {
+			return candidates[i].mtime > candidates[j].mtime
+		}
+		return candidates[i].path < candidates[j].path
+	})
+
+	var res SyncResult
+	res.SyncedAt = now.Unix()
+	dirty := false
+
+	// Prune deleted source files.
+	for path := range idx.Files {
+		if !seen[path] {
+			delete(idx.Files, path)
+			res.PrunedFiles++
+			dirty = true
+		}
+	}
+
+	started := time.Now()
+	for _, cand := range candidates {
+		if opts.Budget > 0 && res.FilesScanned > 0 && time.Since(started) >= opts.Budget {
+			res.BudgetHit = true
+			break
+		}
+		existing, ok := idx.Files[cand.path]
+		if ok && existing.Size == cand.size && existing.Mtime == cand.mtime && existing.Offset == cand.size {
+			continue
+		}
+		if !ok || cand.size < existing.Offset {
+			existing = fileEntry{
+				Path:  cand.path,
+				Agent: cand.agent,
+				Summary: SessionSummary{
+					Agent:      cand.agent,
+					SourcePath: cand.path,
+				},
+			}
+		}
+		acc := newAccumulator(&existing.Summary, &existing.Carry, opts.MachineHeads)
+		nextOffset, bytesRead, err := scanFile(cand.agent, cand.path, existing.Offset, acc)
+		if err != nil {
+			continue
+		}
+		acc.finalizeFriction()
+		existing.Size = cand.size
+		existing.Mtime = cand.mtime
+		existing.Offset = nextOffset
+		idx.Files[cand.path] = existing
+		res.FilesScanned++
+		res.BytesRead += bytesRead
+		dirty = true
+	}
+
+	res.TotalFiles = len(idx.Files)
+	if dirty || idx.LastSyncAt == 0 {
+		idx.LastSyncAt = now.Unix()
+		if err := saveIndex(dir, idx); err != nil {
+			return res, err
+		}
+	}
+	return res, nil
+}

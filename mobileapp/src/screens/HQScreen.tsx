@@ -17,7 +17,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {Agent} from '../api/types';
 import {Debug} from '../debug';
-import {type CommandPayload, DigestRow, HQBoard, HQEvent, isAuthError, KnowledgeIndex, SendPayload, TranscriptTurn, UsageReport} from '../api/client';
+import {ApiError, type CommandPayload, DigestRow, HQBoard, HQEvent, InsightsReport, isAuthError, KnowledgeIndex, SendPayload, TranscriptTurn, UsageReport} from '../api/client';
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
@@ -49,6 +49,7 @@ import {DocumentError, documentErrorMessage} from '../documents/references';
 import {nativeWebPreview} from '../preview/nativeWebPreview';
 import {WebPreviewError, webPreviewErrorMessage} from '../preview/localhostUrl';
 import {BoardSheet} from './BoardSheet';
+import {InsightsSheet} from './InsightsSheet';
 import {KnowledgeSheet} from './KnowledgeSheet';
 import {UsageSheet} from './UsageSheet';
 import {knowledgeValue, knowledgeOverdue} from './knowledgeModel';
@@ -66,7 +67,7 @@ import {AskItem, askQuote, parseBoardSections} from './boardSections';
 import {acts as supervisorActs} from './hqActsModel';
 import {HQHeader} from './HQHeader';
 import {consoleHeaderModel, type HQMatterCounts} from './hqWorkspaceModel';
-import {ResourceState, WindowPct, headerModel, usageDoorValue} from './hqHeaderModel';
+import {ResourceState, WindowPct, headerModel, insightsDoorValue, usageDoorValue} from './hqHeaderModel';
 import {machineWarn} from './usageModel';
 import {usageFailure, USAGE_READ_TIMEOUT_MS, type UsageFailure} from './usageFailure';
 import {
@@ -115,7 +116,7 @@ export function HQView(
 }
 const renderHQConsole = (props: React.ComponentProps<typeof HQConsoleView>) => <HQConsoleView {...props} />;
 
-export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSidebar, layout = 'compact', showInspector = true, openResource, onResourceExit, workspaceMode = false, matterSummary, initialBoard, initialBoardLoading, initialBoardError}: {agent: Agent; prefill?: string; onBack?: () => void; onShowSidebar?: () => void; layout?: SizeClass; showInspector?: boolean; openResource?: HQResourceRequest; onResourceExit?: (destination: 'overview' | 'console') => void; workspaceMode?: boolean; matterSummary?: HQMatterCounts; initialBoard?: HQBoard; initialBoardLoading?: boolean; initialBoardError?: boolean}) {
+export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSidebar, layout = 'compact', showInspector = true, openResource, onResourceExit, workspaceMode = false, matterSummary, initialBoard, initialBoardLoading, initialBoardError, initialInsights, initialInsightsUnsupported}: {agent: Agent; prefill?: string; onBack?: () => void; onShowSidebar?: () => void; layout?: SizeClass; showInspector?: boolean; openResource?: HQResourceRequest; onResourceExit?: (destination: 'overview' | 'console') => void; workspaceMode?: boolean; matterSummary?: HQMatterCounts; initialBoard?: HQBoard; initialBoardLoading?: boolean; initialBoardError?: boolean; initialInsights?: InsightsReport | null; initialInsightsUnsupported?: boolean}) {
   const {select} = useWorkspace();
   // A regular shell keeps a fixed, non-folding header and reading-width chat/composer even
   // in portrait or workspace mode; `regular` tracks whether the side inspector also fits.
@@ -140,6 +141,9 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const refreshBoardRef = useRef<() => void>(() => {});
   const [boardRefreshing, setBoardRefreshing] = useState(false);
   const [usageOpen, setUsageOpen] = useState(openResource?.page === 'usage');
+  const [insightsOpen, setInsightsOpen] = useState(openResource?.page === 'insights');
+  const [insightsReport, setInsightsReport] = useState<InsightsReport | null>(() => initialInsights ?? null);
+  const [insightsUnsupported, setInsightsUnsupported] = useState<boolean>(() => Boolean(initialInsightsUnsupported));
   const [res, setRes] = useState<ResourceState | null>(null);
   const [board, setBoard] = useState<HQBoard | null>(() => initialBoard ?? null);
   const boardRef = useRef<HQBoard | null>(board);
@@ -254,6 +258,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     setBoardOpen(openResource.page === 'board');
     setUsageOpen(openResource.page === 'usage');
     setKnowledgeOpen(openResource.page === 'knowledge');
+    setInsightsOpen(openResource.page === 'insights');
   }, [openResource]);
   const [knowledgeOpenAt, setKnowledgeOpenAt] = useState<{id: string; at: number} | null>(null);
   // esc (keys/keymap) closes whichever sheet is open.
@@ -263,6 +268,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         setKnowledgeOpen(false);
         setBoardOpen(false);
         setUsageOpen(false);
+        setInsightsOpen(false);
         setTasksOpen(false);
         setTerminalOpen(false);
         if (openResource) onResourceExit?.('overview');
@@ -426,6 +432,30 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         setDoorsFailed(p => ({...p, knowledge: false}));
       }, {onError: () => setDoorsFailed(p => ({...p, knowledge: true})), onSettled: () => settle('knowledge')}),
     ];
+    if (typeof client.insights === 'function') {
+      resourceTasks.push(
+        createReadTask(
+          async signal => {
+            try {
+              return await client.insights({days: 30}, signal);
+            } catch (err) {
+              if (err instanceof ApiError && (err.status === 404 || err.status === 501 || err.status === 503)) {
+                return null;
+              }
+              throw err;
+            }
+          },
+          rep => {
+            if (rep === null) {
+              setInsightsUnsupported(true);
+            } else {
+              setInsightsUnsupported(false);
+              setInsightsReport(rep);
+            }
+          },
+        ),
+      );
+    }
     const stops = resourceTasks.map(task => startReadPolling(task, 30_000));
     return () => {
       retryUsage.current = () => {};
@@ -1183,10 +1213,12 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             demo={demo && !Debug.shotMode}
             boardValue={board?.exists ? boardAge(board.updated_at, now, zh) : null}
             usageValue={usageDoorValue(week, zh, tokens)}
+            insightsValue={insightsDoorValue(insightsReport?.summary, zh)}
             open={briefOpen}
             onToggle={() => setBriefOpen(v => !v)}
             onOpenActs={() => setActsOpen(true)}
             onOpenUsage={() => setUsageOpen(true)}
+            onOpenInsights={() => setInsightsOpen(true)}
             onBack={onBack}
             onShowSidebar={onShowSidebar}
             backLabel={workspaceMode ? t('Overview', '总览') : undefined}
@@ -1357,6 +1389,19 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         onClose={onBoardClose}
         onTell={demo ? undefined : tellHQ}
         onAskHQ={demo ? undefined : onBoardAskHQ}
+      />
+      <InsightsSheet
+        visible={insightsOpen}
+        layout={layout}
+        client={demo ? undefined : client}
+        initialReport={insightsReport}
+        unsupported={insightsUnsupported}
+        pal={pal}
+        zh={zh}
+        onClose={() => {
+          setInsightsOpen(false);
+          if (openResource?.page === 'insights') onResourceExit?.('overview');
+        }}
       />
       <HQActsSheet
         visible={actsOpen}

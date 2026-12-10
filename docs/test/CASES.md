@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1802 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1810 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4422 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4437 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -1140,6 +1140,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SID-006 | Show bilingual last-known/read-only guidance, preserve visible turns, disable relevant chat send controls while this state applies and restore normal verified behavior afterward. Keep identity-scoped late-result guards and unchanged-poll memo behavior. No automatic resend, rebind or restore. |
 | SID-007 | One server conversation projection stays one row; association-pending and last-known-history labels are consistent and never described as confirmed external ownership. Unconfirmed history is visibly read-only and cannot dispatch send. Verified recovery removes the restriction; stale responses cannot affect a new target. Normal external and existing owner/guest boundaries stay unchanged. |
 | SID-008 | A missing verified session ID stays missing. Pending relation is labeled as such, distinct from confirmed external placement, and source row keys/targets retain existing meaning. No focus, input, installation or real screenshot is performed. |
+| INS-001 | Only real user prompts are counted; incremental appends advance byte offsets without re-reading prior bytes; truncation resets and rescans cleanly; deleted files are pruned from index.json. |
+| INS-002 | KPIs, heatmap cells, prompt-style rework percentages, top skills, dormant unused skills, tool failure rates, consecutive loop counts, and high-friction session rankings match exact mathematical expectations. |
+| INS-003 | CLI outputs valid JSON and localized 80-column text; owner gets 200 JSON while guest receives 403; PruneStaleCounters removes only old counters whose backing transcript is absent. |
+| INS-004 | All surfaces display KPIs, filters, prompt-style rework, skills/dormant counts, tools friction, and empty states without layout overflow, missing localization, or UI Craft violations. |
+| PBT-031 | Incremental scanning produces byte-for-byte identical SessionSummary fields and aggregate Report metrics as a single full scan; re-running with no new bytes is a strict no-op; all rates stay within [0, 1] and counts stay non-negative. |
 | SPP-001 | .cx-keys is not hidden on desktop; expanded diff paths and wrap=false survive poll re-renders; Expand/Collapse all toggles cleanly; failed diff renders a Retry button. |
 | SPP-002 | pollConversationStatus detects error/bg/since changes and refreshes UI; .chat-state reflects errored state rather than green idle; Chat renders jump-to-bottom control and toggles Collapse all / Expand all. |
 | SPP-003 | Tile mounts approval interaction options when waiting; chat send triggers tilePollChat; cmdk lists readable native sessions; ArrowUp in focused terminal does not cycle panes. |

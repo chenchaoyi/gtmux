@@ -18,6 +18,10 @@ final class HQResourceStore: ObservableObject {
     @Published private(set) var paneAgents: [String: Agent] = [:]
     @Published private(set) var machineUpdatedAt: Date?
     @Published private(set) var usage: HQUsageReport?
+    @Published private(set) var insights: HQInsightsReport?
+    @Published var insightsDays: Int = 30
+    @Published var insightsAgent: String = ""
+    @Published var insightsProject: String = ""
     @Published private(set) var memory = HQMemoryState()
     @Published private(set) var refreshingPages: Set<HQResourcePage> = []
     @Published private(set) var loadedPages: Set<HQResourcePage> = []
@@ -29,6 +33,8 @@ final class HQResourceStore: ObservableObject {
     var isPolling: Bool { timer != nil }
     private var timer: Timer?
     private var pendingRefreshPages: Set<HQResourcePage> = []
+    private var insightsGeneration: UInt64 = 0
+    private var pendingInsightsForceRefresh = false
     private let gates = Dictionary(
         uniqueKeysWithValues: HQResourcePage.allCases.map { ($0, AgentRefreshGate()) })
     private let read: ([String]) -> Data?
@@ -55,45 +61,114 @@ final class HQResourceStore: ObservableObject {
     /// Each page has its own gate and snapshot. Late responses update only their
     /// own cache, never the selected destination's contents.
     func refresh(queueIfBusy: Bool = false) {
-        guard let page = activePage, let gate = gates[page] else { return }
+        guard let page = activePage else { return }
+        refreshPage(page, queueIfBusy: queueIfBusy)
+    }
+
+    /// Builds the `gtmux insights` CLI arguments for the current filter state.
+    static func insightsArgv(days: Int, agent: String, project: String, forceRefresh: Bool = false) -> [String] {
+        var args = ["insights", "--days", String(max(0, days))]
+        let trimmedAgent = agent.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedAgent.isEmpty {
+            args.append(contentsOf: ["--agent", trimmedAgent])
+        }
+        let trimmedProject = project.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedProject.isEmpty {
+            args.append(contentsOf: ["--project", trimmedProject])
+        }
+        if forceRefresh {
+            args.append("--refresh")
+        }
+        args.append("--json")
+        return args
+    }
+
+    /// Refreshes Session Insights using the current filters, passing `--refresh` when forced.
+    func refreshInsights(force: Bool = false) {
+        if force {
+            pendingInsightsForceRefresh = true
+        }
+        refreshPage(.insights, queueIfBusy: true)
+    }
+
+    /// Updates one or more Session Insights filters and triggers an immediate refresh.
+    func setInsightsFilters(days: Int? = nil, agent: String? = nil, project: String? = nil) {
+        var changed = false
+        if let days, insightsDays != days {
+            insightsDays = days
+            changed = true
+        }
+        if let agent, insightsAgent != agent {
+            insightsAgent = agent
+            changed = true
+        }
+        if let project, insightsProject != project {
+            insightsProject = project
+            changed = true
+        }
+        guard changed else { return }
+        insightsGeneration &+= 1
+        refreshInsights(force: false)
+    }
+
+    private func refreshPage(_ page: HQResourcePage, queueIfBusy: Bool) {
+        guard let gate = gates[page] else { return }
         guard gate.enter() else {
             if queueIfBusy { pendingRefreshPages.insert(page) }
             return
         }
         refreshingPages.insert(page)
         let read = read
+        let requestInsightsGen = insightsGeneration
+        let insightsArgv: [String]
+        if page == .insights {
+            let force = pendingInsightsForceRefresh
+            pendingInsightsForceRefresh = false
+            insightsArgv = Self.insightsArgv(
+                days: insightsDays,
+                agent: insightsAgent,
+                project: insightsProject,
+                forceRefresh: force
+            )
+        } else {
+            insightsArgv = []
+        }
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = HQResourceRead(page: page, read: read)
+            let result = HQResourceRead(page: page, insightsArgv: insightsArgv, read: read)
             DispatchQueue.main.async {
                 gate.leave()
                 self.refreshingPages.remove(page)
-                if result.hasPayload { self.loadedPages.insert(page) }
-                if result.failed { self.failedPages.insert(page) } else { self.failedPages.remove(page) }
-                if let doc = result.board, self.board != doc {
-                    self.board = doc
-                }
-                if let rows = result.entries, Self.stamp(self.entries) != Self.stamp(rows) {
-                    self.entries = rows
-                    self.topics = knowledgeTopics(rows)
-                    let revs = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.revision) })
-                    self.entryDetails = self.entryDetails.filter { id, detail in
-                        guard let currentRev = revs[id] else { return false }
-                        return currentRev == nil || detail.revision == currentRev
+                let staleInsights = (page == .insights && requestInsightsGen != self.insightsGeneration)
+                if !staleInsights {
+                    if result.hasPayload { self.loadedPages.insert(page) }
+                    if result.failed { self.failedPages.insert(page) } else { self.failedPages.remove(page) }
+                    if let doc = result.board, self.board != doc {
+                        self.board = doc
                     }
+                    if let rows = result.entries, Self.stamp(self.entries) != Self.stamp(rows) {
+                        self.entries = rows
+                        self.topics = knowledgeTopics(rows)
+                        let revs = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.revision) })
+                        self.entryDetails = self.entryDetails.filter { id, detail in
+                            guard let currentRev = revs[id] else { return false }
+                            return currentRev == nil || detail.revision == currentRev
+                        }
+                    }
+                    if let groups = result.candidates, Self.stamp(self.candidates) != Self.stamp(groups) {
+                        self.candidates = groups
+                    }
+                    if let report = result.resource {
+                        self.resource = report
+                        self.machineUpdatedAt = Date()
+                    }
+                    if let names = result.names, self.paneNames != names { self.paneNames = names }
+                    if let agents = result.agents, self.paneAgents != agents { self.paneAgents = agents }
+                    if let usage = result.usage { self.usage = usage }
+                    if let report = result.insights, self.insights != report { self.insights = report }
+                    if let memory = result.memory { self.memory = memory }
                 }
-                if let groups = result.candidates, Self.stamp(self.candidates) != Self.stamp(groups) {
-                    self.candidates = groups
-                }
-                if let report = result.resource {
-                    self.resource = report
-                    self.machineUpdatedAt = Date()
-                }
-                if let names = result.names, self.paneNames != names { self.paneNames = names }
-                if let agents = result.agents, self.paneAgents != agents { self.paneAgents = agents }
-                if let usage = result.usage { self.usage = usage }
-                if let memory = result.memory { self.memory = memory }
-                if self.pendingRefreshPages.remove(page) != nil && self.activePage == page {
-                    self.refresh()
+                if self.pendingRefreshPages.remove(page) != nil && (self.activePage == page || page == .insights) {
+                    self.refreshPage(page, queueIfBusy: false)
                 }
             }
         }
@@ -117,6 +192,15 @@ final class HQResourceStore: ObservableObject {
     func setEntriesForTest(_ rows: [KBEntry]) {
         entries = rows
         topics = knowledgeTopics(rows)
+    }
+
+    /// Test seam: sets an insights snapshot directly without spawning the CLI.
+    func setInsightsForTest(_ report: HQInsightsReport?) {
+        insights = report
+        if report != nil {
+            loadedPages.insert(.insights)
+            failedPages.remove(.insights)
+        }
     }
 
     /// Returns cached full entry detail when available for the current revision.
@@ -349,6 +433,7 @@ final class HQResourceStore: ObservableObject {
 /// One bounded CLI read batch. Injected transport keeps fixtures away from real HQ.
 private struct HQResourceRead {
     var board: BoardDoc?
+    var insights: HQInsightsReport?
     var entries: [KBEntry]?
     var candidates: [KBCandidateGroup]?
     var resource: ResourceReport?
@@ -358,10 +443,10 @@ private struct HQResourceRead {
     var memory: HQMemoryState?
     var failed = false
     var hasPayload: Bool {
-        board != nil || entries != nil || candidates != nil || resource != nil || usage != nil
+        board != nil || insights != nil || entries != nil || candidates != nil || resource != nil || usage != nil
     }
 
-    init(page: HQResourcePage, read: ([String]) -> Data?) {
+    init(page: HQResourcePage, insightsArgv: [String], read: ([String]) -> Data?) {
         func decode<T: Decodable>(_ args: [String]) -> T? {
             read(args).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
         }
@@ -369,6 +454,9 @@ private struct HQResourceRead {
         case .board:
             board = decode(["hq", "--board", "--json"])
             failed = board == nil
+        case .insights:
+            insights = decode(insightsArgv)
+            failed = insights == nil
         case .knowledge:
             let rows: [KBEntry]? = decode(["knowledge", "list", "--summary", "--json"])
             let leads: [KBCandidate]? = decode(["capture", "--list", "--json"])

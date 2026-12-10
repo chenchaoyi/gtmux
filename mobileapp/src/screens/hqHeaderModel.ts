@@ -357,6 +357,22 @@ function compactTok(n: number): string {
 }
 
 /**
+ * insightsDoorValue formats the concise summary shown on the HQ Insights card and
+ * optional header door: prompt volume and rework percentage.
+ */
+export function insightsDoorValue(
+  summary?: {prompts: number; correction_rate: number; high_friction_count?: number} | null,
+  zh = false,
+): string | null {
+  if (!summary || summary.prompts <= 0) return null;
+  const prompts = compactTok(summary.prompts);
+  const reworkPct = Math.round(Math.max(0, Math.min(1, summary.correction_rate)) * 100);
+  return zh
+    ? `${prompts} 条 Prompt · ${reworkPct}% 纠偏`
+    : `${prompts} prompts · ${reworkPct}% rework`;
+}
+
+/**
  * contextRow is everything the radar and the usage view already show, compressed
  * to one line and included only where it is not the ordinary case.
  *

@@ -124,6 +124,9 @@ func SlowTickEval() {
 	// a pass that fills the spool is seen by the next tick's spool floor, not this one's,
 	// so a distill wake never carries a queue HQ has not been told about.
 	mineSensor(time.Now().Unix())
+	// Session insights incremental index (session-insights): keep the single-ledger
+	// analytics index warm within a tight 250ms budget every 5 minutes (0 LLM tokens).
+	insightsSensor(time.Now().Unix())
 	// Summary tick (hq-perception-v2): deliver the periodic brief wake ONLY when
 	// outcome-level changes accumulated (the zero-change gate — a quiet interval
 	// injects nothing and costs no tokens).

@@ -51,7 +51,7 @@ var groupedStores = map[string]string{
 
 	// The HQ wake spool, locks and receipts stay at the root. Parked
 	// payloads and their native claim pins can share one inode across stores.
-	"hq-feed": "hq", "knowledge-dream": "hq", "mine": "hq",
+	"hq-feed": "hq", "insights": "hq", "knowledge-dream": "hq", "mine": "hq",
 
 	"dispatch": "inbox", "relay": "inbox", "tasks": "inbox",
 

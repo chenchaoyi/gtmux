@@ -11,7 +11,7 @@ import {
 import {LoadingMark} from '../ui/LoadingMark';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Agent } from '../api/types';
-import { type HQBoard, isAuthError } from '../api/client';
+import { type HQBoard, type InsightsReport, isAuthError } from '../api/client';
 import type {
   HQProposal,
   HQProposalAction,
@@ -73,6 +73,8 @@ type Props = {
   initialBoard?: HQBoard;
   initialBoardLoading?: boolean;
   initialBoardError?: boolean;
+  initialInsights?: InsightsReport | null;
+  initialInsightsUnsupported?: boolean;
 };
 export function HQWorkspaceView(
   props: Props & { renderConsole: (props: Props) => React.ReactNode },
@@ -111,6 +113,10 @@ export function HQWorkspaceView(
     value?: HQBoard;
     failed?: boolean;
   } | null>(null);
+  const [insightsCache, setInsightsCache] = useState<{
+    client: typeof client;
+    value?: InsightsReport | null;
+  } | null>(null);
   const mountedRef = useRef(true);
   const clientRef = useRef(client);
   clientRef.current = client;
@@ -133,6 +139,7 @@ export function HQWorkspaceView(
     setRefreshing(false);
     setRecord(null);
     setBoardCache(null);
+    setInsightsCache(null);
     setSelected(null);
     setBusyProposalId(null);
     setProposalError(null);
@@ -207,10 +214,22 @@ export function HQWorkspaceView(
     }
   }, [client, resources.readings.board]);
   useEffect(() => {
+    const reading = resources.readings.insights;
+    if (reading && reading.value !== undefined) {
+      setInsightsCache({
+        client,
+        value: reading.value,
+      });
+    }
+  }, [client, resources.readings.insights]);
+  useEffect(() => {
     if (boardCache && boardCache.client !== client) {
       setBoardCache(null);
     }
-  }, [boardCache, client]);
+    if (insightsCache && insightsCache.client !== client) {
+      setInsightsCache(null);
+    }
+  }, [boardCache, insightsCache, client]);
   useEffect(() => {
     if (props.prefill || props.openResource) {
       setPage('console');
@@ -259,6 +278,12 @@ export function HQWorkspaceView(
     return startReadPolling(task, unavailable ? 60000 : 10000);
   }, [client, supported, pollWorkspace, page, unavailable]);
   const cachedBoardForClient = boardCache?.client === client ? boardCache : null;
+  const cachedInsightsForClient =
+    insightsCache?.client === client ? insightsCache : null;
+  const preloadedInsights =
+    resources.readings.insights?.value !== undefined
+      ? resources.readings.insights.value
+      : cachedInsightsForClient?.value;
   const preloadedBoard =
     resources.readings.board.value ?? cachedBoardForClient?.value;
   const preloadedBoardError = Boolean(
@@ -277,6 +302,8 @@ export function HQWorkspaceView(
           initialBoard: preloadedBoard,
           initialBoardLoading: preloadedBoardLoading,
           initialBoardError: preloadedBoardError,
+          initialInsights: preloadedInsights,
+          initialInsightsUnsupported: preloadedInsights === null,
           prefill: navigationCurrent ? prefill : undefined,
           openResource: navigationCurrent ? resource : undefined,
           onResourceExit:
@@ -307,6 +334,13 @@ export function HQWorkspaceView(
         client,
         value: reading.value,
         failed: reading.failed,
+      });
+    }
+    const insReading = resources.readings.insights;
+    if (insReading && insReading.value !== undefined) {
+      setInsightsCache({
+        client,
+        value: insReading.value,
       });
     }
     setPrefill(text);

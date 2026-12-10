@@ -245,6 +245,8 @@ func Run(argv []string) int {
 		return cmdDigest(args)
 	case "usage":
 		return cmdUsage(args)
+	case "insights":
+		return cmdInsights(args)
 	case "events":
 		return hq.CmdEvents(args)
 	case "resource", "res":

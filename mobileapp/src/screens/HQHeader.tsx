@@ -39,18 +39,22 @@ export interface HQHeaderProps {
   knowledgeValue?: string | null;
   /** The plan headline that labels the usage door ("claude wk 27% · codex wk 1%"). */
   usageValue?: string | null;
+  /** Session insights headline ("128 prompts · 12% rework"), absent when unavailable. */
+  insightsValue?: string | null;
   /**
    * Which doors are still on their first fetch. A door whose value has not arrived yet
    * is drawn as a tile with the loading mark, in its place, rather than appearing a
    * second later (the tiles used to pop in one by one; 2026-09-15). Absent = nothing
    * pending (the demo, and callers that already know).
    */
-  pending?: {board?: boolean; knowledge?: boolean; usage?: boolean};
+  pending?: {board?: boolean; knowledge?: boolean; usage?: boolean; insights?: boolean};
   onOpenKnowledge?: () => void;
   /** Opens the "HQ's work" zone — where the `did` row's acts are listed in full. */
   onOpenActs?: () => void;
   /** Opens the usage sheet — where the `context` row's one figure is the whole picture. */
   onOpenUsage?: () => void;
+  /** Opens the session insights sheet. */
+  onOpenInsights?: () => void;
   open: boolean;
   onToggle: () => void;
   /** The phone's back button; the iPad's main pane has none (the sidebar is the way back). */
@@ -178,8 +182,8 @@ function GridRow({
 }
 
 export function HQHeader({
-  model, showContext = true, conn, demo, boardValue, knowledgeValue, usageValue, pending,
-  open, onToggle, onBack, onShowSidebar, backLabel, pendingMatters, tools, onOpenBoard, onOpenKnowledge, onOpenActs, onOpenUsage, pal, zh,
+  model, showContext = true, conn, demo, boardValue, knowledgeValue, usageValue, insightsValue, pending,
+  open, onToggle, onBack, onShowSidebar, backLabel, pendingMatters, tools, onOpenBoard, onOpenKnowledge, onOpenActs, onOpenUsage, onOpenInsights, pal, zh,
 }: HQHeaderProps) {
   const {height, fontScale} = useWindowDimensions();
   const dot = conn === 'live' ? StatusColor.idle : conn === 'connecting' ? ERRORED_COLOR : StatusColor.waiting;
@@ -264,7 +268,7 @@ export function HQHeader({
 
         {/* Resources remain directly visible on the overview. Inside a conversation
             they fold with the rest of the context to leave room for reading. */}
-        {open && (boardValue || knowledgeValue || usageValue || pending?.board || pending?.knowledge || pending?.usage) && (
+        {open && (boardValue || knowledgeValue || usageValue || insightsValue || pending?.board || pending?.knowledge || pending?.usage || pending?.insights) && (
           <View style={[styles.dests, fontScale > 1.3 && styles.destStacked, {borderTopColor: pal.divider}]}>
             {boardValue ? (
               <Dest testID="hq-board-open" label={zh ? '态势板' : 'Board'} value={boardValue} pal={pal} onPress={onOpenBoard} />
@@ -287,6 +291,11 @@ export function HQHeader({
               <Dest testID="hq-usage-open" label={zh ? '用量' : 'Usage'} value={usageValue} pal={pal} onPress={onOpenUsage} />
             ) : pending?.usage ? (
               <DestLoading testID="hq-usage-loading" label={zh ? '用量' : 'Usage'} pal={pal} />
+            ) : null}
+            {insightsValue ? (
+              <Dest testID="hq-insights-open" label={zh ? '洞察' : 'Insights'} value={insightsValue} pal={pal} onPress={onOpenInsights} />
+            ) : pending?.insights ? (
+              <DestLoading testID="hq-insights-loading" label={zh ? '洞察' : 'Insights'} pal={pal} />
             ) : null}
           </View>
         )}
@@ -400,9 +409,9 @@ const styles = StyleSheet.create({
   // inside a box that looks like every other box, level with the sensor readings below
   // it. 17pt is the weight of a conclusion (user report, 2026-09-09: 太简陋).
   verdict: {flex: 1, fontSize: 17, fontWeight: '600', lineHeight: 23.5, letterSpacing: -0.2},
-  dests: {flexDirection: 'row', gap: 7, paddingHorizontal: 10, paddingBottom: 10, paddingTop: 2},
+  dests: {flexDirection: 'row', flexWrap: 'wrap', gap: 7, paddingHorizontal: 10, paddingVertical: 10},
   destStacked: {flexDirection: 'column'},
-  dest: {flex: 1, minHeight: 60, justifyContent: 'center', gap: 2, paddingHorizontal: 9,
+  dest: {flexGrow: 1, flexBasis: '30%', minWidth: 96, minHeight: 60, justifyContent: 'center', gap: 2, paddingHorizontal: 9,
     paddingVertical: 7, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth},
   destLabel: {fontSize: 13, fontWeight: '600'},
   destValue: {fontSize: 13, lineHeight: 19, fontVariant: ['tabular-nums']},

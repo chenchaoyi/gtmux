@@ -147,6 +147,17 @@ native 行没有 pane 查看器，也不能抓屏。它的标题和从日志得�
 作为一条独立的关注行（没有 agent 状态），pane 关掉就自动摘掉。访客的分享范围
 在任何 pane 上同样把关可见与可输入。
 
+## `gtmux insights`：多 Agent 会话洞察
+
+零模型调用、纯本地增量索引 Codex / Antigravity（`agy`）/ Claude Code / Kimi Code / OpenCode / DeepSeek Harness 原生日志到单文件账本，自动剔除 `gtmux send`、wake 唤醒行与工具噪声。
+
+```bash
+gtmux insights [--days 30] [--agent codex] [--project gtmux] [--refresh] [--json]
+gtmux insights --sessions [--friction-only] [--limit 50] [--json]
+```
+
+输出顶部 KPI（真实 Prompt/会话数、均轮次、Token 与缓存命中率、纠偏返工率、高摩擦会话数）、24h × 7d 活跃热力图、Prompt 风格与返工率对照、Skills 排行与沉睡已装 Skill 列表、以及工具失败率与连续报错死循环（≥ 3 次）。
+
 ## `gtmux usage`：token 监看
 
 ```

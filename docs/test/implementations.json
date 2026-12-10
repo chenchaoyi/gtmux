@@ -1178,6 +1178,14 @@
       "TestInputSpoolDoctorShowsWeightedSaturation"
     ]
   },
+  "internal/app/insights_test.go": {
+    "cases": [
+      "INS-003"
+    ],
+    "selectors": [
+      "TestINS003_CLIInsightsJSONAndSessions"
+    ]
+  },
   "internal/app/newsession_test.go": {
     "cases": [
       "RRB-R6",
@@ -3922,6 +3930,24 @@
       "TestClosedMatterHoldsInstructionButDoesNotBlockOtherGoals"
     ]
   },
+  "internal/insights/insights_test.go": {
+    "cases": [
+      "INS-001",
+      "INS-002"
+    ],
+    "selectors": [
+      "TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning",
+      "TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction"
+    ]
+  },
+  "internal/insights/pbt_test.go": {
+    "cases": [
+      "PBT-031"
+    ],
+    "selectors": [
+      "TestPBT031_IncrementalSplitEquivalenceAndBoundedRates"
+    ]
+  },
   "internal/knowledge/axes_test.go": {
     "cases": [
       "PHQ-001"
@@ -5258,6 +5284,14 @@
       "TestKBU001KnowledgeBodySearchAndCandidates"
     ]
   },
+  "internal/server/insights_test.go": {
+    "cases": [
+      "INS-003"
+    ],
+    "selectors": [
+      "TestINS003_InsightsEndpointsOwnerAllowedGuestForbidden"
+    ]
+  },
   "internal/server/interaction_test.go": {
     "cases": [
       "AFS-003"
@@ -5434,7 +5468,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -5626,6 +5660,16 @@
       "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
       "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
       "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high"
+    ]
+  },
+  "internal/server/web/hq-insights.test.cjs": {
+    "cases": [
+      "INS-004"
+    ],
+    "selectors": [
+      "INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",
+      "INS-004 Web HQ Insights renders localized ZH labels, loading, error retry, and empty states",
+      "INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode triangles"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -6203,6 +6247,14 @@
       "TestPBT014_DailyLedgerIncrementalConservation"
     ]
   },
+  "internal/usage/prune_test.go": {
+    "cases": [
+      "INS-003"
+    ],
+    "selectors": [
+      "TestINS003_PruneStaleCountersRemovesOnlyOldOrphans"
+    ]
+  },
   "internal/userservice/storage_commit_test.go": {
     "cases": [
       "GSS-015"
@@ -6373,6 +6425,15 @@
       "testCurrentQuestionRemainsUsableWhileConversationReadWaits"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift": {
+    "cases": [
+      "INS-004"
+    ],
+    "selectors": [
+      "testINS004_InsightsDecodeAndResourcePageMetadata",
+      "testINS004_HQInsightsViewRendersPopulatedAndEmptyStates"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
     "cases": [
       "KBCARRIER-REVISION",
@@ -6514,7 +6575,8 @@
       "KBS-006",
       "KBV-005",
       "HMQ-005",
-      "KBP1-007"
+      "KBP1-007",
+      "INS-004"
     ],
     "selectors": [
       "testOnlySelectedDestinationReadsAndStartIsIdempotent",
@@ -7080,7 +7142,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -8036,6 +8098,17 @@
       "CRR-001"
     ]
   },
+  "mobileapp/src/screens/InsightsSheet.test.tsx": {
+    "cases": [
+      "INS-004"
+    ],
+    "selectors": [
+      "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
+      "iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization",
+      "renders clean empty state, unsupported state, and handles timeframe switch and refresh",
+      "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights"
+    ]
+  },
   "mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx": {
     "cases": [
       "KBHF-003"
@@ -8117,7 +8190,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -8519,7 +8592,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+      "folds by sliding, never by resizing — the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -9285,7 +9358,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]

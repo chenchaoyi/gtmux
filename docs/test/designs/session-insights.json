@@ -1,0 +1,73 @@
+{
+  "id": "session-insights",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve Phase 1 Session Insights test design (INS-001 through INS-004 and PBT-031) covering incremental cgo-free indexing, deterministic analytics, CLI/API/usage hygiene, and Web/macOS/Mobile views before test code",
+    "notes": "Pins single-ledger incremental watermark idempotency, noise subtraction across 6 agents, prompt-style vs rework correlation, Skills/dormant discovery, tool error & consecutive-loop friction detection, owner-only HTTP auth, safe orphan usage counter pruning, and cross-surface UI rendering."
+  },
+  "cases": [
+    {
+      "id": "INS-001",
+      "layer": "L1",
+      "description": "Incremental single-ledger scanner reads Claude, Codex, Agy, Kimi, OpenCode, and DSH transcripts from byte watermarks, recovers from truncation, subtracts machine sends/wakes/tool noise, and prunes deleted sources",
+      "setup": "Synthetic multi-agent JSONL transcripts in temp directories with real user prompts, gtmux send audit heads, wake lines, tool calls/errors, and skill invocations.",
+      "action": "Run insights.Sync in one pass, then append new turns and run incrementally, truncate a file and rescan, and delete a source file and rescan.",
+      "expected": "Only real user prompts are counted; incremental appends advance byte offsets without re-reading prior bytes; truncation resets and rescans cleanly; deleted files are pruned from index.json.",
+      "planned_files": [
+        "internal/insights/insights_test.go"
+      ]
+    },
+    {
+      "id": "INS-002",
+      "layer": "L1",
+      "description": "Deterministic aggregator computes KPIs, 24h x 7d heatmap, agent/project splits, prompt-style vs rework rates, Skills rankings plus dormant installed skills, tool failure/loop stats, and drillable high-friction sessions under timeframe/agent/project filters",
+      "setup": "Multi-session summaries spanning multiple days, hours, projects, agents, prompt styles (grounded, structured, medium, short_vague), corrections, tool errors/3+ consecutive streaks, and synthetic installed skills.",
+      "action": "Query insights.BuildReport and insights.ListSessions across default 30d, 7d, agent-filtered, and project-filtered options.",
+      "expected": "KPIs, heatmap cells, prompt-style rework percentages, top skills, dormant unused skills, tool failure rates, consecutive loop counts, and high-friction session rankings match exact mathematical expectations.",
+      "planned_files": [
+        "internal/insights/insights_test.go"
+      ]
+    },
+    {
+      "id": "INS-003",
+      "layer": "L1",
+      "description": "CLI gtmux insights (EN/ZH 80-col help & JSON), owner-only /api/insights & /api/insights/sessions endpoints (guest 403), and usage.PruneStaleCounters safe orphan cleanup work end-to-end",
+      "setup": "In-process CLI invocation, httptest Server with owner vs guest tokens, and temp usage counter directory containing recent, old-with-log, and old-orphan counter files.",
+      "action": "Execute gtmux insights --json and --sessions --json, call /api/insights and /api/insights/sessions as owner and guest, and run usage.PruneStaleCounters.",
+      "expected": "CLI outputs valid JSON and localized 80-column text; owner gets 200 JSON while guest receives 403; PruneStaleCounters removes only old counters whose backing transcript is absent.",
+      "planned_files": [
+        "internal/app/insights_test.go",
+        "internal/server/insights_test.go",
+        "internal/usage/prune_test.go"
+      ]
+    },
+    {
+      "id": "INS-004",
+      "layer": "L1",
+      "description": "Web HQ Insights tab, macOS HQInsightsView/HQResourcePage.insights, and Mobile/iPad InsightsSheet & HQResourceCards render KPIs, heatmap, prompt style bars, skills/dormant list, tools friction, and empty states cleanly",
+      "setup": "Fixture InsightsReport JSON payloads (populated and empty) across Web Node DOM tests, macOS Swift XCTest, and Mobile Jest tests.",
+      "action": "Render Web hq-insights.js and HQ Hub tab switching, decode/render macOS HQResourcePage.insights and HQInsightsView, and render Mobile HQResourceCards and InsightsSheet in both compact Phone and regular iPad widths.",
+      "expected": "All surfaces display KPIs, filters, prompt-style rework, skills/dormant counts, tools friction, and empty states without layout overflow, missing localization, or UI Craft violations.",
+      "planned_files": [
+        "internal/server/web/hq-insights.test.cjs",
+        "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift",
+        "mobileapp/src/screens/InsightsSheet.test.tsx",
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
+      ]
+    },
+    {
+      "id": "PBT-031",
+      "layer": "L1",
+      "description": "Property-based invariants for incremental watermark idempotency, arbitrary split equivalence, and bounded non-negative rates in internal/insights",
+      "setup": "Seeded deterministic generator producing synthetic multi-turn Claude/Codex JSONL streams with randomized prompts, corrections, skills, and tool error streaks.",
+      "action": "Split each generated JSONL stream at randomized line boundaries across 100+ trials, run incremental Sync passes, and compare against a single full Sync pass.",
+      "expected": "Incremental scanning produces byte-for-byte identical SessionSummary fields and aggregate Report metrics as a single full scan; re-running with no new bytes is a strict no-op; all rates stay within [0, 1] and counts stay non-negative.",
+      "planned_files": [
+        "internal/insights/pbt_test.go"
+      ]
+    }
+  ],
+  "seal": "afa582da651d28285a4f6b037f5f7e5c162bff3297f86190c1f09a849f3530e9"
+}

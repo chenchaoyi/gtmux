@@ -891,6 +891,13 @@ consumer that wants it must keep a local fallback for when it is missing.
 503 {"error":"digest unavailable"}      // DigestJSON dep not wired
 ```
 
+### `GET /api/insights` & `GET /api/insights/sessions` — multi-agent session insights (read-only, OWNER only)
+
+Returns deterministic, zero-token multi-agent session analytics from the single-ledger incremental index (`state.StorePath("insights")`). Guest share tokens receive `403 {"error":"forbidden: not shared"}`.
+
+- `GET /api/insights?days=30&agent=&project=&refresh=0` — returns `{generated_at, days, filter_agent, filter_project, available_agents, available_projects, index:{last_sync_at, tracked_files, index_bytes}, summary:{sessions, prompts, turns, avg_turns, input_tokens, cached_tokens, output_tokens, total_tokens, cache_hit_rate, correction_count, correction_rate, high_friction_count, high_friction_rate}, heatmap:{grid[7][24], max_cell, peak_hour_start, peak_hour_end, late_night_pct, weekend_pct}, agents[], projects[], prompt_buckets[], prompt_finding, skills[], dormant_skills[], installed_skills_count, tools[], friction_sessions[]}`.
+- `GET /api/insights/sessions?days=30&agent=&project=&friction_only=0&limit=50` — returns `{generated_at, days, total, sessions[]}` ranked by `friction_score` then recency.
+
 ### `GET /api/usage` — token accounting + subscription windows (read-only, OWNER only)
 
 Byte-identical to `gtmux usage --json` (the `usage-watch` capability): per-session token

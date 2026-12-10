@@ -37,6 +37,7 @@ struct HQResourcesView: View {
             } else {
                 switch page {
                 case .board: HQBoardView(l10n: l10n, store: store, onAskHQ: onAskHQ)
+                case .insights: HQInsightsView(l10n: l10n, store: store)
                 case .knowledge:
                     HQKnowledgeView(l10n: l10n, store: store, navigation: store.knowledgeNavigation, onAskHQ: onAskHQ)
                 case .machine: HQMachineView(l10n: l10n, store: store)
