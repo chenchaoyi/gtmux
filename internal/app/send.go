@@ -505,8 +505,28 @@ func sendHelp(toStderr bool) {
 	if toStderr {
 		out = i18n.Sae
 	}
-	out("usage: gtmux send <pane> (--message-file <path|-> | [--] <text…>) [--attach FILE]… [--no-enter] [--no-verify] [--force] [--json] [--key NAME]\n  --message-file reads the message from a file (or - for stdin). Use it for anything\n  longer than one short line: text passed as an argument must survive shell parsing first.\n  --attach copies a file (≤30 MB) into gtmux's uploads dir and adds its path on a line of its own.\n  An unknown --option is refused, never sent, even among the text's words: put text with\n  such a word after a lone -- (gtmux send %5 -- make --dry-run), or use --message-file.",
-		"用法：gtmux send <pane> (--message-file <文件|-> | [--] <text…>) [--attach 文件]… [--no-enter] [--no-verify] [--force] [--json] [--key 键名]\n  --message-file 从文件（或 - 即 stdin）读取消息；超过一行的内容都用它：\n  作为命令行参数传的文本必须先过 shell 解析。\n  --attach 把文件（≤30 MB）拷进 gtmux 的 uploads 目录，路径单独占一行附在消息后。\n  不认识的 --选项 会被拒绝，不会当成文本发出，夹在正文词中间也一样：这样的文本整段\n  放在单独的 -- 后面（gtmux send %5 -- make --dry-run），或者用 --message-file。")
+	en := `usage: gtmux send <pane> (--message-file <path|-> | [--] <text…>)
+         [--attach FILE]… [--no-enter] [--no-verify] [--force] [--json]
+         [--key NAME] [--l2] [--observed-seq <seq>]
+  --message-file reads from a file (or - for stdin). Use it for anything
+  longer than one short line: argument text must survive shell parsing first.
+  --attach copies a file (≤30 MB) into gtmux's uploads dir and appends its path.
+  --l2 --observed-seq <seq> enables Yield-to-Commander checks for autonomous
+  L2 sends (aborts with gtmux:audit:yielded on newer human activity or lock).
+  Unknown --options are refused, even mid-text: put such text after a lone --
+  (gtmux send %5 -- make --dry-run), or use --message-file.`
+	zh := `用法：gtmux send <pane> (--message-file <文件|-> | [--] <text…>)
+        [--attach 文件]… [--no-enter] [--no-verify] [--force] [--json]
+        [--key 键名] [--l2] [--observed-seq <seq>]
+  --message-file 从文件（或 - 即 stdin）读取消息；超过一行都用它：
+  作为命令行参数传的文本必须先过 shell 解析。
+  --attach 把文件（≤30 MB）拷进 gtmux 的 uploads 目录并附在消息后。
+  --l2 --observed-seq <seq> 为 L2 自主发送启用礼让核验（有更新的人类操作或
+  冲突锁时立即零副作用中止并写 gtmux:audit:yielded）。
+  不认识的 --选项 会被拒发，夹在正文中也一样：把正文放在单独的 -- 后
+  （gtmux send %5 -- make --dry-run），或用 --message-file。`
+	out(strings.TrimSuffix(wrapHelpLines(en, helpWidth()), "\n"),
+		strings.TrimSuffix(wrapHelpLines(zh, helpWidth()), "\n"))
 }
 
 func sendUsage() int {

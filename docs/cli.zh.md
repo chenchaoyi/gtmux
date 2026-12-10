@@ -28,6 +28,8 @@
 - `gtmux --help --json`：读取结构化命令目录，适合脚本和助手使用。
 - `gtmux --lang=zh --help`：使用中文帮助；也可指定 `--lang=en`。
 
+顶层命令语法较长、会与右侧说明挤在一起时，会单独占一行完整显示；较窄的终端改用上下叠排说明。
+
 截图能力（`gtmux screenshot --help` 与 `gtmux screenshot capabilities`）将截取、标注与发送拆分为独立操作，完整示例见[给本地 agent 使用的截图能力](guides/agent-screenshots.zh.md)。
 
 ### `gtmux codex`
@@ -886,6 +888,8 @@ op:drive 携 matter/id/当前 revision，只经既有门禁尝试已保存意图
 serve 等待确切的 Codex 执行会话已加载、空闲且无草稿，再发一次短提醒，指明需取回的回执和
 原步骤。阻塞原因见 `intent_attempts` 和 `next_responsibility`；来源用既有 drive 回执的
 `drive.evidence` 引用实际执行结果。普通回复仍可主动拉取，并沿用活跃回合的短提醒。
+
+HQ 界面可使用 `gtmux hq workspace list --overview --stored --json` 读取存储中的权威事项，不发现会话；`sources_included:false` 表示没有附带可选会话元数据。普通 list 仍提供实时及历史来源。详见 [HQ 选项反馈](design/HQ-CHOICE-RESPONSE.zh.md)。
 
 <a id="gtmux-digest--gtmux-hqhq也就是中控会话"></a>
 
@@ -1882,17 +1886,13 @@ on`）能往更短的那份「可输入」清单里打字。owner 设置和 HQ A
 
 | 命令 | 用途 |
 |---|---|
-| `gtmux doctor [--fix [--yes] \| --bundle \| --prune-profile-locks]` | 检查本机并查看可用修复 |
+| `gtmux doctor [--fix [--yes] \| --bundle \| --storage-layout \| --prune-profile-locks]` | 检查本机并查看可用修复 |
 | `gtmux install [hooks\|app\|cloudflared]` | 安装 agent hook 或菜单栏 app |
 | `gtmux uninstall [hooks\|app]` | 把 gtmux 装过的东西撤掉 |
 | `gtmux update [--check]` | 更新 gtmux，CLI 和菜单栏 app 一起 |
 | `gtmux app` | 打开菜单栏 app |
 
 `gtmux install cloudflared [--yes]` 安装或更新可选的 Standard 客户端。普通更新也会检查已有客户端，`--cli-only` 跳过。依赖更新或运行版本确认未完成时返回 1，已安装组件保留。详见[安全更新](install.zh.md#standard-隧道安全更新)。
-
-`gtmux doctor --progress` 在非交互输出中也显示检查进度；`--bundle` 收集诊断。安装步骤见[安装文档](install.zh.md)。
-
-知识库待处理数与 `gtmux capture --list --json` 一致。处理过的记录仍然保留，但不再计为待处理；读取失败会明确提示。
 
 `gtmux update` 使用本地代码安装发布包，不再执行下载的安装脚本。镜像提供的 CLI
 压缩包和 App 默认匹配自有下载源签名清单中的 SHA256 与字节数；清单异常立即停止。
@@ -1918,6 +1918,12 @@ CLI、App 是否安装，以及激活是否失败；已安装组件的更新说�
 点击「查看修复方案…」会在终端打开 `doctor --fix`，逐项说明并确认操作。
 重新打开检查页，或从终端切回这个窗口，都会自动读取最新结果，不用再点「重新检查」。
 打开修复终端后，首次展开菜单也会刷新摘要；同时触发的检查会合并，打开终端本身不会消除问题项。
+
+## `gtmux doctor`
+
+`gtmux doctor --progress` 在非交互输出中也显示检查进度；`--bundle` 收集诊断。安装步骤见[安装文档](install.zh.md)。
+
+知识库待处理数与 `gtmux capture --list --json` 一致。处理过的记录仍然保留，但不再计为待处理；读取失败会明确提示。
 
 `doctor --json` 返回 schema 1、CLI 版本、`checked_at`（Unix 秒）、分组检查项
 （`status`、`label`、`value`、`note`，以及可选的 `description`）及各状态数量。
@@ -1960,6 +1966,16 @@ Mac 报告末尾完整展示「需要关注」事项和处理说明，顶部和�
 要求用户修复或自动改绑。
 
 检查项展开后只展示一次结果，补充说明放在下方。长结果可展开为全文，同一段摘要不再重复出现。
+
+### 数据目录布局
+
+运行 `gtmux doctor --storage-layout` 查看各类数据的当前位置和分组目标。Doctor 也会按阶段盘点 HQ 唤醒，检查终端发送防重档案，并列出可以清理的过期缓存暂存。
+
+`gtmux doctor` 的「HQ 唤醒投递」分别统计待投递、已领取、已拒绝留存、结果未知、待送达核实和未识别的条目。结果未知时，按批次核对送达证据。同一槽位的领取文件和留存文件如果是不同原件，两份都要保留。盘点仅读取文件系统元数据，原件继续留存。
+
+先运行 `gtmux doctor`。有旧数据可以整理时，报告会给出原因和下一步。新布局显示「已按用途整理」。碰到两处都有数据、旧客户端尚未更新或已有其他切换凭证时，请按报告保留原件并处理具体问题。
+
+需要整理时，重启后、恢复 tmux 前从独立终端运行 `gtmux doctor --fix`。菜单栏仍在运行时先退出。核对提示并确认后，Doctor 会暂停它识别的后台服务，移动数据，核验目录，再恢复服务。中断后继续运行同一条命令。历史附件链接继续可用。需要降级时，在相同的离线窗口使用当前 CLI 的 `gtmux doctor --flatten-storage`，待回退核验成功后再启动旧客户端。[按用途整理的数据目录](design/state-storage-lifecycle.zh.md#按用途整理)
 
 ## `gtmux awake`：合上盖子也继续跑
 
@@ -2457,7 +2473,7 @@ HQ 目录以外的读取同样显示原始视图，但不算消费。
 
 默认范围为 `--origin external`。本机工具及来源不明的旧记录保留在诊断中，可结合 `--access` 使用 `--origin local`、`--origin unknown` 或 `--origin all`。先限定来源，再筛选、分页和汇总，续页游标也绑定来源。已验证客户端经回环隧道或代理进入仍属于外部访问；master 权限或回环地址本身不能确定设备。
 
-## gtmux artifact
+## `gtmux artifact`
 
 明确提供服务器本地文件的固定版本，供本人已配对设备预览，访客不能读取。已核实会话中的
 受支持文件链接可直接打开，无需此命令；该命令用于固定版本或会话链接以外的文件。
@@ -2478,30 +2494,32 @@ gtmux artifact open gtmux-file:ID [--print-url] [--port PORT]
 `show gtmux-file:ID --json` 校验已登记快照并输出元数据。本机工作台运行时，交付固定版本可保留 `add` 的两个链接：App 使用文件引用，Codex 终端使用 **Open on this computer**。JSON 始终提供 `reference`，确认本机服务运行后再提供 `local_preview_url`。离线登记也能取得 App 引用。HTTP 链接在运行工作台的本机打开，浏览器可按提示配对。每次读取都需要本人全权限，并核对登记的会话与 home。
 `open ID` 打开同一份预览。`--print-url` 输出不含凭据的地址，默认自动识别运行端口，可用 `--port PORT` 要求与指定端口一致。macOS 菜单栏应用也识别标准 `gtmux-file:` 链接。
 
-HQ 界面可使用 `gtmux hq workspace list --overview --stored --json` 读取存储中的权威事项，不发现会话；`sources_included:false` 表示没有附带可选会话元数据。普通 list 仍提供实时及历史来源。详见 [HQ 选项反馈](design/HQ-CHOICE-RESPONSE.zh.md)。
-
-
 登记成功不等于 App 可打开。tmux 没有 home_id 时省略 `--home-id`；交付前按接收端实际 session/home 验证 resolve/content 与 SHA，详见 FILE-SCOPE 交付核验。
 
-## 给 agent 使用的截图
+## `gtmux screenshot`
 
-`gtmux screenshot` 提供能力查询、来源选择、区域截取、导入、结构化标注、编辑及准确会话投递。详见[截图工作流](guides/agent-screenshots.zh.md)。本地 CLI 即可，不要求 MCP。
+`gtmux screenshot` 提供能力查询、来源选择、区域截取、有界垂直滚动长截图、导入、结构化标注、敏感文本脱敏扫描、原生编辑及准确会话投递。详见[截图工作流](guides/agent-screenshots.zh.md)。本地 CLI 即可，不要求 MCP。
 
-### 查找截图命令
+```sh
+gtmux screenshot capabilities [--timeout 10s] [--json]
+gtmux screenshot sources (--app <bundle-id> | --displays) [--timeout 10s] [--json]
+gtmux screenshot capture --source-ref REF [--rect x,y,w,h --unit pt] --output FILE.png [--timeout 10s] [--json]
+gtmux screenshot scroll --source-ref REF [--rect x,y,w,h --unit pt] [--max-height 18000] --output FILE.png [--timeout 20s] [--json]
+gtmux screenshot import --input FILE --output FILE.png [--timeout 10s] [--json]
+gtmux screenshot annotate --capture FILE.capture.json --spec MARKS.json --output FILE.png [--timeout 10s] [--json]
+gtmux screenshot redact-scan --capture FILE.capture.json [--timeout 10s] [--json]
+gtmux screenshot edit --document FILE.capture.json [--timeout 10s] [--json]
+gtmux screenshot target --pane %N [--session-id SID] [--timeout 10s] [--json]
+gtmux screenshot send --image FILE --target-ref REF --request-id ID [--message-file FILE] [--timeout 10s] [--json]
+gtmux screenshot status ID [--timeout 10s] [--json]
+```
 
 `gtmux --help` 在单独的 **SCREENSHOTS** 分组中列出截图命令。运行
 `gtmux screenshot --help` 查看操作顺序与参数，输出跟随当前选择的中英文帮助语言。
 先运行 `gtmux screenshot capabilities` 检查正在运行的 Mac App，这一步不会弹出权限申请。
-截取、标注与显式投递彼此独立。详见[截图指南](guides/agent-screenshots.zh.md)。
+截取、滚动、敏感扫描、导入、标注与显式投递彼此独立。
 
-顶层命令语法较长、会与右侧说明挤在一起时，会单独占一行完整显示；较窄的终端改用上下叠排说明。
-
-### 数据目录布局
-
-运行 `gtmux doctor --storage-layout` 查看各类数据的当前位置和分组目标。Doctor 也会按阶段盘点 HQ 唤醒，检查终端发送防重档案，并列出可以清理的过期缓存暂存。
-
-`gtmux doctor` 的「HQ 唤醒投递」分别统计待投递、已领取、已拒绝留存、结果未知、待送达核实和未识别的条目。结果未知时，按批次核对送达证据。同一槽位的领取文件和留存文件如果是不同原件，两份都要保留。盘点仅读取文件系统元数据，原件继续留存。
-
-先运行 `gtmux doctor`。有旧数据可以整理时，报告会给出原因和下一步。新布局显示「已按用途整理」。碰到两处都有数据、旧客户端尚未更新或已有其他切换凭证时，请按报告保留原件并处理具体问题。
-
-需要整理时，重启后、恢复 tmux 前从独立终端运行 `gtmux doctor --fix`。菜单栏仍在运行时先退出。核对提示并确认后，Doctor 会暂停它识别的后台服务，移动数据，核验目录，再恢复服务。中断后继续运行同一条命令。历史附件链接继续可用。需要降级时，在相同的离线窗口使用当前 CLI 的 `gtmux doctor --flatten-storage`，待回退核验成功后再启动旧客户端。[按用途整理的数据目录](design/state-storage-lifecycle.zh.md#按用途整理)
+- `--rect x,y,w,h` 配合 `--unit pt` 为 `capture` 与 `scroll` 指定来源局部区域。
+- `--max-height N` 限制 `scroll` 拼接后的最大像素高度（默认 `18000`，范围 `64`–`24000`）。
+- `--timeout <时长>` 设置请求超时（默认和上限均为 `10s`；`scroll` 默认 `20s`，上限 `30s`）。
+- `--json` 默认开启，所有操作均输出带版本的 JSON。

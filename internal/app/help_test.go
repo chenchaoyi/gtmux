@@ -199,3 +199,116 @@ func TestHQHelpEntryPointsAndJSONCatalogAgree(t *testing.T) {
 		}
 	}
 }
+
+func TestCIH002HelpCatalogParityWrappingAndRouting(t *testing.T) {
+	defer i18n.SetLang("en")
+	t.Setenv("COLUMNS", "80")
+
+	// 1. --help --json exposes advice --harm/--omission and screenshot operations/flags.
+	raw := captureStdout(t, func() {
+		if rc := usageJSON(); rc != 0 {
+			t.Fatalf("usageJSON rc=%d", rc)
+		}
+	})
+	var doc helpJSON
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
+		t.Fatalf("unmarshal usageJSON: %v", err)
+	}
+	byName := map[string]commandJSON{}
+	for _, c := range doc.Cmds {
+		byName[c.Name] = c
+	}
+	adviceCmd, ok := byName["advice"]
+	if !ok {
+		t.Fatal("usageJSON missing advice command")
+	}
+	var sawHarm, sawOmission bool
+	for _, f := range adviceCmd.Flags {
+		if strings.HasPrefix(f.Name, "--harm") {
+			sawHarm = true
+			if len(f.Values) != 3 {
+				t.Errorf("advice --harm values=%v, want [low medium high]", f.Values)
+			}
+		}
+		if strings.HasPrefix(f.Name, "--omission") {
+			sawOmission = true
+		}
+	}
+	if !sawHarm || !sawOmission {
+		t.Fatalf("advice JSON flags missing --harm (%v) or --omission (%v)", sawHarm, sawOmission)
+	}
+	shotCmd, ok := byName["screenshot"]
+	if !ok {
+		t.Fatal("usageJSON missing screenshot command")
+	}
+	shotFlagNames := map[string]bool{}
+	for _, f := range shotCmd.Flags {
+		shotFlagNames[f.Name] = true
+	}
+	for _, want := range []string{"capabilities", "sources", "capture", "scroll", "annotate", "redact-scan", "send", "--timeout <dur>"} {
+		if !shotFlagNames[want] {
+			t.Errorf("screenshot JSON flags missing %q", want)
+		}
+	}
+
+	// 2. screenshotHelpText, sendHelp, and reapHelp accuracy and 80-col wrapping in EN and ZH.
+	check80 := func(label, text string) {
+		t.Helper()
+		for _, line := range strings.Split(text, "\n") {
+			if w := i18n.DispWidth(line); w > 80 {
+				t.Errorf("%s exceeds 80 columns (%d):\n%s", label, w, line)
+			}
+		}
+	}
+	for _, lang := range []string{"en", "zh"} {
+		i18n.SetLang(lang)
+		shotText := screenshotHelpText()
+		check80("screenshot/"+lang, shotText)
+		if lang == "en" && (!strings.Contains(shotText, "scroll defaults to 20s") || !strings.Contains(shotText, "maximum 30s")) {
+			t.Errorf("screenshot EN help missing scroll 20s default / 30s max:\n%s", shotText)
+		}
+		if lang == "zh" && (!strings.Contains(shotText, "scroll 默认 20 秒") || !strings.Contains(shotText, "最大 30 秒")) {
+			t.Errorf("screenshot ZH help missing scroll 20s default / 30s max:\n%s", shotText)
+		}
+
+		sendText := captureStdout(t, func() { sendHelp(false) })
+		check80("send/"+lang, sendText)
+		for _, tok := range []string{"--l2", "--observed-seq"} {
+			if !strings.Contains(sendText, tok) {
+				t.Errorf("send/%s help missing %q:\n%s", lang, tok, sendText)
+			}
+		}
+
+		reapText := captureStdout(t, func() { reapHelp(false) })
+		check80("reap/"+lang, reapText)
+		for _, tok := range []string{"--l2", "--observed-seq"} {
+			if !strings.Contains(reapText, tok) {
+				t.Errorf("reap/%s help missing %q:\n%s", lang, tok, reapText)
+			}
+		}
+	}
+
+	// 3. English usage footer is platform-neutral.
+	i18n.SetLang("en")
+	u := usageText()
+	if !strings.Contains(u, "checks this machine") || strings.Contains(u, "checks this Mac") {
+		t.Errorf("usageText English footer should be platform-neutral:\n%s", u)
+	}
+
+	// 4. `gtmux help hq proposals` and `gtmux help hq notify` route to their subcommand help.
+	t.Setenv("HOME", t.TempDir())
+	var propRC int
+	propOut := captureStdout(t, func() {
+		propRC = Run([]string{"help", "hq", "proposals"})
+	})
+	if propRC != 0 || !strings.Contains(propOut, "gtmux hq proposals") {
+		t.Errorf("help hq proposals rc=%d out=%q", propRC, propOut)
+	}
+	var notifyRC int
+	notifyOut := captureStdout(t, func() {
+		notifyRC = Run([]string{"help", "hq", "notify"})
+	})
+	if notifyRC != 0 || !strings.Contains(notifyOut, "gtmux hq notify") {
+		t.Errorf("help hq notify rc=%d out=%q", notifyRC, notifyOut)
+	}
+}

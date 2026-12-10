@@ -14,9 +14,10 @@ GitHub account; ordinary PR tests do not use the protected delivery environment.
 | Recognized docs, translations, spec Markdown, `.openspec.yaml` metadata, OpenSpec skills, and policy-only guard scripts | Policy/docs gate |
 | Menu-bar Swift source/tests | Policy/docs + Swift build/tests |
 | Embedded Web assets or browser tests | Policy/docs + complete Go + Web logic/browser |
-| Proven Jest-only `mobileapp/src/**/*.test.ts(x)` excluded by the pinned Metro resolver | Policy/docs + complete RN + Web; unavailable proof retains native checks |
+| Proven Jest-only `mobileapp/src/**/*.test.ts(x)` excluded by the pinned Metro resolver | Policy/docs + RN typecheck/lint/Jest; unavailable proof retains native checks |
 | Proven release-prep metadata only (`version.ts`, generated `releaseNotes.ts`, `MARKETING_VERSION`-only `project.pbxproj`, `android.json`, `.srchash`, `.txt` notes) | Policy/docs + RN typecheck/lint/Jest; any unverified diff or non-version Xcode edit fails closed to native + emulator checks |
-| Other phone/iPad JS/TS source/tests | Policy/docs + RN typecheck/lint/Jest + Web + unsigned iOS build + Android QA/native + phone/tablet emulator |
+| Web-shared mobile model/presentation source (`WEB_SHARED_MOBILE_PATHS` and non-test `mobileapp/src/trace/*`) | Policy/docs + RN typecheck/lint/Jest + Web + unsigned iOS build + Android QA/native + phone/tablet emulator |
+| Other phone/iPad JS/TS source/tests | Policy/docs + RN typecheck/lint/Jest + unsigned iOS build + Android QA/native + phone/tablet emulator |
 | iOS Swift/Objective-C source | Policy/docs + RN + unsigned iOS build |
 | Push relay TS source/tests | Policy/docs + relay + complete Go + RN + Android QA/native + phone/tablet emulator |
 | Go test files or Go-coupled design/security gate scripts | Policy/docs + complete Go |
@@ -108,7 +109,7 @@ This prevents an asynchronous shutdown from racing `userdel`; it does not stop
 processes belonging to other users.
 
 Run `make check` before committing; it remains the complete core gate. Run relevant
-platform suites too. For Web: `node --test internal/server/web/app.test.cjs`, then
+platform suites too. For Web: `node --test internal/server/web/*.test.cjs`, then
 `cd tests/web && npm ci && npx playwright install chromium && npm test`. An existing
 compatible Chromium can be supplied through `GTMUX_TEST_CHROMIUM`.
 

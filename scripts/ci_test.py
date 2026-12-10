@@ -503,6 +503,51 @@ class MacHostContractTests(unittest.TestCase):
         self.assertIn('if [ "$XCODE_JOBS" -gt 4 ]; then XCODE_JOBS=4; fi', ci_ios)
         self.assertIn('-jobs "$XCODE_JOBS"', ci_ios)
 
+    def test_CIH_001_web_shared_generators_and_workflow_hardening(self):
+        root = Path(__file__).resolve().parents[1]
+        # promptIdentity.js and every mobileapp/src input read by gen-*-web.cjs must select web.
+        expected = ci.ANDROID_JOBS | {"mobile", "web", "ios-native"}
+        self.assertEqual(set(ci.classify(["mobileapp/src/screens/promptIdentity.js"])["selected"]), expected)
+
+        discovered = {"mobileapp/src/screens/promptIdentity.js"}
+        for gen in sorted((root / "mobileapp/scripts").glob("gen-*-web.cjs")):
+            body = gen.read_text(encoding="utf-8")
+            for match in re.findall(r"mobileapp/src/[A-Za-z0-9_./-]+\.(?:tsx|json|cjs|ts|js)\b", body):
+                discovered.add(match)
+            if gen.name == "gen-reading-web.cjs":
+                for name in re.findall(r"\['([A-Za-z0-9_]+)','Gtmux", body):
+                    discovered.add(f"mobileapp/src/ui/{name}.ts")
+        shared_trace = json.loads((root / "mobileapp/src/trace/shared-sources.json").read_text(encoding="utf-8"))
+        discovered.update(shared_trace.values())
+        self.assertGreaterEqual(len(discovered), 9)
+        for path in sorted(discovered):
+            with self.subTest(web_shared_input=path):
+                self.assertIn("web", ci.classify([path])["selected"])
+
+        # OS-sensitive Linux jobs in ci.yml must pin ubuntu-24.04.
+        ci_wf = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        jobs_section = ci_wf.split("jobs:\n", 1)[1]
+        for job_name in ("test", "android-native", "android-phone-shards", "android-emulator-shards", "web"):
+            block = re.split(r"\n  \S", jobs_section.split(f"  {job_name}:\n", 1)[1], maxsplit=1)[0]
+            with self.subTest(ci_job=job_name):
+                self.assertIn("runs-on: ubuntu-24.04\n", block)
+
+        # android-test-delivery.yml pins ubuntu-24.04, installs build-tools;36.0.0, and uses aapt2 badging.
+        android_del = (root / ".github/workflows/android-test-delivery.yml").read_text(encoding="utf-8")
+        self.assertNotIn("runs-on: ubuntu-latest", android_del)
+        self.assertGreaterEqual(android_del.count("runs-on: ubuntu-24.04"), 2)
+        self.assertIn("packages: platform-tools build-tools;36.0.0", android_del)
+        self.assertIn("tools/'aapt2','dump','badging'", android_del)
+        self.assertNotIn("tools/'aapt','dump','badging'", android_del)
+
+        # release.yml cask publish must not enable xtrace near HOMEBREW_TAP_TOKEN and must use sha256sum.
+        rel_wf = (root / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        cask_block = rel_wf.split("publish Gtmux.app cask to the tap", 1)[1].split("  mirror:\n", 1)[0]
+        self.assertIn("set -euo pipefail", cask_block)
+        self.assertNotIn("set -euxo", cask_block)
+        self.assertIn('sha256sum "$ZIP"', cask_block)
+        self.assertNotIn("shasum -a 256", cask_block)
+
 
 if __name__ == "__main__":
     unittest.main()

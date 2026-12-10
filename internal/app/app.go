@@ -205,8 +205,16 @@ func Run(argv []string) int {
 			}
 		}
 		if len(args) > 0 {
-			if args[0] == "hq" && len(args) > 1 && args[1] == "workspace" {
-				return workspaceHelp()
+			if args[0] == "hq" && len(args) > 1 {
+				if args[1] == "workspace" {
+					return workspaceHelp()
+				}
+				if args[1] == "proposals" {
+					return cmdHQProposals([]string{"--help"})
+				}
+				if args[1] == "notify" {
+					return cmdHQNotify([]string{"--help"})
+				}
 			}
 			if args[0] != "hq" && findCommand(args[0]) == nil {
 				return unknownCommandError(args[0])

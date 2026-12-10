@@ -34,9 +34,9 @@
 
 ---
 
-## 3. 面向业务可读的全量属性目录（`PBT-001`–`PBT-024`）
+## 3. 面向业务可读的全量属性目录（`PBT-001`–`PBT-030`）
 
-全部 24 套 PBT 按 **7 个业务域**组织，方便直接从业务视角核对 `gtmux` 的质量底线。
+全部 31 项 PBT 目录条目（`PBT-001`–`PBT-030`，其中 `PBT-024` 分为 macOS 与 Workers 两套）按 **7 个业务域**组织，方便直接从业务视角核对 `gtmux` 的质量底线。
 
 ### 业务域 1 · 终端控制、草稿防覆盖与会话恢复
 
@@ -132,8 +132,8 @@
 | `cd tunnel-worker && npm test` | 在 Cloudflare Vitest 运行时中执行 `tunnel-worker/test/pbt.spec.ts` | 每次 Tunnel Worker PR |
 | `cd relay-worker && npm test` | 通过 Node test runner 执行 `relay-worker/test/pbt.spec.ts` | 每次 Relay Worker PR |
 | `cd macapp && swift test --filter UsageTimelinePBTTests` | 运行 macOS 用量/时间线/聊天 PBT 套件 | 每次 macOS PR |
-| `make test-pbt` | 本地快速跑全量 Go + Mobile PBT 套件 | 修改不变量后快速自检 |
-| `make test-pbt-deep` | 加长预算（`-rapid.checks=2000`、`go test -fuzz=... -fuzztime=15s`、`FAST_CHECK_NUM_RUNS=500`） | 发版前 / 深度探索压测 |
+| `make test-pbt` | 本地快速跑全量 Go + Mobile + Worker PBT 套件 | 修改不变量后快速自检 |
+| `make test-pbt-deep` | 加长预算（`-rapid.checks=2000`、`go test -fuzz=... -fuzztime=15s`、`FAST_CHECK_NUM_RUNS=500`，含 Worker PBT 套件） | 发版前 / 深度探索压测 |
 
 ### 复现与固化最小反例
 

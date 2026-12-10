@@ -34,9 +34,9 @@ Before writing or expanding any `PBT-*` test, record its sealed design in `docs/
 
 ---
 
-## 3. Business-Readable Property Catalog (`PBT-001`–`PBT-024`)
+## 3. Business-Readable Property Catalog (`PBT-001`–`PBT-030`)
 
-All 24 PBT suites are organized by **7 product domains** so any stakeholder can audit what guarantees `gtmux` enforces end to end.
+All 31 PBT catalog entries (`PBT-001`–`PBT-030`, with `PBT-024` split across macOS and Workers) are organized by **7 product domains** so any stakeholder can audit what guarantees `gtmux` enforces end to end.
 
 ### Domain 1 · Terminal Control, Draft Safety & Session Restore
 
@@ -132,8 +132,8 @@ Running the Wave 3 PBT audit and generators uncovered and fixed **18 real defect
 | `cd tunnel-worker && npm test` | Runs `tunnel-worker/test/pbt.spec.ts` inside Cloudflare Vitest runtime | Every Tunnel Worker PR |
 | `cd relay-worker && npm test` | Runs `relay-worker/test/pbt.spec.ts` via Node test runner | Every Relay Worker PR |
 | `cd macapp && swift test --filter UsageTimelinePBTTests` | Runs macOS Usage/Timeline/Chat PBT suite | Every macOS PR |
-| `make test-pbt` | Fast local sweep of all Go + Mobile PBT suites | Fast local iteration on invariants |
-| `make test-pbt-deep` | Extended budget (`-rapid.checks=2000`, `go test -fuzz=... -fuzztime=15s`, `FAST_CHECK_NUM_RUNS=500`) | Pre-release / exploratory deep sweeps |
+| `make test-pbt` | Fast local sweep of all Go + Mobile + Worker PBT suites | Fast local iteration on invariants |
+| `make test-pbt-deep` | Extended budget (`-rapid.checks=2000`, `go test -fuzz=... -fuzztime=15s`, `FAST_CHECK_NUM_RUNS=500`, plus Worker PBT suites) | Pre-release / exploratory deep sweeps |
 
 ### Reproducing & Pinning a Shrunk Counterexample
 

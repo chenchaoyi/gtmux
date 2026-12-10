@@ -96,7 +96,7 @@ func usageText() string {
 		b.WriteString("\n首次使用可运行 gtmux doctor 检查环境，确认后用 --fix 修复。\n")
 		b.WriteString("语言跟随系统，也可以用 --lang=en|zh 或 GTMUX_LANG 指定。\n")
 	} else {
-		b.WriteString("\nNew here: gtmux doctor checks this Mac, gtmux doctor --fix sets up the rest.\n")
+		b.WriteString("\nNew here: gtmux doctor checks this machine, gtmux doctor --fix sets up the rest.\n")
 		b.WriteString("Language follows the system; --lang=en|zh or GTMUX_LANG overrides it.\n")
 	}
 

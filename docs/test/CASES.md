@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1823 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1824 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4480 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4484 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2993 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -346,6 +346,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | DTV-004 | JSON-quoted root identifies linked worktree, branch matches that worktree, diff/untracked data stay present. Existing8s deadline,400KiB cap and no-repo/error semantics remain; the extra metadata read uses the same deadline. Server pane authorization and response envelope are unchanged. |
 | DTV-005 | Owner receives original root/branch/patch byte-for-byte. Allowed guest receives branch and original patch without the new absolute root preamble; root-looking code remains. Denied/unauthenticated requests do not call the capture dependency. No audience/credential/permission setting changes. |
 | DSS-001 | Unconfigured host omits secret and receives only public servers; configured host sends deviceId and exact secret and receives code-reserved servers and current assignment. |
+| CIH-001 | Every web-shared mobile generator input selects web alongside mobile/native jobs; test/android-native/android-phone-shards/android-emulator-shards and android-test-delivery.yml pin ubuntu-24.04; android-test-delivery.yml installs build-tools;36.0.0 and invokes aapt2 dump badging; release.yml uses set -euo pipefail (without -x) near HOMEBREW_TAP_TOKEN and uses sha256sum instead of shasum -a 256. |
+| CIH-002 | --help --json exposes advice --harm/--omission and screenshot operations/flags; screenshot help states scroll defaults to 20s (max 30s); send and reap help document --l2 and --observed-seq and wrap within 80 columns in EN and ZH; help hq proposals and help hq notify exit 0 with subcommand usage; English usage footer says checks this machine rather than checks this Mac. |
+| CIH-003 | Values <60s return "just now" (EN) or "刚刚" (ZH); 60..3599 return Nm; 3600..48h-1 return Nh (preserving 24h..47h as hours rather than rounding to 1d); >=48h return Nd. |
 | DBR-004 | The historical failure remains readable. Focus and managed resume guidance never applies to the active Claude terminal. A current Codex pane in a mixed report gets only its own focus command along with draft and launch-context guidance. |
 | DBR-003 | The note carries each applicable Codex pane's focus command, save-draft and managed resume steps, and original launcher or Codex home guidance. Other agents receive no Codex command. Existing severity and evidence files are preserved. No repair action sends input or changes association evidence. |
 | DCA-001 | A missing/expired managed proof is not OK/live; reason and exact pane are visible, no state changes or guessed thread |

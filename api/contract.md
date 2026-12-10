@@ -323,6 +323,29 @@ field may ignore it; clients talking to an older server retain their legacy stat
 The mobile client bounds the whole send response, including JSON parsing, at 20s,
 keeps the original send ID for explicit retry and never automatically replays a write.
 
+### `GET /api/send/status?id=%N&send_id=<id>` — inspect an ambiguous send's delivery state (read-only)
+
+Checks whether a prior `POST /api/send` carrying `send_id` has been confirmed, is still
+in flight, or is unknown to this server process. Authenticated and subject to the same
+input permission check (`mayInputPane`) as `POST /api/send` — a guest without input
+permission for `id` receives `403`. Both `id` (URL-encoded pane ID, e.g. `%2512`) and
+`send_id` query parameters are required.
+
+```
+200 {"status":"confirmed","send_id":"<id>","delivery":{"state":"submitted","send_id":"<id>"}}
+200 {"status":"in_flight","send_id":"<id>"}
+200 {"status":"unknown","send_id":"<id>"}
+400 {"error":"missing id or send_id"}
+401 {"error":"unauthorized"}
+403 {"error":"input not shared for this pane"}
+405 {"error":"method not allowed"}
+503 {"error":"send status not available"}    // SendStatus dep not wired
+```
+
+`status` is `confirmed`, `in_flight`, or `unknown` (any unrecognized internal state
+normalizes to `unknown`). `delivery` (`{state, send_id?, command?, output?}`) is present
+only when `status` is `confirmed` and the recorded receipt carries a non-empty `state`.
+
 ### `GET /api/input-capabilities?id=%N` — terminal key catalog
 
 Authenticated and subject to the caller's view grant. Only a live tmux pane route is
@@ -976,6 +999,27 @@ Usage additions for native DSH and dynamic sources:
 
 These fields keep the existing owner-only permission boundary. The DSH `Usage`
 hook is bounded metadata ingestion only and grants no lifecycle/input authority.
+
+### `GET /api/resource` — local machine resource snapshot (read-only, OWNER only)
+
+Returns the **byte-identical** `gtmux resource --json` snapshot (`resource.Report`, the
+`resource-watch` capability): whole-machine disk/memory/CPU/battery pressure, per-pane
+process-tree attribution, advisory orphan reclaim candidates, and a bounded in-memory
+history ring (at most 24 samples). Owner-only (master or paired owner device), matching
+`/api/usage`. No query parameters.
+
+```
+200 {"machine":{"disk_free_gb":36,"disk_use_pct":92,"mem_free_pct":18,"mem_tier":"warn","load_ratio":0.65,"ncpu":12,"warn":"disk getting low · 36GB free","warn_key":"disk-low","tier":"amber","battery":{"present":true,"percent":74,"on_ac":false,"state":"discharging","time_left":"2:13"}},"agents":{"%12":{"rss_mb":420,"cpu":3.5,"procs":4,"top_cmd":"node","top_rss_mb":310}},"orphans":[{"pid":4321,"rss_mb":950,"cpu":0.2,"comm":"Simulator","kind":"simulator","hint":"…"}],"history":[{"at":1789743540,"mem_free_pct":18,"disk_use_pct":92,"load_ratio":0.65}]}
+401 {"error":"unauthorized"}
+403 {"error":"forbidden: not shared"}   // guest scope
+405 {"error":"method not allowed"}      // non-GET
+500 {"error":"resource error"}          // producer returned an error
+503 {"error":"resource unavailable"}    // ResourceJSON dep not wired
+```
+
+`agents`, `orphans`, and `history` are omitted when empty; `machine.warn`,
+`machine.warn_key`, `machine.tier`, and `machine.battery` carry the same semantics as the
+`resource.machine` block under `GET /api/usage`.
 
 ### `GET /api/hq/board` — the supervisor's situation board (read-only, OWNER only)
 
