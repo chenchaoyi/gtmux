@@ -1,0 +1,51 @@
+{
+  "id": "screenshot-overlay-hud-focus-notch",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-10",
+    "decision": "Approve regression test design for screenshot crosshair live coordinate readout, menubar/window preservation without focus jump, and camera-notch safe-area clearance before test code",
+    "notes": "Targets three user-reported v1.0.253 regressions: static readout under crosshair in Auto mode, window disappearance / Space-focus jump when starting screenshot from Gtmux menubar/windows, and top mode bar / window clearance below the MacBook camera notch."
+  },
+  "cases": [
+    {
+      "id": "SOF-001",
+      "layer": "L1",
+      "description": "Crosshair readout updates live pointer coordinates on every move in Auto window-hover mode, empty-desktop/Area mode, and drag/Space-pan modes, while clamping inside safe bounds",
+      "setup": "SelectionView overlay over a display with a large hovered window (e.g. 800x500) and SelectionGeometry pure readout/layout helpers.",
+      "action": "Move pointer across multiple distinct points inside the same hovered window in default Auto mode, drag a region, hold Space to pan, switch to Area-only mode, and move near screen top/bottom/right edges.",
+      "expected": "Moving within the same hovered window changes readoutText on every move with live integer (x, y) coordinates plus hovered window dimensions; readout frame follows pointer and stays strictly below topSafeInset and within display bounds; Area-only/empty space shows live x, y; normal drag shows W x H; Space-locked windowMode preserves W x H.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift",
+        "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift"
+      ]
+    },
+    {
+      "id": "SOF-002",
+      "layer": "L1",
+      "description": "Starting screenshot from Gtmux menubar popover or Gtmux windows preserves own visible windows in capture and avoids jumping to other windows or Spaces",
+      "setup": "SelectionGeometry window hit-testing with own-app ordinary (layer 0) and overlay (layer 1000) windows, SelectionWindow configuration check, and ScreenshotEditorController window configuration check.",
+      "action": "Query SelectionGeometry.windows with excludingWindowIDs instead of excludingPID for Gtmux's own layer-0 windows, verify Freeze selector defaults do not exclude own ordinary windows, verify SelectionWindow uses non-activating panel style with key/firstResponder support, and verify ScreenshotEditorWindow uses moveToActiveSpace.",
+      "expected": "Own ordinary windows (e.g. gtmux HQ) remain selectable and are not replaced by behind windows while overlay window IDs remain excluded; SelectionWindow is a non-activating panel that can become key without becoming main; ScreenshotEditorWindow includes moveToActiveSpace so opening never swooshes to another Space.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift",
+        "macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift",
+        "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift"
+      ]
+    },
+    {
+      "id": "SOF-003",
+      "layer": "L1",
+      "description": "Screenshot top mode pill and post-capture editor / scroll / countdown chrome clear the MacBook camera notch and measure CJK text without clipping",
+      "setup": "Synthetic notched display geometry (1728x1117, safeAreaInsets.top = 32, both standard menu bar visibleFrame and auto-hide menu bar visibleFrame) plus SelectionView with injected topSafeInset and ScreenshotLayout.safeVisibleFrame.",
+      "action": "Compute top HUD pill frame for English and Chinese hints on notched and non-notched displays, and compute safeVisibleFrame and editor window origin when menu bar is visible vs auto-hidden.",
+      "expected": "Top mode pill minY is strictly greater than max(safeAreaInsets.top, menuBarHeight) (never intersecting the camera notch y in [0, 32]) and pill width accommodates measured CJK string width with symmetric horizontal padding; safeVisibleFrame excludes safeAreaInsets.top even when visibleFrame reaches screen.frame.maxY so editor top chrome never hides behind the notch.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift",
+        "macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift",
+        "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift"
+      ]
+    }
+  ],
+  "seal": "7b745899fc74a908e2aa4b35561c3219cce1942e91e3399486c44a5dedc716d8"
+}
