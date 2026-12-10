@@ -115,7 +115,7 @@ export function HQView(
 }
 const renderHQConsole = (props: React.ComponentProps<typeof HQConsoleView>) => <HQConsoleView {...props} />;
 
-export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSidebar, layout = 'compact', showInspector = true, openResource, onResourceExit, workspaceMode = false, matterSummary}: {agent: Agent; prefill?: string; onBack?: () => void; onShowSidebar?: () => void; layout?: SizeClass; showInspector?: boolean; openResource?: HQResourceRequest; onResourceExit?: (destination: 'overview' | 'console') => void; workspaceMode?: boolean; matterSummary?: HQMatterCounts}) {
+export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSidebar, layout = 'compact', showInspector = true, openResource, onResourceExit, workspaceMode = false, matterSummary, initialBoard, initialBoardLoading, initialBoardError}: {agent: Agent; prefill?: string; onBack?: () => void; onShowSidebar?: () => void; layout?: SizeClass; showInspector?: boolean; openResource?: HQResourceRequest; onResourceExit?: (destination: 'overview' | 'console') => void; workspaceMode?: boolean; matterSummary?: HQMatterCounts; initialBoard?: HQBoard; initialBoardLoading?: boolean; initialBoardError?: boolean}) {
   const {select} = useWorkspace();
   // A regular shell keeps a fixed, non-folding header and reading-width chat/composer even
   // in portrait or workspace mode; `regular` tracks whether the side inspector also fits.
@@ -141,12 +141,38 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const [boardRefreshing, setBoardRefreshing] = useState(false);
   const [usageOpen, setUsageOpen] = useState(openResource?.page === 'usage');
   const [res, setRes] = useState<ResourceState | null>(null);
-  const [board, setBoard] = useState<HQBoard>({exists: false});
+  const [board, setBoard] = useState<HQBoard | null>(() => initialBoard ?? null);
+  const boardRef = useRef<HQBoard | null>(board);
+  boardRef.current = board;
   // The three doors' first fetch: a door still pending draws as a loading tile in place,
   // so the header does not assemble itself one tile at a time in front of the reader.
-  const [doorsFailed, setDoorsFailed] = useState({knowledge: false, usage: false});
-  const [doorsPending, setDoorsPending] = useState({board: !demo, knowledge: !demo, usage: !demo});
+  const [doorsFailed, setDoorsFailed] = useState({
+    board: Boolean(initialBoardError),
+    knowledge: false,
+    usage: false,
+  });
+  const [doorsPending, setDoorsPending] = useState({
+    board: !demo && (initialBoardLoading ?? initialBoard === undefined),
+    knowledge: !demo,
+    usage: !demo,
+  });
   const settle = (k: 'board' | 'knowledge' | 'usage') => setDoorsPending(p => (p[k] ? {...p, [k]: false} : p));
+  const boardClientRef = useRef(client);
+  useEffect(() => {
+    if (boardClientRef.current !== client) {
+      boardClientRef.current = client;
+      setBoard(initialBoard ?? null);
+      setDoorsFailed(p => ({...p, board: Boolean(initialBoardError)}));
+      setDoorsPending(p => ({
+        ...p,
+        board: !demo && (initialBoardLoading ?? initialBoard === undefined),
+      }));
+    } else if (initialBoard && board === null) {
+      setBoard(initialBoard);
+      setDoorsFailed(p => ({...p, board: false}));
+      setDoorsPending(p => ({...p, board: false}));
+    }
+  }, [client, initialBoard, initialBoardLoading, initialBoardError, demo, board]);
   // The supervisor's own acts (a separate, narrowed feed — see the poll below).
   const [actFeed, setActFeed] = useState<HQEvent[]>([]);
   const [traceOpen, setTraceOpen] = useState(false), [diffOpen, setDiffOpen] = useState(false), [terminalOpen, setTerminalOpen] = useState(false);
@@ -239,12 +265,13 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         setUsageOpen(false);
         setTasksOpen(false);
         setTerminalOpen(false);
+        if (openResource) onResourceExit?.('overview');
       }),
-    [],
+    [openResource, onResourceExit],
   );
   // The board's outline. Parsed here because the sheet is unmounted until opened, and
   // re-parsing 48k characters on every open would be work the poll already did.
-  const boardSections = useMemo(() => parseBoardSections(board.text ?? ''), [board.text]);
+  const boardSections = useMemo(() => parseBoardSections(board?.text ?? ''), [board?.text]);
   // The assessment headline is the supervisor's synthesized conclusion — it can run
   // long. Collapsed to 2 lines by default; tapping it expands to the full text so it
   // is never stranded truncated with no way to read the rest.
@@ -371,11 +398,21 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
       setDoorsPending(p => ({...p, usage: true}));
       usageTask.run();
     };
-    const boardTask = createReadTask(signal => client.hqBoard(signal), setBoard, {
-      onSettled: () => {settle('board'); setBoardRefreshing(false);},
-    });
+    const boardTask = createReadTask(
+      signal => client.hqBoard(signal),
+      next => {
+        setBoard(next);
+        setDoorsFailed(p => ({...p, board: false}));
+      },
+      {
+        onError: () => setDoorsFailed(p => ({...p, board: true})),
+        onSettled: () => {settle('board'); setBoardRefreshing(false);},
+      },
+    );
     refreshBoardRef.current = () => {
       setBoardRefreshing(true);
+      setDoorsFailed(p => ({...p, board: false}));
+      if (boardRef.current === null) setDoorsPending(p => ({...p, board: true}));
       boardTask.run();
     };
     const appStateSub = AppState.addEventListener('change', state => {
@@ -851,22 +888,39 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     }
   }, [agents, select]);
   const pendingBoardPaneRef = useRef<Agent | null>(null);
+  const selectRef = useRef(select);
+  selectRef.current = select;
+  useEffect(
+    () => () => {
+      const target = pendingBoardPaneRef.current;
+      pendingBoardPaneRef.current = null;
+      if (target) selectRef.current({kind: 'pane', agent: target});
+    },
+    [],
+  );
   const onBoardOpenPane = useCallback((pane: string) => {
     const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
     if (!target) return;
     if (Platform.OS === 'ios') {
       pendingBoardPaneRef.current = target;
       setBoardOpen(false);
+      if (openResource?.page === 'board') onResourceExit?.('overview');
     } else {
       setBoardOpen(false);
+      if (openResource?.page === 'board') onResourceExit?.('overview');
       select({kind: 'pane', agent: target});
     }
-  }, [agents, select]);
+  }, [agents, openResource?.page, onResourceExit, select]);
   const onBoardDismiss = useCallback(() => {
     const target = pendingBoardPaneRef.current;
     pendingBoardPaneRef.current = null;
     if (target) select({kind: 'pane', agent: target});
   }, [select]);
+  const onBoardAskHQ = useCallback((prompt: string) => {
+    setBoardOpen(false);
+    onResourceExit?.('console');
+    setPrefill({text: prompt, at: Date.now()});
+  }, [onResourceExit]);
   const pendingUsagePaneRef = useRef<Agent | null>(null);
   const onUsageOpenPane = useCallback((pane: string) => {
     const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
@@ -1127,7 +1181,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
             }), workspaceMode, matterSummary, zh)}
             conn={conn}
             demo={demo && !Debug.shotMode}
-            boardValue={board.exists ? boardAge(board.updated_at, now, zh) : null}
+            boardValue={board?.exists ? boardAge(board.updated_at, now, zh) : null}
             usageValue={usageDoorValue(week, zh, tokens)}
             open={briefOpen}
             onToggle={() => setBriefOpen(v => !v)}
@@ -1286,8 +1340,11 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
 
       <BoardSheet
         visible={boardOpen}
+        board={board}
         sections={boardSections}
-        age={boardAge(board.updated_at, now, zh)}
+        age={board?.exists ? boardAge(board.updated_at, now, zh) : ''}
+        loading={doorsPending.board}
+        error={doorsFailed.board}
         pal={pal}
         zh={zh}
         agents={agents}
@@ -1299,6 +1356,7 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         openPreview={demo || isGuest ? undefined : onBoardOpenPreview}
         onClose={onBoardClose}
         onTell={demo ? undefined : tellHQ}
+        onAskHQ={demo ? undefined : onBoardAskHQ}
       />
       <HQActsSheet
         visible={actsOpen}

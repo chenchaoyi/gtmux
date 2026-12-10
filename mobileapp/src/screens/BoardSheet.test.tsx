@@ -1,8 +1,9 @@
 import React from 'react';
-import {RefreshControl, Text, StyleSheet} from 'react-native';
+import {Alert, RefreshControl, Text, StyleSheet} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
+import {BoardStructured, HQBoard} from '../api/client';
 import {Agent} from '../api/types';
-import {BoardSheet, boardMdColors} from './BoardSheet';
+import {BoardSheet, boardMdColors, boardSemanticTones} from './BoardSheet';
 import {parseBoardSections} from './boardSections';
 import {paletteFor} from '../ui/theme';
 
@@ -182,7 +183,7 @@ describe('the sheet itself', () => {
 describe('the commander\'s items', () => {
   const ASK = `# 板\n\n## ① 现状\n\n### 还等你定的\n\n**一句话就能定的**\n\n1. 折中还是纯指路 —— 我建议折中。\n2. 三层切法认不认 —— 我认。\n\n**要你动手的**\n\n5. 🔴 挂上检查 —— 只有你能配。\n\n## ② 交接记录\n\n### 2026-09-14 条目\n正文\n`;
 
-  it('renders one row per item, grouped, with tell HQ when a handler is given', () => {
+  it('renders one row per item, grouped, with inline reply/accept actions when a handler is given', () => {
     const onTell = jest.fn();
     let tree!: Tree;
     act(() => {
@@ -195,11 +196,12 @@ describe('the commander\'s items', () => {
     const texts = strings(tree);
     expect(texts).toContain('一句话就能定的');
     expect(texts).toContain('要你动手的');
-    expect(texts.filter(s => s === '告诉 HQ ›')).toHaveLength(3);
+    expect(texts.filter(s => s === '回复 HQ')).toHaveLength(3);
+    expect(texts.filter(s => s === '按建议办')).toHaveLength(1);
+    expect(texts.join('')).not.toMatch(/[›▸▾]/);
   });
 
-  it('offers "do as you suggest" only for an item that suggests, and reports the choice', () => {
-    const {Alert} = require('react-native');
+  it('offers inline "do as you suggest" only for an item that suggests, without Alert truncation', () => {
     const spy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const onTell = jest.fn();
     let tree!: Tree;
@@ -208,17 +210,12 @@ describe('the commander\'s items', () => {
         <BoardSheet visible sections={parseBoardSections(ASK)} age="8m ago" pal={paletteFor('dark')} zh onClose={() => {}} onTell={onTell} />,
       );
     });
-    act(() => { tree.root.findByProps({testID: 'hq-board-ask-1'}).props.onPress(); });
-    let buttons = spy.mock.calls[0][2] as {text: string; onPress?: () => void}[];
-    expect(buttons.map(b => b.text)).toEqual(['按你的建议办', '我来说…', '取消']);
-    buttons[0].onPress!();
+    press(tree, 'hq-board-decision-accept-1');
     expect(onTell).toHaveBeenCalledWith(expect.objectContaining({n: '1', suggests: true}), 'accept');
-
-    act(() => { tree.root.findByProps({testID: 'hq-board-ask-5'}).props.onPress(); });
-    buttons = spy.mock.calls[1][2] as {text: string; onPress?: () => void}[];
-    expect(buttons.map(b => b.text)).toEqual(['我来说…', '取消']);
-    buttons[0].onPress!();
+    expect(tree.root.findAllByProps({testID: 'hq-board-decision-accept-5'})).toHaveLength(0);
+    press(tree, 'hq-board-decision-reply-5');
     expect(onTell).toHaveBeenLastCalledWith(expect.objectContaining({n: '5'}), 'compose');
+    expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });
 
@@ -229,7 +226,7 @@ describe('the commander\'s items', () => {
         <BoardSheet visible sections={parseBoardSections(ASK)} age="8m ago" pal={paletteFor('dark')} zh onClose={() => {}} />,
       );
     });
-    expect(strings(tree).filter(s => s === '告诉 HQ ›')).toHaveLength(0);
+    expect(strings(tree).filter(s => s === '回复 HQ')).toHaveLength(0);
     const PROSE = `# 板\n\n## ① 现状\n\n### 还等你定的\n\n这一节只有一段话，没有编号的条目。\n\n## ② 交接记录\n\n### 2026-09-14 条目\n正文\n`;
     act(() => {
       tree = renderer.create(
@@ -237,7 +234,7 @@ describe('the commander\'s items', () => {
       );
     });
     expect(tree.root.findAllByProps({testID: 'hq-board-ask'}).length).toBeGreaterThan(0);
-    expect(strings(tree).filter(s => s === '告诉 HQ ›')).toHaveLength(0);
+    expect(strings(tree).filter(s => s === '回复 HQ')).toHaveLength(0);
   });
 });
 
@@ -537,5 +534,334 @@ describe('board reading UX upgrades', () => {
       );
     });
     expect(strings(tree)).toContain('完成了双屏适配');
+  });
+});
+
+describe('SBP-003 executive Situation Board', () => {
+  const STRUCTURED: BoardStructured = {
+    version: 1,
+    freshness: {
+      updated_at: 1760000000,
+      age_sec: 540,
+      stale: false,
+      bytes: 1840,
+      lines: 42,
+      oversize: false,
+    },
+    fleet: {
+      total_live: 5,
+      waiting: 1,
+      working: 1,
+      errored: 0,
+      idle: 2,
+      shell: 1,
+      tracked_panes: 4,
+      decisions: 2,
+      open_proposals: 0,
+      active_matters: 3,
+      resource_tier: 'amber',
+      resource_summary: 'Disk low (18GB)',
+      hq_verdict: 'needs_you',
+      drift_untracked: 1,
+      drift_gone: 0,
+    },
+    decisions: [
+      {
+        id: 'dec-1',
+        number: 1,
+        group: 'Release',
+        headline: 'Approve v1.2.0 TestFlight build',
+        detail: 'All checks passed; I recommend shipping now.',
+        has_suggestion: true,
+      },
+      {
+        id: 'dec-2',
+        number: 2,
+        group: 'Manual',
+        headline: 'Rotate staging token',
+        detail: 'Requires manual secret update in dashboard.',
+        has_suggestion: false,
+      },
+    ],
+    panes: [
+      {
+        id: 'p-idle',
+        pane_id: '%8',
+        loc: 'worker:0.0',
+        doing: 'Retry backoff',
+        state: 'Backoff landed and verified with jitter tests.',
+        headline: 'Backoff landed',
+        live_present: true,
+        live_status: 'idle',
+        live_agent: 'Codex',
+        category: 'idle',
+      },
+      {
+        id: 'p-attn',
+        pane_id: '%7',
+        loc: 'api:0.0',
+        doing: 'Auth middleware refactor',
+        dispatched_by: 'Direct',
+        state: 'Waiting on permission to execute go test ./internal/auth',
+        headline: 'Waiting to run auth tests',
+        your_call: 'Approve running test suite',
+        live_present: true,
+        live_status: 'waiting',
+        live_agent: 'Claude Code',
+        category: 'attention',
+      },
+      {
+        id: 'p-act',
+        pane_id: '%11',
+        loc: 'web:0.0',
+        doing: 'Token check UI',
+        state: 'Refactoring header token indicator.',
+        headline: 'Refactoring header token indicator',
+        live_present: true,
+        live_status: 'working',
+        live_agent: 'Claude Code',
+        category: 'active',
+      },
+      {
+        id: 'p-shell',
+        pane_id: '%5',
+        loc: 'infra:0.0',
+        doing: 'Logs tail',
+        state: 'tail -f deploy.log',
+        headline: 'tail -f deploy.log',
+        live_present: true,
+        live_status: 'running',
+        category: 'shell',
+      },
+    ],
+    reaped: [
+      {
+        id: 'p-reaped',
+        pane_id: '%2',
+        loc: 'cleanup:0.0',
+        doing: 'Old migration',
+        state: 'Finished and reclaimed',
+        headline: 'Finished and reclaimed',
+        live_present: false,
+        category: 'reaped',
+        is_reaped: true,
+      },
+    ],
+    untracked_panes: [
+      {
+        pane_id: '%21',
+        loc: 'scratch:0.0',
+        agent: 'Gemini',
+        status: 'working',
+        task: 'Explore benchmark script',
+      },
+    ],
+    handoffs: [
+      {
+        id: 'hg-today',
+        date: '2026-12-09',
+        title: '2026-12-09 Today',
+        entries: [
+          {
+            id: 'he-1',
+            time: '02:52',
+            headline: 'Landed retry backoff on worker',
+            body: 'Detailed verification output for exponential backoff and jitter.',
+            panes: ['%8'],
+          },
+        ],
+      },
+      {
+        id: 'hg-prev',
+        date: '2026-12-08',
+        title: '2026-12-08 Yesterday',
+        entries: [
+          {
+            id: 'he-2',
+            time: '19:15',
+            headline: 'Archived legacy telemetry collector',
+            body: 'Removed obsolete spool daemon references from docs and tests.',
+            panes: ['%7'],
+          },
+        ],
+      },
+    ],
+    standing: [
+      {
+        id: 'st-1',
+        label: 'Concurrent edit guard',
+        body: 'Pause web before editing shared auth contracts.',
+      },
+    ],
+  };
+
+  const BOARD_PAYLOAD: HQBoard = {
+    exists: true,
+    updated_at: 1760000000,
+    text: '# Situation Board\n\nRaw markdown sentinel line.\n',
+    structured: STRUCTURED,
+  };
+
+  test('SBP-003 shows explicit loading and error states with Retry and never flashes empty', async () => {
+    const onRefresh = jest.fn();
+    let tree!: Tree;
+    await act(async () => {
+      tree = renderer.create(
+        <BoardSheet
+          visible
+          board={null}
+          sections={[]}
+          age=""
+          loading
+          pal={paletteFor('light')}
+          zh={false}
+          onRefresh={onRefresh}
+          onClose={() => {}}
+        />,
+      );
+      await Promise.resolve();
+    });
+    expect(tree.root.findAllByProps({testID: 'hq-board-loading'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'hq-board-empty'})).toHaveLength(0);
+
+    // Transition to error state: shows explicit error card with Retry, never empty.
+    await act(async () => {
+      tree.update(
+        <BoardSheet
+          visible
+          board={null}
+          sections={[]}
+          age=""
+          loading={false}
+          error
+          pal={paletteFor('light')}
+          zh={false}
+          onRefresh={onRefresh}
+          onClose={() => {}}
+        />,
+      );
+      await Promise.resolve();
+    });
+    expect(tree.root.findAllByProps({testID: 'hq-board-error'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'hq-board-empty'})).toHaveLength(0);
+    press(tree, 'hq-board-retry');
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+
+    // Cached board + refresh error shows inline banner while keeping board readable.
+    await act(async () => {
+      tree.update(
+        <BoardSheet
+          visible
+          board={BOARD_PAYLOAD}
+          sections={parseBoardSections(BOARD_PAYLOAD.text!)}
+          age="updated 9m ago"
+          loading={false}
+          error
+          pal={paletteFor('light')}
+          zh={false}
+          onRefresh={onRefresh}
+          onClose={() => {}}
+        />,
+      );
+      await Promise.resolve();
+    });
+    expect(tree.root.findAllByProps({testID: 'hq-board-error-banner'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'hq-board-executive'}).length).toBeGreaterThan(0);
+    press(tree, 'hq-board-retry');
+    expect(onRefresh).toHaveBeenCalledTimes(2);
+    act(() => tree.unmount());
+  });
+
+  test('SBP-003 renders executive zones, inline decision accept/reply without Alert, live pane jump, search expansion, and Raw toggle', () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const onTell = jest.fn();
+    const onOpenPane = jest.fn();
+    const onAskHQ = jest.fn();
+    let tree!: Tree;
+    act(() => {
+      tree = renderer.create(
+        <BoardSheet
+          visible
+          board={BOARD_PAYLOAD}
+          sections={parseBoardSections(BOARD_PAYLOAD.text!)}
+          age="updated 9m ago"
+          pal={paletteFor('light')}
+          zh={false}
+          onTell={onTell}
+          onOpenPane={onOpenPane}
+          onAskHQ={onAskHQ}
+          onClose={() => {}}
+        />,
+      );
+    });
+
+    // Zero raw Unicode triangles/chevrons anywhere in rendered text.
+    expect(strings(tree).join('')).not.toMatch(/[›▸▾]/);
+
+    // Light & dark WCAG AA semantic tones are distinct from washed-out defaults.
+    const lightTones = boardSemanticTones(paletteFor('light'));
+    const darkTones = boardSemanticTones(paletteFor('dark'));
+    expect(lightTones.dangerFg).toBe('#B91C1C');
+    expect(darkTones.dangerFg).toBe('#FCA5A5');
+
+    // KPI strip renders health summary and attention counts.
+    const kpiText = strings(tree).join(' ');
+    expect(kpiText).toContain('Disk low (18GB)');
+    expect(kpiText).toContain('Approve v1.2.0 TestFlight build');
+
+    // Inline decision actions invoke onTell directly without native Alert.
+    press(tree, 'hq-board-decision-accept-1');
+    expect(onTell).toHaveBeenCalledWith(expect.objectContaining({n: '1', suggests: true}), 'accept');
+    expect(tree.root.findAllByProps({testID: 'hq-board-decision-accept-2'})).toHaveLength(0);
+    press(tree, 'hq-board-decision-reply-2');
+    expect(onTell).toHaveBeenLastCalledWith(expect.objectContaining({n: '2'}), 'compose');
+    expect(alertSpy).not.toHaveBeenCalled();
+
+    // Priority ordering in Zone B: %7 (attention) -> %11 (active) -> %8 (idle); shell/reaped tucked collapsed.
+    expect(strings(tree)).not.toContain('tail -f deploy.log');
+    expect(strings(tree)).not.toContain('Finished and reclaimed');
+    press(tree, 'hq-board-jump-%7');
+    expect(onOpenPane).toHaveBeenCalledWith('%7');
+
+    // Untracked drift strip jumps directly to untracked pane.
+    press(tree, 'hq-board-untracked-%21');
+    expect(onOpenPane).toHaveBeenLastCalledWith('%21');
+
+    // Reconcile shortcut prompts HQ when drift exists.
+    press(tree, 'hq-board-reconcile');
+    expect(onAskHQ).toHaveBeenCalledTimes(1);
+
+    // Latest handoff group is open (headline visible, body collapsed); older group is collapsed.
+    expect(strings(tree)).toContain('Landed retry backoff on worker');
+    expect(strings(tree)).not.toContain('Detailed verification output for exponential backoff and jitter.');
+    expect(strings(tree)).not.toContain('Archived legacy telemetry collector');
+
+    // Search filters AND auto-expands matching pane details and older handoff entries.
+    const search = tree.root.findByProps({testID: 'hq-board-search'});
+    act(() => search.props.onChangeText('spool daemon'));
+    expect(strings(tree)).toContain('Archived legacy telemetry collector');
+    expect(strings(tree)).toContain('Removed obsolete spool daemon references from docs and tests.');
+
+    act(() => search.props.onChangeText('go test'));
+    expect(strings(tree)).toContain('Waiting on permission to execute go test ./internal/auth');
+    expect(strings(tree)).toContain('Approve running test suite');
+
+    // Clear search and test KPI Attention filter pill.
+    press(tree, 'hq-board-search-clear');
+    press(tree, 'hq-board-kpi-attention');
+    expect(tree.root.findAllByProps({testID: 'hq-board-pane-%7'}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByProps({testID: 'hq-board-pane-%8'})).toHaveLength(0);
+    press(tree, 'hq-board-filter-all');
+
+    // Toggle to Raw view renders full Markdown text.
+    press(tree, 'hq-board-mode-raw');
+    expect(tree.root.findAllByProps({testID: 'hq-board-raw'}).length).toBeGreaterThan(0);
+    expect(strings(tree)).toContain('Raw markdown sentinel line.');
+
+    // Toggle back to Briefing.
+    press(tree, 'hq-board-mode-briefing');
+    expect(tree.root.findAllByProps({testID: 'hq-board-executive'}).length).toBeGreaterThan(0);
+
+    alertSpy.mockRestore();
   });
 });

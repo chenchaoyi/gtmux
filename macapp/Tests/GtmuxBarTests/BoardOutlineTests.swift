@@ -52,6 +52,15 @@ final class BoardOutlineTests: XCTestCase {
         XCTAssertEqual(Set(ids).count, ids.count)
     }
 
+    func testPrependingANewEntryPreservesExistingSectionAndChildIDs() {
+        let before = BoardOutline.parse("## ② Handoff log\n### 2026-12-09\nold note\n### 2026-12-08\nolder note\n")
+        let after = BoardOutline.parse("## ② Handoff log\n### 2026-12-10\nbrand new\n### 2026-12-09\nold note\n### 2026-12-08\nolder note\n")
+        XCTAssertEqual(before[0].id, after[0].id)
+        XCTAssertEqual(before[0].children[0].id, after[0].children[1].id)
+        XCTAssertEqual(before[0].children[1].id, after[0].children[2].id)
+        XCTAssertNotEqual(after[0].children[0].id, after[0].children[1].id)
+    }
+
     func testAnOrphanH3KeepsItsText() {
         let s = BoardOutline.parse("### orphan\ntext")
         XCTAssertEqual(s[0].title, "")

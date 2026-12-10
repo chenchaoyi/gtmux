@@ -439,6 +439,118 @@ export type KnowledgeAct =
   /** Refresh managed local agent rule files. */
   | {op: 'sync'};
 
+// Structured executive board types mirroring internal/hq/boardparse.go (GET /api/hq/board).
+export interface BoardFreshness {
+  updated_at: number;
+  age_sec: number;
+  stale: boolean;
+  bytes: number;
+  lines: number;
+  oversize: boolean;
+}
+
+export interface BoardFleetSummary {
+  total_live: number;
+  waiting: number;
+  working: number;
+  errored: number;
+  idle: number;
+  shell: number;
+  tracked_panes: number;
+  decisions: number;
+  open_proposals: number;
+  active_matters: number;
+  resource_tier?: string;
+  resource_summary?: string;
+  hq_verdict?: string;
+  drift_untracked: number;
+  drift_gone: number;
+}
+
+export interface BoardDecision {
+  id: string;
+  number: number;
+  group?: string;
+  headline: string;
+  detail?: string;
+  has_suggestion?: boolean;
+  matter_id?: string;
+}
+
+export interface BoardPaneItem {
+  id: string;
+  pane_id?: string;
+  pane_ids?: string[];
+  loc?: string;
+  doing: string;
+  dispatched_by?: string;
+  priority?: string;
+  state?: string;
+  headline: string;
+  your_call?: string;
+  lesson?: string;
+  live_present: boolean;
+  live_status?: string;
+  live_agent?: string;
+  live_role?: string;
+  live_since_sec?: number;
+  live_error?: string;
+  category: 'attention' | 'active' | 'supervisor' | 'idle' | 'gone' | 'shell' | 'reaped' | string;
+  is_reaped?: boolean;
+}
+
+export interface BoardUntrackedPane {
+  pane_id: string;
+  loc?: string;
+  agent?: string;
+  status?: string;
+  role?: string;
+  task?: string;
+  since_sec?: number;
+}
+
+export interface BoardHandoffEntry {
+  id: string;
+  time?: string;
+  headline: string;
+  body?: string;
+  panes?: string[];
+}
+
+export interface BoardHandoffGroup {
+  id: string;
+  date?: string;
+  title: string;
+  entries: BoardHandoffEntry[];
+  body?: string;
+}
+
+export interface BoardStandingItem {
+  id: string;
+  label: string;
+  body: string;
+}
+
+export interface BoardExtraSection {
+  id: string;
+  level: number;
+  title: string;
+  body: string;
+}
+
+export interface BoardStructured {
+  version: number;
+  freshness: BoardFreshness;
+  fleet: BoardFleetSummary;
+  decisions: BoardDecision[];
+  panes: BoardPaneItem[];
+  reaped?: BoardPaneItem[];
+  untracked_panes?: BoardUntrackedPane[];
+  handoffs: BoardHandoffGroup[];
+  standing: BoardStandingItem[];
+  extra_sections?: BoardExtraSection[];
+}
+
 // HQBoard mirrors GET /api/hq/board (hq-command-page) — the supervisor's situation
 // board, the synthesis it maintains by hand so its picture of the fleet survives a
 // context reset. `exists:false` is an ordinary answer, not an error: plenty of
@@ -447,6 +559,7 @@ export interface HQBoard {
   exists: boolean;
   updated_at?: number; // unix secs the board was last written
   text?: string;
+  structured?: BoardStructured;
 }
 
 // HQEvent mirrors one internal/events Record from GET /api/hq/events — the

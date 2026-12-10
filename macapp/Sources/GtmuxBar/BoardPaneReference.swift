@@ -6,6 +6,12 @@ enum BoardPaneReference {
     private static let pattern = #"(?<![A-Za-z0-9_/%=&?])%(?:0|[1-9][0-9]{0,17})(?![A-Za-z0-9_%/]|\.[0-9])"#
     private static let regex = try! NSRegularExpression(pattern: pattern)
 
+    static func firstPane(in text: String) -> String? {
+        guard let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              let range = Range(match.range, in: text) else { return nil }
+        return String(text[range])
+    }
+
     static func attributed(_ text: String, enabled: Bool = true) -> AttributedString {
         var result = AttributedString(text)
         guard enabled else { return result }

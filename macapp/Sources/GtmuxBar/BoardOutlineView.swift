@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 // The source outline and author order match the phone. Mac presentation labels
@@ -8,6 +9,8 @@ struct BoardOutlineView: View {
     let p: Theme.Palette
     let l10n: L10n
     var snapshot = false
+    var embedded = false
+    var onFocusPane: ((String) -> Void)? = nil
 
     @State private var openingPane = false
     @State private var focusError: String?
@@ -18,20 +21,26 @@ struct BoardOutlineView: View {
         let sections = BoardOutline.parse(markdown)
         let ask = snapshot ? nil : BoardPresentation.attention(sections)
         let visible = BoardPresentation.visible(sections, liftedID: ask?.id)
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                if let ask {
-                    askBand(ask, p)
-                }
-                ForEach(visible) { sec in
-                    sectionRow(sec, liftedID: ask?.id)
+        let stack = LazyVStack(alignment: .leading, spacing: 0) {
+            if let ask {
+                askBand(ask, p)
+            }
+            ForEach(visible) { sec in
+                sectionRow(sec, liftedID: ask?.id)
+            }
+        }
+        Group {
+            if embedded {
+                stack
+            } else {
+                ScrollView {
+                    stack
+                        .frame(maxWidth: 920, alignment: .leading)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 16)
+                        .frame(maxWidth: .infinity)
                 }
             }
-            // Trailing room for the scroll indicator, which sat on top of the count
-            // bubble and clipped it against the window edge.
-            .padding(.leading, 14)
-            .padding(.trailing, 20)
-            .padding(.vertical, 8)
         }
         .overlay(alignment: .topTrailing) {
             if openingPane {
@@ -41,7 +50,11 @@ struct BoardOutlineView: View {
         }
         .environment(\.openURL, OpenURLAction { url in
             guard !snapshot, let pane = BoardPaneReference.target(url) else { return .discarded }
-            focus(pane)
+            if let onFocusPane {
+                onFocusPane(pane)
+            } else {
+                focus(pane)
+            }
             return .handled
         })
         .alert(l10n.tr("Unable to open pane", "无法打开窗格"), isPresented: Binding(
@@ -60,22 +73,22 @@ struct BoardOutlineView: View {
 
     /// The lifted section: HQ's own words, under a heading in the attention colour.
     @ViewBuilder private func askBand(_ sec: BoardSection, _ p: Theme.Palette) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.circle.fill")
-                    .font(HQTypography.rowTitle).foregroundStyle(Theme.Status.waiting)
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.Status.waiting)
                 Text(BoardPresentation.title(sec.title, zh: l10n.lang == "zh"))
                     .font(HQTypography.rowTitle)
                     .foregroundStyle(Theme.Status.waiting)
                 Spacer()
             }
-            MarkdownBlocks(blocks: Markdown.parseBlocks(sec.body), p: p, spacing: 7, paneLinks: !snapshot)
+            MarkdownBlocks(blocks: Markdown.parseBlocks(sec.body), p: p, spacing: 8, paneLinks: !snapshot)
         }
-        .padding(.horizontal, 11)
-        .padding(.vertical, 9)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Theme.Status.waiting.opacity(0.07)))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.Status.waiting.opacity(0.28), lineWidth: 1))
-        .padding(.bottom, 10)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.Status.waiting.opacity(0.07)))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Theme.Status.waiting.opacity(0.28), lineWidth: 1))
+        .padding(.bottom, 12)
     }
 
     @ViewBuilder private func sectionRow(_ sec: BoardSection, liftedID: String?) -> some View {
@@ -94,20 +107,24 @@ struct BoardOutlineView: View {
                             .foregroundStyle(p.fg)
                             .lineLimit(shown ? nil : 2)
                             .multilineTextAlignment(.leading)
-                        Spacer(minLength: 6)
+                        Spacer(minLength: 8)
                         if let n = BoardPresentation.count(sec, children: children) {
                             Text("\(n)")
                                 .font(HQTypography.caption.monospacedDigit())
                                 .foregroundStyle(p.fg2)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(p.divider, lineWidth: 1))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(p.rowSelected.opacity(0.55)))
+                                .overlay(Capsule().stroke(p.divider, lineWidth: 1))
                         }
                     }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
-                    .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
+                .modifier(BoardHoverChrome(hoverFill: p.rowSelected.opacity(0.55), cornerRadius: 8))
                 .help(BoardPresentation.isSessions(sec.title)
                       ? l10n.tr("Sessions recorded in HQ’s latest board update.", "HQ 最近一次更新时记录的会话。")
                       : title == l10n.tr("Handoff log", "交接记录")
@@ -120,10 +137,10 @@ struct BoardOutlineView: View {
                     ForEach(Array(BoardPresentation.body(sec).enumerated()), id: \.offset) { i, group in
                         if group.notes {
                             notesRow(group.blocks, id: "\(sec.id):notes:\(i)")
-                                .padding(.leading, 18)
+                                .padding(.leading, 16)
                         } else {
-                            MarkdownBlocks(blocks: group.blocks, p: p, spacing: 9, foldRows: true, clampProse: true, paneLinks: !snapshot)
-                                .padding(.bottom, 8)
+                            MarkdownBlocks(blocks: group.blocks, p: p, spacing: 10, foldRows: true, clampProse: true, paneLinks: !snapshot)
+                                .padding(.vertical, 10)
                         }
                     }
                 }
@@ -150,18 +167,22 @@ struct BoardOutlineView: View {
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 6)
                 }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
-                .frame(minHeight: 40)
             }
             .buttonStyle(.plain)
+            .modifier(BoardHoverChrome(hoverFill: p.rowSelected.opacity(0.55), cornerRadius: 8))
             .accessibilityValue(l10n.tr(shown ? "Expanded" : "Collapsed", shown ? "已展开" : "已收起"))
             if shown, !kid.body.isEmpty {
                 MarkdownBlocks(blocks: Markdown.parseBlocks(kid.body), p: p, spacing: 9, foldRows: true, clampProse: true, paneLinks: !snapshot)
-                    .padding(.bottom, 8)
+                    .padding(.leading, 8)
+                    .padding(.bottom, 10)
             }
         }
         // An entry belongs to the section above it, and the indent is what says so.
-        .padding(.leading, 18)
+        .padding(.leading, 16)
     }
 
     private func notesRow(_ blocks: [MDBlock], id: String) -> some View {
@@ -174,14 +195,18 @@ struct BoardOutlineView: View {
                         .font(HQTypography.rowTitle).foregroundStyle(p.fg2)
                     Spacer(minLength: 0)
                 }
-                .frame(minHeight: 40).contentShape(Rectangle())
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .modifier(BoardHoverChrome(hoverFill: p.rowSelected.opacity(0.55), cornerRadius: 8))
             .help(l10n.tr("Supplemental handoff and diagnostic notes from HQ.", "HQ 记录的交接和检查情况等补充信息。"))
             .accessibilityValue(l10n.tr(shown ? "Expanded" : "Collapsed", shown ? "已展开" : "已收起"))
             if shown {
                 MarkdownBlocks(blocks: blocks, p: p, spacing: 9, foldRows: true, paneLinks: !snapshot)
-                    .padding(.leading, 40).padding(.bottom, 12)
+                    .padding(.leading, 32).padding(.bottom, 12)
             }
         }
     }
@@ -225,22 +250,17 @@ func stackFields(header: [[MDInline]], row: [[MDInline]]) -> [MDField] {
     }
 }
 
-/// What a CLOSED row shows beside its head, so a reader can find the one they want
-/// without opening any of them: the FIRST field, and only the first. In a stacked table
-/// the leading column after the identity is the one saying WHICH thing this is (the board
-/// puts `loc` there, beside the pane id). The rest are its contents, which is what
-/// folding is hiding.
+/// What a closed row shows beside its head, so a reader can find the one they want
+/// without opening any of them: the first non-empty field.
 func rowSubtitle(header: [[MDInline]], row: [[MDInline]]) -> String {
     stackFields(header: header, row: row).first.map { mdPlain($0.value) } ?? ""
 }
 
-/// One table row as a card, foldable.
-///
-/// Closed by default when folding, and nothing seeds one open: unlike the board's pinned
-/// first SECTION, no row here is the one you came for — the point is to see them all at
-/// once.
+/// One table row as a card, foldable with a full-row clickable header, hover chrome,
+/// flexible field labels, and long-cell clamping.
 struct TableCard: View {
     @Environment(\.markdownTypography) private var typography
+    @Environment(\.openURL) private var openURL
     let header: [[MDInline]]
     let row: [[MDInline]]
     let p: Theme.Palette
@@ -249,85 +269,173 @@ struct TableCard: View {
     var paneLinks: Bool = false
 
     @State private var open = false
+    @State private var expandedCells: Set<Int> = []
 
     private var disclosureLabel: String {
         let verb = open ? L10n.shared.tr("Collapse", "收起") : L10n.shared.tr("Expand", "展开")
         return "\(verb) \(mdPlain(row.first ?? []))"
     }
 
+    private var headerPane: String? {
+        guard paneLinks else { return nil }
+        return BoardPaneReference.firstPane(in: mdPlain(row.first ?? []))
+    }
+
     var body: some View {
         let shut = fold && !open
-        VStack(alignment: .leading, spacing: 5) {
+        let fields = stackFields(header: header, row: row)
+        VStack(alignment: .leading, spacing: 0) {
             if fold {
-                HStack(alignment: .center, spacing: 7) {
+                HStack(alignment: .center, spacing: 8) {
                     Button { open.toggle() } label: {
-                        BoardDisclosureGlyph(expanded: !shut, p: p)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(disclosureLabel))
-                    .accessibilityValue(L10n.shared.tr(open ? "Expanded" : "Collapsed", open ? "已展开" : "已收起"))
-                    mdSpansText(row.first ?? [], size: typography.heading3, weight: .semibold, p: p, paneLinks: paneLinks)
-                        .lineLimit(shut ? 2 : nil)
-                    Button { open.toggle() } label: {
-                        let sub = rowSubtitle(header: header, row: row)
-                        HStack {
-                            Text(sub)
-                                .font(.system(size: typography.caption))
-                                .foregroundStyle(p.fg2)
-                                .lineLimit(1)
-                            Spacer(minLength: 0)
+                        HStack(alignment: .center, spacing: 8) {
+                            BoardDisclosureGlyph(expanded: !shut, p: p)
+                            mdSpansText(row.first ?? [], size: typography.heading3, weight: .semibold, p: p, paneLinks: false)
+                                .lineLimit(shut ? 1 : 2)
+                                .fixedSize(horizontal: false, vertical: true)
+                            let sub = rowSubtitle(header: header, row: row)
+                            if !sub.isEmpty {
+                                Text(sub)
+                                    .font(.system(size: typography.caption))
+                                    .foregroundStyle(p.fg2)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                            }
+                            Spacer(minLength: 4)
                         }
-                        .frame(minHeight: 32)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .modifier(BoardHoverChrome(hoverFill: p.rowSelected.opacity(0.6), cornerRadius: 8))
                     .accessibilityLabel(Text(disclosureLabel))
                     .accessibilityValue(L10n.shared.tr(open ? "Expanded" : "Collapsed", open ? "已展开" : "已收起"))
+
+                    if let pane = headerPane, let url = URL(string: "gtmux-board://pane/" + pane.dropFirst()) {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.up.forward.square")
+                                    .font(.system(size: 12, weight: .medium))
+                                Text(pane)
+                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            }
+                            .foregroundStyle(Color.accentColor)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Color.accentColor.opacity(0.25), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        .modifier(BoardHoverChrome(hoverFill: Color.accentColor.opacity(0.12), cornerRadius: 6))
+                        .padding(.trailing, 8)
+                        .help(L10n.shared.tr("Open pane \(pane)", "跳转到窗格 \(pane)"))
+                    }
                 }
             } else if let first = row.first {
                 mdSpansText(first, size: typography.heading3, weight: .semibold, p: p, paneLinks: paneLinks)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 10)
+                    .padding(.bottom, 6)
             }
-            if !shut {
-                ForEach(Array(stackFields(header: header, row: row).enumerated()), id: \.offset) { _, f in
-                    HStack(alignment: .firstTextBaseline, spacing: 9) {
-                        Text(f.label)
-                            .font(.system(size: typography.caption))
-                            .foregroundStyle(p.fg3)
-                            .frame(width: 62, alignment: .leading)
-                        mdSpansText(f.value, size: typography.body, weight: .regular, p: p, paneLinks: paneLinks)
+            if !shut && !fields.isEmpty {
+                Divider().overlay(p.divider)
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(fields.enumerated()), id: \.offset) { idx, f in
+                        let longCell = mdPlainLength(f.value) > MDProseClampChars
+                        let cellOpen = expandedCells.contains(idx)
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(f.label)
+                                .font(.system(size: typography.caption, weight: .medium))
+                                .foregroundStyle(p.fg3)
+                                .frame(minWidth: 80, maxWidth: 120, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            VStack(alignment: .leading, spacing: 4) {
+                                mdSpansText(f.value, size: typography.body, weight: .regular, p: p, paneLinks: paneLinks)
+                                    .lineLimit(longCell && !cellOpen ? MDProseClampLines : nil)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if longCell {
+                                    Button {
+                                        if cellOpen { expandedCells.remove(idx) } else { expandedCells.insert(idx) }
+                                    } label: {
+                                        Text(L10n.shared.tr(cellOpen ? "Collapse" : "Show more", cellOpen ? "收起" : "展开全文"))
+                                            .font(.system(size: typography.caption, weight: .medium))
+                                            .foregroundStyle(Color.accentColor)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
             }
         }
-        // A CLOSED row is a row, not a card. The card exists to hold a block of labelled
-        // fields; with the fields hidden it is chrome around one short line, and thirteen
-        // of them read as a pile of boxes rather than a list you can scan. Open, the card
-        // comes back and says where the block begins and ends.
-        .padding(.horizontal, shut ? 2 : 11)
-        .padding(.vertical, shut ? 5 : 11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) {
-            if shut { Rectangle().fill(p.divider).frame(height: 1) }
-        }
-        .overlay {
-            if !shut { RoundedRectangle(cornerRadius: 10).strokeBorder(p.divider, lineWidth: 1) }
-        }
-        // Outside the border: an open card needs air from the rows it sits between.
-        .padding(.vertical, shut ? 0 : 5)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(shut ? p.rowSelected.opacity(0.24) : p.rowSelected.opacity(0.42))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(p.divider, lineWidth: 1)
+        )
+        .padding(.vertical, 3)
     }
 }
 
-/// Shared shape and contrast for the board's section, entry and pane controls.
+/// Shared SF Symbol disclosure chevron (>= 14pt, smooth 90-degree rotation per UI-CRAFT §2).
 struct BoardDisclosureGlyph: View {
     let expanded: Bool
     let p: Theme.Palette
 
     var body: some View {
-        Image(systemName: expanded ? "chevron.down" : "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
+        Image(systemName: "chevron.right")
+            .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(p.fg2)
-            .frame(width: 32, height: 32)
+            .rotationEffect(.degrees(expanded ? 90 : 0))
+            .animation(.easeInOut(duration: 0.16), value: expanded)
+            .frame(width: 24, height: 24)
             .contentShape(Rectangle())
             .accessibilityHidden(true)
+    }
+}
+
+/// Reusable hover surface tint + leak-free pointing hand cursor for interactive board controls.
+struct BoardHoverChrome: ViewModifier {
+    let hoverFill: Color
+    var cornerRadius: CGFloat = 8
+    var pointingHand: Bool = true
+    @State private var hovering = false
+
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(hovering ? hoverFill : Color.clear)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .onHover { over in
+                if over {
+                    if !hovering {
+                        hovering = true
+                        if pointingHand { NSCursor.pointingHand.push() }
+                    }
+                } else if hovering {
+                    hovering = false
+                    if pointingHand { NSCursor.pop() }
+                }
+            }
+            .onDisappear {
+                if hovering {
+                    hovering = false
+                    if pointingHand { NSCursor.pop() }
+                }
+            }
     }
 }

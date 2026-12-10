@@ -69,9 +69,7 @@ final class HQResourceStore: ObservableObject {
                 self.refreshingPages.remove(page)
                 if result.hasPayload { self.loadedPages.insert(page) }
                 if result.failed { self.failedPages.insert(page) } else { self.failedPages.remove(page) }
-                if let doc = result.board,
-                    self.board?.updatedAt != doc.updatedAt || self.board?.exists != doc.exists
-                {
+                if let doc = result.board, self.board != doc {
                     self.board = doc
                 }
                 if let rows = result.entries, Self.stamp(self.entries) != Self.stamp(rows) {

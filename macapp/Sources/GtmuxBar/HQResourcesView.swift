@@ -11,11 +11,6 @@ struct HQResourcesView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                if page == .board, let onOverview {
-                    Button(action: onOverview) { Image(systemName: "chevron.left") }
-                        .help(l10n.tr("Back to Overview", "返回总览"))
-                        .accessibilityLabel(l10n.tr("Back to Overview", "返回总览"))
-                }
                 Label(page.title(l10n), systemImage: page.symbol).font(HQTypography.title)
                 Spacer()
                 if page == .machine {
@@ -41,7 +36,7 @@ struct HQResourcesView: View {
                 HQResourceEmpty(l10n.tr("Data unavailable", "暂无可读取的数据"), Theme.Palette.of(scheme))
             } else {
                 switch page {
-                case .board: HQBoardView(l10n: l10n, store: store)
+                case .board: HQBoardView(l10n: l10n, store: store, onAskHQ: onAskHQ)
                 case .knowledge:
                     HQKnowledgeView(l10n: l10n, store: store, navigation: store.knowledgeNavigation, onAskHQ: onAskHQ)
                 case .machine: HQMachineView(l10n: l10n, store: store)

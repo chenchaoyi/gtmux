@@ -34902,7 +34902,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift": {
-      "sha256": "0efdae27d3353c38e97063c98c743fb8812c507644803e80d9944717b2917bca",
+      "sha256": "fa649ed16a83f2e0ecde396e814919f880f27d6c51cd629f991846ff237d0e64",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -34916,7 +34916,7 @@
         },
         {
           "id": "LEG-5c543f51633b",
-          "line": 14,
+          "line": 15,
           "kind": "XCTest",
           "name": "testKeepsContentBeforeTheFirstHeading",
           "dynamic": false,
@@ -34924,7 +34924,7 @@
         },
         {
           "id": "LEG-99d0ef4c248c",
-          "line": 21,
+          "line": 22,
           "kind": "XCTest",
           "name": "testDoesNotSplitInsideAFence",
           "dynamic": false,
@@ -34932,7 +34932,7 @@
         },
         {
           "id": "LEG-e2de416051e6",
-          "line": 31,
+          "line": 32,
           "kind": "XCTest",
           "name": "testNestsH3EntriesUnderTheirSection",
           "dynamic": false,
@@ -34940,7 +34940,7 @@
         },
         {
           "id": "LEG-7f3652ec6db6",
-          "line": 42,
+          "line": 43,
           "kind": "XCTest",
           "name": "testDoesNotRepeatAChildBodyInsideItsParent",
           "dynamic": false,
@@ -34948,7 +34948,7 @@
         },
         {
           "id": "LEG-f8be10b71a8c",
-          "line": 48,
+          "line": 49,
           "kind": "XCTest",
           "name": "testEveryRowHasADistinctID",
           "dynamic": false,
@@ -34956,7 +34956,7 @@
         },
         {
           "id": "LEG-8ff132690cf1",
-          "line": 54,
+          "line": 64,
           "kind": "XCTest",
           "name": "testAnOrphanH3KeepsItsText",
           "dynamic": false,
@@ -34964,7 +34964,7 @@
         },
         {
           "id": "LEG-5a4a3cedf70f",
-          "line": 60,
+          "line": 70,
           "kind": "XCTest",
           "name": "testDoesNotNestOnAnH3InsideAFence",
           "dynamic": false,
@@ -34972,7 +34972,7 @@
         },
         {
           "id": "LEG-83e0e8b6165a",
-          "line": 66,
+          "line": 76,
           "kind": "XCTest",
           "name": "testPreservesTheAuthorOrder",
           "dynamic": false,
@@ -34980,7 +34980,7 @@
         },
         {
           "id": "LEG-dd189e76aca2",
-          "line": 73,
+          "line": 83,
           "kind": "XCTest",
           "name": "testEmptyBoardIsEmpty",
           "dynamic": false,
@@ -34988,7 +34988,7 @@
         },
         {
           "id": "LEG-5fc311526f3a",
-          "line": 78,
+          "line": 88,
           "kind": "XCTest",
           "name": "testDropsTheDocumentTitleFromThePreambleOnly",
           "dynamic": false,
@@ -34996,7 +34996,7 @@
         },
         {
           "id": "LEG-8551516bf22d",
-          "line": 91,
+          "line": 101,
           "kind": "XCTest",
           "name": "testCountsATableByItsRows",
           "dynamic": false,
@@ -35004,7 +35004,7 @@
         },
         {
           "id": "LEG-fc1b38d85bc4",
-          "line": 103,
+          "line": 113,
           "kind": "XCTest",
           "name": "testCountsBulletsWhenThereIsNoTable",
           "dynamic": false,
@@ -35012,7 +35012,7 @@
         },
         {
           "id": "LEG-10b35db7f808",
-          "line": 107,
+          "line": 117,
           "kind": "XCTest",
           "name": "testProseWithNothingCountableGetsNoBubble",
           "dynamic": false,
@@ -35020,7 +35020,7 @@
         },
         {
           "id": "LEG-69b1753243a3",
-          "line": 113,
+          "line": 123,
           "kind": "XCTest",
           "name": "testOwnContentWinsOverSubHeadings",
           "dynamic": false,
@@ -35028,7 +35028,7 @@
         },
         {
           "id": "LEG-4135fa26fcda",
-          "line": 135,
+          "line": 145,
           "kind": "XCTest",
           "name": "testASectionWithNoBodyIsCountedByItsEntries",
           "dynamic": false,
@@ -35036,7 +35036,7 @@
         },
         {
           "id": "LEG-c12f2cb7bd68",
-          "line": 146,
+          "line": 156,
           "kind": "XCTest",
           "name": "testPairsCellsWithTheirHeadings",
           "dynamic": false,
@@ -35044,7 +35044,7 @@
         },
         {
           "id": "LEG-615993c9b50e",
-          "line": 153,
+          "line": 163,
           "kind": "XCTest",
           "name": "testDropsEmptyAndDashCells",
           "dynamic": false,
@@ -35052,7 +35052,7 @@
         },
         {
           "id": "LEG-51c765432788",
-          "line": 160,
+          "line": 170,
           "kind": "XCTest",
           "name": "testSubtitleIsTheFirstFieldSoRowsCanBeToldApart",
           "dynamic": false,
@@ -35060,7 +35060,7 @@
         },
         {
           "id": "LEG-63314b1a1df6",
-          "line": 166,
+          "line": 176,
           "kind": "XCTest",
           "name": "testSubtitleIsEmptyWhenTheRowHasNothingButItsHead",
           "dynamic": false,
@@ -35068,7 +35068,7 @@
         },
         {
           "id": "LEG-6b1e1f055bd4",
-          "line": 170,
+          "line": 180,
           "kind": "XCTest",
           "name": "testSubtitleSkipsAnEmptyLeadingCell",
           "dynamic": false,
@@ -35076,7 +35076,7 @@
         },
         {
           "id": "LEG-6e7c6e827455",
-          "line": 185,
+          "line": 195,
           "kind": "XCTest",
           "name": "testGroupsByTopicBiggestFirst",
           "dynamic": false,
@@ -35084,7 +35084,7 @@
         },
         {
           "id": "LEG-69be27114a0e",
-          "line": 195,
+          "line": 205,
           "kind": "XCTest",
           "name": "testTiesBreakOnNameSoTopicsDoNotSwapBetweenPolls",
           "dynamic": false,
@@ -35092,7 +35092,7 @@
         },
         {
           "id": "LEG-320beb764108",
-          "line": 200,
+          "line": 210,
           "kind": "XCTest",
           "name": "testKeepsEveryEntry",
           "dynamic": false,
@@ -35100,7 +35100,7 @@
         },
         {
           "id": "LEG-b98a4d83daa9",
-          "line": 207,
+          "line": 217,
           "kind": "XCTest",
           "name": "testEmptyIsEmpty",
           "dynamic": false,
@@ -35108,7 +35108,7 @@
         },
         {
           "id": "LEG-ab4096fecc1a",
-          "line": 217,
+          "line": 226,
           "kind": "XCTest",
           "name": "testEveryEntryIsInATopicSoNewestIsOnlyAView",
           "dynamic": false,
@@ -35116,7 +35116,7 @@
         },
         {
           "id": "LEG-6d65358a194c",
-          "line": 237,
+          "line": 246,
           "kind": "XCTest",
           "name": "testFindMatchesTitleIdAndTopic",
           "dynamic": false,
@@ -35124,7 +35124,7 @@
         },
         {
           "id": "LEG-620c1e4421a8",
-          "line": 243,
+          "line": 253,
           "kind": "XCTest",
           "name": "testFindIgnoresCase",
           "dynamic": false,
@@ -35132,7 +35132,7 @@
         },
         {
           "id": "LEG-c21f2072a49c",
-          "line": 249,
+          "line": 259,
           "kind": "XCTest",
           "name": "testEveryTermMustMatchSoTwoWordsNarrow",
           "dynamic": false,
@@ -35140,7 +35140,7 @@
         },
         {
           "id": "LEG-64e69ce6b2b9",
-          "line": 255,
+          "line": 265,
           "kind": "XCTest",
           "name": "testAnEmptyQueryMatchesNothingSoTheCallerShowsTheIndex",
           "dynamic": false,
@@ -35148,7 +35148,7 @@
         },
         {
           "id": "LEG-f2098e7b8c13",
-          "line": 266,
+          "line": 275,
           "kind": "XCTest",
           "name": "testBoardAgeBuckets",
           "dynamic": false,
@@ -35156,7 +35156,7 @@
         },
         {
           "id": "LEG-1d19f9aecfd0",
-          "line": 275,
+          "line": 285,
           "kind": "XCTest",
           "name": "testBoardAgeSpeaksChineseNaturally",
           "dynamic": false,
@@ -35164,7 +35164,7 @@
         },
         {
           "id": "LEG-8d8e407434ed",
-          "line": 289,
+          "line": 298,
           "kind": "XCTest",
           "name": "testSizeReadsAsASize",
           "dynamic": false,
@@ -35172,7 +35172,7 @@
         },
         {
           "id": "LEG-95857db3a19b",
-          "line": 297,
+          "line": 307,
           "kind": "XCTest",
           "name": "testAMachineWithNoSupervisorIsNotAnError",
           "dynamic": false,
@@ -35180,7 +35180,7 @@
         },
         {
           "id": "LEG-816931a1a40e",
-          "line": 317,
+          "line": 326,
           "kind": "XCTest",
           "name": "testTheBudgetMatchesThePhone",
           "dynamic": false,
@@ -35188,7 +35188,7 @@
         },
         {
           "id": "LEG-adc3fc6d054d",
-          "line": 320,
+          "line": 330,
           "kind": "XCTest",
           "name": "testLengthIsWhatAReaderFacesNotTheMarkup",
           "dynamic": false,
@@ -35196,7 +35196,7 @@
         },
         {
           "id": "LEG-7c94c653088b",
-          "line": 327,
+          "line": 337,
           "kind": "XCTest",
           "name": "testAnOrdinarySentenceIsNotAWall",
           "dynamic": false,
@@ -35204,11 +35204,20 @@
         },
         {
           "id": "LEG-2e0b72655de0",
-          "line": 331,
+          "line": 341,
           "kind": "XCTest",
           "name": "testTheMeasuredCellWouldHaveBeenFolded",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-04d38faa692b",
+          "line": 55,
+          "kind": "reviewed-selector",
+          "name": "testPrependingANewEntryPreservesExistingSectionAndChildIDs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
         }
       ]
     },
@@ -35268,13 +35277,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift": {
-      "sha256": "680eb00a8ad6f19b2a1f760cc698d7a59e33c72de5561cda2b7f65271082edf3",
+      "sha256": "25b0abb3cac98dd197dbb7d29b0282cec5dd9785607b1609a9adcbc52d30f4f3",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-1a1394c08445",
-          "line": 6,
+          "line": 7,
           "kind": "XCTest",
           "name": "testOwnedHeadingsAreLocalizedWithoutChangingSourceOrIDs",
           "dynamic": false,
@@ -35282,7 +35291,7 @@
         },
         {
           "id": "LEG-20173b51762b",
-          "line": 23,
+          "line": 24,
           "kind": "XCTest",
           "name": "testSessionTableAndUnlabelledNotesAreSeparateWithNoBlockLoss",
           "dynamic": false,
@@ -35290,7 +35299,7 @@
         },
         {
           "id": "LEG-44c567e99654",
-          "line": 32,
+          "line": 33,
           "kind": "XCTest",
           "name": "testLeadingProseAndExplicitHeadingsStayVisibleInAuthorOrder",
           "dynamic": false,
@@ -35298,7 +35307,7 @@
         },
         {
           "id": "LEG-5f293b861c4a",
-          "line": 40,
+          "line": 41,
           "kind": "XCTest",
           "name": "testFencedTableAndOtherSectionsAreNotReclassifiedAsNotes",
           "dynamic": false,
@@ -35306,7 +35315,7 @@
         },
         {
           "id": "LEG-1fc006ea6064",
-          "line": 48,
+          "line": 49,
           "kind": "XCTest",
           "name": "testEmptyEntriesAreHiddenAndAttentionBodyIsDisplayedOnlyOnce",
           "dynamic": false,
@@ -35314,11 +35323,20 @@
         },
         {
           "id": "LEG-7dc19251b3cf",
-          "line": 59,
+          "line": 60,
           "kind": "XCTest",
           "name": "testLiftedTopLevelAttentionKeepsItsChildrenAccessible",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-4789cf807560",
+          "line": 71,
+          "kind": "reviewed-selector",
+          "name": "testSidebarPromotesSituationBoardWithBilingualTitle",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
         }
       ]
     },
@@ -37147,7 +37165,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
-      "sha256": "359732df77e87243eea86edec89333d9310d194e97c2ae48d678d946a4dc1d0c",
+      "sha256": "09bdc081f32e23d3cc888d16a3684fba0d178a0fb112eb910d2a0255992fc6c1",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37169,7 +37187,7 @@
         },
         {
           "id": "LEG-23b8a21f24ed",
-          "line": 109,
+          "line": 110,
           "kind": "XCTest",
           "name": "testEmptyWorkspacePreparesReviewWithoutSendingAndShowsRegisteredWork",
           "dynamic": false,
@@ -37177,7 +37195,7 @@
         },
         {
           "id": "LEG-8dec11eadd44",
-          "line": 136,
+          "line": 137,
           "kind": "XCTest",
           "name": "testReviewRequestCannotReplaceGlobalOrScopedDrafts",
           "dynamic": false,
@@ -37305,7 +37323,7 @@
         },
         {
           "id": "LEG-cdd93c95860b",
-          "line": 537,
+          "line": 538,
           "kind": "XCTest",
           "name": "testQuietPollSkipsUnchangedSourcesButReadsChangedPublicTranscript",
           "dynamic": false,
@@ -37321,7 +37339,7 @@
         },
         {
           "id": "LEG-054ba33411cc",
-          "line": 582,
+          "line": 584,
           "kind": "XCTest",
           "name": "testReadFailureAndRetainedRefreshAreNotEmptyOrOffline",
           "dynamic": false,
@@ -37329,7 +37347,7 @@
         },
         {
           "id": "LEG-c921abb8962e",
-          "line": 606,
+          "line": 608,
           "kind": "XCTest",
           "name": "testDisclosuresAreIndependentAndSurviveNavigationAndReopen",
           "dynamic": false,
@@ -37337,7 +37355,7 @@
         },
         {
           "id": "LEG-902d7c1b3398",
-          "line": 623,
+          "line": 625,
           "kind": "XCTest",
           "name": "testOverviewAndSidebarGroupEachExplicitMatterExactlyOnce",
           "dynamic": false,
@@ -37345,7 +37363,7 @@
         },
         {
           "id": "LEG-957964fdded5",
-          "line": 646,
+          "line": 648,
           "kind": "XCTest",
           "name": "testOverviewConversationActivityAndLoadingFitCompactAndWideLayouts",
           "dynamic": false,
@@ -37353,7 +37371,7 @@
         },
         {
           "id": "LEG-07d9449fb1da",
-          "line": 675,
+          "line": 677,
           "kind": "XCTest",
           "name": "testNativeLayoutAndPreview",
           "dynamic": false,
@@ -37361,7 +37379,7 @@
         },
         {
           "id": "LEG-029d61491dca",
-          "line": 718,
+          "line": 720,
           "kind": "XCTest",
           "name": "testActivityTaxonomyKeepsUnknownAndFailedReceiptsVisible",
           "dynamic": false,
@@ -37369,7 +37387,7 @@
         },
         {
           "id": "LEG-c98f5468717d",
-          "line": 747,
+          "line": 750,
           "kind": "XCTest",
           "name": "testReadingScaleKeepsNavigationHierarchyAndUnrelatedMarkdownDefaults",
           "dynamic": false,
@@ -37377,7 +37395,7 @@
         },
         {
           "id": "LEG-a7b999151673",
-          "line": 759,
+          "line": 762,
           "kind": "XCTest",
           "name": "testReadableActivityFitsAndRendersWithoutRealHQ",
           "dynamic": false,
@@ -37385,7 +37403,7 @@
         },
         {
           "id": "LEG-22d99b39addc",
-          "line": 803,
+          "line": 805,
           "kind": "XCTest",
           "name": "testReselectingConversationRequestsLatestWithoutDiscardingDraftOrHistory",
           "dynamic": false,
@@ -37393,7 +37411,7 @@
         },
         {
           "id": "LEG-169251b58fbf",
-          "line": 820,
+          "line": 823,
           "kind": "XCTest",
           "name": "testCachedConversationOpensAtLatestAndReselectionReturnsFromHistory",
           "dynamic": false,
@@ -37401,7 +37419,7 @@
         },
         {
           "id": "LEG-5b0dd115039f",
-          "line": 943,
+          "line": 945,
           "kind": "XCTest",
           "name": "testReadingComponentsFitAndRenderInBothLanguagesAndAppearances",
           "dynamic": false,
@@ -37409,7 +37427,7 @@
         },
         {
           "id": "LEG-9478db2c2659",
-          "line": 1010,
+          "line": 1012,
           "kind": "XCTest",
           "name": "testToolbarGeometrySurvivesSidebarAndRefreshChanges",
           "dynamic": false,
@@ -37417,7 +37435,7 @@
         },
         {
           "id": "LEG-f5da34290e14",
-          "line": 1096,
+          "line": 1099,
           "kind": "XCTest",
           "name": "testSidebarChildrenAreIndentedAndStillSelectAndCollapse",
           "dynamic": false,
@@ -37425,7 +37443,7 @@
         },
         {
           "id": "LEG-0d184e37cc21",
-          "line": 1130,
+          "line": 1132,
           "kind": "XCTest",
           "name": "testHumanChoiceUsesTheNativeButtonAndPreservesUserDraftsWithoutSending",
           "dynamic": false,
@@ -37652,7 +37670,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/MarkdownTests.swift": {
-      "sha256": "fe08eff5dd8880ddfd75a18238950f1963e94c70f1d517f91bf27857ff672fce",
+      "sha256": "cf86e8cedd5bfa01ed7df9cc2164a41b1cda2ee59c01ca11bebe7c615c435a1b",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37666,7 +37684,7 @@
         },
         {
           "id": "LEG-07c4a05d451a",
-          "line": 14,
+          "line": 15,
           "kind": "XCTest",
           "name": "testWikiLinksAreEdgesNotText",
           "dynamic": false,
@@ -37674,7 +37692,7 @@
         },
         {
           "id": "LEG-f426a79e28ba",
-          "line": 24,
+          "line": 25,
           "kind": "XCTest",
           "name": "testAnUnmatchedMarkerStaysLiteral",
           "dynamic": false,
@@ -37682,7 +37700,7 @@
         },
         {
           "id": "LEG-88a8733c50dd",
-          "line": 30,
+          "line": 45,
           "kind": "XCTest",
           "name": "testHeadingsKeepTheirLevel",
           "dynamic": false,
@@ -37690,7 +37708,7 @@
         },
         {
           "id": "LEG-6b0fff7467aa",
-          "line": 39,
+          "line": 54,
           "kind": "XCTest",
           "name": "testTheBoardsTableParsesIntoHeaderAndRows",
           "dynamic": false,
@@ -37698,7 +37716,7 @@
         },
         {
           "id": "LEG-90907e4ac9b8",
-          "line": 55,
+          "line": 70,
           "kind": "XCTest",
           "name": "testPipesWithoutASeparatorAreProse",
           "dynamic": false,
@@ -37706,7 +37724,7 @@
         },
         {
           "id": "LEG-0e84de381a6c",
-          "line": 63,
+          "line": 78,
           "kind": "XCTest",
           "name": "testBulletsGroupAndBreak",
           "dynamic": false,
@@ -37714,7 +37732,7 @@
         },
         {
           "id": "LEG-20c6dbdca93e",
-          "line": 80,
+          "line": 94,
           "kind": "XCTest",
           "name": "testOrderedListsParseWithTheirStart",
           "dynamic": false,
@@ -37722,7 +37740,7 @@
         },
         {
           "id": "LEG-1f908fa23f63",
-          "line": 86,
+          "line": 101,
           "kind": "XCTest",
           "name": "testAListItemAbsorbsItsContinuationLines",
           "dynamic": false,
@@ -37730,7 +37748,7 @@
         },
         {
           "id": "LEG-0043e0e5a1c3",
-          "line": 99,
+          "line": 114,
           "kind": "XCTest",
           "name": "testContinuationDoesNotSwallowTheNextBlock",
           "dynamic": false,
@@ -37738,7 +37756,7 @@
         },
         {
           "id": "LEG-ad7d869c95f7",
-          "line": 111,
+          "line": 126,
           "kind": "XCTest",
           "name": "testAFenceKeepsItsContentVerbatim",
           "dynamic": false,
@@ -37746,7 +37764,7 @@
         },
         {
           "id": "LEG-694db0ee6852",
-          "line": 116,
+          "line": 131,
           "kind": "XCTest",
           "name": "testAnUnclosedFenceStillYieldsItsContent",
           "dynamic": false,
@@ -37754,7 +37772,7 @@
         },
         {
           "id": "LEG-a3e09139b2d5",
-          "line": 128,
+          "line": 142,
           "kind": "XCTest",
           "name": "testDropsAnHTMLComment",
           "dynamic": false,
@@ -37762,7 +37780,7 @@
         },
         {
           "id": "LEG-fe16e58fbc04",
-          "line": 133,
+          "line": 148,
           "kind": "XCTest",
           "name": "testHandlesOneThatOpensAndClosesMidLine",
           "dynamic": false,
@@ -37770,7 +37788,7 @@
         },
         {
           "id": "LEG-842792a8fccd",
-          "line": 137,
+          "line": 152,
           "kind": "XCTest",
           "name": "testHandlesSeveralAndAMultiLineOne",
           "dynamic": false,
@@ -37778,7 +37796,7 @@
         },
         {
           "id": "LEG-34820aa4f491",
-          "line": 141,
+          "line": 156,
           "kind": "XCTest",
           "name": "testKeepsTheTextAfterAnUnterminatedComment",
           "dynamic": false,
@@ -37786,11 +37804,20 @@
         },
         {
           "id": "LEG-38921a88e371",
-          "line": 147,
+          "line": 162,
           "kind": "XCTest",
           "name": "testLeavesOrdinaryAngleBracketsAlone",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-e6ac063d9393",
+          "line": 32,
+          "kind": "reviewed-selector",
+          "name": "testStrikethroughAndHTMLBreakInlineParsing",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
         }
       ]
     },
@@ -48062,13 +48089,13 @@
       ]
     },
     "mobileapp/src/screens/BoardSheet.test.tsx": {
-      "sha256": "56723d7ad9bb1f4716a2a994d306c689b59aa70e484f0baba7b2ffb07bf4c096",
+      "sha256": "e3bc4065eeb5016dec5adefd57451470da9bf542494cb3c24c5d992241370515",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-803e902f79d3",
-          "line": 55,
+          "line": 56,
           "kind": "it",
           "name": "lists every ### entry of a section, not just the section",
           "dynamic": false,
@@ -48076,7 +48103,7 @@
         },
         {
           "id": "LEG-067a76bb1796",
-          "line": 66,
+          "line": 67,
           "kind": "it",
           "name": "shows an entry’s heading without its body until you open it",
           "dynamic": false,
@@ -48084,7 +48111,7 @@
         },
         {
           "id": "LEG-f06f34eae84c",
-          "line": 76,
+          "line": 77,
           "kind": "it",
           "name": "costs a fraction of what rendering the whole section did",
           "dynamic": false,
@@ -48092,7 +48119,7 @@
         },
         {
           "id": "LEG-24c763c3980b",
-          "line": 94,
+          "line": 95,
           "kind": "it",
           "name": "counts a section by its OWN content first, by its entries only when it has none",
           "dynamic": false,
@@ -48100,7 +48127,7 @@
         },
         {
           "id": "LEG-c7db94ff1e93",
-          "line": 100,
+          "line": 101,
           "kind": "it",
           "name": "does not let sub-headings hide the number the title just promised",
           "dynamic": false,
@@ -48108,7 +48135,7 @@
         },
         {
           "id": "LEG-3e9a1868e0bb",
-          "line": 116,
+          "line": 117,
           "kind": "it",
           "name": "survives a poll that re-parses an unchanged board",
           "dynamic": false,
@@ -48116,7 +48143,7 @@
         },
         {
           "id": "LEG-6c4135bedc82",
-          "line": 139,
+          "line": 140,
           "kind": "it",
           "name": "opens the pinned first section on arrival, and only that one",
           "dynamic": false,
@@ -48124,7 +48151,7 @@
         },
         {
           "id": "LEG-d775a5e5ef78",
-          "line": 146,
+          "line": 147,
           "kind": "it",
           "name": "lets you close the pinned section, and it stays closed",
           "dynamic": false,
@@ -48132,7 +48159,7 @@
         },
         {
           "id": "LEG-185843668319",
-          "line": 167,
+          "line": 168,
           "kind": "it",
           "name": "says how old the board is, and that it is read-only",
           "dynamic": false,
@@ -48140,7 +48167,7 @@
         },
         {
           "id": "LEG-36985dae5300",
-          "line": 171,
+          "line": 172,
           "kind": "it",
           "name": "has a labelled way out, not a bare glyph",
           "dynamic": false,
@@ -48148,7 +48175,7 @@
         },
         {
           "id": "LEG-4d6aa0327d65",
-          "line": 175,
+          "line": 176,
           "kind": "it",
           "name": "renders a board with no headings at all rather than nothing",
           "dynamic": false,
@@ -48172,7 +48199,7 @@
         },
         {
           "id": "LEG-27a16899e05a",
-          "line": 225,
+          "line": 222,
           "kind": "it",
           "name": "stays read-only without a handler, and a section with no items renders as before",
           "dynamic": false,
@@ -48180,7 +48207,7 @@
         },
         {
           "id": "LEG-4e45ff2dc33b",
-          "line": 246,
+          "line": 243,
           "kind": "it",
           "name": "omits empty decision headings and does not repeat lifted decisions in the outline",
           "dynamic": false,
@@ -48188,7 +48215,7 @@
         },
         {
           "id": "LEG-70364f9a7957",
-          "line": 255,
+          "line": 252,
           "kind": "it",
           "name": "has whole-row buttons with readable labels and expanded state",
           "dynamic": false,
@@ -48196,7 +48223,7 @@
         },
         {
           "id": "LEG-478b726c4c25",
-          "line": 271,
+          "line": 268,
           "kind": "it",
           "name": "keeps the open entry when another entry is inserted ahead of it on a poll",
           "dynamic": false,
@@ -48204,48 +48231,66 @@
         },
         {
           "id": "MAP-d0b92f02c3a9",
-          "line": 310,
+          "line": 307,
           "kind": "reviewed-selector",
           "name": "filters sections, entries, and decisions by search query and restores prior open state on clear",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003"
+          "design": "BRU-002,AUD-003,SBP-003"
         },
         {
           "id": "MAP-b08f96dd2b62",
-          "line": 338,
+          "line": 335,
           "kind": "reviewed-selector",
           "name": "shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003"
+          "design": "BRU-002,AUD-003,SBP-003"
         },
         {
           "id": "MAP-a0929d9db228",
-          "line": 372,
+          "line": 369,
           "kind": "reviewed-selector",
           "name": "toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003"
+          "design": "BRU-002,AUD-003,SBP-003"
         },
         {
           "id": "MAP-7211e53ded92",
-          "line": 419,
+          "line": 416,
           "kind": "reviewed-selector",
           "name": "never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003"
+          "design": "BRU-002,AUD-003,SBP-003"
         },
         {
           "id": "MAP-87b43653126a",
-          "line": 476,
+          "line": 473,
           "kind": "reviewed-selector",
           "name": "allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003"
+          "design": "BRU-002,AUD-003,SBP-003"
+        },
+        {
+          "id": "MAP-0cefaabeb470",
+          "line": 705,
+          "kind": "reviewed-selector",
+          "name": "SBP-003 shows explicit loading and error states with Retry and never flashes empty",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-002,AUD-003,SBP-003"
+        },
+        {
+          "id": "MAP-07e60a374434",
+          "line": 775,
+          "kind": "reviewed-selector",
+          "name": "SBP-003 renders executive zones, inline decision accept/reply without Alert, live pane jump, search expansion, and Raw toggle",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-002,AUD-003,SBP-003"
         }
       ]
     },
@@ -49087,7 +49132,7 @@
       "sha256": "5672b44aa50f55d48c20d64608b8e4ca4c8eecee2641a527f01d9e50ecd0105d"
     },
     "mobileapp/src/screens/HQResourceCards.test.tsx": {
-      "sha256": "5ac692724cebe20c6f1c7e887fc95d9bd627a240c99b27c4e7d600c7ee20c132",
+      "sha256": "49231f37550a46b7ad6d5d5e740a2c090095a72f138d2d4ae1cfcce8099c9dea",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -49109,7 +49154,7 @@
         },
         {
           "id": "LEG-57bed87db168",
-          "line": 166,
+          "line": 173,
           "kind": "test",
           "name": "a retained resource warning stays labelled as a previous reading after refresh failure",
           "dynamic": false,
@@ -49117,7 +49162,7 @@
         },
         {
           "id": "LEG-8a79b39c6646",
-          "line": 175,
+          "line": 183,
           "kind": "test.each()",
           "name": "missing or unwarned machine readings do not invent a warning or healthy verdict",
           "dynamic": true,
@@ -49125,12 +49170,21 @@
         },
         {
           "id": "MAP-ce4b9f99f200",
-          "line": 71,
+          "line": 72,
           "kind": "reviewed-selector",
           "name": "HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note",
           "dynamic": false,
           "layer": "L1",
-          "design": "HOB-001"
+          "design": "HOB-001,SBP-003"
+        },
+        {
+          "id": "MAP-de45dba484d7",
+          "line": 194,
+          "kind": "reviewed-selector",
+          "name": "SBP-003 structured Board card shows Board-specific executive posture and freshness separately from machine alerts",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HOB-001,SBP-003"
         }
       ]
     },
@@ -76459,7 +76513,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -76468,7 +76522,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -76477,7 +76531,7 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-b0b45ac0dc2b",
@@ -76486,7 +76540,7 @@
           "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-6dbf819152c3",
@@ -76495,7 +76549,7 @@
           "name": "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-6006bddb9c1e",
@@ -76504,7 +76558,7 @@
           "name": "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-7f3cdd5056df",
@@ -76513,7 +76567,7 @@
           "name": "KBMH-003",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-0cb697bc63c5",
@@ -76522,7 +76576,7 @@
           "name": "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-9d9acd4ae5be",
@@ -76531,7 +76585,7 @@
           "name": "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         },
         {
           "id": "MAP-cdb9c8acd3eb",
@@ -76540,10 +76594,19 @@
           "name": "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
           "dynamic": false,
           "layer": "L2",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+        },
+        {
+          "id": "MAP-1255cda487c1",
+          "line": 1072,
+          "kind": "reviewed-selector",
+          "name": "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
         }
       ],
-      "sha256": "bb90a9b9636d1b660d2890d9ab1a0974de79112b86480b93da42cdbd8f1bd831"
+      "sha256": "9ea3ab516590e62a40327f3d034ccb0c00577f4cf57caae72704bec950a95f5b"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -77027,51 +77090,69 @@
       "cases": [
         {
           "id": "MAP-e07a2666aae4",
-          "line": 35,
+          "line": 39,
           "kind": "reviewed-selector",
           "name": "matches single pane heads and rejects retired or grouped heads",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-001,AUD-003"
+          "design": "BRU-001,AUD-003,SBP-003"
         },
         {
           "id": "MAP-bf9392cdf068",
-          "line": 45,
+          "line": 49,
           "kind": "reviewed-selector",
           "name": "extracts live non-supervisor panes referenced on board and sorts waiting first",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-001,AUD-003"
+          "design": "BRU-001,AUD-003,SBP-003"
         },
         {
           "id": "MAP-51427de5650d",
-          "line": 77,
+          "line": 81,
           "kind": "reviewed-selector",
           "name": "filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-001,AUD-003"
+          "design": "BRU-001,AUD-003,SBP-003"
         },
         {
           "id": "MAP-3623d2bfb110",
-          "line": 60,
+          "line": 64,
           "kind": "reviewed-selector",
           "name": "ignores URL percent-encodings, native agents, and captures errored-idle state",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-001,AUD-003"
+          "design": "BRU-001,AUD-003,SBP-003"
         },
         {
           "id": "MAP-2b0fa6d1eae7",
-          "line": 106,
+          "line": 110,
           "kind": "reviewed-selector",
           "name": "caps child auto-expansion when many entries match a broad query and filters live panes",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-001,AUD-003"
+          "design": "BRU-001,AUD-003,SBP-003"
+        },
+        {
+          "id": "MAP-1167956e6f59",
+          "line": 172,
+          "kind": "reviewed-selector",
+          "name": "partitions and priority-sorts primary, shell, and reaped panes",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-001,AUD-003,SBP-003"
+        },
+        {
+          "id": "MAP-dcd960bfc8b0",
+          "line": 179,
+          "kind": "reviewed-selector",
+          "name": "filters by pill and auto-expands matching panes, drawers, and handoff entries during search",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-001,AUD-003,SBP-003"
         }
       ],
-      "sha256": "181b506b902a68f2f418e991663d436f69ecee986953ef59cd675d4136f033f5"
+      "sha256": "a4ddafe38ffce0f34f02b6436cb92d9d1ba7ea48c5df6e7ea1c925d6a296ecc9"
     },
     "mobileapp/src/ui/LiveTerminalModal.test.tsx": {
       "layer": "L1",
@@ -80357,6 +80438,124 @@
         }
       ],
       "sha256": "38497173ff1a14434d93cbeb1f6df4f8c5a39d7f2734ced60a7031ebdb999554"
+    },
+    "internal/hq/boardparse_pbt_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-477c59016c04",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestPBT028_ParseBoardRobustnessDriftConservationAndStableIDs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-028"
+        }
+      ],
+      "sha256": "731e4a160d8892fc844ae58f0581e9e7e65157611c59e7bc9d22719fd9bb1e98"
+    },
+    "internal/hq/boardparse_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-79c7e7f094ef",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestSBP001_ParseBoardBilingualAndLiveCorrelation",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-001"
+        },
+        {
+          "id": "MAP-fa8550527781",
+          "line": 131,
+          "kind": "reviewed-selector",
+          "name": "TestSBP001_ParseBoardCustomFallbackAndStableHandoffIDs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-001"
+        }
+      ],
+      "sha256": "4d5d7fc56b901024c535b50b3fb545b08cde7ce3e96df1986d776648b0281094"
+    },
+    "internal/server/hq_board_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-692daf92d7e3",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestSBP001_HandleHQBoardStructuredNoStoreAndMethodGuard",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-001"
+        }
+      ],
+      "sha256": "63a57bd3d02f2141ab423a522bee345bf25aa4461f58149e1d022e8197702dbe"
+    },
+    "macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-b84bc6e038a3",
+          "line": 181,
+          "kind": "reviewed-selector",
+          "name": "testSidebarIncludesSituationBoardWithLocalizedTitles",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
+        },
+        {
+          "id": "MAP-651c5d868f49",
+          "line": 196,
+          "kind": "reviewed-selector",
+          "name": "testBoardDocDecodesStructuredPayloadAndRemainsBackwardCompatible",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
+        },
+        {
+          "id": "MAP-2c23a442230c",
+          "line": 229,
+          "kind": "reviewed-selector",
+          "name": "testResourceStoreRefreshesSameSecondBoardTextAndStructuredChanges",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
+        },
+        {
+          "id": "MAP-e7127e6d3c00",
+          "line": 258,
+          "kind": "reviewed-selector",
+          "name": "testExecutiveFleetSortingDrawersAndFiltering",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
+        },
+        {
+          "id": "MAP-238051b2d8c7",
+          "line": 281,
+          "kind": "reviewed-selector",
+          "name": "testOutlineIDsStayStableAcrossPrependsAndMarkdownHandlesStrikethroughAndBreaks",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
+        },
+        {
+          "id": "MAP-ad65dbf24be4",
+          "line": 292,
+          "kind": "reviewed-selector",
+          "name": "testStructuredBoardViewFitsCompactAndWideWidthsInBothAppearances",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004"
+        }
+      ],
+      "sha256": "bc5b639db216614d1ae7d28f6ed3913e807d822fe6cd3e5055a86d01297c29d9"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

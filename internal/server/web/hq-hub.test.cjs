@@ -1068,3 +1068,116 @@ test('PHP2-005 renderProposalsTray renders non-blocking proposals separately fro
   assert.match(zhText, /忽略/);
   assert.match(zhText, /同类自动允许/);
 });
+
+test('SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle', () => {
+  const doc = fakeDoc();
+  const now = 2_000_000;
+  const focused = [];
+  const prefilled = [];
+  const mdCalls = [];
+
+  const payload = {
+    exists: true,
+    updated_at: now - 420,
+    text: '# Board\n\n_seed italic_ **bold**',
+    structured: {
+      version: 1,
+      freshness: { updated_at: now - 420, age_sec: 420, stale: false, bytes: 4200, lines: 50, oversize: false },
+      fleet: {
+        total_live: 5, waiting: 1, working: 1, errored: 0, idle: 2, shell: 1,
+        tracked_panes: 4, decisions: 2, open_proposals: 1, active_matters: 3,
+        resource_tier: 'red', resource_summary: 'Disk 12 GB free', hq_verdict: 'needs_you',
+        drift_untracked: 1, drift_gone: 0,
+      },
+      decisions: [
+        { id: 'd-44', number: 44, group: 'Quick decisions', headline: 'Enable L1+L2 auto-reclaim? I recommend enabling it.', detail: 'Matter host-reclaim', has_suggestion: true },
+        { id: 'd-48', number: 48, group: 'Quick decisions', headline: 'Open draft PR now?', detail: '', has_suggestion: false },
+      ],
+      panes: [
+        { id: 'pane-1', pane_id: '%16', pane_ids: ['%16'], loc: 'gtmux:0.0', doing: 'Polish situation board', state: 'Working on UI', headline: 'Working on UI', live_present: true, live_status: 'working', live_agent: 'agy', category: 'active' },
+        { id: 'pane-2', pane_id: '%3', pane_ids: ['%3'], loc: 'HQ:0.0', doing: 'Fleet supervisor', state: 'Watching', headline: 'Watching', live_present: true, live_status: 'idle', live_agent: 'codex', live_role: 'supervisor', category: 'supervisor' },
+        { id: 'pane-3', pane_id: '', pane_ids: ['%2', '%5'], loc: 'Workspace shells', doing: 'Shell tools', state: 'shell (2)', headline: 'shell (2)', live_present: false, category: 'shell' },
+      ],
+      reaped: [
+        { id: 'pane-r1', pane_id: '%23', pane_ids: ['%23'], loc: 'audit:0.0', doing: 'Disk audit', state: 'Reaped cleanly', headline: 'Reaped cleanly', category: 'reaped', is_reaped: true },
+      ],
+      untracked_panes: [
+        { pane_id: '%99', loc: 'new-proj:0.0', agent: 'claude', status: 'waiting', task: 'Confirm deploy' },
+      ],
+      handoffs: [
+        { id: 'ho-today', date: '2026-12-10', title: '2026-12-10 — Shift A', entries: [{ id: 'he-1', time: '02:52', headline: 'Shipped v1.0.252', body: 'All green', panes: ['%16'] }] },
+        { id: 'ho-prev', date: '2026-12-09', title: '2026-12-09 — Shift B', entries: [{ id: 'he-2', time: '23:31', headline: 'Shipped v1.0.251', body: 'Done', panes: ['%16'] }] },
+      ],
+      standing: [
+        { id: 'st-1', label: 'Release policy', body: 'Always verify CI before tag.' },
+      ],
+    },
+  };
+
+  const view = hqHub.renderBoardView(doc, payload, {
+    zh: false,
+    nowSec: now,
+    renderMarkdown: src => {
+      mdCalls.push(src);
+      const d = doc.createElement('div');
+      d.textContent = src;
+      return d;
+    },
+    onFocusPane: pid => focused.push(pid),
+    onPrefillHQ: txt => prefilled.push(txt),
+    onRefresh: () => {},
+  });
+
+  const nodes = collect(view);
+  // KPI strip shows Needs you (3), Host health Critical + Disk 12 GB free.
+  const kpiNeeds = nodes.find(n => n.attrs['data-testid'] === 'hq-board-kpi-needs');
+  const kpiHealth = nodes.find(n => n.attrs['data-testid'] === 'hq-board-kpi-health');
+  assert.ok(kpiNeeds && kpiHealth);
+  assert.match(allText(kpiNeeds), /3/);
+  assert.match(allText(kpiHealth), /Critical.*Disk 12 GB free/);
+
+  // Decisions lifted with Accept recommendation on #44 only (not #48) and Reply on both.
+  const acc44 = nodes.find(n => n.attrs['data-testid'] === 'hq-board-decision-accept-44');
+  const acc48 = nodes.find(n => n.attrs['data-testid'] === 'hq-board-decision-accept-48');
+  const rep48 = nodes.find(n => n.attrs['data-testid'] === 'hq-board-decision-reply-48');
+  assert.ok(acc44 && rep48);
+  assert.equal(acc48, undefined);
+  acc44.onclick();
+  rep48.onclick();
+  assert.equal(prefilled.length, 2);
+  assert.match(prefilled[0], /#44/);
+  assert.match(prefilled[1], /#48/);
+
+  // Live pane jump works directly.
+  const jump16 = nodes.find(n => n.attrs['data-testid'] === 'hq-board-jump-%16');
+  assert.ok(jump16);
+  jump16.onclick({ stopPropagation() {} });
+  assert.deepEqual(focused, ['%16']);
+
+  // Shell & Reaped drawers start collapsed (aria-expanded="false") with >= 14px SVG chevrons.
+  const shellBtn = nodes.find(n => n.attrs['data-testid'] === 'hq-board-shell-drawer');
+  const reapBtn = nodes.find(n => n.attrs['data-testid'] === 'hq-board-reaped-drawer');
+  assert.equal(shellBtn.attrs['aria-expanded'], 'false');
+  assert.equal(reapBtn.attrs['aria-expanded'], 'false');
+  const chevrons = nodes.filter(n => n.tagName === 'SVG' && n.attrs['class'] === 'hq-board-chevron');
+  assert.ok(chevrons.length >= 3);
+  for (const svg of chevrons) {
+    assert.ok(Number(svg.attrs.width) >= 14 && Number(svg.attrs.height) >= 14);
+  }
+
+  // Search filters down and auto-expands matching reaped/handoff entries.
+  const search = nodes.find(n => n.attrs['data-testid'] === 'hq-board-search');
+  assert.ok(search);
+  search.value = 'v1.0.251';
+  search.oninput({ target: search });
+  const afterSearchText = allText(view);
+  assert.match(afterSearchText, /Shipped v1\.0\.251/);
+  assert.doesNotMatch(afterSearchText, /Polish situation board/);
+
+  // Switching to Raw mode renders full Markdown text.
+  const rawBtn = collect(view).find(n => n.attrs['data-testid'] === 'hq-board-mode-raw');
+  assert.ok(rawBtn);
+  rawBtn.onclick();
+  assert.ok(mdCalls.includes(payload.text));
+  assert.ok(collect(view).find(n => n.attrs['data-testid'] === 'hq-board-raw'));
+});

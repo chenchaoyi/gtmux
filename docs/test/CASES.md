@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1782 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1786 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4363 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4382 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 2990 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 174 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -1128,6 +1128,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SPP-005 | terminalLayout persists via AsyncStorage; DesktopConversationView renders display menu and fullscreen button; light Chat fullscreen bar uses pal.surface; Diff is enabled for detached-HEAD tmux panes; HistoryModal clear offers scoped vs all-projects choice. |
 | SPP-006 | Mobile Trace renders overview bar, splits Kind and Session into separate sections, uses readingColors(pal).link, and calls onJumpToTurn; Web Trace calls onJumpToTurn, omits duplicate context=1, and uses ETag polling. |
 | WHS-008 | Normal height retains the direct controls and hides the compact entry. Visible controls keep their bounds and target sizes. Switching to radar retires the old modal, and no input is sent. |
+| SBP-001 | Structured payload extracts decisions with suggestion flags, live-correlated panes sorted by priority, untracked/gone drift counts, stable handoff IDs, standing cards, freshness/oversize metrics; HTTP GET sets Cache-Control: no-store and preserves exists/updated_at/text; POST returns 405. |
+| SBP-002 | KPI strip displays fleet/decision/health metrics; decisions lift above fleet with working composer prefill callbacks; live pane cards trigger onFocusPane; Shell/Reaped drawer starts collapsed; search filters panes and handoffs; Raw toggle renders full Markdown including _underscore_ italics; fold toggles use SVG icons >= 14px. |
+| SBP-003 | Loading and error states render explicitly with Retry (never flashing empty); decisions offer inline Accept/Reply without native Alert truncation; search filters and reveals matching pane/handoff details; HQResourceCards displays board-specific summary separate from machine resource alerts. |
+| SBP-004 | HQResourcePage.sidebarPages includes .board titled Situation Board / 态势板; BoardDoc decodes structured fields losslessly; existing section/entry IDs remain identical when newer entries are prepended; Markdown renders strikethrough and line breaks without raw syntax leakage. |
+| PBT-028 | ParseBoard never panics on arbitrary Markdown; fleet KPI counts stay non-negative and consistent with live context; every tracked live pane appears in either panes or untracked_panes (never both); prepending a new dated handoff group never changes the IDs of existing handoff groups; output is deterministic across live-pane slice permutations. |
 | SDF-001 | Returned skill and custom command descriptions preserve the entire text including trailing trigger keywords without premature ellipsis, while still bounding pathological >2000-rune inputs cleanly at a rune boundary. |
 | SDF-002 | Collapsed card clamps description to 3 lines and shows expand toggle; pressing toggle removes numberOfLines so full description renders without triggering onSelectSkill or closing the modal; toggling again restores clamping; pressing skill-item still selects the skill. |
 | SDF-003 | Long skill description starts clamped with an expand toggle; toggling expands and collapses in place without closing the palette or selecting the skill; clicking the item attaches the skill chip cleanly. |

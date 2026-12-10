@@ -52,8 +52,22 @@ type hqBoardResponse struct {
 
 // handleHQBoard serves the supervisor's situation board, read-only.
 func (s *Server) handleHQBoard(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
+		return
+	}
 	if callerScope(r.Context()) == scopeGuest {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if s.deps.HQBoardJSON != nil {
+		b, err := s.deps.HQBoardJSON()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, errBody(err.Error()))
+			return
+		}
+		writeRaw(w, b)
 		return
 	}
 	// A missing dependency and a missing board are the same answer to the client, so

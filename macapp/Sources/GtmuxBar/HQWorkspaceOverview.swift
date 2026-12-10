@@ -56,9 +56,9 @@ struct HQWorkspaceOverview: View {
                     Divider()
                     HStack(spacing: 10) {
                         Button { store.select(.resource(.board)) } label: {
-                            Label(l10n.tr("Handoff snapshot", "交接快照"), systemImage: HQResourcePage.board.symbol)
+                            Label(HQResourcePage.board.title(l10n), systemImage: HQResourcePage.board.symbol)
                         }.buttonStyle(.borderless)
-                        Text(l10n.tr("Saved context and handoff notes", "保存的背景与交接记录"))
+                        Text(l10n.tr("Live fleet posture, pending decisions, and handoff log", "实时舰队态势、待定决策与交接记录"))
                             .font(HQTypography.caption).foregroundStyle(.secondary)
                     }
                 }.padding(22).frame(maxWidth: 1000, alignment: .leading).frame(maxWidth: .infinity)

@@ -1,0 +1,36 @@
+# Situation Board Polish & Executive Global Overview
+
+## Why
+Today the Situation Board (`notes/board.md` / `GET /api/hq/board`) reads like an unstyled raw Markdown file dump rather than an executive command-center briefing:
+- **Buried global signals**: Critical host health warnings (e.g. red disk), pending human decisions (`Still waiting on you` / `还等你定的`), active vs. idle fleet posture, and board-vs-live pane drift are hidden inside walls of dense 6–7 column Markdown tables filled with internal audit IDs.
+- **No shared structured contract**: `/api/hq/board` returns only `{exists, updated_at, text}` with zero server-side parsing or live-fleet correlation, forcing every surface to diverge.
+- **Severe cross-surface parity & craft flaws**:
+  - **Web**: 47-line raw Markdown dump with no KPI overview, no decision hoisting, no search, no pane jump, no section folding, unparsed `_underscore_` italics, static hoverless buttons, and unbounded `1376px` desktop line lengths.
+  - **Mobile (iPhone/iPad/Android)**: Flashes an empty state on every open from HQ Overview (missing loading/error/retry states), search does not filter or expand matching collapsed table rows, Ask interactions fire a truncated `Alert.alert` instead of inline actions, light-mode red contrast falls below WCAG AA, and the HQ Overview Board card conflates matter counts, raw snippets, and machine resource warnings.
+  - **macOS**: Hidden from the Workspace sidebar and renamed `"Handoff snapshot"`; `HQBoardView` hardcodes `snapshot: true`, disabling Ask hoisting, initial auto-expansion, and clickable `%pane` links; positional IDs reset fold state on every 20s poll; `TableCard` has broken click targets, clipped 62pt labels, and unclamped text walls; `Markdown.swift` leaks literal `~~strikethrough~~` and `<br>`.
+
+## What Changes
+1. **Go Core & `/api/hq/board` Structured Model (`internal/hq/boardparse.go`, `internal/server/hq.go`, `internal/app/serve.go`, `api/contract.md`)**:
+   - Add a pure, deterministic, zero-LLM `hq.ParseBoard(text, updatedAt, now, live)` parser and live-fleet correlator returning an additive `structured` object on `GET /api/hq/board` and `gtmux hq --board --json` (preserving `exists`, `updated_at`, and `text` 100% backward-compatibly).
+   - Extract `freshness` (`age_sec`, `stale`, `bytes`, `lines`, `oversize`), `fleet` executive KPIs (`total_live`, `waiting`, `working`, `errored`, `idle`, `shell`, `decisions`, `open_proposals`, `active_matters`, `resource_tier`, `resource_summary`, `hq_verdict`, `drift_untracked`, `drift_gone`), `decisions[]` (parsed numbered items with group, headline, detail, `has_suggestion`), `panes[]` & `reaped[]` (live-correlated status/agent/ctx/role/category + clean headline vs full status), `untracked_panes[]` (live agent panes not yet on the board), `standing[]` (key-value policy cards), and `handoffs[]` (chronological date groups with stable IDs and timestamped entries).
+   - Add `Cache-Control: no-store` and `GET`/`HEAD` method guard to `handleHQBoard`.
+2. **Web Situation Board Redesign (`internal/server/web/{hq-hub.js,app.js,style.css}`)**:
+   - Replace the raw Markdown dump with a 5-tier Executive Briefing view strictly conforming to `docs/design/UI-CRAFT.md`: sticky opaque toolbar with freshness/stale pill, view toggle (`Briefing` / `Raw Markdown`), search & quick filter pills (`All` / `Attention` / `Active` / `Idle` / `Handoffs`), and `Ask HQ to reconcile` action; overflow-safe KPI strip; lifted WCAG-AA Decisions zone with inline `Accept recommendation` / `Reply` actions; live-correlated Fleet Posture cards with compact `%N` mono pills, status dots, ctx badges, click-to-jump, and collapsed Shell/Reaped drawer; chronological Handoff Timeline with stable fold state and `>= 14px` SVG stroke chevrons; collapsible Standing Context cards; bounded `max-width: 960px` centered measure; fix `_underscore_` italics and pass `mdRender` context for file/wikilink previews.
+3. **Mobile (iPhone/iPad/Android) Situation Board & Overview Redesign (`mobileapp/src/`)**:
+   - Pass preloaded board data from `HQWorkspaceView` into `HQScreen`/`BoardSheet` and add explicit loading, error, and Retry states (eliminating empty-state flashes).
+   - Upgrade `BoardSheet` to consume `board.structured` (with graceful Markdown fallback for older servers): top executive KPI strip, freshness/stale banner, lifted high-contrast Decisions card with inline `Accept` / `Reply` buttons (replacing `Alert.alert`), live-correlated Fleet cards grouped by priority with 1-tap pane jump and search-aware auto-expand, chronological Handoff Timeline, collapsible Standing Context, and a `Raw` toggle.
+   - Replace raw Unicode `›` with vector icons, fix light-mode red WCAG AA contrast, size iPad `pageSheet` layout from container width, clean up `onResourceExit` on pane jump / Escape, and cleanly separate Board metrics from machine alerts in `HQResourceCards`.
+4. **macOS Menu-Bar App Situation Board Redesign (`macapp/Sources/GtmuxBar/`)**:
+   - Restore Situation Board as a first-class HQ Workspace sidebar destination (`"Situation Board"` / `"态势板"`).
+   - Remove the `snapshot: true` muzzle and upgrade `HQBoardView` to consume `BoardDoc.structured` (with fallback to improved `BoardOutlineView`): `maxWidth: 920` centered reading measure, executive KPI strip, freshness/stale bar, search & category filters, lifted Decisions band with inline copy/open-HQ actions, full-row clickable Fleet cards with live status badges + `focus(_ pane:)` jump, stable content-derived section/entry IDs (fixing 20s poll collapse), hover/focus states (`UI-CRAFT §6`), and `~~strikethrough~~` + `<br>` support in `Markdown.swift`.
+
+## Surfaces
+- **Terminal / CLI**: `gtmux hq --board --json` returns the enriched additive `structured` executive summary alongside raw `text` and `updated_at`; `gtmux hq --board` remains clean and readable.
+- **macOS Menu-Bar App**: Situation Board promoted to first-class Workspace sidebar tab (`"Situation Board"` / `"态势板"`) with centered `<= 920px` executive briefing layout, KPI strip, lifted Decisions, clickable live pane cards, search/filter, stable fold state, and Raw Markdown toggle.
+- **iOS / Android Phone**: `BoardSheet` upgraded with executive KPI strip, loading/error/retry states (no empty flash), WCAG-AA lifted Decisions with inline actions, live-correlated Fleet cards with search auto-expand, chronological Handoff timeline, Raw toggle, and cleaner HQ Overview Board card.
+- **iPad**: Same shared mobile Situation Board adapted to actual sheet container width (`onLayout`) with multi-column KPI & fleet card density.
+- **Web**: HQ Hub Board tab upgraded from raw Markdown dump to a `UI-CRAFT.md`-compliant executive briefing (`max-width: 960px` centered measure, opaque sticky toolbar, `>= 14px` SVG chevrons, KPI strip, lifted Decisions with composer prefill, live pane cards with jump-to-pane, chronological Handoff timeline, search/filter, and Raw Markdown toggle).
+
+## Impact
+- Additive, 100% backward-compatible `/api/hq/board` JSON extension (older clients ignore `structured`; newer clients gracefully fall back to client-side Markdown parsing when talking to older servers).
+- Zero CGO, zero external dependencies, zero LLM tokens for board parsing.

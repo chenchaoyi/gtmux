@@ -27,7 +27,7 @@ func mdPlainLength(_ spans: [MDInline]) -> Int {
     var n = 0
     for s in spans {
         switch s {
-        case .text(let t), .code(let t), .bold(let t), .italic(let t), .link(let t): n += t.count
+        case .text(let t), .code(let t), .bold(let t), .italic(let t), .strikethrough(let t), .link(let t): n += t.count
         case .hyperlink(let label, _): n += label.count
         }
     }
@@ -196,6 +196,8 @@ func mdSpansText(
             return acc + inline(t).font(.system(size: size, weight: .semibold)).foregroundColor(p.fg)
         case .italic(let t):
             return acc + inline(t).font(.system(size: size, weight: weight)).italic().foregroundColor(p.fg)
+        case .strikethrough(let t):
+            return acc + inline(t).font(.system(size: size, weight: weight)).strikethrough().foregroundColor(p.fg3)
         case .link(let t):
             if clickableWikilinks {
                 var comps = URLComponents()
@@ -218,6 +220,7 @@ func mdPlain(_ spans: [MDInline]) -> String {
         case .code(let t): return t
         case .bold(let t): return t
         case .italic(let t): return t
+        case .strikethrough(let t): return t
         case .link(let t): return t
         case .hyperlink(let label, _): return label
         }

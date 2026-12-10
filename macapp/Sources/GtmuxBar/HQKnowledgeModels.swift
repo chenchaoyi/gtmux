@@ -266,15 +266,462 @@ extension Array where Element == KBCandidateGroup {
     }
 }
 
-/// What the board read returns. `exists:false` is ORDINARY — a fresh HQ has written none.
-struct BoardDoc: Decodable {
+/// What the board read returns. `exists:false` is ordinary — a fresh HQ has written none.
+/// `structured` is additive from newer CLI builds and optional for backward compatibility.
+struct BoardDoc: Decodable, Equatable {
     let exists: Bool
     let updatedAt: Int64?
     let text: String?
+    let structured: BoardStructured?
 
     enum CodingKeys: String, CodingKey {
         case exists
         case updatedAt = "updated_at"
         case text
+        case structured
+    }
+
+    init(exists: Bool, updatedAt: Int64? = nil, text: String? = nil, structured: BoardStructured? = nil) {
+        self.exists = exists
+        self.updatedAt = updatedAt
+        self.text = text
+        self.structured = structured
+    }
+}
+
+/// Executive posture of `notes/board.md` correlated with live fleet telemetry.
+struct BoardStructured: Codable, Equatable {
+    let version: Int
+    let freshness: BoardFreshness
+    let fleet: BoardFleetSummary
+    let decisions: [BoardDecision]
+    let panes: [BoardPaneItem]
+    let reaped: [BoardPaneItem]
+    let untrackedPanes: [BoardUntrackedPane]
+    let handoffs: [BoardHandoffGroup]
+    let standing: [BoardStandingItem]
+    let extraSections: [BoardExtraSection]
+
+    enum CodingKeys: String, CodingKey {
+        case version, freshness, fleet, decisions, panes, reaped, handoffs, standing
+        case untrackedPanes = "untracked_panes"
+        case extraSections = "extra_sections"
+    }
+
+    init(
+        version: Int = 1,
+        freshness: BoardFreshness,
+        fleet: BoardFleetSummary,
+        decisions: [BoardDecision] = [],
+        panes: [BoardPaneItem] = [],
+        reaped: [BoardPaneItem] = [],
+        untrackedPanes: [BoardUntrackedPane] = [],
+        handoffs: [BoardHandoffGroup] = [],
+        standing: [BoardStandingItem] = [],
+        extraSections: [BoardExtraSection] = []
+    ) {
+        self.version = version
+        self.freshness = freshness
+        self.fleet = fleet
+        self.decisions = decisions
+        self.panes = panes
+        self.reaped = reaped
+        self.untrackedPanes = untrackedPanes
+        self.handoffs = handoffs
+        self.standing = standing
+        self.extraSections = extraSections
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        freshness = try c.decode(BoardFreshness.self, forKey: .freshness)
+        fleet = try c.decode(BoardFleetSummary.self, forKey: .fleet)
+        decisions = try c.decodeIfPresent([BoardDecision].self, forKey: .decisions) ?? []
+        panes = try c.decodeIfPresent([BoardPaneItem].self, forKey: .panes) ?? []
+        reaped = try c.decodeIfPresent([BoardPaneItem].self, forKey: .reaped) ?? []
+        untrackedPanes = try c.decodeIfPresent([BoardUntrackedPane].self, forKey: .untrackedPanes) ?? []
+        handoffs = try c.decodeIfPresent([BoardHandoffGroup].self, forKey: .handoffs) ?? []
+        standing = try c.decodeIfPresent([BoardStandingItem].self, forKey: .standing) ?? []
+        extraSections = try c.decodeIfPresent([BoardExtraSection].self, forKey: .extraSections) ?? []
+    }
+}
+
+/// Recency and budget health for `notes/board.md`.
+struct BoardFreshness: Codable, Equatable {
+    let updatedAt: Int64
+    let ageSec: Int64
+    let stale: Bool
+    let bytes: Int
+    let lines: Int
+    let oversize: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case stale, bytes, lines, oversize
+        case updatedAt = "updated_at"
+        case ageSec = "age_sec"
+    }
+
+    init(updatedAt: Int64 = 0, ageSec: Int64 = 0, stale: Bool = false, bytes: Int = 0, lines: Int = 0, oversize: Bool = false) {
+        self.updatedAt = updatedAt
+        self.ageSec = ageSec
+        self.stale = stale
+        self.bytes = bytes
+        self.lines = lines
+        self.oversize = oversize
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        updatedAt = try c.decodeIfPresent(Int64.self, forKey: .updatedAt) ?? 0
+        ageSec = try c.decodeIfPresent(Int64.self, forKey: .ageSec) ?? 0
+        stale = try c.decodeIfPresent(Bool.self, forKey: .stale) ?? false
+        bytes = try c.decodeIfPresent(Int.self, forKey: .bytes) ?? 0
+        lines = try c.decodeIfPresent(Int.self, forKey: .lines) ?? 0
+        oversize = try c.decodeIfPresent(Bool.self, forKey: .oversize) ?? false
+    }
+}
+
+/// Executive KPIs across the live fleet and situation board.
+struct BoardFleetSummary: Codable, Equatable {
+    let totalLive: Int
+    let waiting: Int
+    let working: Int
+    let errored: Int
+    let idle: Int
+    let shell: Int
+    let trackedPanes: Int
+    let decisions: Int
+    let openProposals: Int
+    let activeMatters: Int
+    let resourceTier: String
+    let resourceSummary: String
+    let hqVerdict: String
+    let driftUntracked: Int
+    let driftGone: Int
+
+    enum CodingKeys: String, CodingKey {
+        case waiting, working, errored, idle, shell, decisions
+        case totalLive = "total_live"
+        case trackedPanes = "tracked_panes"
+        case openProposals = "open_proposals"
+        case activeMatters = "active_matters"
+        case resourceTier = "resource_tier"
+        case resourceSummary = "resource_summary"
+        case hqVerdict = "hq_verdict"
+        case driftUntracked = "drift_untracked"
+        case driftGone = "drift_gone"
+    }
+
+    init(
+        totalLive: Int = 0, waiting: Int = 0, working: Int = 0, errored: Int = 0,
+        idle: Int = 0, shell: Int = 0, trackedPanes: Int = 0, decisions: Int = 0,
+        openProposals: Int = 0, activeMatters: Int = 0, resourceTier: String = "",
+        resourceSummary: String = "", hqVerdict: String = "", driftUntracked: Int = 0,
+        driftGone: Int = 0
+    ) {
+        self.totalLive = totalLive
+        self.waiting = waiting
+        self.working = working
+        self.errored = errored
+        self.idle = idle
+        self.shell = shell
+        self.trackedPanes = trackedPanes
+        self.decisions = decisions
+        self.openProposals = openProposals
+        self.activeMatters = activeMatters
+        self.resourceTier = resourceTier
+        self.resourceSummary = resourceSummary
+        self.hqVerdict = hqVerdict
+        self.driftUntracked = driftUntracked
+        self.driftGone = driftGone
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        totalLive = try c.decodeIfPresent(Int.self, forKey: .totalLive) ?? 0
+        waiting = try c.decodeIfPresent(Int.self, forKey: .waiting) ?? 0
+        working = try c.decodeIfPresent(Int.self, forKey: .working) ?? 0
+        errored = try c.decodeIfPresent(Int.self, forKey: .errored) ?? 0
+        idle = try c.decodeIfPresent(Int.self, forKey: .idle) ?? 0
+        shell = try c.decodeIfPresent(Int.self, forKey: .shell) ?? 0
+        trackedPanes = try c.decodeIfPresent(Int.self, forKey: .trackedPanes) ?? 0
+        decisions = try c.decodeIfPresent(Int.self, forKey: .decisions) ?? 0
+        openProposals = try c.decodeIfPresent(Int.self, forKey: .openProposals) ?? 0
+        activeMatters = try c.decodeIfPresent(Int.self, forKey: .activeMatters) ?? 0
+        resourceTier = try c.decodeIfPresent(String.self, forKey: .resourceTier) ?? ""
+        resourceSummary = try c.decodeIfPresent(String.self, forKey: .resourceSummary) ?? ""
+        hqVerdict = try c.decodeIfPresent(String.self, forKey: .hqVerdict) ?? ""
+        driftUntracked = try c.decodeIfPresent(Int.self, forKey: .driftUntracked) ?? 0
+        driftGone = try c.decodeIfPresent(Int.self, forKey: .driftGone) ?? 0
+    }
+}
+
+/// One numbered pending decision extracted from the board's attention section.
+struct BoardDecision: Codable, Equatable, Identifiable {
+    let id: String
+    let number: Int
+    let group: String
+    let headline: String
+    let detail: String
+    let hasSuggestion: Bool
+    let matterId: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, number, group, headline, detail
+        case hasSuggestion = "has_suggestion"
+        case matterId = "matter_id"
+    }
+
+    init(
+        id: String, number: Int, group: String = "", headline: String,
+        detail: String = "", hasSuggestion: Bool = false, matterId: String = ""
+    ) {
+        self.id = id
+        self.number = number
+        self.group = group
+        self.headline = headline
+        self.detail = detail
+        self.hasSuggestion = hasSuggestion
+        self.matterId = matterId
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        number = try c.decodeIfPresent(Int.self, forKey: .number) ?? 0
+        group = try c.decodeIfPresent(String.self, forKey: .group) ?? ""
+        headline = try c.decodeIfPresent(String.self, forKey: .headline) ?? ""
+        detail = try c.decodeIfPresent(String.self, forKey: .detail) ?? ""
+        hasSuggestion = try c.decodeIfPresent(Bool.self, forKey: .hasSuggestion) ?? false
+        matterId = try c.decodeIfPresent(String.self, forKey: .matterId) ?? ""
+    }
+}
+
+/// One board pane row correlated with live tmux and agent telemetry.
+struct BoardPaneItem: Codable, Equatable, Identifiable {
+    let id: String
+    let paneId: String
+    let paneIds: [String]
+    let loc: String
+    let doing: String
+    let dispatchedBy: String
+    let priority: String
+    let state: String
+    let headline: String
+    let yourCall: String
+    let lesson: String
+    let livePresent: Bool
+    let liveStatus: String
+    let liveAgent: String
+    let liveRole: String
+    let liveSinceSec: Int64
+    let liveError: String
+    let category: String
+    let isReaped: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, loc, doing, priority, state, headline, lesson, category
+        case paneId = "pane_id"
+        case paneIds = "pane_ids"
+        case dispatchedBy = "dispatched_by"
+        case yourCall = "your_call"
+        case livePresent = "live_present"
+        case liveStatus = "live_status"
+        case liveAgent = "live_agent"
+        case liveRole = "live_role"
+        case liveSinceSec = "live_since_sec"
+        case liveError = "live_error"
+        case isReaped = "is_reaped"
+    }
+
+    init(
+        id: String, paneId: String = "", paneIds: [String] = [], loc: String = "",
+        doing: String = "", dispatchedBy: String = "", priority: String = "",
+        state: String = "", headline: String = "", yourCall: String = "", lesson: String = "",
+        livePresent: Bool = false, liveStatus: String = "", liveAgent: String = "",
+        liveRole: String = "", liveSinceSec: Int64 = 0, liveError: String = "",
+        category: String = "idle", isReaped: Bool = false
+    ) {
+        self.id = id
+        self.paneId = paneId
+        self.paneIds = paneIds
+        self.loc = loc
+        self.doing = doing
+        self.dispatchedBy = dispatchedBy
+        self.priority = priority
+        self.state = state
+        self.headline = headline
+        self.yourCall = yourCall
+        self.lesson = lesson
+        self.livePresent = livePresent
+        self.liveStatus = liveStatus
+        self.liveAgent = liveAgent
+        self.liveRole = liveRole
+        self.liveSinceSec = liveSinceSec
+        self.liveError = liveError
+        self.category = category
+        self.isReaped = isReaped
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        paneId = try c.decodeIfPresent(String.self, forKey: .paneId) ?? ""
+        paneIds = try c.decodeIfPresent([String].self, forKey: .paneIds) ?? []
+        loc = try c.decodeIfPresent(String.self, forKey: .loc) ?? ""
+        doing = try c.decodeIfPresent(String.self, forKey: .doing) ?? ""
+        dispatchedBy = try c.decodeIfPresent(String.self, forKey: .dispatchedBy) ?? ""
+        priority = try c.decodeIfPresent(String.self, forKey: .priority) ?? ""
+        state = try c.decodeIfPresent(String.self, forKey: .state) ?? ""
+        headline = try c.decodeIfPresent(String.self, forKey: .headline) ?? ""
+        yourCall = try c.decodeIfPresent(String.self, forKey: .yourCall) ?? ""
+        lesson = try c.decodeIfPresent(String.self, forKey: .lesson) ?? ""
+        livePresent = try c.decodeIfPresent(Bool.self, forKey: .livePresent) ?? false
+        liveStatus = try c.decodeIfPresent(String.self, forKey: .liveStatus) ?? ""
+        liveAgent = try c.decodeIfPresent(String.self, forKey: .liveAgent) ?? ""
+        liveRole = try c.decodeIfPresent(String.self, forKey: .liveRole) ?? ""
+        liveSinceSec = try c.decodeIfPresent(Int64.self, forKey: .liveSinceSec) ?? 0
+        liveError = try c.decodeIfPresent(String.self, forKey: .liveError) ?? ""
+        category = try c.decodeIfPresent(String.self, forKey: .category) ?? "idle"
+        isReaped = try c.decodeIfPresent(Bool.self, forKey: .isReaped) ?? false
+    }
+}
+
+/// A live tmux pane not yet listed on `notes/board.md`.
+struct BoardUntrackedPane: Codable, Equatable, Identifiable {
+    let paneId: String
+    let loc: String
+    let agent: String
+    let status: String
+    let role: String
+    let task: String
+    let sinceSec: Int64
+
+    var id: String { paneId }
+
+    enum CodingKeys: String, CodingKey {
+        case loc, agent, status, role, task
+        case paneId = "pane_id"
+        case sinceSec = "since_sec"
+    }
+
+    init(
+        paneId: String, loc: String = "", agent: String = "", status: String = "",
+        role: String = "", task: String = "", sinceSec: Int64 = 0
+    ) {
+        self.paneId = paneId
+        self.loc = loc
+        self.agent = agent
+        self.status = status
+        self.role = role
+        self.task = task
+        self.sinceSec = sinceSec
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        paneId = try c.decode(String.self, forKey: .paneId)
+        loc = try c.decodeIfPresent(String.self, forKey: .loc) ?? ""
+        agent = try c.decodeIfPresent(String.self, forKey: .agent) ?? ""
+        status = try c.decodeIfPresent(String.self, forKey: .status) ?? ""
+        role = try c.decodeIfPresent(String.self, forKey: .role) ?? ""
+        task = try c.decodeIfPresent(String.self, forKey: .task) ?? ""
+        sinceSec = try c.decodeIfPresent(Int64.self, forKey: .sinceSec) ?? 0
+    }
+}
+
+/// One dated group under the handoff log section.
+struct BoardHandoffGroup: Codable, Equatable, Identifiable {
+    let id: String
+    let date: String
+    let title: String
+    let entries: [BoardHandoffEntry]
+    let body: String
+
+    init(id: String, date: String = "", title: String, entries: [BoardHandoffEntry] = [], body: String = "") {
+        self.id = id
+        self.date = date
+        self.title = title
+        self.entries = entries
+        self.body = body
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        date = try c.decodeIfPresent(String.self, forKey: .date) ?? ""
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        entries = try c.decodeIfPresent([BoardHandoffEntry].self, forKey: .entries) ?? []
+        body = try c.decodeIfPresent(String.self, forKey: .body) ?? ""
+    }
+}
+
+/// One timestamped milestone entry inside a handoff group.
+struct BoardHandoffEntry: Codable, Equatable, Identifiable {
+    let id: String
+    let time: String
+    let headline: String
+    let body: String
+    let panes: [String]
+
+    init(id: String, time: String = "", headline: String, body: String = "", panes: [String] = []) {
+        self.id = id
+        self.time = time
+        self.headline = headline
+        self.body = body
+        self.panes = panes
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        time = try c.decodeIfPresent(String.self, forKey: .time) ?? ""
+        headline = try c.decodeIfPresent(String.self, forKey: .headline) ?? ""
+        body = try c.decodeIfPresent(String.self, forKey: .body) ?? ""
+        panes = try c.decodeIfPresent([String].self, forKey: .panes) ?? []
+    }
+}
+
+/// One durable policy item under standing context.
+struct BoardStandingItem: Codable, Equatable, Identifiable {
+    let id: String
+    let label: String
+    let body: String
+
+    init(id: String, label: String, body: String) {
+        self.id = id
+        self.label = label
+        self.body = body
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
+        body = try c.decodeIfPresent(String.self, forKey: .body) ?? ""
+    }
+}
+
+/// A custom board section outside the standard structure.
+struct BoardExtraSection: Codable, Equatable, Identifiable {
+    let id: String
+    let level: Int
+    let title: String
+    let body: String
+
+    init(id: String, level: Int = 2, title: String, body: String) {
+        self.id = id
+        self.level = level
+        self.title = title
+        self.body = body
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        level = try c.decodeIfPresent(Int.self, forKey: .level) ?? 2
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        body = try c.decodeIfPresent(String.self, forKey: .body) ?? ""
     }
 }

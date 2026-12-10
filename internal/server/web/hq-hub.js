@@ -554,51 +554,778 @@
       " into two parts: top 2–3 concise core rules, with remaining incident logs and citations consolidated under '## Evidence & history' (at most 3 representative entries). If it is already obsolete or fixed in a newer version, recommend retiring it with a brief reason.";
   }
 
+  function makeBoardChevron(doc, size) {
+    var px = size || 14;
+    var svg = makeSvgEl(doc, 'svg');
+    svg.setAttribute('class', 'hq-board-chevron');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(px));
+    svg.setAttribute('height', String(px));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2.1');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var poly = makeSvgEl(doc, 'polyline');
+    poly.setAttribute('points', '9 6 15 12 9 18');
+    svg.appendChild(poly);
+    return svg;
+  }
+
+  function makeBoardArrowIcon(doc, size) {
+    var px = size || 14;
+    var svg = makeSvgEl(doc, 'svg');
+    svg.setAttribute('class', 'hq-board-arrow');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(px));
+    svg.setAttribute('height', String(px));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var l1 = makeSvgEl(doc, 'line');
+    l1.setAttribute('x1', '7'); l1.setAttribute('y1', '17'); l1.setAttribute('x2', '17'); l1.setAttribute('y2', '7');
+    var poly = makeSvgEl(doc, 'polyline');
+    poly.setAttribute('points', '9 7 17 7 17 15');
+    svg.appendChild(l1);
+    svg.appendChild(poly);
+    return svg;
+  }
+
+  function boardCategoryLabel(cat, zh) {
+    switch (cat) {
+      case 'attention': return t(zh, 'Needs attention', '需关注');
+      case 'active': return t(zh, 'Working', '运行中');
+      case 'supervisor': return t(zh, 'HQ', 'HQ');
+      case 'idle': return t(zh, 'Idle / Done', '空闲 / 已结案');
+      case 'gone': return t(zh, 'Not running', '已退出');
+      case 'shell': return t(zh, 'Shell / Utility', 'Shell / 工具');
+      case 'reaped': return t(zh, 'Reaped', '已回收');
+      default: return cat || '';
+    }
+  }
+
+  function boardStatusTone(p) {
+    if (!p) return 'neutral';
+    if (p.live_error || p.live_status === 'errored' || p.live_status === 'waiting' || p.category === 'attention') return 'danger';
+    if (p.live_status === 'working' || p.category === 'active') return 'active';
+    if (p.category === 'supervisor') return 'info';
+    if (p.category === 'gone') return 'warn';
+    return 'neutral';
+  }
+
+  function appendInlineProse(doc, el, text) {
+    var rest = String(text || '');
+    var re = /`([^`\n]+)`|\*\*([^*\n]+)\*\*|~~([^~\n]+)~~/;
+    while (rest.length > 0) {
+      var m = re.exec(rest);
+      if (!m) {
+        if (typeof doc.createTextNode === 'function') {
+          el.appendChild(doc.createTextNode(rest));
+        } else {
+          el.appendChild(makeEl(doc, 'span', '', rest));
+        }
+        break;
+      }
+      if (m.index > 0) {
+        var pre = rest.slice(0, m.index);
+        if (typeof doc.createTextNode === 'function') {
+          el.appendChild(doc.createTextNode(pre));
+        } else {
+          el.appendChild(makeEl(doc, 'span', '', pre));
+        }
+      }
+      if (m[1] !== undefined) {
+        el.appendChild(makeEl(doc, 'code', 'hq-board-ic', m[1]));
+      } else if (m[2] !== undefined) {
+        el.appendChild(makeEl(doc, 'strong', '', m[2]));
+      } else if (m[3] !== undefined) {
+        el.appendChild(makeEl(doc, 'del', '', m[3]));
+      }
+      rest = rest.slice(m.index + m[0].length);
+    }
+    return el;
+  }
+
+  function boardMatchesQuery(terms, hay) {
+    if (!terms.length) return true;
+    var low = String(hay || '').toLowerCase();
+    for (var i = 0; i < terms.length; i++) {
+      if (low.indexOf(terms[i]) < 0) return false;
+    }
+    return true;
+  }
+
   function renderBoardView(doc, data, opts) {
     opts = opts || {};
     var zh = !!opts.zh;
     var root = makeEl(doc, 'div', 'hq-board-view');
     root.setAttribute('data-testid', 'hq-board-view');
 
-    var toolbar = makeEl(doc, 'div', 'hq-hub-toolbar');
-    var meta = makeEl(doc, 'span', 'hq-hub-meta');
-    if (data && data.exists && data.updated_at) {
-      var age = formatAge(data.updated_at, zh, opts.nowSec);
-      meta.textContent = zh ? '更新于 ' + age : 'Updated ' + age;
-    } else {
-      meta.textContent = t(zh, 'Situation board', '态势板');
-    }
-    toolbar.appendChild(meta);
-
-    if (typeof opts.onRefresh === 'function') {
-      var refresh = makeEl(doc, 'button', 'dialog-secondary hq-hub-refresh', t(zh, 'Refresh', '刷新'));
-      refresh.type = 'button';
-      refresh.setAttribute('data-testid', 'hq-board-refresh');
-      refresh.onclick = opts.onRefresh;
-      toolbar.appendChild(refresh);
-    }
-    root.appendChild(toolbar);
-
     var text = data && data.exists ? String(data.text || '').trim() : '';
-    if (!text) {
-      root.appendChild(
-        makeEl(
+    var structured = data && data.exists && data.structured && typeof data.structured === 'object' ? data.structured : null;
+
+    var state = {
+      mode: opts.initialMode === 'raw' ? 'raw' : (structured ? 'briefing' : 'raw'),
+      filter: opts.initialFilter || 'all',
+      query: String(opts.initialQuery || ''),
+      expandedPanes: {},
+      expandedHandoffEntries: {},
+      openHandoffGroups: {},
+      shellDrawerOpen: false,
+      reapedDrawerOpen: false,
+      standingOpen: false,
+    };
+    if (structured && Array.isArray(structured.handoffs) && structured.handoffs.length > 0) {
+      state.openHandoffGroups[structured.handoffs[0].id] = true;
+    }
+
+    function renderRaw(container) {
+      var body = makeEl(doc, 'div', 'hq-board-content');
+      body.setAttribute('data-testid', 'hq-board-raw');
+      if (typeof opts.renderMarkdown === 'function') {
+        body.appendChild(opts.renderMarkdown(text));
+      } else {
+        body.appendChild(makeEl(doc, 'pre', 'hq-board-plain', text));
+      }
+      container.appendChild(body);
+    }
+
+    function renderToolbar() {
+      var toolbar = makeEl(doc, 'div', 'hq-hub-toolbar hq-board-toolbar');
+      var left = makeEl(doc, 'div', 'hq-board-toolbar-left');
+      var freshness = structured && structured.freshness ? structured.freshness : null;
+      var meta = makeEl(doc, 'span', 'hq-board-freshness');
+      if (freshness && (freshness.stale || freshness.oversize)) {
+        meta.className += ' is-warn';
+      }
+      var dot = makeEl(doc, 'span', 'hq-board-freshness-dot');
+      meta.appendChild(dot);
+      var metaText = makeEl(doc, 'span', '');
+      if (data && data.exists && data.updated_at) {
+        var age = formatAge(data.updated_at, zh, opts.nowSec);
+        var label = zh ? '更新于 ' + age : 'Updated ' + age;
+        if (freshness && freshness.stale) {
+          label += zh ? ' · 可能过时' : ' · Stale';
+        } else if (freshness && freshness.oversize) {
+          label += zh ? ' · 超预算' : ' · Oversize';
+        }
+        metaText.textContent = label;
+      } else {
+        metaText.textContent = t(zh, 'Situation board', '态势板');
+      }
+      meta.appendChild(metaText);
+      left.appendChild(meta);
+
+      var driftTotal = structured && structured.fleet ? ((structured.fleet.drift_untracked || 0) + (structured.fleet.drift_gone || 0)) : 0;
+      if (typeof opts.onPrefillHQ === 'function' && ((freshness && (freshness.stale || freshness.oversize)) || driftTotal > 0)) {
+        var recBtn = makeEl(doc, 'button', 'dialog-secondary hq-board-reconcile-btn', t(zh, 'Ask HQ to refresh', '请 HQ 刷新态势板'));
+        recBtn.type = 'button';
+        recBtn.setAttribute('data-testid', 'hq-board-reconcile');
+        recBtn.onclick = function () {
+          opts.onPrefillHQ(zh
+            ? '请根据当前实况刷新并整理态势板（notes/board.md），补齐未入板窗格并核实待定事项。'
+            : 'Please reconcile and refresh the situation board (notes/board.md) against live panes and pending decisions.');
+        };
+        left.appendChild(recBtn);
+      }
+      toolbar.appendChild(left);
+
+      var right = makeEl(doc, 'div', 'hq-board-toolbar-right');
+      if (structured && text) {
+        var seg = makeEl(doc, 'div', 'hq-board-seg');
+        seg.setAttribute('role', 'tablist');
+        var bBtn = makeEl(doc, 'button', 'hq-board-seg-btn' + (state.mode === 'briefing' ? ' is-active' : ''), t(zh, 'Briefing', '全局视图'));
+        bBtn.type = 'button';
+        bBtn.setAttribute('role', 'tab');
+        bBtn.setAttribute('aria-selected', state.mode === 'briefing' ? 'true' : 'false');
+        bBtn.setAttribute('data-testid', 'hq-board-mode-briefing');
+        bBtn.onclick = function () {
+          if (state.mode === 'briefing') return;
+          state.mode = 'briefing';
+          paint();
+        };
+        var rBtn = makeEl(doc, 'button', 'hq-board-seg-btn' + (state.mode === 'raw' ? ' is-active' : ''), t(zh, 'Markdown', '原文'));
+        rBtn.type = 'button';
+        rBtn.setAttribute('role', 'tab');
+        rBtn.setAttribute('aria-selected', state.mode === 'raw' ? 'true' : 'false');
+        rBtn.setAttribute('data-testid', 'hq-board-mode-raw');
+        rBtn.onclick = function () {
+          if (state.mode === 'raw') return;
+          state.mode = 'raw';
+          paint();
+        };
+        seg.appendChild(bBtn);
+        seg.appendChild(rBtn);
+        right.appendChild(seg);
+      }
+
+      if (typeof opts.onRefresh === 'function') {
+        var refresh = makeEl(doc, 'button', 'dialog-secondary hq-hub-refresh', t(zh, 'Refresh', '刷新'));
+        refresh.type = 'button';
+        refresh.setAttribute('data-testid', 'hq-board-refresh');
+        refresh.onclick = opts.onRefresh;
+        right.appendChild(refresh);
+      }
+      toolbar.appendChild(right);
+      return toolbar;
+    }
+
+    function renderKPICard(label, value, sub, tone, onClick, testId) {
+      var card = makeEl(doc, onClick ? 'button' : 'div', 'hq-board-kpi hq-board-kpi-' + (tone || 'neutral') + (onClick ? ' is-clickable' : ''));
+      if (onClick) {
+        card.type = 'button';
+        card.onclick = onClick;
+      }
+      if (testId) card.setAttribute('data-testid', testId);
+      card.appendChild(makeEl(doc, 'span', 'hq-board-kpi-label', label));
+      card.appendChild(makeEl(doc, 'span', 'hq-board-kpi-val', String(value)));
+      if (sub) card.appendChild(makeEl(doc, 'span', 'hq-board-kpi-sub', sub));
+      return card;
+    }
+
+    function renderPaneCard(p, forceExpanded) {
+      var expanded = !!forceExpanded || !!state.expandedPanes[p.id];
+      var tone = boardStatusTone(p);
+      var card = makeEl(doc, 'article', 'hq-board-pane hq-board-tone-' + tone + (expanded ? ' is-expanded' : ''));
+      card.setAttribute('data-testid', 'hq-board-pane-' + (p.pane_id || p.id));
+
+      var head = makeEl(doc, 'div', 'hq-board-pane-head');
+      var mainBtn = makeEl(doc, 'button', 'hq-board-pane-toggle');
+      mainBtn.type = 'button';
+      mainBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      mainBtn.onclick = function () {
+        state.expandedPanes[p.id] = !state.expandedPanes[p.id];
+        paint();
+      };
+
+      var chevWrap = makeEl(doc, 'span', 'hq-board-chev-wrap' + (expanded ? ' is-open' : ''));
+      chevWrap.appendChild(makeBoardChevron(doc, 14));
+      mainBtn.appendChild(chevWrap);
+
+      var dot = makeEl(doc, 'span', 'hq-board-status-dot hq-board-dot-' + tone);
+      mainBtn.appendChild(dot);
+
+      if (p.pane_id) {
+        mainBtn.appendChild(makeEl(doc, 'code', 'hq-board-pane-pill', p.pane_id));
+      } else if (Array.isArray(p.pane_ids) && p.pane_ids.length > 1) {
+        mainBtn.appendChild(makeEl(doc, 'code', 'hq-board-pane-pill', p.pane_ids.length + ' panes'));
+      }
+
+      var titleBlock = makeEl(doc, 'span', 'hq-board-pane-title-wrap');
+      var titleText = p.loc || p.doing || p.pane_id || t(zh, 'Pane', '窗格');
+      titleBlock.appendChild(makeEl(doc, 'span', 'hq-board-pane-loc', titleText));
+      if (p.live_agent) {
+        titleBlock.appendChild(makeEl(doc, 'span', 'hq-board-agent-tag', p.live_agent));
+      }
+      if (p.category === 'gone') {
+        titleBlock.appendChild(makeEl(doc, 'span', 'hq-board-badge-warn', t(zh, 'Not running', '已退出')));
+      } else if (p.live_status === 'waiting') {
+        titleBlock.appendChild(makeEl(doc, 'span', 'hq-board-badge-danger', t(zh, 'Waiting', '等待输入')));
+      } else if (p.live_error || p.live_status === 'errored') {
+        titleBlock.appendChild(makeEl(doc, 'span', 'hq-board-badge-danger', t(zh, 'Error', '异常')));
+      } else if (p.live_status === 'working') {
+        titleBlock.appendChild(makeEl(doc, 'span', 'hq-board-badge-active', t(zh, 'Working', '运行中')));
+      } else if (p.category === 'supervisor') {
+        titleBlock.appendChild(makeEl(doc, 'span', 'hq-board-badge-info', 'HQ'));
+      }
+      mainBtn.appendChild(titleBlock);
+      head.appendChild(mainBtn);
+
+      if (p.pane_id && p.live_present && typeof opts.onFocusPane === 'function') {
+        var jump = makeEl(doc, 'button', 'hq-board-jump-btn');
+        jump.type = 'button';
+        jump.setAttribute('data-testid', 'hq-board-jump-' + p.pane_id);
+        jump.appendChild(makeEl(doc, 'span', '', t(zh, 'Open', '直达')));
+        jump.appendChild(makeBoardArrowIcon(doc, 14));
+        jump.onclick = function (e) {
+          if (e && e.stopPropagation) e.stopPropagation();
+          opts.onFocusPane(p.pane_id);
+        };
+        head.appendChild(jump);
+      }
+      card.appendChild(head);
+
+      var summary = makeEl(doc, 'div', 'hq-board-pane-summary');
+      if (p.doing && p.doing !== p.loc) {
+        summary.appendChild(appendInlineProse(doc, makeEl(doc, 'div', 'hq-board-pane-doing'), p.doing));
+      }
+      if (p.headline && p.headline !== p.doing) {
+        summary.appendChild(appendInlineProse(doc, makeEl(doc, 'div', 'hq-board-pane-headline'), p.headline));
+      }
+      if (p.your_call) {
+        var callRow = makeEl(doc, 'div', 'hq-board-pane-call');
+        callRow.appendChild(makeEl(doc, 'span', 'hq-board-call-tag', t(zh, 'Your call', '等你定')));
+        callRow.appendChild(appendInlineProse(doc, makeEl(doc, 'span', ''), p.your_call));
+        summary.appendChild(callRow);
+      }
+      card.appendChild(summary);
+
+      if (expanded) {
+        var detail = makeEl(doc, 'div', 'hq-board-pane-detail');
+        if (p.state) {
+          var stBlock = makeEl(doc, 'div', 'hq-board-detail-block');
+          stBlock.appendChild(makeEl(doc, 'span', 'hq-board-detail-label', t(zh, 'Full status', '完整状态')));
+          if (typeof opts.renderMarkdown === 'function') {
+            stBlock.appendChild(opts.renderMarkdown(p.state));
+          } else {
+            stBlock.appendChild(makeEl(doc, 'p', '', p.state));
+          }
+          detail.appendChild(stBlock);
+        }
+        var metaParts = [];
+        if (p.dispatched_by) metaParts.push((zh ? '派发：' : 'By: ') + p.dispatched_by);
+        if (p.priority) metaParts.push((zh ? '优先级：' : 'Priority: ') + p.priority);
+        if (p.live_error) metaParts.push((zh ? '报错：' : 'Error: ') + p.live_error);
+        if (metaParts.length) {
+          detail.appendChild(makeEl(doc, 'div', 'hq-board-detail-meta', metaParts.join(' · ')));
+        }
+        if (p.lesson) {
+          detail.appendChild(makeEl(doc, 'div', 'hq-board-detail-meta', (zh ? '教训：' : 'Lesson: ') + p.lesson));
+        }
+        card.appendChild(detail);
+      }
+      return card;
+    }
+
+    function renderBriefing(container) {
+      var fleet = structured.fleet || {};
+      var decisions = Array.isArray(structured.decisions) ? structured.decisions : [];
+      var panes = Array.isArray(structured.panes) ? structured.panes : [];
+      var reaped = Array.isArray(structured.reaped) ? structured.reaped : [];
+      var untracked = Array.isArray(structured.untracked_panes) ? structured.untracked_panes : [];
+      var handoffs = Array.isArray(structured.handoffs) ? structured.handoffs : [];
+      var standing = Array.isArray(structured.standing) ? structured.standing : [];
+      var extra = Array.isArray(structured.extra_sections) ? structured.extra_sections : [];
+
+      var terms = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      var searching = terms.length > 0;
+
+      // 1. Executive KPI Strip.
+      var kpiGrid = makeEl(doc, 'div', 'hq-board-kpi-grid');
+      kpiGrid.setAttribute('data-testid', 'hq-board-kpi-grid');
+      var needsCount = (fleet.decisions || 0) + (fleet.waiting || 0) + (fleet.errored || 0);
+      kpiGrid.appendChild(renderKPICard(
+        t(zh, 'Needs you', '等你关注'),
+        needsCount,
+        needsCount > 0
+          ? (zh ? (fleet.decisions || 0) + ' 待拍板 · ' + ((fleet.waiting || 0) + (fleet.errored || 0)) + ' 窗格' : (fleet.decisions || 0) + ' decisions · ' + ((fleet.waiting || 0) + (fleet.errored || 0)) + ' panes')
+          : t(zh, 'All clear', '暂无阻塞'),
+        needsCount > 0 ? 'danger' : 'ok',
+        function () { state.filter = state.filter === 'attention' ? 'all' : 'attention'; paint(); },
+        'hq-board-kpi-needs'
+      ));
+
+      var activeCount = (fleet.working || 0) + (fleet.waiting || 0);
+      kpiGrid.appendChild(renderKPICard(
+        t(zh, 'Active fleet', '运行中'),
+        activeCount,
+        zh ? '共 ' + (fleet.total_live || fleet.tracked_panes || 0) + ' 个在线窗格' : 'of ' + (fleet.total_live || fleet.tracked_panes || 0) + ' live panes',
+        activeCount > 0 ? 'active' : 'neutral',
+        function () { state.filter = state.filter === 'active' ? 'all' : 'active'; paint(); },
+        'hq-board-kpi-active'
+      ));
+
+      kpiGrid.appendChild(renderKPICard(
+        t(zh, 'Idle & tracked', '空闲 / 已结案'),
+        fleet.idle || 0,
+        fleet.active_matters > 0
+          ? (zh ? fleet.active_matters + ' 个跟进事项' : fleet.active_matters + ' open matters')
+          : (zh ? (fleet.tracked_panes || 0) + ' 个在板窗格' : (fleet.tracked_panes || 0) + ' tracked on board'),
+        'neutral',
+        function () { state.filter = state.filter === 'idle' ? 'all' : 'idle'; paint(); },
+        'hq-board-kpi-idle'
+      ));
+
+      var resTier = fleet.resource_tier || 'normal';
+      var resTone = resTier === 'red' ? 'danger' : (resTier === 'amber' ? 'warn' : 'ok');
+      var resVal = resTier === 'red' ? t(zh, 'Critical', '告急') : (resTier === 'amber' ? t(zh, 'Watch', '偏紧') : t(zh, 'Healthy', '正常'));
+      kpiGrid.appendChild(renderKPICard(
+        t(zh, 'Host health', '主机状态'),
+        resVal,
+        fleet.resource_summary || t(zh, 'Disk, memory & load OK', '磁盘与内存正常'),
+        resTone,
+        null,
+        'hq-board-kpi-health'
+      ));
+      container.appendChild(kpiGrid);
+
+      // 2. Search & Quick Filter Bar.
+      var controls = makeEl(doc, 'div', 'hq-board-controls');
+      var searchInput = makeEl(doc, 'input', 'hq-kb-search hq-board-search');
+      searchInput.type = 'search';
+      searchInput.value = state.query;
+      searchInput.placeholder = t(zh, 'Filter panes, decisions, or handoffs…', '搜索窗格、待定事项或交接记录…');
+      searchInput.setAttribute('data-testid', 'hq-board-search');
+      searchInput.setAttribute('aria-label', searchInput.placeholder);
+      searchInput.oninput = function (e) {
+        state.query = (e && e.target ? e.target.value : searchInput.value) || '';
+        paint(true);
+      };
+      controls.appendChild(searchInput);
+
+      var filters = [
+        { id: 'all', label: t(zh, 'All', '全部') },
+        { id: 'attention', label: t(zh, 'Attention', '需关注') },
+        { id: 'active', label: t(zh, 'Active', '运行中') },
+        { id: 'idle', label: t(zh, 'Idle', '空闲') },
+        { id: 'handoffs', label: t(zh, 'Handoffs', '交接') },
+      ];
+      var chips = makeEl(doc, 'div', 'hq-hub-chips');
+      filters.forEach(function (f) {
+        var btn = makeEl(doc, 'button', 'hq-hub-chip' + (state.filter === f.id ? ' is-active' : ''), f.label);
+        btn.type = 'button';
+        btn.setAttribute('data-testid', 'hq-board-filter-' + f.id);
+        btn.onclick = function () { state.filter = f.id; paint(); };
+        chips.appendChild(btn);
+      });
+      controls.appendChild(chips);
+      container.appendChild(controls);
+
+      var anyVisible = false;
+
+      // 3. Zone A — Needs Your Decision (lifted top).
+      var filteredDecisions = decisions.filter(function (d) {
+        return boardMatchesQuery(terms, [d.number, d.group, d.headline, d.detail, d.matter_id].join(' '));
+      });
+      if ((state.filter === 'all' || state.filter === 'attention') && filteredDecisions.length > 0) {
+        anyVisible = true;
+        var decSec = makeEl(doc, 'section', 'hq-board-section hq-board-decisions');
+        decSec.setAttribute('data-testid', 'hq-board-decisions');
+        var decHead = makeEl(doc, 'div', 'hq-board-sec-head');
+        decHead.appendChild(makeEl(doc, 'h3', 'hq-board-sec-title hq-board-sec-title-danger', t(zh, 'Waiting on your decision', '等你拍板')));
+        decHead.appendChild(makeEl(doc, 'span', 'hq-board-count-pill is-danger', String(filteredDecisions.length)));
+        decSec.appendChild(decHead);
+
+        var lastGroup = '';
+        filteredDecisions.forEach(function (d) {
+          if (d.group && d.group !== lastGroup) {
+            lastGroup = d.group;
+            decSec.appendChild(makeEl(doc, 'div', 'hq-board-dec-group', d.group));
+          }
+          var card = makeEl(doc, 'div', 'hq-board-dec-card');
+          card.setAttribute('data-testid', 'hq-board-decision-' + d.number);
+          var row = makeEl(doc, 'div', 'hq-board-dec-row');
+          row.appendChild(makeEl(doc, 'span', 'hq-board-dec-num', '#' + d.number));
+          var body = makeEl(doc, 'div', 'hq-board-dec-body');
+          body.appendChild(appendInlineProse(doc, makeEl(doc, 'div', 'hq-board-dec-headline'), d.headline));
+          if (d.detail) {
+            body.appendChild(appendInlineProse(doc, makeEl(doc, 'div', 'hq-board-dec-detail'), d.detail));
+          }
+          row.appendChild(body);
+          card.appendChild(row);
+
+          if (typeof opts.onPrefillHQ === 'function') {
+            var actions = makeEl(doc, 'div', 'hq-board-dec-actions');
+            if (d.has_suggestion) {
+              var acc = makeEl(doc, 'button', 'dialog-primary hq-board-dec-btn', t(zh, 'Accept recommendation', '按建议办'));
+              acc.type = 'button';
+              acc.setAttribute('data-testid', 'hq-board-decision-accept-' + d.number);
+              acc.onclick = function () {
+                opts.onPrefillHQ(zh
+                  ? '关于态势板 #' + d.number + '：同意，按你的建议推进。'
+                  : 'Regarding board #' + d.number + ': agreed, proceed with your recommendation.');
+              };
+              actions.appendChild(acc);
+            }
+            var rep = makeEl(doc, 'button', 'dialog-secondary hq-board-dec-btn', t(zh, 'Reply to HQ', '回复 HQ'));
+            rep.type = 'button';
+            rep.setAttribute('data-testid', 'hq-board-decision-reply-' + d.number);
+            rep.onclick = function () {
+              opts.onPrefillHQ(zh ? '关于态势板 #' + d.number + '：' : 'Regarding board #' + d.number + ': ');
+            };
+            actions.appendChild(rep);
+            card.appendChild(actions);
+          }
+          decSec.appendChild(card);
+        });
+        container.appendChild(decSec);
+      }
+
+      // 4. Zone B — Live Fleet Posture.
+      if (state.filter !== 'handoffs') {
+        var matchingUntracked = untracked.filter(function (u) {
+          return boardMatchesQuery(terms, [u.pane_id, u.loc, u.agent, u.task, u.status].join(' '));
+        });
+        if (matchingUntracked.length > 0 && (state.filter === 'all' || state.filter === 'active' || state.filter === 'attention')) {
+          anyVisible = true;
+          var driftBanner = makeEl(doc, 'div', 'hq-board-drift');
+          driftBanner.setAttribute('data-testid', 'hq-board-drift');
+          driftBanner.appendChild(makeEl(doc, 'span', 'hq-board-drift-label', t(zh, 'Live panes not yet on board:', '已在线但尚未入板的窗格：')));
+          var driftChips = makeEl(doc, 'div', 'hq-hub-chips');
+          matchingUntracked.forEach(function (u) {
+            var btn = makeEl(doc, 'button', 'hq-hub-chip hq-board-drift-chip', u.pane_id + (u.loc ? ' · ' + u.loc : ''));
+            btn.type = 'button';
+            if (typeof opts.onFocusPane === 'function') {
+              btn.onclick = function () { opts.onFocusPane(u.pane_id); };
+            }
+            driftChips.appendChild(btn);
+          });
+          driftBanner.appendChild(driftChips);
+          container.appendChild(driftBanner);
+        }
+
+        var primaryPanes = [];
+        var shellPanes = [];
+        panes.forEach(function (p) {
+          if (!boardMatchesQuery(terms, [p.pane_id, p.loc, p.doing, p.state, p.dispatched_by, p.your_call, p.live_agent].join(' '))) {
+            return;
+          }
+          if (state.filter === 'attention' && p.category !== 'attention') return;
+          if (state.filter === 'active' && p.category !== 'active' && p.category !== 'attention') return;
+          if (state.filter === 'idle' && p.category !== 'idle' && p.category !== 'gone' && p.category !== 'supervisor') return;
+          if (p.category === 'shell') shellPanes.push(p);
+          else primaryPanes.push(p);
+        });
+
+        var matchingReaped = reaped.filter(function (p) {
+          if (state.filter !== 'all' && state.filter !== 'idle') return false;
+          return boardMatchesQuery(terms, [p.pane_id, p.loc, p.doing, p.state, p.dispatched_by].join(' '));
+        });
+
+        if (primaryPanes.length > 0 || shellPanes.length > 0 || matchingReaped.length > 0) {
+          anyVisible = true;
+          var fleetSec = makeEl(doc, 'section', 'hq-board-section hq-board-fleet');
+          fleetSec.setAttribute('data-testid', 'hq-board-fleet');
+          var fHead = makeEl(doc, 'div', 'hq-board-sec-head');
+          fHead.appendChild(makeEl(doc, 'h3', 'hq-board-sec-title', t(zh, 'Live fleet posture', '舰队窗格态势')));
+          fHead.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(primaryPanes.length)));
+          fleetSec.appendChild(fHead);
+
+          var list = makeEl(doc, 'div', 'hq-board-pane-list');
+          primaryPanes.forEach(function (p) {
+            list.appendChild(renderPaneCard(p, searching));
+          });
+          fleetSec.appendChild(list);
+
+          if (shellPanes.length > 0) {
+            var shellOpen = searching || state.shellDrawerOpen;
+            var shellBtn = makeEl(doc, 'button', 'hq-board-drawer-toggle');
+            shellBtn.type = 'button';
+            shellBtn.setAttribute('aria-expanded', shellOpen ? 'true' : 'false');
+            shellBtn.setAttribute('data-testid', 'hq-board-shell-drawer');
+            var sChev = makeEl(doc, 'span', 'hq-board-chev-wrap' + (shellOpen ? ' is-open' : ''));
+            sChev.appendChild(makeBoardChevron(doc, 14));
+            shellBtn.appendChild(sChev);
+            shellBtn.appendChild(makeEl(doc, 'span', '', t(zh, 'Shell & utility panes', 'Shell 与工具窗格')));
+            shellBtn.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(shellPanes.length)));
+            shellBtn.onclick = function () { state.shellDrawerOpen = !state.shellDrawerOpen; paint(); };
+            fleetSec.appendChild(shellBtn);
+            if (shellOpen) {
+              var sList = makeEl(doc, 'div', 'hq-board-pane-list hq-board-drawer-body');
+              shellPanes.forEach(function (p) { sList.appendChild(renderPaneCard(p, searching)); });
+              fleetSec.appendChild(sList);
+            }
+          }
+
+          if (matchingReaped.length > 0) {
+            var reapOpen = searching || state.reapedDrawerOpen;
+            var reapBtn = makeEl(doc, 'button', 'hq-board-drawer-toggle');
+            reapBtn.type = 'button';
+            reapBtn.setAttribute('aria-expanded', reapOpen ? 'true' : 'false');
+            reapBtn.setAttribute('data-testid', 'hq-board-reaped-drawer');
+            var rChev = makeEl(doc, 'span', 'hq-board-chev-wrap' + (reapOpen ? ' is-open' : ''));
+            rChev.appendChild(makeBoardChevron(doc, 14));
+            reapBtn.appendChild(rChev);
+            reapBtn.appendChild(makeEl(doc, 'span', '', t(zh, 'Recently reaped panes', '近期已回收窗格')));
+            reapBtn.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(matchingReaped.length)));
+            reapBtn.onclick = function () { state.reapedDrawerOpen = !state.reapedDrawerOpen; paint(); };
+            fleetSec.appendChild(reapBtn);
+            if (reapOpen) {
+              var rList = makeEl(doc, 'div', 'hq-board-pane-list hq-board-drawer-body');
+              matchingReaped.forEach(function (p) { rList.appendChild(renderPaneCard(p, searching)); });
+              fleetSec.appendChild(rList);
+            }
+          }
+          container.appendChild(fleetSec);
+        }
+      }
+
+      // 5. Zone C — Recent Handoff Timeline.
+      if (state.filter === 'all' || state.filter === 'handoffs') {
+        var visibleGroups = [];
+        handoffs.forEach(function (g) {
+          var entries = (g.entries || []).filter(function (e) {
+            return boardMatchesQuery(terms, [g.title, e.time, e.headline, e.body, (e.panes || []).join(' ')].join(' '));
+          });
+          if (entries.length > 0 || (g.body && boardMatchesQuery(terms, g.title + ' ' + g.body))) {
+            visibleGroups.push({ group: g, entries: entries });
+          }
+        });
+        if (visibleGroups.length > 0) {
+          anyVisible = true;
+          var hoSec = makeEl(doc, 'section', 'hq-board-section hq-board-handoffs');
+          hoSec.setAttribute('data-testid', 'hq-board-handoffs');
+          var hoHead = makeEl(doc, 'div', 'hq-board-sec-head');
+          hoHead.appendChild(makeEl(doc, 'h3', 'hq-board-sec-title', t(zh, 'Recent handoffs', '交接与推进记录')));
+          hoHead.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(visibleGroups.length)));
+          hoSec.appendChild(hoHead);
+
+          visibleGroups.forEach(function (vg) {
+            var g = vg.group;
+            var isOpen = searching || !!state.openHandoffGroups[g.id];
+            var gWrap = makeEl(doc, 'div', 'hq-board-ho-group');
+            var gBtn = makeEl(doc, 'button', 'hq-board-drawer-toggle');
+            gBtn.type = 'button';
+            gBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            var gChev = makeEl(doc, 'span', 'hq-board-chev-wrap' + (isOpen ? ' is-open' : ''));
+            gChev.appendChild(makeBoardChevron(doc, 14));
+            gBtn.appendChild(gChev);
+            gBtn.appendChild(makeEl(doc, 'span', 'hq-board-ho-title', g.title));
+            if (vg.entries.length > 0) {
+              gBtn.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(vg.entries.length)));
+            }
+            gBtn.onclick = function () { state.openHandoffGroups[g.id] = !state.openHandoffGroups[g.id]; paint(); };
+            gWrap.appendChild(gBtn);
+
+            if (isOpen) {
+              var timeline = makeEl(doc, 'div', 'hq-board-timeline');
+              vg.entries.forEach(function (e) {
+                var eOpen = searching || !!state.expandedHandoffEntries[e.id];
+                var item = makeEl(doc, 'div', 'hq-board-tl-item' + (eOpen ? ' is-expanded' : ''));
+                var eHead = makeEl(doc, 'button', 'hq-board-tl-head');
+                eHead.type = 'button';
+                eHead.setAttribute('aria-expanded', eOpen ? 'true' : 'false');
+                if (e.time) eHead.appendChild(makeEl(doc, 'code', 'hq-board-tl-time', e.time));
+                eHead.appendChild(appendInlineProse(doc, makeEl(doc, 'span', 'hq-board-tl-headline'), e.headline));
+                eHead.onclick = function () { state.expandedHandoffEntries[e.id] = !state.expandedHandoffEntries[e.id]; paint(); };
+                item.appendChild(eHead);
+
+                if (Array.isArray(e.panes) && e.panes.length > 0) {
+                  var pRow = makeEl(doc, 'div', 'hq-board-tl-panes');
+                  e.panes.forEach(function (pid) {
+                    var chip = makeEl(doc, 'button', 'hq-board-pane-pill is-link', pid);
+                    chip.type = 'button';
+                    if (typeof opts.onFocusPane === 'function') {
+                      chip.onclick = function () { opts.onFocusPane(pid); };
+                    }
+                    pRow.appendChild(chip);
+                  });
+                  item.appendChild(pRow);
+                }
+
+                if (eOpen && e.body) {
+                  var eBody = makeEl(doc, 'div', 'hq-board-tl-body');
+                  if (typeof opts.renderMarkdown === 'function') {
+                    eBody.appendChild(opts.renderMarkdown(e.body));
+                  } else {
+                    eBody.appendChild(makeEl(doc, 'p', '', e.body));
+                  }
+                  item.appendChild(eBody);
+                }
+                timeline.appendChild(item);
+              });
+              if (vg.entries.length === 0 && g.body) {
+                var fb = makeEl(doc, 'div', 'hq-board-tl-body');
+                fb.appendChild(typeof opts.renderMarkdown === 'function' ? opts.renderMarkdown(g.body) : makeEl(doc, 'p', '', g.body));
+                timeline.appendChild(fb);
+              }
+              gWrap.appendChild(timeline);
+            }
+            hoSec.appendChild(gWrap);
+          });
+          container.appendChild(hoSec);
+        }
+      }
+
+      // 6. Zone D — Standing Context (collapsed by default).
+      if (state.filter === 'all') {
+        var matchingStanding = standing.filter(function (st) {
+          return boardMatchesQuery(terms, st.label + ' ' + st.body);
+        });
+        if (matchingStanding.length > 0) {
+          anyVisible = true;
+          var stSec = makeEl(doc, 'section', 'hq-board-section hq-board-standing');
+          stSec.setAttribute('data-testid', 'hq-board-standing');
+          var stOpen = searching || state.standingOpen;
+          var stBtn = makeEl(doc, 'button', 'hq-board-drawer-toggle');
+          stBtn.type = 'button';
+          stBtn.setAttribute('aria-expanded', stOpen ? 'true' : 'false');
+          var stChev = makeEl(doc, 'span', 'hq-board-chev-wrap' + (stOpen ? ' is-open' : ''));
+          stChev.appendChild(makeBoardChevron(doc, 14));
+          stBtn.appendChild(stChev);
+          stBtn.appendChild(makeEl(doc, 'span', '', t(zh, 'Standing context & boundaries', '常备边界与授权')));
+          stBtn.appendChild(makeEl(doc, 'span', 'hq-board-count-pill', String(matchingStanding.length)));
+          stBtn.onclick = function () { state.standingOpen = !state.standingOpen; paint(); };
+          stSec.appendChild(stBtn);
+          if (stOpen) {
+            var stGrid = makeEl(doc, 'div', 'hq-board-standing-list');
+            matchingStanding.forEach(function (st) {
+              var card = makeEl(doc, 'div', 'hq-board-standing-card');
+              card.appendChild(makeEl(doc, 'div', 'hq-board-standing-label', st.label));
+              var bodyEl = makeEl(doc, 'div', 'hq-board-standing-body');
+              if (typeof opts.renderMarkdown === 'function') bodyEl.appendChild(opts.renderMarkdown(st.body));
+              else bodyEl.textContent = st.body;
+              card.appendChild(bodyEl);
+              stGrid.appendChild(card);
+            });
+            stSec.appendChild(stGrid);
+          }
+          container.appendChild(stSec);
+        }
+
+        // Extra custom sections fallback.
+        var matchingExtra = extra.filter(function (ex) {
+          return boardMatchesQuery(terms, ex.title + ' ' + ex.body);
+        });
+        matchingExtra.forEach(function (ex) {
+          anyVisible = true;
+          var exSec = makeEl(doc, 'section', 'hq-board-section hq-board-extra');
+          exSec.appendChild(makeEl(doc, 'h3', 'hq-board-sec-title', ex.title));
+          var exBody = makeEl(doc, 'div', 'hq-board-content');
+          exBody.appendChild(typeof opts.renderMarkdown === 'function' ? opts.renderMarkdown(ex.body) : makeEl(doc, 'pre', 'hq-board-plain', ex.body));
+          exSec.appendChild(exBody);
+          container.appendChild(exSec);
+        });
+      }
+
+      if (!anyVisible) {
+        container.appendChild(makeEl(
+          doc,
+          'p',
+          'hq-matters-empty',
+          searching
+            ? t(zh, 'No matching items on the situation board.', '态势板中无匹配条目。')
+            : t(zh, 'Nothing in this filter right now.', '该筛选下暂无条目。')
+        ));
+      }
+    }
+
+    function paint(keepSearchFocus) {
+      root.innerHTML = '';
+      root.appendChild(renderToolbar());
+      if (!text && !structured) {
+        root.appendChild(makeEl(
           doc,
           'p',
           'hq-matters-empty',
           t(zh, 'No situation board recorded yet.', '暂未生成态势板。')
-        )
-      );
-      return root;
+        ));
+        return;
+      }
+      if (state.mode === 'raw' || !structured) {
+        renderRaw(root);
+      } else {
+        renderBriefing(root);
+      }
+      if (keepSearchFocus && typeof root.querySelector === 'function') {
+        var inp = root.querySelector('[data-testid="hq-board-search"]');
+        if (inp && typeof inp.focus === 'function') {
+          inp.focus();
+          if (typeof inp.setSelectionRange === 'function') {
+            var end = (inp.value || '').length;
+            inp.setSelectionRange(end, end);
+          }
+        }
+      }
     }
 
-    var body = makeEl(doc, 'div', 'hq-board-content');
-    if (typeof opts.renderMarkdown === 'function') {
-      body.appendChild(opts.renderMarkdown(text));
-    } else {
-      body.appendChild(makeEl(doc, 'pre', 'hq-board-plain', text));
-    }
-    root.appendChild(body);
+    paint(false);
     return root;
   }
 

@@ -567,8 +567,10 @@ private final class WorkspaceFake: HQWorkspaceServing, @unchecked Sendable {
         XCTAssertFalse(store.canSend)
         XCTAssertTrue(fake.actions.isEmpty)
         XCTAssertEqual(HQResourcePage.board.workspaceShortcut, .overview)
-        XCTAssertFalse(HQResourcePage.sidebarPages.contains(.board))
-        for page in HQResourcePage.sidebarPages { XCTAssertEqual(page.workspaceShortcut, .resource(page)) }
+        XCTAssertTrue(HQResourcePage.sidebarPages.contains(.board))
+        for page in HQResourcePage.sidebarPages where page != .board {
+            XCTAssertEqual(page.workspaceShortcut, .resource(page))
+        }
         store.select(.conversation)
         try await settled(store)
         store.draft = "Keep conversation draft"
