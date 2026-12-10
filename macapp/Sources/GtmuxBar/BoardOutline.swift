@@ -42,17 +42,20 @@ enum BoardOutline {
         var subTitle: String?
         var buf: [String] = []
         var fenced = false
-        var n = 0
+        var seen: [String: Int] = [:]
         var started = false
 
         func text() -> String { buf.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines) }
-        func key(_ t: String) -> String {
-            defer { n += 1 }
-            return "\(n):\(String(t.prefix(40)))"
+        func key(kind: String, parent: String = "", title: String) -> String {
+            let basis = parent.isEmpty ? "\(kind):\(title)" : "\(kind):\(parent)\u{1F}\(title)"
+            let base = "\(kind):\(stableHashHex(basis))"
+            let occ = seen[base, default: 0]
+            seen[base] = occ + 1
+            return occ == 0 ? base : "\(base)#\(occ)"
         }
         func closeSub() {
             if let t = subTitle {
-                secKids.append(BoardSection(title: t, body: text(), id: key(t), children: []))
+                secKids.append(BoardSection(title: t, body: text(), id: key(kind: "h3", parent: secTitle ?? "", title: t), children: []))
                 buf = []
                 subTitle = nil
             }
@@ -64,7 +67,7 @@ enum BoardOutline {
                 buf = []
                 // A `##` with neither text nor entries is a heading over nothing.
                 if !secBody.isEmpty || !secKids.isEmpty {
-                    out.append(BoardSection(title: t, body: secBody, id: key(t), children: secKids))
+                    out.append(BoardSection(title: t, body: secBody, id: key(kind: "h2", title: t), children: secKids))
                 }
                 secTitle = nil
                 secBody = ""
@@ -82,7 +85,7 @@ enum BoardOutline {
             }
             buf = []
             if !body.isEmpty {
-                out.append(BoardSection(title: "", body: body, id: key(""), children: []))
+                out.append(BoardSection(title: "", body: body, id: key(kind: "preamble", title: ""), children: []))
             }
         }
 
@@ -121,6 +124,16 @@ enum BoardOutline {
         }
         if !started { preamble() } else { closeSec() }
         return out
+    }
+
+    /// Deterministic FNV-1a 64-bit digest so section IDs stay stable across prepends and restarts.
+    private static func stableHashHex(_ input: String) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in input.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01b3
+        }
+        return String(format: "%012llx", hash & 0xFFFF_FFFF_FFFF)
     }
 
     /// The heading text at exactly `level`, or nil. `### x` is not an `##`.

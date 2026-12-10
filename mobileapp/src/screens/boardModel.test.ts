@@ -1,11 +1,15 @@
+import {BoardStructured} from '../api/client';
 import {Agent} from '../api/types';
 import {askItems, boardOutline, findAsk, parseBoardSections} from './boardSections';
 import {
+  decisionToAskItem,
   extractBoardLivePanes,
   extractPaneId,
   filterBoardLivePanes,
   filterBoardOutline,
+  filterStructuredBoard,
   MAX_AUTO_EXPAND_CHILDREN,
+  partitionBoardPanes,
 } from './boardModel';
 
 const SAMPLE_BOARD = [
@@ -122,5 +126,73 @@ describe('filterBoardOutline', () => {
       {paneId: '%12', label: 'gtmux duo', status: 'working' as const},
     ];
     expect(filterBoardLivePanes(panes, 'duo %12')).toEqual([panes[1]]);
+  });
+});
+
+describe('structured board helpers', () => {
+  const sampleStructured: BoardStructured = {
+    version: 1,
+    freshness: {updated_at: 1000, age_sec: 120, stale: false, bytes: 500, lines: 20, oversize: false},
+    fleet: {
+      total_live: 4,
+      waiting: 1,
+      working: 1,
+      errored: 0,
+      idle: 1,
+      shell: 1,
+      tracked_panes: 4,
+      decisions: 1,
+      open_proposals: 0,
+      active_matters: 2,
+      drift_untracked: 0,
+      drift_gone: 0,
+    },
+    decisions: [
+      {id: 'd1', number: 1, group: 'Release', headline: 'Ship v1.2', detail: 'I recommend shipping.', has_suggestion: true},
+    ],
+    panes: [
+      {id: 'p-idle', pane_id: '%9', loc: 'docs:0.0', doing: 'Docs', headline: 'Drafted', live_present: true, live_status: 'idle', category: 'idle'},
+      {id: 'p-shell', pane_id: '%5', loc: 'shell:0.0', doing: 'Logs', headline: 'tail -f', live_present: true, live_status: 'running', category: 'shell'},
+      {id: 'p-attn', pane_id: '%7', loc: 'api:0.0', doing: 'Auth', state: 'Waiting on approval', headline: 'Waiting', live_present: true, live_status: 'waiting', category: 'attention'},
+      {id: 'p-act', pane_id: '%11', loc: 'web:0.0', doing: 'UI', headline: 'Building', live_present: true, live_status: 'working', category: 'active'},
+    ],
+    reaped: [
+      {id: 'p-reap', pane_id: '%2', loc: 'old:0.0', doing: 'Cleanup', headline: 'Done', live_present: false, category: 'reaped', is_reaped: true},
+    ],
+    handoffs: [
+      {
+        id: 'g1',
+        title: 'Today',
+        entries: [{id: 'e1', time: '09:00', headline: 'Merged auth PR', body: 'Verified with go test.'}],
+      },
+    ],
+    standing: [{id: 's1', label: 'Rule', body: 'Keep main green.'}],
+  };
+
+  test('partitions and priority-sorts primary, shell, and reaped panes', () => {
+    const parts = partitionBoardPanes(sampleStructured);
+    expect(parts.primaryPanes.map(p => p.pane_id)).toEqual(['%7', '%11', '%9']);
+    expect(parts.shellPanes.map(p => p.pane_id)).toEqual(['%5']);
+    expect(parts.reapedPanes.map(p => p.pane_id)).toEqual(['%2']);
+  });
+
+  test('filters by pill and auto-expands matching panes, drawers, and handoff entries during search', () => {
+    const attnOnly = filterStructuredBoard(sampleStructured, 'attention', '');
+    expect(attnOnly.decisions).toHaveLength(1);
+    expect(attnOnly.primaryPanes.map(p => p.pane_id)).toEqual(['%7']);
+    expect(attnOnly.handoffs).toHaveLength(0);
+
+    const searchShell = filterStructuredBoard(sampleStructured, 'all', 'tail -f');
+    expect(searchShell.shellPanes.map(p => p.pane_id)).toEqual(['%5']);
+    expect(searchShell.autoExpandShell).toBe(true);
+    expect(searchShell.autoExpandPaneIds.has('p-shell')).toBe(true);
+
+    const searchHandoff = filterStructuredBoard(sampleStructured, 'all', 'go test');
+    expect(searchHandoff.autoExpandHandoffGroupIds.has('g1')).toBe(true);
+    expect(searchHandoff.autoExpandHandoffEntryIds.has('e1')).toBe(true);
+
+    expect(decisionToAskItem(sampleStructured.decisions[0])).toEqual(
+      expect.objectContaining({n: '1', suggests: true, group: 'Release'}),
+    );
   });
 });

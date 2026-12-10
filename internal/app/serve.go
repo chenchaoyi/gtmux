@@ -461,6 +461,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 			return desktopTranscriptReadConditional(id, home, ifNoneMatch, includeContext, false)
 		},
 		HQBoard:     hq.Board,
+		HQBoardJSON: hq.BoardJSON,
 		HQWorkspace: workspaceHTTPRead,
 		HQProposals: hqProposalsJSON,
 		HQProposalAct: func(req server.HQProposalActRequest) ([]byte, error) {

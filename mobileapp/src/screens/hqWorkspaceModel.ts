@@ -1,5 +1,6 @@
 import { parseBlocks, type Inline } from '../ui/markdown';
 import { agentName } from '../trace/model';
+import type { BoardStructured } from '../api/client';
 import type { Agent } from '../api/types';
 import type {
   DecisionStatus,
@@ -264,6 +265,97 @@ export function boardCardBrief(
   const cleanTitle = fallbackTitle.replace(/^#+\s*/, '').trim();
   if (cleanTitle && ageText) return `${cleanTitle} · ${ageText}`;
   return cleanTitle || ageText;
+}
+
+/**
+ * boardCardExecutiveSummary formats a Board-specific executive posture and freshness
+ * secondary line from the server's structured board payload, keeping local machine
+ * resource warnings completely separate.
+ */
+export function boardCardExecutiveSummary(
+  structured: BoardStructured,
+  ageText: string,
+  zh: boolean,
+  separator = ' · ',
+): { value: string; note: string } {
+  const decisions = structured.decisions.length || structured.fleet.decisions;
+  const waiting = structured.fleet.waiting;
+  const errored = structured.fleet.errored;
+  const working = structured.fleet.working;
+  const tracked = structured.fleet.tracked_panes || structured.panes.length;
+
+  const valueParts: string[] = [];
+  if (decisions > 0) {
+    valueParts.push(zh ? `${decisions} 项待拍板` : `${decisions} waiting on you`);
+    if (working > 0) {
+      valueParts.push(zh ? `${working} 个运行中` : `${working} active`);
+    } else if (tracked > 0) {
+      valueParts.push(zh ? `${tracked} 个窗格` : `${tracked} tracked`);
+    }
+  } else if (waiting + errored > 0) {
+    const attn = waiting + errored;
+    valueParts.push(zh ? `${attn} 个窗格待处理` : `${attn} waiting on you`);
+    if (working > 0) {
+      valueParts.push(zh ? `${working} 个运行中` : `${working} active`);
+    }
+  } else if (working > 0) {
+    valueParts.push(zh ? `${working} 个运行中` : `${working} active`);
+    if (tracked > 0) {
+      valueParts.push(
+        zh ? `${tracked} 个窗格` : `${tracked} tracked pane${tracked === 1 ? '' : 's'}`,
+      );
+    }
+  } else if (tracked > 0) {
+    valueParts.push(
+      zh ? `${tracked} 个已记录窗格` : `${tracked} tracked pane${tracked === 1 ? '' : 's'}`,
+    );
+    valueParts.push(zh ? '运行平稳' : 'All clear');
+  } else {
+    valueParts.push(zh ? '运行平稳' : 'All clear');
+  }
+
+  const normalizedAge = ageText
+    ? ageText.replace(/^updated\b/, 'Updated')
+    : structured.freshness.age_sec < 60
+    ? zh
+      ? '刚刚更新'
+      : 'Updated just now'
+    : zh
+    ? `${formatBriefingAge(structured.freshness.age_sec, true)}前更新`
+    : `Updated ${formatBriefingAge(structured.freshness.age_sec, false)} ago`;
+
+  const handoffCount = structured.handoffs.reduce(
+    (sum, g) => sum + (g.entries.length > 0 ? g.entries.length : g.body?.trim() ? 1 : 0),
+    0,
+  );
+  const noteParts: string[] = [];
+  if (normalizedAge) noteParts.push(normalizedAge);
+  if (structured.freshness.stale) {
+    noteParts.push(zh ? '可能已过期' : 'Stale');
+  } else if (structured.fleet.drift_untracked > 0) {
+    noteParts.push(
+      zh
+        ? `${structured.fleet.drift_untracked} 个未入板`
+        : `${structured.fleet.drift_untracked} untracked`,
+    );
+  } else if (handoffCount > 0) {
+    noteParts.push(
+      zh
+        ? `${handoffCount} 条近期交接`
+        : `${handoffCount} recent handoff${handoffCount === 1 ? '' : 's'}`,
+    );
+  } else if (structured.standing.length > 0) {
+    noteParts.push(
+      zh
+        ? `${structured.standing.length} 条常备边界`
+        : `${structured.standing.length} standing rule${structured.standing.length === 1 ? '' : 's'}`,
+    );
+  }
+
+  return {
+    value: valueParts.join(separator),
+    note: noteParts.join(' · '),
+  };
 }
 
 const STALE_NO_SESSION_SECONDS = 24 * 3600;

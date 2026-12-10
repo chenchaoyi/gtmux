@@ -210,6 +210,8 @@ type Deps struct {
 	HQWorkspace func(matter string, before uint64) ([]byte, error)
 
 	HQBoard func() (text string, modUnix int64, ok bool)
+	// HQBoardJSON returns the enriched BoardPayload JSON (exists, updated_at, text, structured).
+	HQBoardJSON func() ([]byte, error)
 
 	// HQProposals returns the marshaled proposals tray (open or all) + advice stats.
 	HQProposals   func(all bool) ([]byte, error)

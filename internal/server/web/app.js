@@ -5456,7 +5456,26 @@
         sheet.body.innerHTML = '';
         sheet.body.appendChild(window.GtmuxHQHub.renderBoardView(document, data, {
           zh: ZH,
-          renderMarkdown: mdRender,
+          renderMarkdown: function (src) {
+            return mdRender(src, {
+              onWikilink: function (ref) {
+                activeTab = 'knowledge';
+                kbState.query = ref;
+                renderTabs();
+                loadKnowledge();
+              },
+            });
+          },
+          onFocusPane: function (pane) {
+            var live = byId(lastAgents, pane);
+            if (!live) return;
+            sheet.el.close();
+            openAgent(live);
+          },
+          onPrefillHQ: function (promptText) {
+            sheet.el.close();
+            prefillHQComposer(promptText);
+          },
           onRefresh: loadBoard,
         }));
       }).catch(function () {
@@ -6889,6 +6908,7 @@
       }
       probe(/\*\*([^*]+)\*\*/, 'b');
       probe(/\*([^*\n]+)\*/, 'i');
+      probe(/(?:^|(?<=[\s(\[（]))_([^_\n]+)_(?=$|[\s.,;:!?)\]）])/, 'i');
       probe(/~~([^~]+)~~/, 'del');
       if (!best) { frag.appendChild(document.createTextNode(rest)); break; }
       if (best.idx > 0) frag.appendChild(document.createTextNode(rest.slice(0, best.idx)));

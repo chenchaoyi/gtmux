@@ -24,6 +24,7 @@ enum MDInline: Equatable {
     case code(String)
     case bold(String)
     case italic(String)
+    case strikethrough(String)
     /// `[[another-entry]]` — the knowledge base's own cross-reference. It is a graph, and
     /// printing its edges as literal brackets both adds noise and hides the structure.
     case link(String)
@@ -112,11 +113,46 @@ enum Markdown {
                     continue
                 }
             }
+            if c == "~", line[i...].hasPrefix("~~") {
+                let bodyStart = line.index(i, offsetBy: 2)
+                if let close = range(of: "~~", in: line, from: bodyStart), close.lowerBound > bodyStart {
+                    flush()
+                    out.append(.strikethrough(String(line[bodyStart..<close.lowerBound])))
+                    i = close.upperBound
+                    continue
+                }
+            }
+            if c == "<", let afterBreak = matchLineBreak(in: line, from: i) {
+                while buf.last == " " || buf.last == "\t" { buf.removeLast() }
+                buf.append("\n")
+                var next = afterBreak
+                while next < line.endIndex, line[next] == " " || line[next] == "\t" {
+                    next = line.index(after: next)
+                }
+                i = next
+                continue
+            }
             buf.append(c)
             i = line.index(after: i)
         }
         flush()
         return out
+    }
+
+    private static func matchLineBreak(in s: String, from start: String.Index) -> String.Index? {
+        guard start < s.endIndex, s[start] == "<" else { return nil }
+        var idx = s.index(after: start)
+        guard idx < s.endIndex, s[idx] == "b" || s[idx] == "B" else { return nil }
+        idx = s.index(after: idx)
+        guard idx < s.endIndex, s[idx] == "r" || s[idx] == "R" else { return nil }
+        idx = s.index(after: idx)
+        while idx < s.endIndex, s[idx] == " " || s[idx] == "\t" { idx = s.index(after: idx) }
+        if idx < s.endIndex, s[idx] == "/" {
+            idx = s.index(after: idx)
+            while idx < s.endIndex, s[idx] == " " || s[idx] == "\t" { idx = s.index(after: idx) }
+        }
+        guard idx < s.endIndex, s[idx] == ">" else { return nil }
+        return s.index(after: idx)
     }
 
     private static func range(of needle: String, in s: String, from: String.Index) -> Range<String.Index>? {

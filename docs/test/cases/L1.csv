@@ -1410,6 +1410,9 @@ LEG-0ed25b8c015b,L1,Go core / CLI / server,internal/hq/board_test.go,85,Test,Tes
 LEG-a9ec366c1259,L1,Go core / CLI / server,internal/hq/board_test.go,123,Test,TestEventsJSONIsAlwaysAnArray,False,legacy-not-retrospectively-reviewed
 LEG-36cc9a712714,L1,Go core / CLI / server,internal/hq/board_test.go,140,Test,TestCmdHQBoardPrintsAndDegrades,False,legacy-not-retrospectively-reviewed
 LEG-e37918dadf82,L1,Go core / CLI / server,internal/hq/board_test.go,182,Test,TestEventsJSONActsLookBackAWeek,False,legacy-not-retrospectively-reviewed
+MAP-477c59016c04,L1,go:internal,internal/hq/boardparse_pbt_test.go,12,reviewed-selector,TestPBT028_ParseBoardRobustnessDriftConservationAndStableIDs,False,PBT-028
+MAP-79c7e7f094ef,L1,go:internal,internal/hq/boardparse_test.go,8,reviewed-selector,TestSBP001_ParseBoardBilingualAndLiveCorrelation,False,SBP-001
+MAP-fa8550527781,L1,go:internal,internal/hq/boardparse_test.go,131,reviewed-selector,TestSBP001_ParseBoardCustomFallbackAndStableHandoffIDs,False,SBP-001
 LEG-92d0968158da,L1,Go core / CLI / server,internal/hq/boardsize_test.go,32,Test,TestOversizeBoardCellsCountsCharactersNotBytes,False,legacy-not-retrospectively-reviewed
 LEG-db215fe60877,L1,Go core / CLI / server,internal/hq/boardsize_test.go,41,Test,TestOversizeBoardCellsFindsTheWall,False,legacy-not-retrospectively-reviewed
 LEG-4e3860a9fc14,L1,Go core / CLI / server,internal/hq/boardsize_test.go,52,Test,TestAPastedCaptureIsEvidenceNotProse,False,legacy-not-retrospectively-reviewed
@@ -2429,6 +2432,7 @@ MAP-1ef76f4a624e,L1,go:internal,internal/server/commands_test.go,13,reviewed-sel
 MAP-3aaf4536f67b,L1,go:internal,internal/server/commands_test.go,120,reviewed-selector,TestCCR002CommandEndpointReturnsCommandAndOutput,False,"PCS-003,CCR-002"
 MAP-6eba1c7c4673,L1,reviewed implementation,internal/server/error_alert_test.go,13,reviewed-selector,TestTER003_HubEmitsErrorAlertAndPushManagerRoutesToWaitingTokens,False,TER-003
 MAP-e9a28907cb3b,L1,Go core / CLI / server,internal/server/events_test.go,646,reviewed-selector,TestBGSUB004_BackgroundRunningWithholdsDoneAlertUntilSettled,False,BG-SUB-004
+MAP-692daf92d7e3,L1,go:internal,internal/server/hq_board_test.go,10,reviewed-selector,TestSBP001_HandleHQBoardStructuredNoStoreAndMethodGuard,False,SBP-001
 MAP-bfbaf0b53d5f,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,10,reviewed-selector,TestKBP1002KnowledgeEntryRevealParamAndScopeRanking,False,"KBP1-002,KBP1-003"
 MAP-d01cbc08d9c0,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,113,reviewed-selector,TestKBP1003KnowledgeHealthIsOwnerOnlyAndReportsSummary,False,"KBP1-002,KBP1-003"
 MAP-7528d9c10277,L1,go:internal,internal/server/hq_knowledge_phase2_test.go,15,reviewed-selector,TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting,False,KBP2-002
@@ -2490,15 +2494,16 @@ MAP-61ab7f8aa25a,L1,Browser,internal/server/web/app.test.cjs,3766,reviewed-selec
 MAP-5286bf20e62f,L1,Browser,internal/server/web/app.test.cjs,3814,reviewed-selector,PMU-002 Web style.css spans single or odd trailing .profile-field full width without dangling borders,False,"CAS-004,CRX-007,WHS-005,WLI-005,CPH-006,UCP-002,CBT-003,SPP-001,SPP-002,SPP-003,SPP-006,TER-006,AQM-003,WEB-AUD-001,WEB-AUD-002,WFP-002,CUA-003,BG-SUB-006,PBI-004,SET-UX-001,NSC-002,PCS-005,WMU-001,SDF-003,PKL-001,SSD-004,SSP-002,SSP2-002,USU-003,CHO-001,CSI-001,PHH-001,HHW-001,WDC-001,CSP-003,CCR-004,CHQ-006,ISP-002,UIC-001,UIC-002,UIC-003,CQL-001,CQL-003,SDH-002,PMU-002"
 MAP-3bd1a5cb9551,L1,reviewed implementation,internal/server/web/argv-reading.test.cjs,2,reviewed-selector,ARGV-001 browser uses,False,ARGV-001
 MAP-404c6c242668,L1,Browser,internal/server/web/documents.test.cjs,21,reviewed-selector,browser document model formats localized storage_full server guidance,False,"CPH-002,ACD-005"
-MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
-MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
-MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
-MAP-b0b45ac0dc2b,L1,go:testdata,internal/server/web/hq-hub.test.cjs,232,reviewed-selector,"KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
-MAP-6dbf819152c3,L1,go:testdata,internal/server/web/hq-hub.test.cjs,362,reviewed-selector,"KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
-MAP-6006bddb9c1e,L1,go:testdata,internal/server/web/hq-hub.test.cjs,489,reviewed-selector,"KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
-MAP-7f3cdd5056df,L1,go:testdata,internal/server/web/hq-hub.test.cjs,622,reviewed-selector,KBMH-003,False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
-MAP-0cb697bc63c5,L1,go:testdata,internal/server/web/hq-hub.test.cjs,746,reviewed-selector,"KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
-MAP-9d9acd4ae5be,L1,go:testdata,internal/server/web/hq-hub.test.cjs,830,reviewed-selector,"KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005"
+MAP-415e22e95c23,L1,go:testdata,internal/server/web/hq-hub.test.cjs,41,reviewed-selector,"WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-f3ae6ad5a85d,L1,go:testdata,internal/server/web/hq-hub.test.cjs,74,reviewed-selector,"WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-a70cc525b9c8,L1,go:testdata,internal/server/web/hq-hub.test.cjs,195,reviewed-selector,WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely,False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-b0b45ac0dc2b,L1,go:testdata,internal/server/web/hq-hub.test.cjs,232,reviewed-selector,"KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-6dbf819152c3,L1,go:testdata,internal/server/web/hq-hub.test.cjs,362,reviewed-selector,"KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-6006bddb9c1e,L1,go:testdata,internal/server/web/hq-hub.test.cjs,489,reviewed-selector,"KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-7f3cdd5056df,L1,go:testdata,internal/server/web/hq-hub.test.cjs,622,reviewed-selector,KBMH-003,False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-0cb697bc63c5,L1,go:testdata,internal/server/web/hq-hub.test.cjs,746,reviewed-selector,"KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-9d9acd4ae5be,L1,go:testdata,internal/server/web/hq-hub.test.cjs,830,reviewed-selector,"KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
+MAP-1255cda487c1,L1,go:testdata,internal/server/web/hq-hub.test.cjs,1072,reviewed-selector,"SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002"
 MAP-cba5c7f3a642,L1,go:testdata,internal/server/web/hq-machine.test.cjs,43,reviewed-selector,"MDX-005 Web HQ Machine view renders KPI sparklines, multi-condition summary, sortable processes with drilldown, and copyable orphans",False,"MDX-005,MDX-006"
 MAP-cc689c673152,L1,go:testdata,internal/server/web/hq-machine.test.cjs,144,reviewed-selector,MDX-006 Web HQ Machine view stays strictly read-only and owner-gated in app.js,False,"MDX-005,MDX-006"
 MAP-2351b58dcd18,L1,Browser,internal/server/web/terminal-keys.test.cjs,104,reviewed-selector,"UCP-002 uncertain legacy key survives capability refresh, retries with its original key label, and renders dismiss",False,"UCP-002,HTR-003,P1C-001"
@@ -2876,55 +2881,57 @@ LEG-85799d2d53a1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHisto
 LEG-7dabdf279027,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift,6,XCTest,testBuiltinWhaleHasBalancedWhitespaceAndCustomIconsAreUnchanged,False,legacy-not-retrospectively-reviewed
 LEG-15108ead5031,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentRefreshGateTests.swift,6,XCTest,testOnlyOneConcurrentRefreshCanEnter,False,legacy-not-retrospectively-reviewed
 LEG-e0086069768a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,8,XCTest,testSplitsAtH2AndKeepsTheHeadingText,False,legacy-not-retrospectively-reviewed
-LEG-5c543f51633b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,14,XCTest,testKeepsContentBeforeTheFirstHeading,False,legacy-not-retrospectively-reviewed
-LEG-99d0ef4c248c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,21,XCTest,testDoesNotSplitInsideAFence,False,legacy-not-retrospectively-reviewed
-LEG-e2de416051e6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,31,XCTest,testNestsH3EntriesUnderTheirSection,False,legacy-not-retrospectively-reviewed
-LEG-7f3652ec6db6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,42,XCTest,testDoesNotRepeatAChildBodyInsideItsParent,False,legacy-not-retrospectively-reviewed
-LEG-f8be10b71a8c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,48,XCTest,testEveryRowHasADistinctID,False,legacy-not-retrospectively-reviewed
-LEG-8ff132690cf1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,54,XCTest,testAnOrphanH3KeepsItsText,False,legacy-not-retrospectively-reviewed
-LEG-5a4a3cedf70f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,60,XCTest,testDoesNotNestOnAnH3InsideAFence,False,legacy-not-retrospectively-reviewed
-LEG-83e0e8b6165a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,66,XCTest,testPreservesTheAuthorOrder,False,legacy-not-retrospectively-reviewed
-LEG-dd189e76aca2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,73,XCTest,testEmptyBoardIsEmpty,False,legacy-not-retrospectively-reviewed
-LEG-5fc311526f3a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,78,XCTest,testDropsTheDocumentTitleFromThePreambleOnly,False,legacy-not-retrospectively-reviewed
-LEG-8551516bf22d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,91,XCTest,testCountsATableByItsRows,False,legacy-not-retrospectively-reviewed
-LEG-fc1b38d85bc4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,103,XCTest,testCountsBulletsWhenThereIsNoTable,False,legacy-not-retrospectively-reviewed
-LEG-10b35db7f808,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,107,XCTest,testProseWithNothingCountableGetsNoBubble,False,legacy-not-retrospectively-reviewed
-LEG-69b1753243a3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,113,XCTest,testOwnContentWinsOverSubHeadings,False,legacy-not-retrospectively-reviewed
-LEG-4135fa26fcda,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,135,XCTest,testASectionWithNoBodyIsCountedByItsEntries,False,legacy-not-retrospectively-reviewed
-LEG-c12f2cb7bd68,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,146,XCTest,testPairsCellsWithTheirHeadings,False,legacy-not-retrospectively-reviewed
-LEG-615993c9b50e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,153,XCTest,testDropsEmptyAndDashCells,False,legacy-not-retrospectively-reviewed
-LEG-51c765432788,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,160,XCTest,testSubtitleIsTheFirstFieldSoRowsCanBeToldApart,False,legacy-not-retrospectively-reviewed
-LEG-63314b1a1df6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,166,XCTest,testSubtitleIsEmptyWhenTheRowHasNothingButItsHead,False,legacy-not-retrospectively-reviewed
-LEG-6b1e1f055bd4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,170,XCTest,testSubtitleSkipsAnEmptyLeadingCell,False,legacy-not-retrospectively-reviewed
-LEG-6e7c6e827455,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,185,XCTest,testGroupsByTopicBiggestFirst,False,legacy-not-retrospectively-reviewed
-LEG-69be27114a0e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,195,XCTest,testTiesBreakOnNameSoTopicsDoNotSwapBetweenPolls,False,legacy-not-retrospectively-reviewed
-LEG-320beb764108,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,200,XCTest,testKeepsEveryEntry,False,legacy-not-retrospectively-reviewed
-LEG-b98a4d83daa9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,207,XCTest,testEmptyIsEmpty,False,legacy-not-retrospectively-reviewed
-LEG-ab4096fecc1a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,217,XCTest,testEveryEntryIsInATopicSoNewestIsOnlyAView,False,legacy-not-retrospectively-reviewed
-LEG-6d65358a194c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,237,XCTest,testFindMatchesTitleIdAndTopic,False,legacy-not-retrospectively-reviewed
-LEG-620c1e4421a8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,243,XCTest,testFindIgnoresCase,False,legacy-not-retrospectively-reviewed
-LEG-c21f2072a49c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,249,XCTest,testEveryTermMustMatchSoTwoWordsNarrow,False,legacy-not-retrospectively-reviewed
-LEG-64e69ce6b2b9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,255,XCTest,testAnEmptyQueryMatchesNothingSoTheCallerShowsTheIndex,False,legacy-not-retrospectively-reviewed
-LEG-f2098e7b8c13,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,266,XCTest,testBoardAgeBuckets,False,legacy-not-retrospectively-reviewed
-LEG-1d19f9aecfd0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,275,XCTest,testBoardAgeSpeaksChineseNaturally,False,legacy-not-retrospectively-reviewed
-LEG-8d8e407434ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,289,XCTest,testSizeReadsAsASize,False,legacy-not-retrospectively-reviewed
-LEG-95857db3a19b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,297,XCTest,testAMachineWithNoSupervisorIsNotAnError,False,legacy-not-retrospectively-reviewed
-LEG-816931a1a40e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,317,XCTest,testTheBudgetMatchesThePhone,False,legacy-not-retrospectively-reviewed
-LEG-adc3fc6d054d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,320,XCTest,testLengthIsWhatAReaderFacesNotTheMarkup,False,legacy-not-retrospectively-reviewed
-LEG-7c94c653088b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,327,XCTest,testAnOrdinarySentenceIsNotAWall,False,legacy-not-retrospectively-reviewed
-LEG-2e0b72655de0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,331,XCTest,testTheMeasuredCellWouldHaveBeenFolded,False,legacy-not-retrospectively-reviewed
+LEG-5c543f51633b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,15,XCTest,testKeepsContentBeforeTheFirstHeading,False,legacy-not-retrospectively-reviewed
+LEG-99d0ef4c248c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,22,XCTest,testDoesNotSplitInsideAFence,False,legacy-not-retrospectively-reviewed
+LEG-e2de416051e6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,32,XCTest,testNestsH3EntriesUnderTheirSection,False,legacy-not-retrospectively-reviewed
+LEG-7f3652ec6db6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,43,XCTest,testDoesNotRepeatAChildBodyInsideItsParent,False,legacy-not-retrospectively-reviewed
+LEG-f8be10b71a8c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,49,XCTest,testEveryRowHasADistinctID,False,legacy-not-retrospectively-reviewed
+LEG-8ff132690cf1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,64,XCTest,testAnOrphanH3KeepsItsText,False,legacy-not-retrospectively-reviewed
+LEG-5a4a3cedf70f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,70,XCTest,testDoesNotNestOnAnH3InsideAFence,False,legacy-not-retrospectively-reviewed
+LEG-83e0e8b6165a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,76,XCTest,testPreservesTheAuthorOrder,False,legacy-not-retrospectively-reviewed
+LEG-dd189e76aca2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,83,XCTest,testEmptyBoardIsEmpty,False,legacy-not-retrospectively-reviewed
+LEG-5fc311526f3a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,88,XCTest,testDropsTheDocumentTitleFromThePreambleOnly,False,legacy-not-retrospectively-reviewed
+LEG-8551516bf22d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,101,XCTest,testCountsATableByItsRows,False,legacy-not-retrospectively-reviewed
+LEG-fc1b38d85bc4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,113,XCTest,testCountsBulletsWhenThereIsNoTable,False,legacy-not-retrospectively-reviewed
+LEG-10b35db7f808,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,117,XCTest,testProseWithNothingCountableGetsNoBubble,False,legacy-not-retrospectively-reviewed
+LEG-69b1753243a3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,123,XCTest,testOwnContentWinsOverSubHeadings,False,legacy-not-retrospectively-reviewed
+LEG-4135fa26fcda,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,145,XCTest,testASectionWithNoBodyIsCountedByItsEntries,False,legacy-not-retrospectively-reviewed
+LEG-c12f2cb7bd68,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,156,XCTest,testPairsCellsWithTheirHeadings,False,legacy-not-retrospectively-reviewed
+LEG-615993c9b50e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,163,XCTest,testDropsEmptyAndDashCells,False,legacy-not-retrospectively-reviewed
+LEG-51c765432788,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,170,XCTest,testSubtitleIsTheFirstFieldSoRowsCanBeToldApart,False,legacy-not-retrospectively-reviewed
+LEG-63314b1a1df6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,176,XCTest,testSubtitleIsEmptyWhenTheRowHasNothingButItsHead,False,legacy-not-retrospectively-reviewed
+LEG-6b1e1f055bd4,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,180,XCTest,testSubtitleSkipsAnEmptyLeadingCell,False,legacy-not-retrospectively-reviewed
+LEG-6e7c6e827455,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,195,XCTest,testGroupsByTopicBiggestFirst,False,legacy-not-retrospectively-reviewed
+LEG-69be27114a0e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,205,XCTest,testTiesBreakOnNameSoTopicsDoNotSwapBetweenPolls,False,legacy-not-retrospectively-reviewed
+LEG-320beb764108,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,210,XCTest,testKeepsEveryEntry,False,legacy-not-retrospectively-reviewed
+LEG-b98a4d83daa9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,217,XCTest,testEmptyIsEmpty,False,legacy-not-retrospectively-reviewed
+LEG-ab4096fecc1a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,226,XCTest,testEveryEntryIsInATopicSoNewestIsOnlyAView,False,legacy-not-retrospectively-reviewed
+LEG-6d65358a194c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,246,XCTest,testFindMatchesTitleIdAndTopic,False,legacy-not-retrospectively-reviewed
+LEG-620c1e4421a8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,253,XCTest,testFindIgnoresCase,False,legacy-not-retrospectively-reviewed
+LEG-c21f2072a49c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,259,XCTest,testEveryTermMustMatchSoTwoWordsNarrow,False,legacy-not-retrospectively-reviewed
+LEG-64e69ce6b2b9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,265,XCTest,testAnEmptyQueryMatchesNothingSoTheCallerShowsTheIndex,False,legacy-not-retrospectively-reviewed
+LEG-f2098e7b8c13,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,275,XCTest,testBoardAgeBuckets,False,legacy-not-retrospectively-reviewed
+LEG-1d19f9aecfd0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,285,XCTest,testBoardAgeSpeaksChineseNaturally,False,legacy-not-retrospectively-reviewed
+LEG-8d8e407434ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,298,XCTest,testSizeReadsAsASize,False,legacy-not-retrospectively-reviewed
+LEG-95857db3a19b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,307,XCTest,testAMachineWithNoSupervisorIsNotAnError,False,legacy-not-retrospectively-reviewed
+LEG-816931a1a40e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,326,XCTest,testTheBudgetMatchesThePhone,False,legacy-not-retrospectively-reviewed
+LEG-adc3fc6d054d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,330,XCTest,testLengthIsWhatAReaderFacesNotTheMarkup,False,legacy-not-retrospectively-reviewed
+LEG-7c94c653088b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,337,XCTest,testAnOrdinarySentenceIsNotAWall,False,legacy-not-retrospectively-reviewed
+LEG-2e0b72655de0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,341,XCTest,testTheMeasuredCellWouldHaveBeenFolded,False,legacy-not-retrospectively-reviewed
+MAP-04d38faa692b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,55,reviewed-selector,testPrependingANewEntryPreservesExistingSectionAndChildIDs,False,SBP-004
 LEG-131a69044c52,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPaneReferenceTests.swift,11,XCTest,testExactTargetsInChineseEnglishInlineCodeAndTableCells,False,legacy-not-retrospectively-reviewed
 LEG-e3bb8773b365,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPaneReferenceTests.swift,20,XCTest,testDoesNotInventTargetsFromNamesURLsPathsOrMalformedIDs,False,legacy-not-retrospectively-reviewed
 LEG-a895ba1e2609,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPaneReferenceTests.swift,28,XCTest,testKnowledgeRendererCanKeepPaneReferencesLiteral,False,legacy-not-retrospectively-reviewed
 LEG-b46e41818746,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPaneReferenceTests.swift,33,XCTest,testInternalURLsAcceptOnlyOneCanonicalPaneArgument,False,legacy-not-retrospectively-reviewed
 LEG-25ff7fd93588,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPaneReferenceTests.swift,44,XCTest,testFailedFocusPreservesTheCLIReasonAndSuccessShowsNoError,False,legacy-not-retrospectively-reviewed
 LEG-89e9a96acba9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPaneReferenceTests.swift,54,XCTest,testProseAndPaneRowsRenderAtNarrowAndWideWidthsInBothAppearances,False,legacy-not-retrospectively-reviewed
-LEG-1a1394c08445,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,6,XCTest,testOwnedHeadingsAreLocalizedWithoutChangingSourceOrIDs,False,legacy-not-retrospectively-reviewed
-LEG-20173b51762b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,23,XCTest,testSessionTableAndUnlabelledNotesAreSeparateWithNoBlockLoss,False,legacy-not-retrospectively-reviewed
-LEG-44c567e99654,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,32,XCTest,testLeadingProseAndExplicitHeadingsStayVisibleInAuthorOrder,False,legacy-not-retrospectively-reviewed
-LEG-5f293b861c4a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,40,XCTest,testFencedTableAndOtherSectionsAreNotReclassifiedAsNotes,False,legacy-not-retrospectively-reviewed
-LEG-1fc006ea6064,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,48,XCTest,testEmptyEntriesAreHiddenAndAttentionBodyIsDisplayedOnlyOnce,False,legacy-not-retrospectively-reviewed
-LEG-7dc19251b3cf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,59,XCTest,testLiftedTopLevelAttentionKeepsItsChildrenAccessible,False,legacy-not-retrospectively-reviewed
+LEG-1a1394c08445,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,7,XCTest,testOwnedHeadingsAreLocalizedWithoutChangingSourceOrIDs,False,legacy-not-retrospectively-reviewed
+LEG-20173b51762b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,24,XCTest,testSessionTableAndUnlabelledNotesAreSeparateWithNoBlockLoss,False,legacy-not-retrospectively-reviewed
+LEG-44c567e99654,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,33,XCTest,testLeadingProseAndExplicitHeadingsStayVisibleInAuthorOrder,False,legacy-not-retrospectively-reviewed
+LEG-5f293b861c4a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,41,XCTest,testFencedTableAndOtherSectionsAreNotReclassifiedAsNotes,False,legacy-not-retrospectively-reviewed
+LEG-1fc006ea6064,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,49,XCTest,testEmptyEntriesAreHiddenAndAttentionBodyIsDisplayedOnlyOnce,False,legacy-not-retrospectively-reviewed
+LEG-7dc19251b3cf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,60,XCTest,testLiftedTopLevelAttentionKeepsItsChildrenAccessible,False,legacy-not-retrospectively-reviewed
+MAP-4789cf807560,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift,71,reviewed-selector,testSidebarPromotesSituationBoardWithBilingualTitle,False,SBP-004
 LEG-eaeffd24738e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BrandMarkTests.swift,40,XCTest,testTheQRCentreMarkLightsTheTopRightPane,False,legacy-not-retrospectively-reviewed
 LEG-bddf8eda4993,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BrandMarkTests.swift,51,XCTest,testTheDrawnLogoLightsTheTopRightPane,False,legacy-not-retrospectively-reviewed
 LEG-a8ac909e19ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BrandMarkTests.swift,65,XCTest,testTheBottomIsOneWidePane,False,legacy-not-retrospectively-reviewed
@@ -3024,6 +3031,12 @@ LEG-7361a20c4a3e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQActivityT
 LEG-9af236398bdc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHintTests.swift,5,XCTest,testBackupObservationSurvivesLegacyWireTextAndLanguageChanges,False,legacy-not-retrospectively-reviewed
 LEG-cbbaff620b45,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHintTests.swift,22,XCTest,testLegacyArchivesAreNotPresentedAsVerifiedAutomaticPoints,False,legacy-not-retrospectively-reviewed
 LEG-2a9b0534c565,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQArchiveHintTests.swift,30,XCTest,testOlderCoreKeepsUnknownValidity,False,legacy-not-retrospectively-reviewed
+MAP-b84bc6e038a3,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,181,reviewed-selector,testSidebarIncludesSituationBoardWithLocalizedTitles,False,SBP-004
+MAP-651c5d868f49,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,196,reviewed-selector,testBoardDocDecodesStructuredPayloadAndRemainsBackwardCompatible,False,SBP-004
+MAP-2c23a442230c,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,229,reviewed-selector,testResourceStoreRefreshesSameSecondBoardTextAndStructuredChanges,False,SBP-004
+MAP-e7127e6d3c00,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,258,reviewed-selector,testExecutiveFleetSortingDrawersAndFiltering,False,SBP-004
+MAP-238051b2d8c7,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,281,reviewed-selector,testOutlineIDsStayStableAcrossPrependsAndMarkdownHandlesStrikethroughAndBreaks,False,SBP-004
+MAP-ad65dbf24be4,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift,292,reviewed-selector,testStructuredBoardViewFitsCompactAndWideWidthsInBothAppearances,False,SBP-004
 LEG-206bfa2b8f12,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,20,XCTest,testAPlanWindowsTierComesFromTheCore,False,legacy-not-retrospectively-reviewed
 LEG-557844f50caa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,32,XCTest,testTheResourceReportDecodesTheWholeSnapshot,False,legacy-not-retrospectively-reviewed
 LEG-87c2a37bf663,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQCardReportTests.swift,53,XCTest,testARedMachineLeadsAndMayWrap,False,legacy-not-retrospectively-reviewed
@@ -3134,8 +3147,8 @@ LEG-bbee510e54de,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePres
 LEG-bd1e3626611f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,42,XCTest,testHistoricalDetailsAreAvailableWithoutDominatingTheDefaultView,False,legacy-not-retrospectively-reviewed
 LEG-910c3e95e5d6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,79,XCTest,testCLIUsesLiteralStdinAndImmutableIdentity,False,legacy-not-retrospectively-reviewed
 LEG-166097fb7988,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,101,XCTest,testOldCoreAndUnknownSchemaAreExplicitErrors,False,legacy-not-retrospectively-reviewed
-LEG-23b8a21f24ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,109,XCTest,testEmptyWorkspacePreparesReviewWithoutSendingAndShowsRegisteredWork,False,legacy-not-retrospectively-reviewed
-LEG-8dec11eadd44,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,136,XCTest,testReviewRequestCannotReplaceGlobalOrScopedDrafts,False,legacy-not-retrospectively-reviewed
+LEG-23b8a21f24ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,110,XCTest,testEmptyWorkspacePreparesReviewWithoutSendingAndShowsRegisteredWork,False,legacy-not-retrospectively-reviewed
+LEG-8dec11eadd44,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,137,XCTest,testReviewRequestCannotReplaceGlobalOrScopedDrafts,False,legacy-not-retrospectively-reviewed
 LEG-43caa65ef79a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,157,XCTest,testLiteralInputOutputBudgetAndTimeout,False,legacy-not-retrospectively-reviewed
 LEG-e67a59f8ce6d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,174,XCTest,testDraftsAreRetainedAcrossScopesAndClosing,False,legacy-not-retrospectively-reviewed
 LEG-aca31377237c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,196,XCTest,testDelayedReadDoesNotReplaceNewSelection,False,legacy-not-retrospectively-reviewed
@@ -3151,22 +3164,22 @@ LEG-4cd52bfa242a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspace
 LEG-5559a6d09ade,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,435,XCTest,testParticipantLabelsUseExactIdentityAndMarkSavedPanesHistorical,False,legacy-not-retrospectively-reviewed
 LEG-e5dcc2a86ece,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,462,XCTest,testAllResourceEntrancesReuseWindowAndPreserveAllDraftScopes,False,legacy-not-retrospectively-reviewed
 LEG-cd8aab69d241,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,508,XCTest,testResourceDestinationsFitCompactAndWideWorkspaceInBothAppearances,False,legacy-not-retrospectively-reviewed
-LEG-cdd93c95860b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,537,XCTest,testQuietPollSkipsUnchangedSourcesButReadsChangedPublicTranscript,False,legacy-not-retrospectively-reviewed
+LEG-cdd93c95860b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,538,XCTest,testQuietPollSkipsUnchangedSourcesButReadsChangedPublicTranscript,False,legacy-not-retrospectively-reviewed
 LEG-d109451e5388,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,556,XCTest,testOverviewIsReadOnlyAndDoesNotParseConversationUntilSelected,False,legacy-not-retrospectively-reviewed
-LEG-054ba33411cc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,582,XCTest,testReadFailureAndRetainedRefreshAreNotEmptyOrOffline,False,legacy-not-retrospectively-reviewed
-LEG-c921abb8962e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,606,XCTest,testDisclosuresAreIndependentAndSurviveNavigationAndReopen,False,legacy-not-retrospectively-reviewed
-LEG-902d7c1b3398,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,623,XCTest,testOverviewAndSidebarGroupEachExplicitMatterExactlyOnce,False,legacy-not-retrospectively-reviewed
-LEG-957964fdded5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,646,XCTest,testOverviewConversationActivityAndLoadingFitCompactAndWideLayouts,False,legacy-not-retrospectively-reviewed
-LEG-07d9449fb1da,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,675,XCTest,testNativeLayoutAndPreview,False,legacy-not-retrospectively-reviewed
-LEG-029d61491dca,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,718,XCTest,testActivityTaxonomyKeepsUnknownAndFailedReceiptsVisible,False,legacy-not-retrospectively-reviewed
-LEG-c98f5468717d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,747,XCTest,testReadingScaleKeepsNavigationHierarchyAndUnrelatedMarkdownDefaults,False,legacy-not-retrospectively-reviewed
-LEG-a7b999151673,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,759,XCTest,testReadableActivityFitsAndRendersWithoutRealHQ,False,legacy-not-retrospectively-reviewed
-LEG-22d99b39addc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,803,XCTest,testReselectingConversationRequestsLatestWithoutDiscardingDraftOrHistory,False,legacy-not-retrospectively-reviewed
-LEG-169251b58fbf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,820,XCTest,testCachedConversationOpensAtLatestAndReselectionReturnsFromHistory,False,legacy-not-retrospectively-reviewed
-LEG-5b0dd115039f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,943,XCTest,testReadingComponentsFitAndRenderInBothLanguagesAndAppearances,False,legacy-not-retrospectively-reviewed
-LEG-9478db2c2659,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1010,XCTest,testToolbarGeometrySurvivesSidebarAndRefreshChanges,False,legacy-not-retrospectively-reviewed
-LEG-f5da34290e14,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1096,XCTest,testSidebarChildrenAreIndentedAndStillSelectAndCollapse,False,legacy-not-retrospectively-reviewed
-LEG-0d184e37cc21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1130,XCTest,testHumanChoiceUsesTheNativeButtonAndPreservesUserDraftsWithoutSending,False,legacy-not-retrospectively-reviewed
+LEG-054ba33411cc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,584,XCTest,testReadFailureAndRetainedRefreshAreNotEmptyOrOffline,False,legacy-not-retrospectively-reviewed
+LEG-c921abb8962e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,608,XCTest,testDisclosuresAreIndependentAndSurviveNavigationAndReopen,False,legacy-not-retrospectively-reviewed
+LEG-902d7c1b3398,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,625,XCTest,testOverviewAndSidebarGroupEachExplicitMatterExactlyOnce,False,legacy-not-retrospectively-reviewed
+LEG-957964fdded5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,648,XCTest,testOverviewConversationActivityAndLoadingFitCompactAndWideLayouts,False,legacy-not-retrospectively-reviewed
+LEG-07d9449fb1da,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,677,XCTest,testNativeLayoutAndPreview,False,legacy-not-retrospectively-reviewed
+LEG-029d61491dca,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,720,XCTest,testActivityTaxonomyKeepsUnknownAndFailedReceiptsVisible,False,legacy-not-retrospectively-reviewed
+LEG-c98f5468717d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,750,XCTest,testReadingScaleKeepsNavigationHierarchyAndUnrelatedMarkdownDefaults,False,legacy-not-retrospectively-reviewed
+LEG-a7b999151673,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,762,XCTest,testReadableActivityFitsAndRendersWithoutRealHQ,False,legacy-not-retrospectively-reviewed
+LEG-22d99b39addc,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,805,XCTest,testReselectingConversationRequestsLatestWithoutDiscardingDraftOrHistory,False,legacy-not-retrospectively-reviewed
+LEG-169251b58fbf,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,823,XCTest,testCachedConversationOpensAtLatestAndReselectionReturnsFromHistory,False,legacy-not-retrospectively-reviewed
+LEG-5b0dd115039f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,945,XCTest,testReadingComponentsFitAndRenderInBothLanguagesAndAppearances,False,legacy-not-retrospectively-reviewed
+LEG-9478db2c2659,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1012,XCTest,testToolbarGeometrySurvivesSidebarAndRefreshChanges,False,legacy-not-retrospectively-reviewed
+LEG-f5da34290e14,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1099,XCTest,testSidebarChildrenAreIndentedAndStillSelectAndCollapse,False,legacy-not-retrospectively-reviewed
+LEG-0d184e37cc21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1132,XCTest,testHumanChoiceUsesTheNativeButtonAndPreservesUserDraftsWithoutSending,False,legacy-not-retrospectively-reviewed
 LEG-3fc6f99f64d1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,28,XCTest,testLongMultilineLeadStaysInsideACompactSidebarRow,False,legacy-not-retrospectively-reviewed
 LEG-074206f10cd3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,38,XCTest,testFullLeadGrowsTheDetailDocumentRatherThanClippingIt,False,legacy-not-retrospectively-reviewed
 LEG-d8ad9d6693f9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,48,XCTest,testTheLastLineIsActuallyDrawnInTheDetail,False,legacy-not-retrospectively-reviewed
@@ -3190,22 +3203,23 @@ LEG-149f390db4e6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAnd
 LEG-e64d3658db7d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift,66,XCTest,testNativeNoteBindingWrapsAndRetainsMultilineText,False,legacy-not-retrospectively-reviewed
 LEG-84632e3475fe,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift,91,XCTest,testLiveWindowResizeUpdatesImageMarksAndPointerMappingWithoutChangingExport,False,legacy-not-retrospectively-reviewed
 LEG-7e90e01ca60e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,8,XCTest,testInlineCodeAndBold,False,legacy-not-retrospectively-reviewed
-LEG-07c4a05d451a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,14,XCTest,testWikiLinksAreEdgesNotText,False,legacy-not-retrospectively-reviewed
-LEG-f426a79e28ba,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,24,XCTest,testAnUnmatchedMarkerStaysLiteral,False,legacy-not-retrospectively-reviewed
-LEG-88a8733c50dd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,30,XCTest,testHeadingsKeepTheirLevel,False,legacy-not-retrospectively-reviewed
-LEG-6b0fff7467aa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,39,XCTest,testTheBoardsTableParsesIntoHeaderAndRows,False,legacy-not-retrospectively-reviewed
-LEG-90907e4ac9b8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,55,XCTest,testPipesWithoutASeparatorAreProse,False,legacy-not-retrospectively-reviewed
-LEG-0e84de381a6c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,63,XCTest,testBulletsGroupAndBreak,False,legacy-not-retrospectively-reviewed
-LEG-20c6dbdca93e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,80,XCTest,testOrderedListsParseWithTheirStart,False,legacy-not-retrospectively-reviewed
-LEG-1f908fa23f63,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,86,XCTest,testAListItemAbsorbsItsContinuationLines,False,legacy-not-retrospectively-reviewed
-LEG-0043e0e5a1c3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,99,XCTest,testContinuationDoesNotSwallowTheNextBlock,False,legacy-not-retrospectively-reviewed
-LEG-ad7d869c95f7,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,111,XCTest,testAFenceKeepsItsContentVerbatim,False,legacy-not-retrospectively-reviewed
-LEG-694db0ee6852,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,116,XCTest,testAnUnclosedFenceStillYieldsItsContent,False,legacy-not-retrospectively-reviewed
-LEG-a3e09139b2d5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,128,XCTest,testDropsAnHTMLComment,False,legacy-not-retrospectively-reviewed
-LEG-fe16e58fbc04,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,133,XCTest,testHandlesOneThatOpensAndClosesMidLine,False,legacy-not-retrospectively-reviewed
-LEG-842792a8fccd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,137,XCTest,testHandlesSeveralAndAMultiLineOne,False,legacy-not-retrospectively-reviewed
-LEG-34820aa4f491,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,141,XCTest,testKeepsTheTextAfterAnUnterminatedComment,False,legacy-not-retrospectively-reviewed
-LEG-38921a88e371,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,147,XCTest,testLeavesOrdinaryAngleBracketsAlone,False,legacy-not-retrospectively-reviewed
+LEG-07c4a05d451a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,15,XCTest,testWikiLinksAreEdgesNotText,False,legacy-not-retrospectively-reviewed
+LEG-f426a79e28ba,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,25,XCTest,testAnUnmatchedMarkerStaysLiteral,False,legacy-not-retrospectively-reviewed
+LEG-88a8733c50dd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,45,XCTest,testHeadingsKeepTheirLevel,False,legacy-not-retrospectively-reviewed
+LEG-6b0fff7467aa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,54,XCTest,testTheBoardsTableParsesIntoHeaderAndRows,False,legacy-not-retrospectively-reviewed
+LEG-90907e4ac9b8,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,70,XCTest,testPipesWithoutASeparatorAreProse,False,legacy-not-retrospectively-reviewed
+LEG-0e84de381a6c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,78,XCTest,testBulletsGroupAndBreak,False,legacy-not-retrospectively-reviewed
+LEG-20c6dbdca93e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,94,XCTest,testOrderedListsParseWithTheirStart,False,legacy-not-retrospectively-reviewed
+LEG-1f908fa23f63,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,101,XCTest,testAListItemAbsorbsItsContinuationLines,False,legacy-not-retrospectively-reviewed
+LEG-0043e0e5a1c3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,114,XCTest,testContinuationDoesNotSwallowTheNextBlock,False,legacy-not-retrospectively-reviewed
+LEG-ad7d869c95f7,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,126,XCTest,testAFenceKeepsItsContentVerbatim,False,legacy-not-retrospectively-reviewed
+LEG-694db0ee6852,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,131,XCTest,testAnUnclosedFenceStillYieldsItsContent,False,legacy-not-retrospectively-reviewed
+LEG-a3e09139b2d5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,142,XCTest,testDropsAnHTMLComment,False,legacy-not-retrospectively-reviewed
+LEG-fe16e58fbc04,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,148,XCTest,testHandlesOneThatOpensAndClosesMidLine,False,legacy-not-retrospectively-reviewed
+LEG-842792a8fccd,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,152,XCTest,testHandlesSeveralAndAMultiLineOne,False,legacy-not-retrospectively-reviewed
+LEG-34820aa4f491,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,156,XCTest,testKeepsTheTextAfterAnUnterminatedComment,False,legacy-not-retrospectively-reviewed
+LEG-38921a88e371,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,162,XCTest,testLeavesOrdinaryAngleBracketsAlone,False,legacy-not-retrospectively-reviewed
+MAP-e6ac063d9393,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,32,reviewed-selector,testStrikethroughAndHTMLBreakInlineParsing,False,SBP-004
 MAP-3360bdd67a0d,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift,15,reviewed-selector,testSummaryTextAlignsWithVisibleSectionsInEnAndZh,False,"MBP-001,MBP-002,MBP-003,MBP-004"
 MAP-d12b54a41fde,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift,41,reviewed-selector,testHQCollapsedAlertStripBannerDoorsAndClickableActs,False,"MBP-001,MBP-002,MBP-003,MBP-004"
 MAP-73714449071c,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift,68,reviewed-selector,testEnvironmentHealthSeverityTiersAndConciseVersionLabel,False,"MBP-001,MBP-002,MBP-003,MBP-004"
@@ -4025,11 +4039,13 @@ LEG-cc3b6d925fb9,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,108,it,c
 LEG-f898dfb4693c,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,128,it,does not start a push request while already backgrounded,False,legacy-not-retrospectively-reviewed
 LEG-77bf282237b3,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,134,it,a request rejected just before a brief inactive interval cannot start an old alternate attempt,False,legacy-not-retrospectively-reviewed
 LEG-cd3d33f35f35,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,147,it,retains the write queue barrier until an aborted transport actually settles,False,legacy-not-retrospectively-reviewed
-MAP-d0b92f02c3a9,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,310,reviewed-selector,"filters sections, entries, and decisions by search query and restores prior open state on clear",False,"BRU-002,AUD-003"
-MAP-b08f96dd2b62,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,338,reviewed-selector,shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane,False,"BRU-002,AUD-003"
-MAP-a0929d9db228,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,372,reviewed-selector,"toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",False,"BRU-002,AUD-003"
-MAP-7211e53ded92,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,419,reviewed-selector,"never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",False,"BRU-002,AUD-003"
-MAP-87b43653126a,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,476,reviewed-selector,"allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",False,"BRU-002,AUD-003"
+MAP-d0b92f02c3a9,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,307,reviewed-selector,"filters sections, entries, and decisions by search query and restores prior open state on clear",False,"BRU-002,AUD-003,SBP-003"
+MAP-b08f96dd2b62,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,335,reviewed-selector,shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane,False,"BRU-002,AUD-003,SBP-003"
+MAP-a0929d9db228,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,369,reviewed-selector,"toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",False,"BRU-002,AUD-003,SBP-003"
+MAP-7211e53ded92,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,416,reviewed-selector,"never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",False,"BRU-002,AUD-003,SBP-003"
+MAP-87b43653126a,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,473,reviewed-selector,"allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",False,"BRU-002,AUD-003,SBP-003"
+MAP-0cefaabeb470,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,705,reviewed-selector,SBP-003 shows explicit loading and error states with Retry and never flashes empty,False,"BRU-002,AUD-003,SBP-003"
+MAP-07e60a374434,L1,RN / mobile harness,mobileapp/src/screens/BoardSheet.test.tsx,775,reviewed-selector,"SBP-003 renders executive zones, inline decision accept/reply without Alert, live pane jump, search expansion, and Raw toggle",False,"BRU-002,AUD-003,SBP-003"
 MAP-55e64ed6b405,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,19,reviewed-selector,AGY-BG-001 shows localized background-running modifier on idle sessions with counts and alert command,False,"AGY-BG-001,CHP-002,BG-SUB-005"
 MAP-f3e98e331c64,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,30,reviewed-selector,AGY-BG-001 preserves error precedence and plain idle/working labels,False,"AGY-BG-001,CHP-002,BG-SUB-005"
 MAP-596420700ef2,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg.test.ts,39,reviewed-selector,CHP-002 detailHeaderSubtitle omits redundant agent name and ordinary status while keeping background notes and context,False,"AGY-BG-001,CHP-002,BG-SUB-005"
@@ -4037,7 +4053,8 @@ MAP-d2554f6ab428,L1,reviewed implementation,mobileapp/src/screens/DetailHeaderBg
 MAP-8af14b50c2bd,L1,reviewed implementation,mobileapp/src/screens/HQOverview.onHold.test.tsx,13,reviewed-selector,HCS-004 Mobile HQOverview and workspaceCounts separate active Following from default-collapsed On hold,False,"HCS-004,CHO-002"
 MAP-f374171b3ab3,L1,reviewed implementation,mobileapp/src/screens/HQOverview.onHold.test.tsx,89,reviewed-selector,CHO-002 HQOverview and workspaceCounts classify external-held matter with working execution participant as ongoing,False,"HCS-004,CHO-002"
 MAP-7b1133d96020,L1,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,60,reviewed-selector,"HOB-002 Needs input cards inside HQOverview omit redundant Your reply needed stamp while preserving question, reason, and tap",False,HOB-002
-MAP-ce4b9f99f200,L1,RN / mobile harness,mobileapp/src/screens/HQResourceCards.test.tsx,71,reviewed-selector,"HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note",False,HOB-001
+MAP-ce4b9f99f200,L1,RN / mobile harness,mobileapp/src/screens/HQResourceCards.test.tsx,72,reviewed-selector,"HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note",False,"HOB-001,SBP-003"
+MAP-de45dba484d7,L1,RN / mobile harness,mobileapp/src/screens/HQResourceCards.test.tsx,194,reviewed-selector,SBP-003 structured Board card shows Board-specific executive posture and freshness separately from machine alerts,False,"HOB-001,SBP-003"
 MAP-dc1a28592145,L1,mobile:jest,mobileapp/src/screens/HQScreen.ux-parity.test.tsx,43,reviewed-selector,"WMU-002 HQConsoleView wires returnSends, fontPref, guest gate, and Trace Jump to chat",False,WMU-002
 MAP-d884138987a2,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx,164,reviewed-selector,"KBHF-003 compact: Takeaways card, collapsed evidence, 3-card standing-rule picker with optional notes, and separate product feedback",False,KBHF-003
 MAP-20a9e227fb2e,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx,168,reviewed-selector,"KBHF-003 regular: Takeaways card, collapsed evidence, 3-card standing-rule picker with optional notes, and separate product feedback",False,KBHF-003
@@ -4070,11 +4087,13 @@ MAP-ada362604f2d,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx
 MAP-e98d4f504760,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,137,reviewed-selector,MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures,False,"DAH-001,MSB-001,MSB-002"
 MAP-f93ac8116925,L1,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,199,reviewed-selector,AGY-LMT-002 renders Antigravity multi-group weekly and 5h session-model quota windows,False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
 MAP-7f66e0d7556c,L1,reviewed implementation,mobileapp/src/screens/attachmentEchoIdentity.test.ts,7,reviewed-selector,AEC-001 dual-representation identity preserves ordered attachment multiplicity,False,AEC-001
-MAP-e07a2666aae4,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,35,reviewed-selector,matches single pane heads and rejects retired or grouped heads,False,"BRU-001,AUD-003"
-MAP-bf9392cdf068,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,45,reviewed-selector,extracts live non-supervisor panes referenced on board and sorts waiting first,False,"BRU-001,AUD-003"
-MAP-51427de5650d,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,77,reviewed-selector,"filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",False,"BRU-001,AUD-003"
-MAP-3623d2bfb110,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,60,reviewed-selector,"ignores URL percent-encodings, native agents, and captures errored-idle state",False,"BRU-001,AUD-003"
-MAP-2b0fa6d1eae7,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,106,reviewed-selector,caps child auto-expansion when many entries match a broad query and filters live panes,False,"BRU-001,AUD-003"
+MAP-e07a2666aae4,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,39,reviewed-selector,matches single pane heads and rejects retired or grouped heads,False,"BRU-001,AUD-003,SBP-003"
+MAP-bf9392cdf068,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,49,reviewed-selector,extracts live non-supervisor panes referenced on board and sorts waiting first,False,"BRU-001,AUD-003,SBP-003"
+MAP-51427de5650d,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,81,reviewed-selector,"filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",False,"BRU-001,AUD-003,SBP-003"
+MAP-3623d2bfb110,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,64,reviewed-selector,"ignores URL percent-encodings, native agents, and captures errored-idle state",False,"BRU-001,AUD-003,SBP-003"
+MAP-2b0fa6d1eae7,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,110,reviewed-selector,caps child auto-expansion when many entries match a broad query and filters live panes,False,"BRU-001,AUD-003,SBP-003"
+MAP-1167956e6f59,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,172,reviewed-selector,"partitions and priority-sorts primary, shell, and reaped panes",False,"BRU-001,AUD-003,SBP-003"
+MAP-dcd960bfc8b0,L1,mobile:jest,mobileapp/src/screens/boardModel.test.ts,179,reviewed-selector,"filters by pill and auto-expands matching panes, drawers, and handoff entries during search",False,"BRU-001,AUD-003,SBP-003"
 MAP-e51f89ef8bda,L1,RN / mobile harness,mobileapp/src/screens/boardSections.test.ts,204,reviewed-selector,reads the shipped $lang legacy board example,False,HQBC-001
 MAP-a510f24094ac,L1,RN / mobile harness,mobileapp/src/screens/detailChrome.test.ts,110,reviewed-selector,PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409,False,"PBI-005,SPC-004"
 MAP-3888bbc0f3df,L1,RN / mobile harness,mobileapp/src/screens/knowledgePresentation.test.ts,49,reviewed-selector,KGC-001 knowledge scope explanations name concrete rule files in both languages,False,"KGC-001,KBTV-003"

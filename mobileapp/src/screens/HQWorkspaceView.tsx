@@ -11,7 +11,7 @@ import {
 import {LoadingMark} from '../ui/LoadingMark';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Agent } from '../api/types';
-import { isAuthError } from '../api/client';
+import { type HQBoard, isAuthError } from '../api/client';
 import type {
   HQProposal,
   HQProposalAction,
@@ -70,6 +70,9 @@ type Props = {
   onResourceExit?: (destination: 'overview' | 'console') => void;
   workspaceMode?: boolean;
   matterSummary?: HQMatterCounts;
+  initialBoard?: HQBoard;
+  initialBoardLoading?: boolean;
+  initialBoardError?: boolean;
 };
 export function HQWorkspaceView(
   props: Props & { renderConsole: (props: Props) => React.ReactNode },
@@ -103,6 +106,11 @@ export function HQWorkspaceView(
   );
   const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
   const [proposalError, setProposalError] = useState<string | null>(null);
+  const [boardCache, setBoardCache] = useState<{
+    client: typeof client;
+    value?: HQBoard;
+    failed?: boolean;
+  } | null>(null);
   const mountedRef = useRef(true);
   const clientRef = useRef(client);
   clientRef.current = client;
@@ -124,6 +132,7 @@ export function HQWorkspaceView(
     retireWorkspace.current();
     setRefreshing(false);
     setRecord(null);
+    setBoardCache(null);
     setSelected(null);
     setBusyProposalId(null);
     setProposalError(null);
@@ -188,6 +197,21 @@ export function HQWorkspaceView(
     clearPrivate,
   );
   useEffect(() => {
+    const reading = resources.readings.board;
+    if (reading.value !== undefined || reading.failed) {
+      setBoardCache({
+        client,
+        value: reading.value,
+        failed: reading.failed,
+      });
+    }
+  }, [client, resources.readings.board]);
+  useEffect(() => {
+    if (boardCache && boardCache.client !== client) {
+      setBoardCache(null);
+    }
+  }, [boardCache, client]);
+  useEffect(() => {
     if (props.prefill || props.openResource) {
       setPage('console');
       setPrefill(props.prefill);
@@ -234,6 +258,15 @@ export function HQWorkspaceView(
     }
     return startReadPolling(task, unavailable ? 60000 : 10000);
   }, [client, supported, pollWorkspace, page, unavailable]);
+  const cachedBoardForClient = boardCache?.client === client ? boardCache : null;
+  const preloadedBoard =
+    resources.readings.board.value ?? cachedBoardForClient?.value;
+  const preloadedBoardError = Boolean(
+    resources.readings.board.failed ?? cachedBoardForClient?.failed,
+  );
+  const preloadedBoardLoading =
+    supported && preloadedBoard === undefined && !preloadedBoardError;
+
   if (!supported || data === null || (navigationCurrent && page === 'console'))
     return (
       <React.Fragment key={navigationIdentity}>
@@ -241,6 +274,9 @@ export function HQWorkspaceView(
           ...props,
           workspaceMode: supported && data !== null,
           matterSummary: data ? workspaceCounts(data) : undefined,
+          initialBoard: preloadedBoard,
+          initialBoardLoading: preloadedBoardLoading,
+          initialBoardError: preloadedBoardError,
           prefill: navigationCurrent ? prefill : undefined,
           openResource: navigationCurrent ? resource : undefined,
           onResourceExit:
@@ -265,6 +301,14 @@ export function HQWorkspaceView(
       </React.Fragment>
     );
   const talk = (text?: string, door?: HQResourceRequest['page']) => {
+    const reading = resources.readings.board;
+    if (reading.value !== undefined || reading.failed) {
+      setBoardCache({
+        client,
+        value: reading.value,
+        failed: reading.failed,
+      });
+    }
     setPrefill(text);
     setResource(door ? { page: door, at: Date.now() } : undefined);
     setPage('console');

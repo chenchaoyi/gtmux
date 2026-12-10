@@ -26,6 +26,20 @@ final class MarkdownTests: XCTestCase {
         // Guessing where a run ends would silently restyle the rest of the sentence.
         XCTAssertEqual(Markdown.parseInline("a ` b"), [.text("a ` b")])
         XCTAssertEqual(Markdown.parseInline("100% ** done"), [.text("100% ** done")])
+        XCTAssertEqual(Markdown.parseInline("keep ~~ unmatched"), [.text("keep ~~ unmatched")])
+    }
+
+    func testStrikethroughAndHTMLBreakInlineParsing() {
+        XCTAssertEqual(
+            Markdown.parseInline("status ~~retired~~ active"),
+            [.text("status "), .strikethrough("retired"), .text(" active")]
+        )
+        XCTAssertEqual(
+            Markdown.parseInline("first line<br>second line<br/>third <br /> fourth"),
+            [.text("first line\nsecond line\nthird\nfourth")]
+        )
+        XCTAssertEqual(mdPlain(Markdown.parseInline("~~done~~<br/>next")), "done\nnext")
+        XCTAssertEqual(mdPlainLength(Markdown.parseInline("~~done~~")), 4)
     }
 
     func testHeadingsKeepTheirLevel() {

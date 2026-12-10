@@ -984,10 +984,14 @@ Text is capped (128 KB, head kept — a board leads with its freshness line and 
 focus).
 
 ```
-200 {"exists":true,"updated_at":1784720000,"text":"# gtmux HQ — situation board\n…"}
+200 {"exists":true,"updated_at":1784720000,"text":"# gtmux HQ — situation board\n…","structured":{"version":1,"freshness":{...},"fleet":{...},"decisions":[...],"panes":[...],"reaped":[...],"untracked_panes":[...],"handoffs":[...],"standing":[...]}}
 200 {"exists":false}              // no board written, or no HQ home on this Mac
 403 {"error":"forbidden: not shared"}   // guest scope
+405 {"error":"method not allowed"}      // non-GET/HEAD
 ```
+`Cache-Control: no-store` is set on every response. `structured` is additive and
+omitted when `exists:false`; older clients ignore it and newer clients degrade to raw
+`text` when talking to older servers.
 
 ### `GET /api/hq/knowledge` — the knowledge index (OWNER only)
 

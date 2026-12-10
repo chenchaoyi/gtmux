@@ -5,7 +5,7 @@
 // language + ordering (needs-you → working → idle → running → Elsewhere) is on display.
 
 import {Agent, PaneRow, ReplyOption, TermTheme, toAgent} from '../api/types';
-import {DigestRow, HQEvent, KnowledgeEntry, KnowledgeIndex, TranscriptTurn} from '../api/client';
+import {BoardStructured, DigestRow, HQBoard, HQEvent, KnowledgeEntry, KnowledgeIndex, TranscriptTurn} from '../api/client';
 
 export const DEMO_DESKTOP_ID = 'demo-desktop-codex';
 export const DEMO_HOME_ID = 'demo-codex-home';
@@ -304,53 +304,289 @@ export function demoHQReply(lang: 'en' | 'zh', text: string, agents = sampleAgen
 // page's three zones are exactly the parts the radar can't show, so Demo must fill
 // them — an empty assessment and an empty feed would demo the page as blank, which
 // is the failure this design replaced.
-export function demoBoard(zh: boolean, agents = sampleAgents()): {exists: boolean; updated_at: number; text: string} {
+export function demoBoard(zh: boolean, agents = sampleAgents()): HQBoard {
+  const now = Math.floor(Date.now() / 1000);
   const hero = agents.find(a => a.pane_id === '%7');
-  if (hero && hero.status !== 'waiting') {
-    const result = hero.status === 'working'
-      ? (zh ? 'api 正在运行测试，暂时无需处理。' : 'api is running its tests; no reply is needed.')
+  const waiting = !hero || hero.status === 'waiting';
+  const updatedAt = waiting ? now - 420 : (hero?.since ?? now - 60);
+  const ageSec = Math.max(0, now - updatedAt);
+
+  const heroHeadline = waiting
+    ? (zh ? '已拆分 verifyToken() 并补全单测，等你批准运行测试套件' : 'Split verifyToken() and added tests; awaiting approval to run test suite')
+    : hero.status === 'working'
+      ? (zh ? '正在运行 auth 测试套件，暂时无需介入' : 'Running the auth test suite; no action needed')
       : hero.task.includes('verified')
-        ? (zh ? 'api 的 6 项测试已通过。' : 'api’s six tests passed.')
-        : (zh ? 'api 的测试未运行，等待新的指示。' : 'api did not run tests and awaits a new instruction.');
-    return {exists: true, updated_at: hero.since ?? 0, text: zh
-      ? `# gtmux HQ 态势板\n\n## 当前进展\n- ${result}\n- web 仍在重构。worker 的重试机制已完成。`
-      : `# gtmux HQ situation board\n\n## Progress\n- ${result}\n- web is still refactoring. worker’s retry backoff is complete.`};
-  }
-  const text = zh
-    ? `# gtmux HQ 态势板
+        ? (zh ? '6 项测试全部通过，可准备提交 PR' : 'All 6 tests passed; ready to open a PR')
+        : (zh ? '测试未运行，等待新的指示' : 'Tests were not run; awaiting next instruction');
 
-## 🔴 当前焦点
-- **api（%7 · 等你拍板）**：auth 中间件重构已切分完 verifyToken()，测试写好了，
-  正卡在「要不要跑测试套件」。我的建议是批准：改动只碰这一个包，测试失败也只是回到当前状态。
-- **web（%11 · 运行中）**：同一条重构线的前端侧，正在抽 token 检查，没有阻塞。
+  const text = waiting
+    ? (zh
+      ? `# gtmux HQ 态势板
 
-## 🟢 正常
-- worker 的 retry backoff 已落地、测试全绿（最近完成）。docs 的 API 参考 v1 端点已起草，
-  待补示例。app 的 dashboard 指标卡已接 /api/stats。infra 在跑 terraform apply。
+## ① 现状 — 在跑的 pane
+| pane | loc | 在做什么 | 状态 | 等你定 |
+|---|---|---|---|---|
+| %7 | api:0.0 | auth 中间件重构 | 正卡在运行测试授权 | 批准运行测试套件 |
+| %11 | web:0.0 | 前端 token 校验抽取 | 工作中，无阻塞 | |
+| %1 | hq:0.0 | 舰队中控 | 运行平稳 | |
+| %8 | worker:0.0 | HTTP client 重试退避 | 已落地，测试全绿 | |
+| %3 | docs:0.0 | API v1 参考文档 | 已起草，待补示例 | |
+| %9 | app:0.0 | Dashboard 指标卡 | 已接 /api/stats（后台 dev server 运行中） | |
 
-## 📌 待办 / 教训
-- api 与 web 同碰 auth 包 → 若两边都要改同一文件，先让 web 停手，避免互相踩。
+### 还等你定的
+**一句话就能定的**
+1. **批准 api（%7）运行 auth 测试套件** —— 我建议批准：改动只碰这一个包，测试失败也只是回到当前状态。
+
+## ② 交接记录
+### 2026-12-09 今日进展
+- **14:20** \`%8\` worker 的 retry backoff 已落地，单测全部通过。
+- **13:45** \`%7\` api 与 \`%11\` web 启动 auth 中间件并行重构。
+
+### 2026-12-08 昨日归档
+- **18:10** \`%3\` docs 起草完成 /v1 端点文档骨架。
+
+## ③ 常备边界
+- **并发编辑保护**：api 与 web 同碰 auth 包时，若需改同一文件先暂停 web，避免互相覆盖。
 `
-    : `# gtmux HQ situation board
+      : `# gtmux HQ situation board
 
-## 🔴 Current focus
-- **api (%7 · needs your call)**: the auth-middleware refactor has verifyToken()
-  split out and tests written, and is blocked on "may I run the test suite?".
-  My read: approve. The change touches one package, and a failure just returns
-  us to where we are now.
-- **web (%11 · working)**: the front-end side of the same refactor, extracting the
-  token check. Not blocked.
+## ① Current focus — live panes
+| pane | loc | Doing | State | Your call |
+|---|---|---|---|---|
+| %7 | api:0.0 | Auth middleware refactor | blocked on permission to run test suite | Approve test run |
+| %11 | web:0.0 | Frontend token check extraction | Working, not blocked | |
+| %1 | hq:0.0 | Fleet supervisor | Monitoring normally | |
+| %8 | worker:0.0 | HTTP client retry backoff | Landed, all tests green | |
+| %3 | docs:0.0 | API v1 reference draft | Drafted endpoints, examples TODO | |
+| %9 | app:0.0 | Dashboard metrics cards | Wired to /api/stats (dev server running) | |
 
-## 🟢 Normal
-- worker landed retry backoff, tests green (most recent finish). docs drafted the v1
-  endpoints, examples still TODO. app wired the dashboard cards to /api/stats.
-  infra is mid terraform apply.
+### Still waiting on you
+**One-line call**
+1. **Approve api (%7) to run the auth test suite** — I recommend approving: the change is isolated to one package, and a failure simply returns to the current state.
 
-## 📌 Open / lessons
-- api and web both touch the auth package. If they need the same file, pause web
-  first so they do not collide.
-`;
-  return {exists: true, updated_at: Math.floor(Date.now() / 1000) - 420, text};
+## ② Handoff log
+### 2026-12-09 Today
+- **14:20** \`%8\` worker landed retry backoff with jitter; unit tests green.
+- **13:45** \`%7\` api and \`%11\` web started parallel auth middleware refactor.
+
+### 2026-12-08 Earlier
+- **18:10** \`%3\` docs drafted /v1 endpoint reference skeleton.
+
+## ③ Standing context
+- **Concurrent edits**: api and web both touch the auth package. Pause web first if both need the same file.
+`)
+    : (zh
+      ? `# gtmux HQ 态势板\n\n## 当前进展\n- ${heroHeadline}\n- web 仍在重构。worker 的重试机制已完成。`
+      : `# gtmux HQ situation board\n\n## Progress\n- ${heroHeadline}\n- web is still refactoring. worker’s retry backoff is complete.`);
+
+  const structured: BoardStructured = {
+    version: 1,
+    freshness: {
+      updated_at: updatedAt,
+      age_sec: ageSec,
+      stale: false,
+      bytes: text.length,
+      lines: text.split('\n').length,
+      oversize: false,
+    },
+    fleet: {
+      total_live: 6,
+      waiting: waiting ? 1 : 0,
+      working: waiting ? 1 : hero?.status === 'working' ? 2 : 1,
+      errored: 0,
+      idle: waiting ? 3 : hero?.status === 'idle' ? 4 : 3,
+      shell: 1,
+      tracked_panes: 6,
+      decisions: waiting ? 1 : 0,
+      open_proposals: 0,
+      active_matters: 3,
+      resource_tier: 'normal',
+      resource_summary: zh ? '机器资源正常' : 'Healthy',
+      hq_verdict: waiting ? 'needs_you' : 'working',
+      drift_untracked: 0,
+      drift_gone: 0,
+    },
+    decisions: waiting
+      ? [
+          {
+            id: 'demo-dec-1',
+            number: 1,
+            group: zh ? '一句话就能定的' : 'One-line call',
+            headline: zh
+              ? '批准 api（%7）运行 auth 测试套件'
+              : 'Approve api (%7) to run the auth test suite',
+            detail: zh
+              ? '改动只碰 internal/auth 一个包，6 项表驱动测试已写好；我建议批准运行。'
+              : 'Isolated to internal/auth with 6 table-driven tests ready. I recommend approving.',
+            has_suggestion: true,
+            matter_id: 'verify-tests',
+          },
+        ]
+      : [],
+    panes: [
+      {
+        id: 'demo-pane-7',
+        pane_id: '%7',
+        loc: 'api:0.0',
+        doing: zh ? 'auth 中间件重构' : 'Auth middleware refactor',
+        dispatched_by: zh ? '用户直派' : 'Direct',
+        state: heroHeadline,
+        headline: heroHeadline,
+        your_call: waiting ? (zh ? '是否批准运行测试套件？' : 'Approve running the test suite?') : undefined,
+        live_present: true,
+        live_status: waiting ? 'waiting' : hero?.status ?? 'idle',
+        live_agent: 'Claude Code',
+        live_since_sec: 240,
+        category: waiting ? 'attention' : hero?.status === 'working' ? 'active' : 'idle',
+      },
+      {
+        id: 'demo-pane-11',
+        pane_id: '%11',
+        loc: 'web:0.0',
+        doing: zh ? '前端 token 校验抽取' : 'Frontend token check extraction',
+        dispatched_by: 'HQ',
+        state: zh ? '正在把 verifyToken 接到路由中间件，无阻塞' : 'Wiring verifyToken into router middleware, not blocked',
+        headline: zh ? '正在把 verifyToken 接到路由中间件' : 'Wiring verifyToken into router middleware',
+        live_present: true,
+        live_status: 'working',
+        live_agent: 'Claude Code',
+        live_since_sec: 95,
+        category: 'active',
+      },
+      {
+        id: 'demo-pane-1',
+        pane_id: '%1',
+        loc: 'hq:0.0',
+        doing: zh ? '舰队中控' : 'Fleet supervisor',
+        state: zh ? '实时巡检 6 个在线会话' : 'Monitoring 6 live sessions',
+        headline: zh ? '实时巡检 6 个在线会话' : 'Monitoring 6 live sessions',
+        live_present: true,
+        live_status: 'working',
+        live_agent: 'Claude Code',
+        live_role: 'supervisor',
+        live_since_sec: 3600,
+        category: 'supervisor',
+      },
+      {
+        id: 'demo-pane-8',
+        pane_id: '%8',
+        loc: 'worker:0.0',
+        doing: zh ? 'HTTP client 重试退避' : 'HTTP client retry backoff',
+        dispatched_by: 'HQ',
+        state: zh ? '指数退避 + jitter 已落地，单测全部通过' : 'Exponential backoff + jitter landed, all tests green',
+        headline: zh ? '重试退避已落地，测试全绿' : 'Retry backoff landed, tests green',
+        live_present: true,
+        live_status: 'idle',
+        live_agent: 'Codex',
+        live_since_sec: 720,
+        category: 'idle',
+      },
+      {
+        id: 'demo-pane-3',
+        pane_id: '%3',
+        loc: 'docs:0.0',
+        doing: zh ? 'API v1 参考文档' : 'API v1 reference draft',
+        state: zh ? '已起草 /v1 端点文档，待补请求示例' : 'Drafted /v1 endpoints, request examples TODO',
+        headline: zh ? '已起草 /v1 端点文档' : 'Drafted /v1 endpoints',
+        live_present: true,
+        live_status: 'idle',
+        live_agent: 'Gemini',
+        live_since_sec: 5400,
+        category: 'idle',
+      },
+      {
+        id: 'demo-pane-9',
+        pane_id: '%9',
+        loc: 'app:0.0',
+        doing: zh ? 'Dashboard 指标卡' : 'Dashboard metrics cards',
+        state: zh ? '已接 /api/stats，后台 npm run dev 运行中' : 'Wired to /api/stats; npm run dev running in background',
+        headline: zh ? '指标卡已接 /api/stats' : 'Metrics cards wired to /api/stats',
+        live_present: true,
+        live_status: 'idle',
+        live_agent: 'Antigravity',
+        live_since_sec: 130,
+        category: 'idle',
+      },
+      {
+        id: 'demo-pane-5',
+        pane_id: '%5',
+        loc: 'infra:0.0',
+        doing: zh ? '基础设施终端' : 'Infra shell',
+        state: zh ? 'terraform apply 执行中' : 'terraform apply in flight',
+        headline: zh ? 'terraform apply 执行中' : 'terraform apply in flight',
+        live_present: true,
+        live_status: 'running',
+        live_agent: 'Claude Code',
+        live_since_sec: 40,
+        category: 'shell',
+      },
+    ],
+    reaped: [
+      {
+        id: 'demo-reaped-4',
+        pane_id: '%4',
+        loc: 'helper:0.0',
+        doing: zh ? '清理旧日志索引' : 'Log index cleanup helper',
+        state: zh ? '已完成并回收' : 'Completed and reclaimed',
+        headline: zh ? '已完成并回收' : 'Completed and reclaimed',
+        live_present: false,
+        category: 'reaped',
+        is_reaped: true,
+      },
+    ],
+    handoffs: [
+      {
+        id: 'demo-handoff-today',
+        date: '2026-12-09',
+        title: zh ? '2026-12-09 今日进展' : '2026-12-09 Today',
+        entries: [
+          {
+            id: 'demo-h-1',
+            time: '14:20',
+            headline: zh ? 'worker 的 retry backoff 落地并测试全绿' : 'worker landed retry backoff with full jitter',
+            body: zh
+              ? '为 HTTP client 补齐 200ms 起步、5s 封顶的指数退避与随机抖动，`client_test.go` 全部通过。'
+              : 'Added exponential backoff (200ms base, 5s cap, full jitter) to the HTTP client; client_test.go is all green.',
+            panes: ['%8'],
+          },
+          {
+            id: 'demo-h-2',
+            time: '13:45',
+            headline: zh ? '启动 api 与 web 的 auth 中间件并行重构' : 'Started parallel auth middleware refactor across api and web',
+            body: zh
+              ? '拆分 verifyToken() 到独立文件，前端同步抽取 token 校验，避免改动耦合。'
+              : 'Split verifyToken() into a dedicated module while web extracts its matching token verifier.',
+            panes: ['%7', '%11'],
+          },
+        ],
+      },
+      {
+        id: 'demo-handoff-earlier',
+        date: '2026-12-08',
+        title: zh ? '2026-12-08 昨日归档' : '2026-12-08 Earlier',
+        entries: [
+          {
+            id: 'demo-h-3',
+            time: '18:10',
+            headline: zh ? '完成 /v1 端点文档骨架起草' : 'Drafted /v1 endpoint reference skeleton',
+            body: zh ? '覆盖 auth、sessions、events 三个主路由，剩余示例等待联调后补齐。' : 'Covered auth, sessions, and events routes; request examples pending integration.',
+            panes: ['%3'],
+          },
+        ],
+      },
+    ],
+    standing: [
+      {
+        id: 'demo-standing-1',
+        label: zh ? '并发编辑保护' : 'Concurrent edit guard',
+        body: zh
+          ? 'api 与 web 同时涉及 auth 包：若两边都要修改同一文件，先暂停 web 避免互相覆盖。'
+          : 'api and web both touch the auth package. Pause web first whenever both need the same file.',
+      },
+    ],
+  };
+
+  return {exists: true, updated_at: updatedAt, text, structured};
 }
 
 // The canned ledger, newest first — the same tiers the real one carries.

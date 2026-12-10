@@ -13,7 +13,6 @@ package hq
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -1238,19 +1237,15 @@ func noteAtPane(pane, msg string) {
 // A board that has never been written is an ORDINARY state, not an error: a fresh HQ has
 // none, and a reader is told that rather than shown a failure.
 func printBoard(asJSON bool) int {
-	text, mod, ok := Board()
 	if asJSON {
-		out, err := json.Marshal(struct {
-			Exists    bool   `json:"exists"`
-			UpdatedAt int64  `json:"updated_at,omitempty"`
-			Text      string `json:"text,omitempty"`
-		}{Exists: ok, UpdatedAt: mod, Text: text})
+		out, err := BoardJSON()
 		if err != nil {
 			return 1
 		}
 		fmt.Println(string(out))
 		return 0
 	}
+	text, _, ok := Board()
 	if !ok {
 		i18n.Say("no situation board yet; HQ writes one as it works",
 			"还没有态势板，HQ 干着干着就会写一份")

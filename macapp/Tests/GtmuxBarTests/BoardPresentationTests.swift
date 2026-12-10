@@ -67,4 +67,18 @@ final class BoardPresentationTests: XCTestCase {
         XCTAssertTrue(BoardPresentation.visible(onlyAsk, liftedID: BoardPresentation.attention(onlyAsk)?.id).isEmpty)
         XCTAssertNil(BoardPresentation.attention(BoardOutline.parse("## 还等你定的\n<!-- empty -->")))
     }
+
+    func testSidebarPromotesSituationBoardWithBilingualTitle() {
+        let original = L10n.shared.mode
+        defer { L10n.shared.mode = original }
+
+        XCTAssertEqual(HQResourcePage.sidebarPages.first, .board)
+        XCTAssertTrue(HQResourcePage.sidebarPages.contains(.board))
+
+        L10n.shared.mode = .en
+        XCTAssertEqual(HQResourcePage.board.title(.shared), "Situation Board")
+
+        L10n.shared.mode = .zh
+        XCTAssertEqual(HQResourcePage.board.title(.shared), "态势板")
+    }
 }

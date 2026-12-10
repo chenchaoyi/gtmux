@@ -2526,6 +2526,23 @@
       "TestPlaybookAndSeedAgreeOnTheHeadings"
     ]
   },
+  "internal/hq/boardparse_pbt_test.go": {
+    "cases": [
+      "PBT-028"
+    ],
+    "selectors": [
+      "TestPBT028_ParseBoardRobustnessDriftConservationAndStableIDs"
+    ]
+  },
+  "internal/hq/boardparse_test.go": {
+    "cases": [
+      "SBP-001"
+    ],
+    "selectors": [
+      "TestSBP001_ParseBoardBilingualAndLiveCorrelation",
+      "TestSBP001_ParseBoardCustomFallbackAndStableHandoffIDs"
+    ]
+  },
   "internal/hq/boardsize_test.go": {
     "cases": [
       "DCC-003"
@@ -5082,6 +5099,14 @@
       "TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup"
     ]
   },
+  "internal/server/hq_board_test.go": {
+    "cases": [
+      "SBP-001"
+    ],
+    "selectors": [
+      "TestSBP001_HandleHQBoardStructuredNoStoreAndMethodGuard"
+    ]
+  },
   "internal/server/hq_knowledge_phase1_test.go": {
     "cases": [
       "KBP1-002",
@@ -5484,7 +5509,8 @@
       "KBMH-003",
       "KBTV-002",
       "KBHF-002",
-      "PHP2-005"
+      "PHP2-005",
+      "SBP-002"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -5496,7 +5522,8 @@
       "KBMH-003",
       "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
       "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
-      "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly"
+      "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
+      "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle"
     ]
   },
   "internal/server/web/hq-machine.test.cjs": {
@@ -6116,6 +6143,22 @@
       "TestGSS005ManagerStorageReadiness"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift": {
+    "cases": [
+      "SBP-004"
+    ],
+    "selectors": [
+      "testPrependingANewEntryPreservesExistingSectionAndChildIDs"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/BoardPresentationTests.swift": {
+    "cases": [
+      "SBP-004"
+    ],
+    "selectors": [
+      "testSidebarPromotesSituationBoardWithBilingualTitle"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/BrandProgressMarkTests.swift": {
     "cases": [
       "MBL-001"
@@ -6172,6 +6215,19 @@
     ],
     "selectors": [
       "testSameSnapshotAfterReadOutageRetriesIncompleteSweep"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift": {
+    "cases": [
+      "SBP-004"
+    ],
+    "selectors": [
+      "testSidebarIncludesSituationBoardWithLocalizedTitles",
+      "testBoardDocDecodesStructuredPayloadAndRemainsBackwardCompatible",
+      "testResourceStoreRefreshesSameSecondBoardTextAndStructuredChanges",
+      "testExecutiveFleetSortingDrawersAndFiltering",
+      "testOutlineIDsStayStableAcrossPrependsAndMarkdownHandlesStrikethroughAndBreaks",
+      "testStructuredBoardViewFitsCompactAndWideWidthsInBothAppearances"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQCardReportTests.swift": {
@@ -6373,6 +6429,15 @@
       "testAGYLMT002_AntigravitySessionModelPaceAndTitle"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
+    "cases": [
+      "SBP-004"
+    ],
+    "selectors": [
+      "testAllResourceEntrancesReuseWindowAndPreserveAllDraftScopes",
+      "testResourceDestinationsFitCompactAndWideWorkspaceInBothAppearances"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift": {
     "cases": [
       "LAP-005"
@@ -6382,6 +6447,14 @@
       "testLAP005RejectsOtherRoutesAndCommandText",
       "testLAP005BundleDeclaresFileSchemeAndPreservesUsage",
       "testLAP005PackagedHostOpensRegisteredArtifact"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/MarkdownTests.swift": {
+    "cases": [
+      "SBP-004"
+    ],
+    "selectors": [
+      "testStrikethroughAndHTMLBreakInlineParsing"
     ]
   },
   "macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift": {
@@ -7507,14 +7580,17 @@
   "mobileapp/src/screens/BoardSheet.test.tsx": {
     "cases": [
       "BRU-002",
-      "AUD-003"
+      "AUD-003",
+      "SBP-003"
     ],
     "selectors": [
       "filters sections, entries, and decisions by search query and restores prior open state on clear",
       "shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane",
       "toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",
       "never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",
-      "allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen"
+      "allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",
+      "SBP-003 shows explicit loading and error states with Retry and never flashes empty",
+      "SBP-003 renders executive zones, inline decision accept/reply without Alert, live pane jump, search expansion, and Raw toggle"
     ]
   },
   "mobileapp/src/screens/ChatReceiptOwnerLifetime.test.tsx": {
@@ -7659,10 +7735,12 @@
   },
   "mobileapp/src/screens/HQResourceCards.test.tsx": {
     "cases": [
-      "HOB-001"
+      "HOB-001",
+      "SBP-003"
     ],
     "selectors": [
-      "HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note"
+      "HOB-001 Board card summarizes table-leading board without raw headers, opens on tap, shows on-hold count, and Usage shows quota note",
+      "SBP-003 structured Board card shows Board-specific executive posture and freshness separately from machine alerts"
     ]
   },
   "mobileapp/src/screens/HQScreen.association.test.tsx": {
@@ -8221,14 +8299,17 @@
   "mobileapp/src/screens/boardModel.test.ts": {
     "cases": [
       "BRU-001",
-      "AUD-003"
+      "AUD-003",
+      "SBP-003"
     ],
     "selectors": [
       "matches single pane heads and rejects retired or grouped heads",
       "extracts live non-supervisor panes referenced on board and sorts waiting first",
       "filters decisions, sections, and ### entries case-insensitively and returns auto-expand keys",
       "ignores URL percent-encodings, native agents, and captures errored-idle state",
-      "caps child auto-expansion when many entries match a broad query and filters live panes"
+      "caps child auto-expansion when many entries match a broad query and filters live panes",
+      "partitions and priority-sorts primary, shell, and reaped panes",
+      "filters by pill and auto-expands matching panes, drawers, and handoff entries during search"
     ]
   },
   "mobileapp/src/screens/boardSections.test.ts": {

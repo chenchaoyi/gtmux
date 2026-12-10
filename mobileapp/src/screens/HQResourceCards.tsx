@@ -16,12 +16,14 @@ import { tightestPerPlan, usageDoorValue } from './hqHeaderModel';
 import { knowledgeValue } from './knowledgeModel';
 import {
   boardCardBrief,
+  boardCardExecutiveSummary,
   workspaceCounts,
   workspaceSummary,
 } from './hqWorkspaceModel';
 import { boardAge, planLabel } from './hqZones';
 import { machineWarn } from './usageModel';
 import type { HQResourceReadings } from './useHQResourceSummaries';
+import { darkCodeBackground } from '../ui/codeReading';
 
 export function HQResourceCards({
   data,
@@ -42,12 +44,23 @@ export function HQResourceCards({
 }) {
   const { fontScale } = useWindowDimensions();
   const stacked = fontScale > 1.3 || width < 350;
+  const dark = darkCodeBackground(pal.bg);
   const t = (en: string, cn: string) => (zh ? cn : en);
   const board = readings.board.value;
   const boardUpdated = board?.exists
     ? boardAge(board.updated_at, data.overview.generated_at, zh)
     : '';
+  const boardExecutive = useMemo(() => {
+    if (!board?.structured) return null;
+    return boardCardExecutiveSummary(
+      board.structured,
+      boardUpdated,
+      zh,
+      stacked ? '\n' : ' · ',
+    );
+  }, [board?.structured, boardUpdated, zh, stacked]);
   const boardBrief = useMemo(() => {
+    if (boardExecutive) return '';
     const first = parseBoardSections(board?.text ?? '')[0];
     return first
       ? boardCardBrief(
@@ -57,7 +70,7 @@ export function HQResourceCards({
           zh,
         )
       : '';
-  }, [board?.text, boardUpdated, zh]);
+  }, [boardExecutive, board?.text, boardUpdated, zh]);
   const counts = workspaceCounts(data);
   const knowledge = readings.knowledge.value;
   const usage = readings.usage.value;
@@ -77,8 +90,29 @@ export function HQResourceCards({
     machine?.tier === 'amber' || machine?.tier === 'red'
       ? machineWarn(machine, zh) || t('Resource warning', '本机资源警示')
       : '';
-  const warningColor =
-    machine?.tier === 'red' ? StatusColor.waiting : ERRORED_COLOR;
+  const isRedWarning = machine?.tier === 'red';
+  const warningColor = isRedWarning ? StatusColor.waiting : ERRORED_COLOR;
+  const warningBannerBg = isRedWarning
+    ? dark
+      ? '#2A1618'
+      : '#FEF2F2'
+    : dark
+    ? '#282012'
+    : '#FFFBEB';
+  const warningBannerBorder = isRedWarning
+    ? dark
+      ? 'rgba(248,113,113,0.42)'
+      : '#FCA5A5'
+    : dark
+    ? 'rgba(251,191,36,0.38)'
+    : '#FCD34D';
+  const warningBannerFg = isRedWarning
+    ? dark
+      ? '#FCA5A5'
+      : '#B91C1C'
+    : dark
+    ? '#FCD34D'
+    : '#92400E';
   const warningText = warning
     ? `${t('Local resources', '本机资源')} · ${warning}`
     : '';
@@ -101,8 +135,11 @@ export function HQResourceCards({
       key: 'board',
       icon: 'layout',
       title: t('Board', '态势板'),
-      value: workspaceSummary(counts, zh, stacked ? '\n' : ' · '),
+      value:
+        boardExecutive?.value ??
+        workspaceSummary(counts, zh, stacked ? '\n' : ' · '),
       note:
+        boardExecutive?.note ||
         boardBrief ||
         (board
           ? board.exists
@@ -144,91 +181,97 @@ export function HQResourceCards({
     },
   ];
   return (
-    <View testID="hq-resource-summaries" style={[s.grid, wide && s.wide]}>
-      {resources.map(resource => {
-        const page = resource.key;
-        const label = `${resource.title}. ${resource.value}${
-          resource.note ? '. ' + resource.note : ''
-        }${resource.failed && resource.loaded ? '. ' + previous : ''}${
-          resource.key === 'board' && warningText
-            ? '. ' +
-              warningText +
-              (readings.usage.failed ? '. ' + previous : '')
-            : ''
-        }`;
-        const style = [
-          s.card,
-          { backgroundColor: pal.surface, borderColor: pal.divider },
-          wide
-            ? s.column
-            : resource.key === 'board' || stacked
-            ? s.full
-            : s.half,
-        ];
-        const content = (
-          <>
-            <View style={s.heading}>
-              <SIcon name={resource.icon} size={20} color={pal.fg2} />
-              <Text style={[s.label, { color: pal.fg2 }]}>
-                {resource.title}
+    <View testID="hq-resource-summaries" style={s.wrap}>
+      <View style={[s.grid, wide && s.wide]}>
+        {resources.map(resource => {
+          const page = resource.key;
+          const label = `${resource.title}. ${resource.value}${
+            resource.note ? '. ' + resource.note : ''
+          }${resource.failed && resource.loaded ? '. ' + previous : ''}`;
+          const style = [
+            s.card,
+            { backgroundColor: pal.surface, borderColor: pal.divider },
+            wide
+              ? s.column
+              : resource.key === 'board' || stacked
+              ? s.full
+              : s.half,
+          ];
+          return (
+            <TouchableOpacity
+              key={resource.key}
+              testID={`hq-resource-${resource.key}`}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              onPress={() => onOpen(page)}
+              style={style}
+            >
+              <View style={s.heading}>
+                <SIcon name={resource.icon} size={20} color={pal.fg2} />
+                <Text style={[s.label, { color: pal.fg2 }]}>
+                  {resource.title}
+                </Text>
+                <DisclosureChevron open={false} color={pal.fg2} />
+              </View>
+              <Text style={[s.value, { color: pal.fg }]}>
+                {resource.value.replace(
+                  /\s+·\s+/g,
+                  resource.key === 'usage' ? '\n' : ' · ',
+                )}
               </Text>
-              <DisclosureChevron open={false} color={pal.fg2} />
-            </View>
-            <Text style={[s.value, { color: pal.fg }]}>
-              {resource.value.replace(
-                /\s+·\s+/g,
-                resource.key === 'usage' ? '\n' : ' · ',
+              {!!resource.note && (
+                <Text numberOfLines={2} style={[s.note, { color: pal.fg2 }]}>
+                  {resource.note}
+                </Text>
               )}
+              {resource.failed && resource.loaded && (
+                <Text style={[s.note, { color: pal.fg2 }]}>{previous}</Text>
+              )}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {!!warningText && (
+        <TouchableOpacity
+          testID="hq-resource-warning"
+          accessibilityRole="button"
+          accessibilityLabel={
+            warningText + (readings.usage.failed ? '. ' + previous : '')
+          }
+          onPress={() => onOpen('usage')}
+          style={[
+            s.warningBanner,
+            {
+              backgroundColor: warningBannerBg,
+              borderColor: warningBannerBorder,
+            },
+          ]}
+        >
+          <SIcon name="server" size={18} color={warningColor} />
+          <View style={s.warningContent}>
+            <Text style={[s.warningTitle, { color: warningBannerFg }]}>
+              {warningText}
             </Text>
-            {!!resource.note && (
-              <Text numberOfLines={2} style={[s.note, { color: pal.fg2 }]}>
-                {resource.note}
-              </Text>
-            )}
-            {resource.failed && resource.loaded && (
+            {readings.usage.failed && (
               <Text style={[s.note, { color: pal.fg2 }]}>{previous}</Text>
             )}
-            {resource.key === 'board' && !!warningText && (
-              <View
-                testID="hq-resource-warning"
-                style={[s.warning, { borderTopColor: pal.divider }]}
-              >
-                <SIcon name="server" size={20} color={warningColor} />
-                <View style={s.warningContent}>
-                  <Text style={[s.note, { color: pal.fg }]}>{warningText}</Text>
-                  {readings.usage.failed && (
-                    <Text style={[s.note, { color: pal.fg2 }]}>{previous}</Text>
-                  )}
-                </View>
-              </View>
-            )}
-          </>
-        );
-        return (
-          <TouchableOpacity
-            key={resource.key}
-            testID={`hq-resource-${resource.key}`}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            onPress={() => onOpen(page)}
-            style={style}
-          >
-            {content}
-          </TouchableOpacity>
-        );
-      })}
+          </View>
+          <DisclosureChevron open={false} color={warningBannerFg} />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
 const s = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 6 },
+  wrap: { gap: 10, marginBottom: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   wide: { flexWrap: 'nowrap' },
   card: {
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 14,
     minHeight: 100,
-    gap: 9,
+    gap: 8,
   },
   full: { width: '100%' },
   half: { flexGrow: 1, flexBasis: '46%', minWidth: 0 },
@@ -242,11 +285,16 @@ const s = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   note: { fontSize: 13, lineHeight: 19 },
-  warning: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 9,
+  warningBanner: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    minHeight: 44,
     flexDirection: 'row',
-    gap: 8,
+    alignItems: 'center',
+    gap: 10,
   },
-  warningContent: { flex: 1, gap: 3 },
+  warningContent: { flex: 1, minWidth: 0, gap: 2 },
+  warningTitle: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
 });
