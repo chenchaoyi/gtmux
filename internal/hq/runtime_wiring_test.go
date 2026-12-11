@@ -97,7 +97,7 @@ func TestPHRW003_ExtractSuppressedAlertsAndPassiveOmissionSelfCheckHint(t *testi
 	recs := []events.Record{
 		{Ts: now - 900, Event: "gtmux:audit:hq-notify", Pane: "%7", Summary: "suppressed:harm-budget-reserved · harm=high · Deploy red"},
 		{Ts: now - 800, Event: "gtmux:audit:hq-notify", Pane: "%8", Summary: "sent=1 · harm=medium · PR green"}, // sent: ignore
-		{Ts: now - 700, Event: AuditEventYielded, Pane: "%9", Summary: "yielded-to-user (send · active-user-focus)"},
+		{Ts: now - 700, Event: AuditEventYielded, Pane: "%9", Summary: "yielded-to-user (send · action-lease-held)"},
 		{Ts: now - 500, Event: "UserPromptSubmit", Pane: "%7", Summary: "inspect deployment logs now"}, // high harm -> any human takeover
 		{Ts: now - 400, Origin: "instruction", Pane: "%9", Summary: "fix the stuck migration script"},  // medium harm + rescue cue
 	}

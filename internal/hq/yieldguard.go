@@ -96,7 +96,13 @@ func CheckCommanderYield(req YieldRequest, snap YieldSnapshot) YieldVerdict {
 	return YieldVerdict{Yield: false}
 }
 
-var acquireActionLeaseFn = AcquireActionLease
+var (
+	acquireActionLeaseFn = AcquireActionLease
+	yieldReachFn         = func(paneID string) (dispatch.ReachReason, bool) {
+		return dispatch.Reach(dispatchbridge.DispatchIO(paneID))
+	}
+	yieldAgentDriverKeyFn = radar.AgentDriverKey
+)
 
 // EnforceCommanderYield executes the complete pre-flight Yield-to-Commander protocol
 // for an L2 autonomous action: acquires a single-flight repo/branch action lease
@@ -111,6 +117,9 @@ func EnforceCommanderYield(
 ) (YieldVerdict, func()) {
 	if req.Now <= 0 {
 		req.Now = time.Now().Unix()
+	}
+	if req.ObservedSeq <= 0 {
+		req.ObservedSeq = max(events.LatestSeq(), events.CurrentSeq())
 	}
 	if snapFn == nil {
 		snapFn = GatherYieldSnapshot
@@ -214,10 +223,9 @@ func GatherYieldSnapshot(paneID, sessionName string, observedSeq int64) YieldSna
 		}
 	}
 	if paneID != "" {
-		if !dispatch.BoxEmpty(dispatchbridge.DispatchIO(paneID)) {
-			snap.DraftPresent = true
-			snap.ComposerClear = false
-		}
+		reason, ok := yieldReachFn(paneID)
+		hasAgentComposer := yieldAgentDriverKeyFn(paneID) != ""
+		applyPaneReachToSnapshot(&snap, reason, ok, hasAgentComposer)
 	}
 	if paneID != "" || sessionName != "" {
 		if raw, err := tmux.Run("list-clients", "-F", "#{pane_id}\t#{session_name}\t#{client_activity}"); err == nil {
@@ -229,6 +237,29 @@ func GatherYieldSnapshot(paneID, sessionName string, observedSeq int64) YieldSna
 		}
 	}
 	return snap
+}
+
+// applyPaneReachToSnapshot translates a dispatch.Reach probe into YieldSnapshot
+// composer flags. Bare shells or exited panes have no agent composer, so
+// ReachUnreadable does not falsely yield when no known agent driver is running;
+// an actual draft, waiting menu, feedback survey, or copy-mode still blocks.
+func applyPaneReachToSnapshot(snap *YieldSnapshot, reason dispatch.ReachReason, ok bool, hasAgentComposer bool) {
+	if ok {
+		return
+	}
+	switch reason {
+	case dispatch.ReachDraft:
+		snap.DraftPresent = true
+		snap.ComposerClear = false
+	case dispatch.ReachWaiting, dispatch.ReachCopyMode, dispatch.ReachFeedbackSurvey:
+		snap.ComposerClear = false
+	case dispatch.ReachUnreadable:
+		if hasAgentComposer {
+			snap.ComposerClear = false
+		}
+	default:
+		snap.ComposerClear = false
+	}
 }
 
 // parseFocusedClientIdle scans ALL attached tmux clients matching paneID or

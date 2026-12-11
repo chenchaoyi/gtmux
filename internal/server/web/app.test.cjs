@@ -4009,3 +4009,36 @@ test('SUH-001 Web app unwraps omission snapshot, preserves omissionDraft on fail
     assert.deepEqual(notices, [expectedNotice]);
   }
 });
+
+test('R3H-002 Web isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations', () => {
+  const src = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const fnMatch = src.match(/function isSystemWakePrompt\(prompt, from\) \{[\s\S]*?\n  \}/);
+  assert.ok(fnMatch, 'expected isSystemWakePrompt definition');
+  const isSystemWakePrompt = new Function('prompt', 'from', fnMatch[0].replace(/^function isSystemWakePrompt\(prompt, from\) \{/, '').replace(/\}$/, ''));
+
+  const systemCases = [
+    '[gtmux HQ inbox notice req-1; HQ coordination]\n[gtmux HQ coordination] Read inbox',
+    '[gtmux HQ coordination] New replies available.\nSecond line',
+    '[gtmux HQ reply to agent request req-2; source %5]\nProceed with verification',
+    '[gtmux agent note] HQ is available for async reports.\nDetails',
+    '[gtmux goal-step s1; action a1; ref r1]\nExecute step',
+    '[gtmux relay req-3]\nPayload line',
+    '<system-reminder>hook note</system-reminder>\n» · gtmux·tick │ 1 pending\n[gtmux session binding] 0123456789abcdef0123456789abcdef',
+    '<task-notification><task-id>t1</task-id></task-notification>\n» ◆ gtmux·waiting %14 │ goal:"line 1\n» · gtmux·tick" · #112233',
+  ];
+  for (const s of systemCases) {
+    assert.equal(isSystemWakePrompt(s, null), true, `expected system wake for: ${s}`);
+  }
+
+  const humanCases = [
+    '[gtmux workspace message msg-1; matter fleet]\nPlease review PR #2142',
+    '<system-reminder>ctx</system-reminder>\n[gtmux workspace message msg-2; matter auth]\nFix auth bug',
+    '» ◆ gtmux·waiting %14 │ goal:"check why\n» · gtmux·tick" · #112233\nUser typed follow-up instruction',
+    'Explain why [gtmux goal-step 1] fired',
+  ];
+  for (const s of humanCases) {
+    assert.equal(isSystemWakePrompt(s, null), false, `expected human prompt for: ${s}`);
+  }
+  // Explicit HQ sender stays HQ (not system wake).
+  assert.equal(isSystemWakePrompt('[gtmux HQ reply to agent request req-2; source %5]\nProceed', {kind: 'hq', label: 'HQ'}), false);
+});

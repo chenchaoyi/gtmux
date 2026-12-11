@@ -140,8 +140,10 @@ func EstimatePresence(prev PresenceSnapshot, sample PresenceSample, cfg Presence
 		effectiveIdle = tmuxIdle
 	}
 
-	// 2. Away check: sustained inactivity across all available signals.
-	isAway := hasSignal && effectiveIdle >= cfg.AwaySec
+	// 2. Away check: sustained inactivity across all available signals, or missing
+	// signal while already Away (e.g., transient ioreg timeout with no tmux clients).
+	// Absence of telemetry must never fabricate a return-from-away breakpoint.
+	isAway := (hasSignal && effectiveIdle >= cfg.AwaySec) || (!hasSignal && prev.State == PresenceAway)
 	if isAway {
 		if prev.State != PresenceAway {
 			out.State = PresenceAway
@@ -150,8 +152,14 @@ func EstimatePresence(prev PresenceSnapshot, sample PresenceSample, cfg Presence
 			if out.AwaySince < 0 {
 				out.AwaySince = 0
 			}
-		} else if out.AwaySince == 0 {
-			out.AwaySince = prev.StateSince
+		} else {
+			out.State = PresenceAway
+			out.StateSince = prev.StateSince
+			if prev.AwaySince > 0 {
+				out.AwaySince = prev.AwaySince
+			} else {
+				out.AwaySince = prev.StateSince
+			}
 		}
 		out.FocusWindowKey = ""
 		out.FocusSince = 0
@@ -323,13 +331,31 @@ func savePresence(snap PresenceSnapshot) {
 	_ = state.WritePrivateFile(presenceFilePath(), b)
 }
 
+var (
+	presenceReadHIDFn  = readPlatformHIDIdleSec
+	presenceReadTmuxFn = func() string {
+		out, _ := tmux.Run("list-clients", "-F", "#{client_activity}\t#{session_name}\t#{window_id}\t#{pane_id}")
+		return out
+	}
+)
+
+// shouldSavePresence reports whether presence.json should be rewritten.
+// Steady Away ticks suppress periodic heartbeat rewrites so an idle machine
+// incurs zero disk writes while waiting for the commander to return.
+func shouldSavePresence(prev, next PresenceSnapshot) bool {
+	if next.State == PresenceAway && prev.State == PresenceAway && next.FocusWindowKey == prev.FocusWindowKey {
+		return false
+	}
+	return next.State != prev.State || next.FocusWindowKey != prev.FocusWindowKey || next.UpdatedAt-prev.UpdatedAt >= 60
+}
+
 // presenceSweep runs inside serve's SlowTickEval. It samples platform HID idle and
 // tmux client activity without CGO and writes presence.json only on state changes
-// or >=60s heartbeats to prevent disk-write churn.
+// or >=60s heartbeats (and never rewrites during steady Away) to prevent disk churn.
 func presenceSweep(now int64, recentPaneFinished bool) PresenceSnapshot {
 	prev := LoadPresence()
-	hidSec, hasHID := readPlatformHIDIdleSec()
-	tmuxOut, _ := tmux.Run("list-clients", "-F", "#{client_activity}\t#{session_name}\t#{window_id}\t#{pane_id}")
+	hidSec, hasHID := presenceReadHIDFn()
+	tmuxOut := presenceReadTmuxFn()
 	tmuxIdle, activeKey, hasTmux := parseTmuxClientPresence(tmuxOut, now)
 
 	next := EstimatePresence(prev, PresenceSample{
@@ -342,7 +368,7 @@ func presenceSweep(now int64, recentPaneFinished bool) PresenceSnapshot {
 		RecentPaneFinished: recentPaneFinished,
 	}, DefaultPresenceConfig())
 
-	if next.State != prev.State || next.FocusWindowKey != prev.FocusWindowKey || next.UpdatedAt-prev.UpdatedAt >= 60 {
+	if shouldSavePresence(prev, next) {
 		savePresence(next)
 	}
 	return next

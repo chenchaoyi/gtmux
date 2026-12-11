@@ -145,3 +145,49 @@ func TestINS2_003_InsightsReviewAndKBEndpointsAuth(t *testing.T) {
 		}
 	}
 }
+
+func TestR3H001_InsightsEndpointsClampHugeDays(t *testing.T) {
+	var gotInsightsDays, gotSessionsDays, gotReviewDays int
+	s := New(Config{Addr: "127.0.0.1:0", Token: testToken}, Deps{
+		Insights: func(days int, agent, project string, refresh bool) (any, error) {
+			gotInsightsDays = days
+			return map[string]any{"days": days}, nil
+		},
+		InsightsSessions: func(days int, agent, project string, frictionOnly bool, limit int) (any, error) {
+			gotSessionsDays = days
+			return map[string]any{"total": 0, "sessions": []any{}}, nil
+		},
+		InsightsGenerateReview: func(days int, agent, project string) (any, error) {
+			gotReviewDays = days
+			return map[string]any{"days": days}, nil
+		},
+	})
+	h := s.Handler()
+
+	// Huge in-range int64 days on GET /api/insights.
+	req := httptest.NewRequest(http.MethodGet, "/api/insights?days=999999999", nil)
+	req.Header.Set("Authorization", "Bearer "+testToken)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || gotInsightsDays != maxInsightsDays {
+		t.Fatalf("GET /api/insights?days=999999999 => status=%d days=%d, want 200/%d", rec.Code, gotInsightsDays, maxInsightsDays)
+	}
+
+	// Overflowing decimal string on GET /api/insights/sessions.
+	req2 := httptest.NewRequest(http.MethodGet, "/api/insights/sessions?days=99999999999999999999999", nil)
+	req2.Header.Set("Authorization", "Bearer "+testToken)
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, req2)
+	if rec2.Code != http.StatusOK || gotSessionsDays != maxInsightsDays {
+		t.Fatalf("GET /api/insights/sessions overflow => status=%d days=%d, want 200/%d", rec2.Code, gotSessionsDays, maxInsightsDays)
+	}
+
+	// Huge days on POST /api/insights/review.
+	req3 := httptest.NewRequest(http.MethodPost, "/api/insights/review", bytes.NewBufferString(`{"days":999999999}`))
+	req3.Header.Set("Authorization", "Bearer "+testToken)
+	rec3 := httptest.NewRecorder()
+	h.ServeHTTP(rec3, req3)
+	if rec3.Code != http.StatusOK || gotReviewDays != maxInsightsDays {
+		t.Fatalf("POST /api/insights/review huge days => status=%d days=%d, want 200/%d", rec3.Code, gotReviewDays, maxInsightsDays)
+	}
+}

@@ -14,6 +14,7 @@ import (
 // HoldTriggerEnv holds the cached runtime snapshots used to evaluate conditional
 // external GoalHold triggers without extra subprocess or network calls.
 type HoldTriggerEnv struct {
+	Now      int64 // optional unix seconds; when >0, PRCache entries older than DefaultPRCacheTTLSec are ignored
 	Agents   []radar.Pane
 	PRCache  PRCache
 	Presence PresenceSnapshot
@@ -46,8 +47,9 @@ func EvaluateHoldTriggerPredicate(h hqworkspace.GoalHold, env HoldTriggerEnv) (b
 		if target == "" {
 			return false, ""
 		}
+		prCache := FilterFreshPRCache(env.PRCache, env.Now, DefaultPRCacheTTLSec)
 		repoTarget, numTarget := parsePRTriggerTarget(target)
-		for _, pr := range env.PRCache.PRs {
+		for _, pr := range prCache.PRs {
 			if numTarget > 0 && pr.Number == numTarget && (repoTarget == "" || strings.EqualFold(pr.Repo, repoTarget)) {
 				st := strings.ToUpper(strings.TrimSpace(pr.CheckState))
 				if st == "SUCCESS" || st == "FAILURE" || st == "ERROR" {
@@ -100,8 +102,9 @@ func parsePRTriggerTarget(target string) (repo string, num int) {
 func holdTriggerSweep(now int64, agents func() []radar.Pane, rep resource.Report, pres PresenceSnapshot) {
 	store := hqworkspace.New(state.HQHome())
 	env := HoldTriggerEnv{
+		Now:      now,
 		Agents:   agents(),
-		PRCache:  LoadPRCache(),
+		PRCache:  FilterFreshPRCache(LoadPRCache(), now, DefaultPRCacheTTLSec),
 		Presence: pres,
 		Resource: rep,
 	}

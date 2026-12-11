@@ -12,7 +12,7 @@ import {makeDemoClient} from '../ui/demoClient';
 import {demoHQWorkspace} from '../ui/demoHQWorkspace';
 import {paletteFor} from '../ui/theme';
 import {HQResourceCards} from './HQResourceCards';
-import {InsightsSheet} from './InsightsSheet';
+import {frictionReasonLabel, InsightsSheet} from './InsightsSheet';
 import type {HQResourceReadings} from './useHQResourceSummaries';
 
 type Json = {children?: (Json | string)[]} | string | null;
@@ -351,6 +351,62 @@ describe('INS-004 InsightsSheet adaptive Mobile & iPad views', () => {
       .join(' ');
     expect(fallbackText).toContain('Unavailable on server');
 
+    act(() => tree.unmount());
+  });
+
+  test('R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH', () => {
+    expect(frictionReasonLabel('long_rework_session', false)).toBe('Long rework session');
+    expect(frictionReasonLabel('long_rework_session', true)).toBe('长返工会话');
+    expect(frictionReasonLabel('tool_loop:2', false)).toBe('Tool loop ×2');
+    expect(frictionReasonLabel('tool_loop:2', true)).toBe('工具循环 ×2');
+    expect(frictionReasonLabel('high_rework:45%', false)).toBe('High rework 45%');
+    expect(frictionReasonLabel('high_rework:45%', true)).toBe('高返工 45%');
+    expect(frictionReasonLabel('tool_errors:7', false)).toBe('Tool errors ×7');
+    expect(frictionReasonLabel('tool_errors:7', true)).toBe('工具报错 ×7');
+
+    // Verify rendered friction pills inside InsightsSheet use the formatted labels.
+    const report = makeFixtureReport({
+      friction_sessions: [
+        {
+          session_id: 'sess-r3h2',
+          agent: 'codex',
+          project: 'gtmux',
+          last_at: 1_789_998_000,
+          prompts: 12,
+          turns: 42,
+          corrections: 5,
+          correction_rate: 0.45,
+          tool_errors: 7,
+          tool_loops: 2,
+          friction_score: 85,
+          friction_reasons: ['tool_loop:2', 'high_rework:45%', 'tool_errors:7', 'long_rework_session'],
+        },
+      ],
+    });
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <InsightsSheet visible layout="compact" report={report} pal={paletteFor('dark')} zh={false} onClose={() => {}} />,
+      );
+    });
+    const enOut = texts(tree).join(' ');
+    expect(enOut).toContain('Tool loop ×2');
+    expect(enOut).toContain('High rework 45%');
+    expect(enOut).toContain('Tool errors ×7');
+    expect(enOut).toContain('Long rework session');
+    expect(enOut).not.toContain('tool loop:2');
+    expect(enOut).not.toContain('high rework:45%');
+
+    act(() => {
+      tree.update(
+        <InsightsSheet visible layout="compact" report={report} pal={paletteFor('light')} zh={true} onClose={() => {}} />,
+      );
+    });
+    const zhOut = texts(tree).join(' ');
+    expect(zhOut).toContain('工具循环 ×2');
+    expect(zhOut).toContain('高返工 45%');
+    expect(zhOut).toContain('工具报错 ×7');
+    expect(zhOut).toContain('长返工会话');
     act(() => tree.unmount());
   });
 });

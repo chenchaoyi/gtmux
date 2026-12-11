@@ -276,6 +276,11 @@ func appendWithCap(r Record, cap int64, required bool) (err error) {
 			return fmt.Errorf("event recording policy changed during append")
 		}
 	}
+	// Stamp a missing timestamp defensively so time-windowed readers and sensors
+	// never silently drop records whose caller forgot to set Ts.
+	if r.Ts == 0 {
+		r.Ts = time.Now().Unix()
+	}
 	// Stamp the attention tier at the source so it is persisted and queryable
 	// without recompute; leave an explicitly-set value untouched (future-proofing).
 	if r.Severity == "" {

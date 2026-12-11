@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/advice"
+	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/radar"
 )
@@ -307,10 +308,77 @@ func isRescueSignal(summary string) bool {
 	return false
 }
 
+// machineSendEntry records one landed HQ/agent `gtmux:audit:send` for filtering
+// machine-dispatched prompts out of passive omission detection.
+type machineSendEntry struct {
+	ts    int64
+	head  string
+	actor string
+}
+
+func indexMachineSends(recs []events.Record) map[string][]machineSendEntry {
+	byPane := map[string][]machineSendEntry{}
+	for _, r := range recs {
+		if r.Event != events.AuditEventSend || r.Pane == "" || !isMachineSendActor(r.Actor) {
+			continue
+		}
+		state, payload, cut := strings.Cut(r.Summary, ": ")
+		if cut {
+			if events.Outcome(state) != diag.OK {
+				continue
+			}
+		} else {
+			payload = r.Summary
+		}
+		byPane[r.Pane] = append(byPane[r.Pane], machineSendEntry{
+			ts:    r.Ts,
+			head:  events.PayloadHead(payload),
+			actor: r.Actor,
+		})
+	}
+	return byPane
+}
+
+func isMachineDispatchedPrompt(r events.Record, authors map[int64]string, sendsByPane map[string][]machineSendEntry) bool {
+	if r.Seq != 0 && isMachineSendActor(authors[r.Seq]) {
+		return true
+	}
+	sends := sendsByPane[r.Pane]
+	if len(sends) == 0 {
+		return false
+	}
+	promptHead := events.PayloadHead(r.Summary)
+	for _, s := range sends {
+		if s.ts > 0 && r.Ts > 0 {
+			// Match events.AuthorOf delivery bounds: audit may follow prompt by up to 120s
+			// (verified delivery) or precede it by up to 60s (unverified send).
+			diff := s.ts - r.Ts
+			if diff > 120 || -diff > 60 {
+				continue
+			}
+		}
+		if promptHead != "" && s.head != "" {
+			if events.MatchHead(map[string]string{s.head: s.actor}, promptHead) != "" {
+				return true
+			}
+			continue
+		}
+		// Summary-less UserPromptSubmit right beside a machine send on the same pane.
+		if promptHead == "" && s.ts > 0 && r.Ts > 0 {
+			diff := s.ts - r.Ts
+			if diff <= 15 && -diff <= 5 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // DetectPassiveOmissions cross-checks suppressed/throttled alerts against subsequent
 // human instructions in the event journal. Any human intervention on the same non-HQ
 // pane within `windowSec` (default 30m) carrying a rescue/correction cue—or any manual
 // takeover after a suppressed high-harm alert—produces one deduplicated PassiveOmission.
+// Prompts attributable to HQ/agent `gtmux:audit:send` dispatches are excluded.
 func DetectPassiveOmissions(recs []events.Record, suppressed []SuppressedAlert, hqPaneID string, windowSec int64) []PassiveOmission {
 	if len(recs) == 0 || len(suppressed) == 0 {
 		return nil
@@ -318,6 +386,9 @@ func DetectPassiveOmissions(recs []events.Record, suppressed []SuppressedAlert, 
 	if windowSec <= 0 {
 		windowSec = DefaultPassiveOmissionWindowSec
 	}
+
+	authors := events.AuthorOf(recs)
+	machineSends := indexMachineSends(recs)
 
 	var out []PassiveOmission
 	seen := map[string]bool{}
@@ -344,6 +415,9 @@ func DetectPassiveOmissions(recs []events.Record, suppressed []SuppressedAlert, 
 			}
 			isHuman := r.Origin == "instruction" || r.Event == "UserPromptSubmit"
 			if !isHuman {
+				continue
+			}
+			if isMachineDispatchedPrompt(r, authors, machineSends) {
 				continue
 			}
 			if tier != advice.HarmHigh && !isRescueSignal(r.Summary) {
@@ -394,6 +468,11 @@ func ExtractSuppressedAlerts(recs []events.Record) []SuppressedAlert {
 			if idx := strings.Index(reason, " · "); idx >= 0 {
 				reason = strings.TrimSpace(reason[:idx])
 			}
+			switch strings.ToLower(strings.TrimSpace(reason)) {
+			case "voi-user-actively-focused", "voi-already-mitigating":
+				// Commander was already actively watching or mitigating: not an omission candidate.
+				continue
+			}
 			harm := advice.HarmMedium
 			for _, part := range strings.Split(sum, " · ") {
 				part = strings.TrimSpace(part)
@@ -414,6 +493,11 @@ func ExtractSuppressedAlerts(recs []events.Record) []SuppressedAlert {
 			reason := "yielded-to-user"
 			if idx := strings.Index(r.Summary, " · "); idx >= 0 {
 				reason = strings.TrimSpace(strings.TrimSuffix(r.Summary[idx+len(" · "):], ")"))
+			}
+			switch strings.ToLower(strings.TrimSpace(reason)) {
+			case "active-user-focus", "draft-or-unclear-composer", "user-instruction-after-plan", "pane-busy":
+				// Active human ownership/interaction caused the yield: subsequent human typing is expected.
+				continue
 			}
 			out = append(out, SuppressedAlert{
 				Pane:         pane,

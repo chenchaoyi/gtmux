@@ -23,15 +23,14 @@ const (
 )
 
 var (
-	skillPathRe     = regexp.MustCompile(`skills/([a-zA-Z0-9._-]+)/SKILL\.md`)
-	slashCmdRe      = regexp.MustCompile(`^/([a-zA-Z][a-zA-Z0-9:_-]{2,48})(?:\s|$)`)
-	dollarSkillRe   = regexp.MustCompile(`(?:^|\s)\$([a-z][a-z0-9]*(?:[-:][a-z0-9_-]+)+)(?:\s|$)`)
-	fencedCodeRe    = regexp.MustCompile("(?s)```.*?```")
-	inlineCodeRe    = regexp.MustCompile("`[^`\\n]+`")
-	imagePathRe     = regexp.MustCompile(`(?i)\.(png|jpe?g|webp|gif)\b`)
-	filePathRe      = regexp.MustCompile(`(?:^|[\s(\["'` + "`" + `])(?:[a-zA-Z0-9_.-]+/)+[a-zA-Z0-9_.-]+\.[a-zA-Z0-9]{1,8}\b`)
-	codexInjectedRe = regexp.MustCompile(`^\s*<[a-z_]+>`)
-	exitCodeRe      = regexp.MustCompile(`(?i)(?:exit(?:ed)?(?:\s+with)?(?:\s+code|\s+status)?[:=\s]+|Process exited with code\s+)([1-9][0-9]*)`)
+	skillPathRe   = regexp.MustCompile(`skills/([a-zA-Z0-9._-]+)/SKILL\.md`)
+	slashCmdRe    = regexp.MustCompile(`^/([a-zA-Z][a-zA-Z0-9:_-]{2,48})(?:\s|$)`)
+	dollarSkillRe = regexp.MustCompile(`(?:^|\s)\$([a-z][a-z0-9]*(?:[-:][a-z0-9_-]+)+)(?:\s|$)`)
+	fencedCodeRe  = regexp.MustCompile("(?s)```.*?```")
+	inlineCodeRe  = regexp.MustCompile("`[^`\\n]+`")
+	imagePathRe   = regexp.MustCompile(`(?i)\.(png|jpe?g|webp|gif)\b`)
+	filePathRe    = regexp.MustCompile(`(?:^|[\s(\["'` + "`" + `])(?:[a-zA-Z0-9_.-]+/)+[a-zA-Z0-9_.-]+\.[a-zA-Z0-9]{1,8}\b`)
+	exitCodeRe    = regexp.MustCompile(`(?i)(?:exit(?:ed)?(?:\s+with)?(?:\s+code|\s+status)?[:=\s]+|Process exited with code\s+)([1-9][0-9]*)`)
 
 	// Built-in probe/control slash commands that are not user workflow skills.
 	nonSkillSlash = map[string]bool{
@@ -159,14 +158,20 @@ func (a *sessionAccumulator) extractSkillsFromText(raw string, allowDollar bool)
 }
 
 func (a *sessionAccumulator) humanPrompt(raw string, ts int64, hasImage bool) {
-	a.touchTime(ts)
 	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" || transcript.IsSystemWakePrompt(trimmed) {
+	if trimmed == "" {
+		return
+	}
+	if transcript.IsSystemWakePrompt(trimmed) {
+		a.c.LastBucket = ""
+		a.c.HasAssistant = false
 		return
 	}
 	trimmed = transcript.UnwrapWorkspaceMessage(trimmed)
 	text, kind := transcript.ClassifyUserPrompt(trimmed)
 	if kind == transcript.PromptDrop {
+		a.c.LastBucket = ""
+		a.c.HasAssistant = false
 		return
 	}
 	if kind == transcript.PromptSlash {
@@ -180,9 +185,12 @@ func (a *sessionAccumulator) humanPrompt(raw string, ts int64, hasImage bool) {
 	}
 	if len(a.machineHeads) > 0 {
 		if k := mine.HeadKey(text); k != "" && a.machineHeads[k] {
+			a.c.LastBucket = ""
+			a.c.HasAssistant = false
 			return
 		}
 	}
+	a.touchTime(ts)
 
 	// Capture slash command or $skill prefix on typed prompts.
 	if m := slashCmdRe.FindStringSubmatch(text); len(m) >= 2 {
@@ -221,13 +229,14 @@ func (a *sessionAccumulator) humanPrompt(raw string, ts int64, hasImage bool) {
 }
 
 func (a *sessionAccumulator) assistantReply(ts int64) {
+	if a.c.LastBucket == "" {
+		return
+	}
 	a.touchTime(ts)
 	a.c.HasAssistant = true
-	if a.c.LastBucket != "" {
-		b := a.s.Buckets[a.c.LastBucket]
-		b.Turns++
-		a.s.Buckets[a.c.LastBucket] = b
-	}
+	b := a.s.Buckets[a.c.LastBucket]
+	b.Turns++
+	a.s.Buckets[a.c.LastBucket] = b
 }
 
 func (a *sessionAccumulator) toolCall(callID, name, rawArgs string, ts int64) {
@@ -521,31 +530,61 @@ func readLinesFrom(path string, start int64, fn func(line string)) (int64, int64
 	r := bufio.NewReaderSize(f, 64*1024)
 	offset := start
 	var bytesRead int64
+	var buf []byte
+	var lineBytes int64
+	oversized := false
 	for {
-		line, err := r.ReadBytes('\n')
-		if len(line) > 0 {
-			if line[len(line)-1] == '\n' {
-				offset += int64(len(line))
-				bytesRead += int64(len(line))
-				if len(line) <= maxScanLineBytes {
-					fn(strings.TrimRight(string(line), "\r\n"))
+		frag, err := r.ReadSlice('\n')
+		if len(frag) > 0 {
+			lineBytes += int64(len(frag))
+			if !oversized {
+				if lineBytes > maxScanLineBytes {
+					oversized = true
+					buf = nil
+				} else if err == bufio.ErrBufferFull || len(buf) > 0 {
+					buf = append(buf, frag...)
 				}
-			} else if err == io.EOF {
+			}
+		}
+		if err == bufio.ErrBufferFull {
+			continue
+		}
+		if err == nil {
+			offset += lineBytes
+			bytesRead += lineBytes
+			if !oversized {
+				raw := frag
+				if len(buf) > 0 {
+					raw = buf
+				}
+				fn(strings.TrimRight(string(raw), "\r\n"))
+			}
+			if cap(buf) > 256*1024 {
+				buf = nil
+			} else {
+				buf = buf[:0]
+			}
+			lineBytes = 0
+			oversized = false
+			continue
+		}
+		if err == io.EOF {
+			if lineBytes > 0 && !oversized {
+				raw := frag
+				if len(buf) > 0 {
+					raw = buf
+				}
 				// Complete trailing line without final newline at EOF.
-				trimmed := strings.TrimSpace(string(line))
-				if len(trimmed) > 0 && len(line) <= maxScanLineBytes && json.Valid([]byte(trimmed)) {
-					offset += int64(len(line))
-					bytesRead += int64(len(line))
+				trimmed := strings.TrimSpace(string(raw))
+				if len(trimmed) > 0 && json.Valid([]byte(trimmed)) {
+					offset += lineBytes
+					bytesRead += lineBytes
 					fn(trimmed)
 				}
 			}
+			return offset, bytesRead, nil
 		}
-		if err != nil {
-			if err == io.EOF {
-				return offset, bytesRead, nil
-			}
-			return offset, bytesRead, err
-		}
+		return offset, bytesRead, err
 	}
 }
 
@@ -761,7 +800,7 @@ func scanCodex(path string, start int64, acc *sessionAccumulator) (int64, int64,
 						acc.assistantReply(ts)
 					}
 				case "user":
-					if codexInjectedRe.MatchString(text) {
+					if transcript.IsCodexInjectedMessage(text) {
 						return
 					}
 					acc.humanPrompt(text, ts, hasImage)

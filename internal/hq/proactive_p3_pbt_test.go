@@ -25,16 +25,20 @@ func TestPBT026_Phase3OffPaneRadarAndConditionalHoldInvariants(t *testing.T) {
 				unpushed := rapid.IntRange(0, 5).Draw(rt, "unpushed")
 				age := rapid.Int64Range(0, 48*3600).Draw(rt, "age")
 				panes[i] = GitPaneState{
-					PaneID:           "%" + rapid.SampledFrom([]string{"1", "2", "3", "4", "5", "6"}).Draw(rt, "pid"),
-					RepoRoot:         repo,
-					Worktree:         wt,
-					Branch:           branch,
-					IsLinkedWorktree: linked,
-					Dirty:            dirty,
-					UnpushedCount:    unpushed,
-					OldestUnpushedAt: now - age,
-					MergedIntoBase:   rapid.Bool().Draw(rt, "merged"),
-					LastActivityAt:   now - rapid.Int64Range(0, 48*3600).Draw(rt, "actAge"),
+					PaneID:            "%" + rapid.SampledFrom([]string{"1", "2", "3", "4", "5", "6"}).Draw(rt, "pid"),
+					Agent:             rapid.SampledFrom([]string{"", "Claude Code", "Codex"}).Draw(rt, "agent"),
+					PaneStatus:        rapid.SampledFrom([]string{"", "idle", "working", "waiting"}).Draw(rt, "status"),
+					RepoRoot:          repo,
+					Worktree:          wt,
+					Branch:            branch,
+					IsLinkedWorktree:  linked,
+					Dirty:             dirty,
+					UnpushedCount:     unpushed,
+					OldestUnpushedAt:  now - age,
+					MergedIntoBase:    rapid.Bool().Draw(rt, "merged"),
+					AtBaseTip:         rapid.Bool().Draw(rt, "atBaseTip"),
+					WorktreeCreatedAt: now - rapid.Int64Range(0, 4*3600).Draw(rt, "createdAge"),
+					LastActivityAt:    now - rapid.Int64Range(0, 48*3600).Draw(rt, "actAge"),
 				}
 			}
 			cfg := GitHygieneConfig{}

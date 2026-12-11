@@ -88,7 +88,11 @@ func stampSendersBy(turns []transcript.Turn, actor func(transcript.Turn) string,
 		if turns[i].From != nil || turns[i].Prompt == "" {
 			continue
 		}
-		if transcript.IsSystemWakePrompt(turns[i].Prompt) {
+		// Verified Codex relay receipts (`[gtmux HQ reply to agent request ...]`
+		// and `[gtmux HQ inbox notice ...]`) are attributed exclusively by
+		// stampRelaySenders using durable receipts so unaccepted notices or
+		// later human copies never gain system/HQ attribution from headers alone.
+		if !(turns[i].Agent == "codex" && relayReplyID(turns[i].Prompt) != "") && transcript.IsSystemWakePrompt(turns[i].Prompt) {
 			turns[i].From = &transcript.Sender{Kind: "system", Label: "gtmux"}
 			continue
 		}

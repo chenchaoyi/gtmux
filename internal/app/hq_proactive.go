@@ -112,6 +112,7 @@ func hqCalibrationOverrideJSON(req server.HQCalibrationOverrideRequest) ([]byte,
 		modeLabel = "auto"
 	}
 	events.Append(events.Record{
+		Ts:      now,
 		Event:   "gtmux:audit:hq-calibration",
 		Summary: fmt.Sprintf("override %s=%s", normAbout, modeLabel),
 	})
@@ -136,6 +137,7 @@ func hqCalibrationOmissionJSON(req server.HQCalibrationOmissionRequest) ([]byte,
 		return nil, err
 	}
 	events.Append(events.Record{
+		Ts:      now,
 		Event:   "gtmux:audit:hq-calibration",
 		Summary: fmt.Sprintf("omission %s (%s/%s)", id, about, harm),
 	})
@@ -221,6 +223,7 @@ func hqProposalActWithFeedback(req server.HQProposalActRequest, now int64) (hqPr
 	}
 
 	events.Append(events.Record{
+		Ts:      now,
 		Event:   "gtmux:audit:hq-proposal",
 		Summary: fmt.Sprintf("%s %s (%s)", act, updated.ID, updated.Status),
 	})
@@ -258,6 +261,7 @@ func hqNotifyAudit(req server.HQNotifyRequest, res server.HQNotifyResult) {
 	}
 	harm := advice.EffectiveHarmTier(req.HarmTier)
 	events.Append(events.Record{
+		Ts:      time.Now().Unix(),
 		Event:   "gtmux:audit:hq-notify",
 		Pane:    req.Pane,
 		Summary: fmt.Sprintf("%s · harm=%s · %s", status, harm, req.Title),

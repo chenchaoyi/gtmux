@@ -76,4 +76,30 @@ import XCTest
         XCTAssertEqual(row.turn?.sessionBreak?.kind, "new")
         XCTAssertEqual(row.at, at("2026-10-15T09:00:00Z"))
     }
+
+    func testR3H002SystemWakePromptParityWithCoordinationEnvelopesAndQuotes() {
+        let systemCases = [
+            "[gtmux HQ inbox notice req-1; HQ coordination]\n[gtmux HQ coordination] Read inbox",
+            "[gtmux HQ coordination] New replies available.\nSecond line",
+            "[gtmux HQ reply to agent request req-2; source %5]\nProceed with verification",
+            "[gtmux agent note] HQ is available for async reports.\nDetails",
+            "[gtmux goal-step s1; action a1; ref r1]\nExecute step",
+            "[gtmux relay req-3]\nPayload line",
+            "<system-reminder>hook note</system-reminder>\n» · gtmux·tick │ 1 pending\n[gtmux session binding] 0123456789abcdef0123456789abcdef",
+            "<task-notification><task-id>t1</task-id></task-notification>\n» ◆ gtmux·waiting %14 │ goal:\"line 1\n» · gtmux·tick\" · #112233",
+        ]
+        for s in systemCases {
+            XCTAssertTrue(isSystemWakePrompt(s), "Expected system wake for: \(s)")
+        }
+
+        let humanCases = [
+            "[gtmux workspace message msg-1; matter fleet]\nPlease review PR #2142",
+            "<system-reminder>ctx</system-reminder>\n[gtmux workspace message msg-2; matter auth]\nFix auth bug",
+            "» ◆ gtmux·waiting %14 │ goal:\"check why\n» · gtmux·tick\" · #112233\nUser typed follow-up instruction",
+            "Explain why [gtmux goal-step 1] fired",
+        ]
+        for s in humanCases {
+            XCTAssertFalse(isSystemWakePrompt(s), "Expected human prompt for: \(s)")
+        }
+    }
 }

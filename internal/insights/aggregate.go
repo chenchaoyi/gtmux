@@ -11,20 +11,41 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
+// MaxWindowDays caps insight query windows at 100 years to prevent
+// time.Duration int64 overflow on large day counts.
+const MaxWindowDays = 36500
+
+// NormalizeDays clamps a query window into [0, MaxWindowDays], defaulting
+// negative values to 30 days (0 means all time).
+func NormalizeDays(days int) int {
+	if days < 0 {
+		return 30
+	}
+	if days > MaxWindowDays {
+		return MaxWindowDays
+	}
+	return days
+}
+
+func windowCutoff(now time.Time, days int) int64 {
+	if days <= 0 {
+		return 0
+	}
+	cutoff := now.AddDate(0, 0, -days).Unix()
+	if cutoff < 0 {
+		return 0
+	}
+	return cutoff
+}
+
 // BuildReport aggregates the persisted single-ledger index under QueryOptions.
 func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 	now := opts.Now
 	if now.IsZero() {
 		now = time.Now()
 	}
-	days := opts.Days
-	if days < 0 {
-		days = 30
-	}
-	var cutoff int64
-	if days > 0 {
-		cutoff = now.Add(-time.Duration(days) * 24 * time.Hour).Unix()
-	}
+	days := NormalizeDays(opts.Days)
+	cutoff := windowCutoff(now, days)
 
 	availAgents := map[string]bool{}
 	availProjs := map[string]bool{}
@@ -32,7 +53,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 	var filtered []SessionSummary
 	for _, entry := range idx.Files {
 		s := entry.Summary
-		if s.PromptCount == 0 && len(s.Tools) == 0 {
+		if s.PromptCount == 0 {
 			continue
 		}
 		ts := s.LastAt
@@ -401,14 +422,8 @@ func ListSessions(idx Index, opts QueryOptions) SessionsResponse {
 	if now.IsZero() {
 		now = time.Now()
 	}
-	days := opts.Days
-	if days < 0 {
-		days = 30
-	}
-	var cutoff int64
-	if days > 0 {
-		cutoff = now.Add(-time.Duration(days) * 24 * time.Hour).Unix()
-	}
+	days := NormalizeDays(opts.Days)
+	cutoff := windowCutoff(now, days)
 	limit := opts.Limit
 	if limit <= 0 {
 		limit = 50
@@ -417,7 +432,7 @@ func ListSessions(idx Index, opts QueryOptions) SessionsResponse {
 	var out []FrictionSession
 	for _, entry := range idx.Files {
 		s := entry.Summary
-		if s.PromptCount == 0 && len(s.Tools) == 0 {
+		if s.PromptCount == 0 {
 			continue
 		}
 		ts := s.LastAt

@@ -235,10 +235,19 @@ func cmdSend(args []string) int {
 		sess := tmux.Display(pane, "#{session_name}")
 		cwd := tmux.Display(pane, "#{pane_current_path}")
 		wt, branch, _, _ := dispatch.WorktreeContext(cwd)
+		if wt != "" {
+			if main := dispatch.MainRepo(wt); main != "" {
+				wt = main
+			}
+		}
+		obsSeq := sa.observedSeq
+		if obsSeq == 0 {
+			obsSeq = max(events.LatestSeq(), events.CurrentSeq())
+		}
 		verdict, releaseLease := hq.EnforceCommanderYield(hq.YieldRequest{
 			TargetPane:    pid,
 			TargetSession: sess,
-			ObservedSeq:   sa.observedSeq,
+			ObservedSeq:   obsSeq,
 			PlannedAt:     sa.plannedAt,
 			Now:           time.Now().Unix(),
 		}, wt, branch, "send", sendYieldSnapshot)

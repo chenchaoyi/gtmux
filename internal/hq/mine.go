@@ -142,12 +142,19 @@ func runMinePassWithCap(o mine.Options, candidateCap int) (mine.Report, error) {
 	return rep, nil
 }
 
-// machineHeads is every `gtmux send` payload head the audit journal still holds. The
-// journal is size-rotated, so a send older than the log is simply not subtracted — the
-// lexicon then decides, and HQ reads the survivor like any other lead.
+// isMachineSendActor reports whether an audit send actor represents HQ or another
+// autonomous agent rather than a human operator (e.g. CLI user or phone/macOS UI).
+func isMachineSendActor(actor string) bool {
+	return actor == "hq" || strings.HasPrefix(actor, "agent:")
+}
+
+// machineHeads is every machine-authored `gtmux send` payload head the audit journal
+// still holds (HQ or peer agents only; human CLI/UI sends stay eligible for mining).
+// The journal is size-rotated, so a send older than the log is simply not subtracted —
+// the lexicon then decides, and HQ reads the survivor like any other lead.
 func machineHeads() map[string]bool {
 	recs := events.Recent(0, 0, machineHeadsCap, func(r events.Record) bool {
-		return r.Event == events.AuditEventSend
+		return r.Event == events.AuditEventSend && isMachineSendActor(r.Actor)
 	})
 	sums := make([]string, 0, len(recs))
 	for _, r := range recs {

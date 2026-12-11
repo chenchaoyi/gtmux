@@ -1,0 +1,96 @@
+{
+  "id": "selftest-v255-round3-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity self-test audit owner",
+    "date": "2026-12-11",
+    "decision": "Fix all 17 verified Round 3 Secondary Adversarial Audit bugs across Session Insights, cross-surface wake classification, Modular Scrolling Screenshot SCStream/stitcher safety, and Proactive HQ Phase 2-5 runtime.",
+    "notes": "Third hardening wave eliminating silent telemetry leaks, SCStream leaks, false yields, stale PR/presence wakes, and Insights inflation."
+  },
+  "cases": [
+    {
+      "id": "R3H-001",
+      "layer": "L1",
+      "description": "Session Insights excludes Codex AGENTS.md/harness injections, clears LastBucket on dropped wakes so overnight wakes never inflate prior prompt AvgTurns, excludes 0-human-prompt sessions, streams oversized JSONL lines with ReadSlice, clamps large days without int64 overflow, and filters machineHeads to hq/agent:* actors only",
+      "setup": "Create synthetic Codex/Claude/HQ session fixtures with AGENTS.md preamble, overnight system wakes, oversized >4MiB JSONL line, large ?days= query, and mixed user vs hq AuditEventSend records.",
+      "action": "Run insights extraction, aggregation, HTTP handler with huge ?days=, and insightsMachineHeads/hq.machineHeads.",
+      "expected": "AGENTS.md yields 0 prompts and 0 fake skills; overnight wakes do not inflate prior human prompt AvgTurns; 0-human-prompt wake sessions are excluded; oversized line is skipped cleanly without unbounded allocation; large days clamps cleanly; human screenshot/CLI sends are preserved while hq/agent:* sends are filtered.",
+      "planned_files": [
+        "internal/insights/insights_test.go",
+        "internal/server/insights_test.go",
+        "internal/app/hq_calibration_cli_test.go",
+        "internal/hq/mine_test.go"
+      ]
+    },
+    {
+      "id": "R3H-002",
+      "layer": "L2",
+      "description": "Go transcript, Web, macOS, and Mobile classify gtmux coordination envelopes ([gtmux HQ ...], [gtmux agent note], [gtmux goal-step ...], [gtmux relay ...]) as system wakes while preserving human [gtmux workspace message ...], align trailer/reminder/inQuote handling across all surfaces, and Mobile InsightsSheet parses Go friction_reasons strings",
+      "setup": "Construct test cases across Go transcript, Web app.js, macOS DesktopChatPresentation, Mobile client.ts, and Mobile InsightsSheet with coordination envelopes, session-binding trailers, reminder blocks, multiline quotes, and Go friction_reasons strings.",
+      "action": "Evaluate IsSystemWakePrompt / isSystemWakePrompt across all four surfaces and render friction reasons in Mobile InsightsSheet.",
+      "expected": "Coordination envelopes return true while [gtmux workspace message ...] returns false on all 4 surfaces; session-binding trailers and reminder blocks do not break wake detection; Mobile InsightsSheet localizes tool_loop:2, high_rework:45%, tool_errors:3, and long_rework_session.",
+      "planned_files": [
+        "internal/transcript/wake_evidence_test.go",
+        "internal/server/web/app.test.cjs",
+        "macapp/Tests/GtmuxBarTests/HQChatPresentationTests.swift",
+        "mobileapp/src/api/client.test.ts",
+        "mobileapp/src/screens/InsightsSheet.test.tsx"
+      ]
+    },
+    {
+      "id": "R3H-003",
+      "layer": "L2",
+      "description": "Scrolling screenshot cancellation guards prevent live SCStream leaks in ScreenshotScrollSession, ScrollingCaptureEngine, and headless ScreenshotAgentSources, and AutoScroller local monitor pauses auto-scroll on clicks/scrolls inside Gtmux windows",
+      "setup": "Exercise cancellation state transitions in ScrollingCaptureEngine, ScreenshotScrollSession, and headless scroll source cleanup plus local monitor event filtering against ScrollControlPanel vs normal Gtmux windows.",
+      "action": "Cancel during async startup / post-loop context error and evaluate local event takeover filter.",
+      "expected": "Cancelled startup never leaves an active SCStream running; throwing context.check() cancels engine before rethrowing; clicks/scrolls inside regular Gtmux windows pause auto-scroll while ScrollControlPanel clicks do not.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotAgentSourceTests.swift"
+      ]
+    },
+    {
+      "id": "R3H-004",
+      "layer": "L1",
+      "description": "ScrollStitcher avoids duplicating rows or dropping a band when maxBottom grows beyond prior keep, and headless scroll capture clamps ROI consistently for AutoScroller and source_rect_pt",
+      "setup": "Create synthetic pixel frames where sticky footer height grows between frame 1 and frame 2, and a partially off-screen window ROI in ScreenshotAgentSources.",
+      "action": "Stitch growing-footer frames in ScrollStitcher and compute clamped scroll ROI geometry.",
+      "expected": "Stitched output has monotonic non-duplicated rows with no dropped band; clamped global/local ROI agrees between AutoScroller target and returned source_rect_pt.",
+      "planned_files": [
+        "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotAgentSourceTests.swift"
+      ]
+    },
+    {
+      "id": "R3H-005",
+      "layer": "L1",
+      "description": "events.Append stamps Ts when zero so hq-notify passive omission detection works live, DetectPassiveOmissions ignores active-human yields and HQ send dispatches, EstimatePresence preserves Away on transient missing telemetry, and presenceSweep skips idle writes while Away",
+      "setup": "Append audit records with zero Ts, construct suppressed/yield/send event streams, and simulate transient !hasSignal while PresenceAway and steady Away ticks.",
+      "action": "Read recent events, run ExtractSuppressedAlerts/DetectPassiveOmissions, and run EstimatePresence/presenceSweep.",
+      "expected": "Zero-Ts records receive current Unix timestamp and are read back by events.Read; focused-user yields and HQ send prompts do not trigger passive omissions; missing telemetry while Away stays PresenceAway; steady Away ticks perform zero presence.json rewrites.",
+      "planned_files": [
+        "internal/events/events_test.go",
+        "internal/hq/silentevo_test.go",
+        "internal/hq/presence_test.go",
+        "internal/hq/proactive_p2_pbt_test.go",
+        "internal/hq/runtime_wiring_test.go"
+      ]
+    },
+    {
+      "id": "R3H-006",
+      "layer": "L1",
+      "description": "L2 yield guard avoids false yields on omitted observed-seq and bare-shell reap panes while mutually excluding send --l2 and reap --l2 on the same repo/branch; PRCache clears when no repo panes exist and skips failed sweeps; gitWatchSweep restricts branch-collision to agent panes and skips brand-new worktrees",
+      "setup": "Create yield-guard, action-lock, PRCache, and gitwatch fixtures covering bare-shell reap, shared repo/branch send+reap lock, empty repoDirs/failed gh sweep, agent+shell same-branch panes, and freshly created worktree at base tip.",
+      "action": "Evaluate CheckCommanderYield, CanonicalActionLeaseKey, prWatchSweep/LoadPRCache, and AnalyzeGitWorktrees.",
+      "expected": "send --l2 and reap --l2 share the same (mainRepo, branch) lock key; bare-shell reap panes do not false-yield; empty repoDirs clears stale PRCache and failed gh skips wakes; bare shell panes do not trigger branch-collision and fresh zero-commit worktrees do not trigger reclaimable-worktree.",
+      "planned_files": [
+        "internal/hq/yieldguard_test.go",
+        "internal/hq/prwatch_test.go",
+        "internal/hq/gitwatch_test.go",
+        "internal/hq/actionlock_test.go",
+        "internal/hq/proactive_p3_pbt_test.go"
+      ]
+    }
+  ],
+  "seal": "8473d2628aef9e1435c087c7d906d18605956cca449a4020cc6b1b43d48a2819"
+}

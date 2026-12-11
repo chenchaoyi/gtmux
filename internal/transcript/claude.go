@@ -337,15 +337,15 @@ func stripInjected(s string) string {
 		if sessionBindingLine.MatchString(t) {
 			continue
 		}
-		if isGtmuxEchoLine(t) {
-			inQuote = strings.Count(t, `"`)%2 == 1
-			continue
-		}
 		if inQuote {
 			if strings.Count(t, `"`)%2 == 1 {
 				inQuote = false
 			}
 			continue // still inside the wake line's quoted field
+		}
+		if isGtmuxEchoLine(t) {
+			inQuote = strings.Count(t, `"`)%2 == 1
+			continue
 		}
 		if isInjectedLine(t) {
 			continue
@@ -405,8 +405,29 @@ func isGtmuxEchoLine(t string) bool {
 	return false
 }
 
+// gtmuxCoordinationEnvelopePrefixes lists non-human coordination and automation
+// envelopes injected by gtmux. Real human `[gtmux workspace message ...]` turns
+// are never included here.
+var gtmuxCoordinationEnvelopePrefixes = []string{
+	"[gtmux HQ inbox notice ",
+	"[gtmux HQ coordination]",
+	"[gtmux HQ reply to agent request ",
+	"[gtmux agent note]",
+	"[gtmux goal-step ",
+	"[gtmux relay ",
+}
+
+func isGtmuxCoordinationEnvelope(t string) bool {
+	for _, p := range gtmuxCoordinationEnvelopePrefixes {
+		if strings.HasPrefix(t, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // IsSystemWakePrompt reports whether raw consists solely of gtmux system-injected wake,
-// control, or notification lines (as opposed to human prose or a real
+// control, coordination, or notification lines (as opposed to human prose or a real
 // `[gtmux workspace message ...]` turn).
 func IsSystemWakePrompt(raw string) bool {
 	s := strings.TrimSpace(UnwrapPasted(raw))
@@ -415,6 +436,13 @@ func IsSystemWakePrompt(raw string) bool {
 	}
 	s = harnessBlockRe.ReplaceAllString(s, "")
 	s = harnessOpenRe.ReplaceAllString(s, "")
+	s = strings.TrimSpace(s)
+	if s == "" || strings.HasPrefix(s, "[gtmux workspace message ") {
+		return false
+	}
+	if isGtmuxCoordinationEnvelope(s) {
+		return true
+	}
 	matchedSystem := false
 	inQuote := false
 	for _, ln := range strings.Split(s, "\n") {
@@ -422,15 +450,18 @@ func IsSystemWakePrompt(raw string) bool {
 		if t == "" || sessionBindingLine.MatchString(t) {
 			continue
 		}
-		if isGtmuxEchoLine(t) {
-			matchedSystem = true
-			inQuote = strings.Count(t, `"`)%2 == 1
-			continue
-		}
 		if inQuote {
 			if strings.Count(t, `"`)%2 == 1 {
 				inQuote = false
 			}
+			continue
+		}
+		if isGtmuxCoordinationEnvelope(t) {
+			return true
+		}
+		if isGtmuxEchoLine(t) {
+			matchedSystem = true
+			inQuote = strings.Count(t, `"`)%2 == 1
 			continue
 		}
 		if isInjectedLine(t) {

@@ -45,32 +45,46 @@ public final class AutoScroller {
 
     public var config: AutoScrollConfig
     public var onStop: ((AutoScrollStopReason) -> Void)?
+    /// Optional predicate returning `true` for app-owned control windows (e.g. floating HUD bar)
+    /// whose local events should not interrupt auto-scrolling.
+    public var shouldIgnoreLocalWindow: (@MainActor (NSWindow?) -> Bool)?
     public private(set) var isRunning = false
 
     private let targetPointQuartz: CGPoint
     private let accessibilityCheck: () -> Bool
     private let postWheel: (CGPoint, Int32) -> Bool
     private var timerTask: Task<Void, Never>?
-    private var eventMonitor: Any?
+    private var globalEventMonitor: Any?
+    private var localEventMonitor: Any?
     private var stallTicks = 0
+
+    var hasGlobalEventMonitor: Bool { globalEventMonitor != nil }
+    var hasLocalEventMonitor: Bool { localEventMonitor != nil }
 
     /// - Parameter areaQuartz: Target scroll area in global Quartz points (top-left origin).
     public init(
         areaQuartz: CGRect,
         config: AutoScrollConfig = AutoScrollConfig(),
         accessibilityCheck: @escaping () -> Bool = { AutoScroller.isAccessibilityGranted },
+        shouldIgnoreLocalWindow: (@MainActor (NSWindow?) -> Bool)? = nil,
         postWheel: ((CGPoint, Int32) -> Bool)? = nil
     ) {
         self.targetPointQuartz = CGPoint(x: areaQuartz.midX, y: areaQuartz.midY)
         self.config = config
         self.accessibilityCheck = accessibilityCheck
+        self.shouldIgnoreLocalWindow = shouldIgnoreLocalWindow
         self.postWheel = postWheel ?? Self.defaultPostWheel
     }
 
     deinit {
         timerTask?.cancel()
-        if let monitor = eventMonitor {
-            DispatchQueue.main.async { NSEvent.removeMonitor(monitor) }
+        let globalMonitor = globalEventMonitor
+        let localMonitor = localEventMonitor
+        if globalMonitor != nil || localMonitor != nil {
+            DispatchQueue.main.async {
+                if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
+                if let localMonitor { NSEvent.removeMonitor(localMonitor) }
+            }
         }
     }
 
@@ -86,20 +100,23 @@ public final class AutoScroller {
         stallTicks = 0
 
         if monitorUserTakeover {
-            eventMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown, .scrollWheel]) { [weak self] event in
-                guard let self, self.isRunning else { return }
-                if event.type == .scrollWheel,
-                   let cg = event.cgEvent,
-                   cg.getIntegerValueField(.eventSourceUserData) == Self.syntheticEventTag {
-                    return
+            let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .keyDown, .scrollWheel]
+            globalEventMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
+                Task { @MainActor [weak self] in
+                    _ = self?.handleMonitoredEvent(event, isLocal: false)
                 }
-                let reason: AutoScrollStopReason
-                switch event.type {
-                case .leftMouseDown, .rightMouseDown: reason = .userClick
-                case .keyDown: reason = .userKey
-                default: reason = .userScroll
+            }
+            localEventMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+                if Thread.isMainThread {
+                    MainActor.assumeIsolated {
+                        _ = self?.handleMonitoredEvent(event, isLocal: true)
+                    }
+                } else {
+                    Task { @MainActor [weak self] in
+                        _ = self?.handleMonitoredEvent(event, isLocal: true)
+                    }
                 }
-                Task { @MainActor in self.stop(reason: reason) }
+                return event
             }
         }
 
@@ -112,6 +129,29 @@ public final class AutoScroller {
             }
         }
         return true
+    }
+
+    /// Evaluates a global or local input event and pauses auto-scroll on genuine user takeover.
+    @MainActor
+    @discardableResult
+    public func handleMonitoredEvent(_ event: NSEvent, isLocal: Bool) -> AutoScrollStopReason? {
+        guard isRunning else { return nil }
+        if event.type == .scrollWheel,
+           let cg = event.cgEvent,
+           cg.getIntegerValueField(.eventSourceUserData) == Self.syntheticEventTag {
+            return nil
+        }
+        if isLocal, shouldIgnoreLocalWindow?(event.window) == true {
+            return nil
+        }
+        let reason: AutoScrollStopReason
+        switch event.type {
+        case .leftMouseDown, .rightMouseDown: reason = .userClick
+        case .keyDown: reason = .userKey
+        default: reason = .userScroll
+        }
+        stop(reason: reason)
+        return reason
     }
 
     /// Feeds stitcher progress so auto-scroll halts automatically at the page bottom or height cap.
@@ -137,9 +177,13 @@ public final class AutoScroller {
         isRunning = false
         timerTask?.cancel()
         timerTask = nil
-        if let eventMonitor {
-            NSEvent.removeMonitor(eventMonitor)
-            self.eventMonitor = nil
+        if let globalEventMonitor {
+            NSEvent.removeMonitor(globalEventMonitor)
+            self.globalEventMonitor = nil
+        }
+        if let localEventMonitor {
+            NSEvent.removeMonitor(localEventMonitor)
+            self.localEventMonitor = nil
         }
         if wasRunning, let reason {
             onStop?(reason)
@@ -174,6 +218,21 @@ public struct ScrollCaptureProgress: Sendable {
     }
 }
 
+final class ScrollStreamBox: @unchecked Sendable {
+    let startCapture: () async throws -> Void
+    let stopCapture: () async throws -> Void
+
+    init(stream: SCStream) {
+        self.startCapture = { try await stream.startCapture() }
+        self.stopCapture = { try await stream.stopCapture() }
+    }
+
+    init(startCapture: @escaping () async throws -> Void, stopCapture: @escaping () async throws -> Void) {
+        self.startCapture = startCapture
+        self.stopCapture = stopCapture
+    }
+}
+
 /// ScreenCaptureKit `SCStream`-backed vertical scrolling capture engine shared by the
 /// interactive overlay and agent CLI (`gtmux screenshot scroll`).
 public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
@@ -181,12 +240,13 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
     private let queue = DispatchQueue(label: "dev.ccy.gtmux.scroll-stitch", qos: .userInitiated)
     private let ciContext = CIContext(options: [.useSoftwareRenderer: false])
     private let stateLock = NSLock()
-    private var stream: SCStream?
+    private var stream: ScrollStreamBox?
     private let scale: CGFloat
     private let pointWidth: CGFloat
     private var onProgress: ((ScrollCaptureProgress) -> Void)?
     private var onStopped: ((Error?) -> Void)?
     private var active = false
+    private var cancelled = false
 
     public init(pointWidth: CGFloat, scale: CGFloat, maxHeight: Int = ScrollStitcher.defaultMaxHeight) {
         self.pointWidth = pointWidth
@@ -204,6 +264,7 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
         onStopped: @escaping (Error?) -> Void
     ) async throws {
         stateLock.withLock {
+            self.cancelled = false
             self.onProgress = onProgress
             self.onStopped = onStopped
             self.active = true
@@ -222,13 +283,60 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
         if #available(macOS 15.0, *) {
             config.captureDynamicRange = .SDR
         }
-        let stream = SCStream(filter: filter, configuration: config, delegate: self)
+        let scStream = SCStream(filter: filter, configuration: config, delegate: self)
+        try await startPreparedStream {
+            try scStream.addStreamOutput(self, type: .screen, sampleHandlerQueue: self.queue)
+            return ScrollStreamBox(stream: scStream)
+        }
+    }
+
+    func startStreamForTesting(
+        prepare: () throws -> ScrollStreamBox,
+        onProgress: @escaping (ScrollCaptureProgress) -> Void = { _ in },
+        onStopped: @escaping (Error?) -> Void = { _ in }
+    ) async throws {
+        stateLock.withLock {
+            self.cancelled = false
+            self.onProgress = onProgress
+            self.onStopped = onStopped
+            self.active = true
+        }
+        try await startPreparedStream(prepare: prepare)
+    }
+
+    var hasLiveStreamForTesting: Bool {
+        stateLock.withLock { stream != nil }
+    }
+
+    private func startPreparedStream(prepare: () throws -> ScrollStreamBox) async throws {
         do {
-            try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
-            stateLock.withLock {
-                self.stream = stream
+            let box = try prepare()
+            let shouldStart: Bool = stateLock.withLock {
+                guard !self.cancelled else {
+                    self.active = false
+                    self.onProgress = nil
+                    self.onStopped = nil
+                    self.stream = nil
+                    return false
+                }
+                self.stream = box
+                return true
             }
-            try await stream.startCapture()
+            guard shouldStart else { return }
+            try await box.startCapture()
+            let cancelledInFlight: Bool = stateLock.withLock {
+                guard self.cancelled || !self.active else { return false }
+                if self.stream === box {
+                    self.stream = nil
+                }
+                self.active = false
+                self.onProgress = nil
+                self.onStopped = nil
+                return true
+            }
+            if cancelledInFlight {
+                try? await box.stopCapture()
+            }
         } catch {
             stateLock.withLock {
                 self.active = false
@@ -241,7 +349,7 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
     }
 
     public func stopAndCompose() async -> (CGImage, CGSize)? {
-        let activeStream: SCStream? = stateLock.withLock {
+        let activeStream: ScrollStreamBox? = stateLock.withLock {
             active = false
             onProgress = nil
             onStopped = nil
@@ -265,7 +373,8 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
     }
 
     public func cancel() async {
-        let activeStream: SCStream? = stateLock.withLock {
+        let activeStream: ScrollStreamBox? = stateLock.withLock {
+            cancelled = true
             active = false
             onProgress = nil
             onStopped = nil

@@ -142,3 +142,53 @@ func TestSCV001SelectSilentSpotChecksSkipsUserMutedCategory(t *testing.T) {
 		t.Fatalf("expected only auto-throttled momentum spot-checked (skipping user-muted hygiene), got %+v", targets)
 	}
 }
+
+func TestR3H005_PassiveOmissionExcludesActiveHumanReasonsAndMachineSends(t *testing.T) {
+	now := int64(1_800_000_000)
+
+	// 1. ExtractSuppressedAlerts excludes VoI active-focus / already-mitigating and active-human yield reasons,
+	// while retaining real budget/quiet suppressions and non-human yield reasons (plan-stale, action-lease-held).
+	extractRecs := []events.Record{
+		{Ts: now - 900, Event: "gtmux:audit:hq-notify", Pane: "%10", Summary: "suppressed:voi-user-actively-focused · harm=high · Focused alert"},
+		{Ts: now - 890, Event: "gtmux:audit:hq-notify", Pane: "%11", Summary: "suppressed:voi-already-mitigating · harm=high · Already mitigating"},
+		{Ts: now - 880, Event: "gtmux:audit:hq-notify", Pane: "%12", Summary: "suppressed:quiet-hours · harm=medium · Real suppressed alert"},
+		{Ts: now - 870, Event: AuditEventYielded, Pane: "%13", Summary: "yielded-to-user (send · active-user-focus)"},
+		{Ts: now - 860, Event: AuditEventYielded, Pane: "%14", Summary: "yielded-to-user (send · draft-or-unclear-composer)"},
+		{Ts: now - 850, Event: AuditEventYielded, Pane: "%15", Summary: "yielded-to-user (send · user-instruction-after-plan)"},
+		{Ts: now - 840, Event: AuditEventYielded, Pane: "%16", Summary: "yielded-to-user (reap · pane-busy)"},
+		{Ts: now - 830, Event: AuditEventYielded, Pane: "%17", Summary: "yielded-to-user (reap · plan-stale)"},
+	}
+	suppressed := ExtractSuppressedAlerts(extractRecs)
+	if len(suppressed) != 2 {
+		t.Fatalf("ExtractSuppressedAlerts len=%d, want 2 (%%12 and %%17): %+v", len(suppressed), suppressed)
+	}
+	if suppressed[0].Pane != "%12" || suppressed[1].Pane != "%17" {
+		t.Fatalf("unexpected extracted alerts: %+v", suppressed)
+	}
+
+	// 2. DetectPassiveOmissions ignores UserPromptSubmit attributable to HQ or peer-agent gtmux:audit:send,
+	// while still catching genuine human rescue prompts (typed directly or sent via user/phone actor).
+	alerts := []SuppressedAlert{
+		{Pane: "%20", Category: "hq-notify", HarmTier: advice.HarmMedium, Reason: "quiet-hours", SuppressedAt: now - 1000},
+		{Pane: "%21", Category: "hq-notify", HarmTier: advice.HarmHigh, Reason: "deep-focus", SuppressedAt: now - 1000},
+		{Pane: "%22", Category: "hq-notify", HarmTier: advice.HarmMedium, Reason: "quiet-hours", SuppressedAt: now - 1000},
+	}
+	recs := []events.Record{
+		// HQ automated send into %20 with a rescue-like phrase -> MUST NOT trigger passive omission.
+		{Seq: 1, Ts: now - 700, Event: "UserPromptSubmit", Origin: "instruction", Pane: "%20", Summary: "retry the failed unit tests on branch"},
+		{Seq: 2, Ts: now - 698, Event: events.AuditEventSend, Pane: "%20", Actor: "hq", Summary: "landed: retry the failed unit tests on branch"},
+		// Peer agent send into %21 (even under high-harm alert, without Seq) -> MUST NOT trigger passive omission.
+		{Ts: now - 650, Event: "UserPromptSubmit", Origin: "instruction", Pane: "%21", Summary: "check build logs and report"},
+		{Ts: now - 648, Event: events.AuditEventSend, Pane: "%21", Actor: "agent:%9", Summary: "sent: check build logs and report"},
+		// Human send from phone into %22 -> MUST still trigger passive omission.
+		{Seq: 3, Ts: now - 600, Event: "UserPromptSubmit", Origin: "instruction", Pane: "%22", Summary: "fix the broken deployment immediately"},
+		{Seq: 4, Ts: now - 598, Event: events.AuditEventSend, Pane: "%22", Actor: "phone:ios-1", Summary: "sent: fix the broken deployment immediately"},
+	}
+	omissions := DetectPassiveOmissions(recs, alerts, "%1", DefaultPassiveOmissionWindowSec)
+	if len(omissions) != 1 {
+		t.Fatalf("DetectPassiveOmissions len=%d, want 1 (only %%22 human phone rescue): %+v", len(omissions), omissions)
+	}
+	if omissions[0].Pane != "%22" {
+		t.Fatalf("unexpected passive omission pane: %+v", omissions[0])
+	}
+}

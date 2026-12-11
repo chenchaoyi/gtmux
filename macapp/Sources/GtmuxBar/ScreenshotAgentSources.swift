@@ -215,63 +215,91 @@ import ScreenCaptureKit
         }
         // Headless agent scroll has no overlay windows, so keep Gtmux's own windows visible in capture.
         let filter = SCContentFilter(display: scDisplay, excludingWindows: [])
-        let localRect = try Self.clampedScrollLocalRect(globalROI: globalROI, displayBounds: targetDisplay.bounds)
+        let clamped = try Self.clampedScrollROI(globalROI: globalROI, displayBounds: targetDisplay.bounds, sourceBounds: source.bounds)
+        let localRect = clamped.localRect
         let localPxW = max(8, Int((localRect.width * source.scale).rounded()))
         let localPxH = max(16, Int((localRect.height * source.scale).rounded()))
         let effectiveCap = try Self.resolveScrollMaxHeight(requested: maxHeight, pixelWidth: localPxW, pixelHeight: localPxH)
 
         let engine = ScrollingCaptureEngine(pointWidth: localRect.width, scale: source.scale, maxHeight: effectiveCap)
-        let scroller = AutoScroller(areaQuartz: globalROI, config: AutoScrollConfig(speedMultiplier: 1.25, tickInterval: 0.08, basePixelsPerTick: 48, maxStallTicks: 8))
+        let scroller = AutoScroller(areaQuartz: clamped.globalRect, config: AutoScrollConfig(speedMultiplier: 1.25, tickInterval: 0.08, basePixelsPerTick: 48, maxStallTicks: 8))
+        return try await driveHeadlessScroll(
+            source: source,
+            clampedSourceRect: clamped.sourceRect,
+            scroller: scroller,
+            context: context,
+            startEngine: { onProgress, onStopped in
+                try await engine.start(
+                    filter: filter,
+                    sourceRect: localRect,
+                    pixelWidth: localPxW,
+                    pixelHeight: localPxH,
+                    onProgress: onProgress,
+                    onStopped: onStopped
+                )
+            },
+            stopAndCompose: { await engine.stopAndCompose() },
+            cancelEngine: { await engine.cancel() }
+        )
+    }
+
+    func driveHeadlessScroll(
+        source: Source,
+        clampedSourceRect: CGRect,
+        scroller: AutoScroller,
+        context: ScreenshotAgentCancellation,
+        startEngine: (@escaping (ScrollCaptureProgress) -> Void, @escaping (Error?) -> Void) async throws -> Void,
+        stopAndCompose: () async -> (CGImage, CGSize)?,
+        cancelEngine: () async -> Void
+    ) async throws -> (CGImage, CGSize, CGRect, CGFloat, String) {
         var done = false
         scroller.onStop = { _ in done = true }
 
-        try await engine.start(
-            filter: filter,
-            sourceRect: localRect,
-            pixelWidth: localPxW,
-            pixelHeight: localPxH,
-            onProgress: { progress in
+        try await startEngine(
+            { progress in
                 Task { @MainActor in
                     scroller.observeStitcher(step: progress.step)
                     if progress.isFull { done = true }
                 }
             },
-            onStopped: { _ in done = true }
+            { _ in done = true }
         )
-        defer { scroller.stop(reason: nil) }
-        guard scroller.start(monitorUserTakeover: false) else {
-            await engine.cancel()
-            throw ScreenshotAgentFailure.refused("accessibility-required", "Could not start synthetic scrolling")
-        }
 
-        // Wait cleanly until auto-scroll finishes (reachedEnd/heightLimit), caller disconnects, source moves, or budget nears expiry.
-        while !done {
-            do {
-                try context.check()
-            } catch {
-                scroller.stop(reason: nil)
-                await engine.cancel()
-                throw error
+        var streamStopped = false
+        defer { scroller.stop(reason: nil) }
+        do {
+            guard scroller.start(monitorUserTakeover: false) else {
+                throw ScreenshotAgentFailure.refused("accessibility-required", "Could not start synthetic scrolling")
             }
-            let remaining = context.end - ProcessInfo.processInfo.systemUptime
-            if remaining <= 1.2 { break }
-            if !unchanged(source) {
-                scroller.stop(reason: nil)
-                await engine.cancel()
+
+            // Wait cleanly until auto-scroll finishes (reachedEnd/heightLimit), caller disconnects, source moves, or budget nears expiry.
+            while !done {
+                try context.check()
+                let remaining = context.end - uptime()
+                if remaining <= 1.2 { break }
+                guard unchanged(source) else {
+                    throw ScreenshotAgentFailure.refused("source-changed", "The source changed during scrolling capture; no result was published")
+                }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            scroller.stop(reason: nil)
+            try context.check()
+            streamStopped = true
+            guard let (image, size) = await stopAndCompose() else {
+                throw ScreenshotAgentFailure.refused("capture-failed", "Scrolling capture produced no image")
+            }
+            try context.check()
+            guard unchanged(source) else {
                 throw ScreenshotAgentFailure.refused("source-changed", "The source changed during scrolling capture; no result was published")
             }
-            try? await Task.sleep(nanoseconds: 100_000_000)
+            return (image, size, clampedSourceRect, source.scale, "scroll")
+        } catch {
+            scroller.stop(reason: nil)
+            if !streamStopped {
+                await cancelEngine()
+            }
+            throw error
         }
-        scroller.stop(reason: nil)
-        try context.check()
-        guard let (image, size) = await engine.stopAndCompose() else {
-            throw ScreenshotAgentFailure.refused("capture-failed", "Scrolling capture produced no image")
-        }
-        try context.check()
-        guard unchanged(source) else {
-            throw ScreenshotAgentFailure.refused("source-changed", "The source changed during scrolling capture; no result was published")
-        }
-        return (image, size, roi, source.scale, "scroll")
     }
 
     /// Resolves vertical scroll pixel height against the 32 MP image budget.
@@ -290,6 +318,21 @@ import ScreenCaptureKit
             return clamped
         }
         return min(ScrollStitcher.defaultMaxHeight, ScrollStitcher.hardMaxHeight, budgetMaxH)
+    }
+
+    struct ClampedScrollROI: Equatable {
+        let localRect: CGRect
+        let globalRect: CGRect
+        let sourceRect: CGRect
+    }
+
+    /// Clamps a global ROI into display-local points and derives matching global Quartz and source-relative rects
+    /// so `SCStream.sourceRect`, `AutoScroller`, and reported `source_rect_pt` remain geometry-consistent.
+    static func clampedScrollROI(globalROI: CGRect, displayBounds: CGRect, sourceBounds: CGRect) throws -> ClampedScrollROI {
+        let localRect = try clampedScrollLocalRect(globalROI: globalROI, displayBounds: displayBounds)
+        let globalRect = localRect.offsetBy(dx: displayBounds.minX, dy: displayBounds.minY)
+        let sourceRect = globalRect.offsetBy(dx: -sourceBounds.minX, dy: -sourceBounds.minY)
+        return ClampedScrollROI(localRect: localRect, globalRect: globalRect, sourceRect: sourceRect)
     }
 
     /// Clamps a global ROI into display-local points so partially off-screen windows stay within valid SCStream sourceRect bounds.

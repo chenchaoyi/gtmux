@@ -2,13 +2,14 @@ package hq
 
 import (
 	"encoding/json"
-	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/events"
+	"github.com/chenchaoyi/gtmux/internal/knowledge"
 	"github.com/chenchaoyi/gtmux/internal/mine"
 )
 
@@ -104,5 +105,33 @@ func TestPlaybookTeachesTranscriptLeadsInBothLanguages(t *testing.T) {
 	}
 	if hqPlaybookVersion < 37 {
 		t.Errorf("hqPlaybookVersion = %d; the transcript-lead teaching shipped in 37", hqPlaybookVersion)
+	}
+}
+
+func TestR3H001_MachineHeadsFiltersToHQAndAgentActors(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().Unix()
+
+	events.Append(events.Record{Ts: now, Event: events.AuditEventSend, Pane: "%1", Actor: "hq", Summary: "landed: HQ automated follow-up check"})
+	events.Append(events.Record{Ts: now, Event: events.AuditEventSend, Pane: "%2", Actor: "agent:%9", Summary: "sent: peer agent handoff payload"})
+	events.Append(events.Record{Ts: now, Event: events.AuditEventSend, Pane: "%3", Actor: "user", Summary: "sent: human CLI correction do not do that"})
+	events.Append(events.Record{Ts: now, Event: events.AuditEventSend, Pane: "%4", Actor: "phone:ios-1", Summary: "sent: human phone reply stop pushing"})
+	events.Append(events.Record{Ts: now, Event: events.AuditEventSend, Pane: "%5", Actor: "", Summary: "sent: legacy unattributed send"})
+
+	heads := machineHeads()
+	if !heads[mine.HeadKey("HQ automated follow-up check")] {
+		t.Fatalf("expected hq send head in machineHeads, got %+v", heads)
+	}
+	if !heads[mine.HeadKey("peer agent handoff payload")] {
+		t.Fatalf("expected agent:%%9 send head in machineHeads, got %+v", heads)
+	}
+	for _, human := range []string{
+		"human CLI correction do not do that",
+		"human phone reply stop pushing",
+		"legacy unattributed send",
+	} {
+		if heads[mine.HeadKey(human)] {
+			t.Fatalf("non-machine send %q must not be subtracted as machine head", human)
+		}
 	}
 }

@@ -1,8 +1,13 @@
 package hq
 
 import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/events"
 )
 
@@ -112,4 +117,116 @@ func TestPHQ005_LatestUserInstructionSeqForTarget(t *testing.T) {
 	if got := LatestUserInstructionSeqForTarget(recs, "%7", ""); got != 103 {
 		t.Fatalf("pane-only match = %d, want 103", got)
 	}
+}
+
+func TestR3H006_YieldGuardDefaultObservedSeqBareShellAndCrossActionLock(t *testing.T) {
+	t.Run("omitted_observed_seq_defaults_to_latest_journal_seq", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		now := int64(1_800_000_000)
+
+		// Seed historical user instructions in the journal before L2 command starts.
+		events.Append(events.Record{Ts: now - 120, Event: "UserPromptSubmit", Origin: events.OriginInstruction, Pane: "%7", Session: "dev", Summary: "earlier task"})
+		events.Append(events.Record{Ts: now - 60, Event: "Stop", Pane: "%7", Session: "dev"})
+		wantSeq := events.LatestSeq()
+		if wantSeq < 2 {
+			t.Fatalf("expected journal LatestSeq >= 2, got %d", wantSeq)
+		}
+
+		// Stub reach/driver so GatherYieldSnapshot runs against the real journal without tmux.
+		prevReach, prevDriver := yieldReachFn, yieldAgentDriverKeyFn
+		t.Cleanup(func() {
+			yieldReachFn, yieldAgentDriverKeyFn = prevReach, prevDriver
+		})
+		yieldReachFn = func(string) (dispatch.ReachReason, bool) { return "", true }
+		yieldAgentDriverKeyFn = func(string) string { return "claude" }
+
+		var seenObserved int64
+		verdict, rel := EnforceCommanderYield(YieldRequest{
+			TargetPane:    "%7",
+			TargetSession: "dev",
+			ObservedSeq:   0, // omitted
+			PlannedAt:     now - 1,
+			Now:           now,
+		}, "", "", "send", func(paneID, sessionName string, observedSeq int64) YieldSnapshot {
+			seenObserved = observedSeq
+			return GatherYieldSnapshot(paneID, sessionName, observedSeq)
+		})
+		rel()
+		if seenObserved != wantSeq {
+			t.Fatalf("observedSeq passed to snapFn = %d, want %d", seenObserved, wantSeq)
+		}
+		if verdict.Yield {
+			t.Fatalf("omitted ObservedSeq falsely yielded on historical instruction: %+v", verdict)
+		}
+	})
+
+	t.Run("bare_shell_unreadable_does_not_false_yield_while_draft_waiting_copymode_block", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		prevReach, prevDriver := yieldReachFn, yieldAgentDriverKeyFn
+		t.Cleanup(func() {
+			yieldReachFn, yieldAgentDriverKeyFn = prevReach, prevDriver
+		})
+
+		// 1. Bare shell / exited pane (no agent driver) with ReachUnreadable -> ComposerClear stays true.
+		yieldAgentDriverKeyFn = func(string) string { return "" }
+		yieldReachFn = func(string) (dispatch.ReachReason, bool) { return dispatch.ReachUnreadable, false }
+		snap := GatherYieldSnapshot("%20", "dev", 0)
+		if snap.DraftPresent || !snap.ComposerClear {
+			t.Fatalf("bare shell ReachUnreadable must not false-yield: %+v", snap)
+		}
+
+		// 2. Live agent pane with ReachUnreadable -> still fails closed.
+		yieldAgentDriverKeyFn = func(string) string { return "claude" }
+		yieldReachFn = func(string) (dispatch.ReachReason, bool) { return dispatch.ReachUnreadable, false }
+		snapAgent := GatherYieldSnapshot("%20", "dev", 0)
+		if snapAgent.ComposerClear {
+			t.Fatalf("live agent ReachUnreadable must still fail closed: %+v", snapAgent)
+		}
+
+		// 3. Even on a non-agent pane, actual ReachDraft / ReachWaiting / ReachCopyMode must still block.
+		yieldAgentDriverKeyFn = func(string) string { return "" }
+		for _, reason := range []dispatch.ReachReason{dispatch.ReachDraft, dispatch.ReachWaiting, dispatch.ReachCopyMode} {
+			yieldReachFn = func(string) (dispatch.ReachReason, bool) { return reason, false }
+			s := GatherYieldSnapshot("%20", "dev", 0)
+			if s.ComposerClear {
+				t.Fatalf("reason=%q must still block (ComposerClear=false): %+v", reason, s)
+			}
+			if reason == dispatch.ReachDraft && !s.DraftPresent {
+				t.Fatalf("ReachDraft must set DraftPresent=true: %+v", s)
+			}
+		}
+	})
+
+	t.Run("send_and_reap_leases_on_same_repo_branch_are_mutually_exclusive", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		repo := t.TempDir()
+
+		if kSend, kReap := CanonicalActionLeaseKey(repo, "feat/x", "send"), CanonicalActionLeaseKey(repo, "feat/x", "reap"); kSend != kReap {
+			t.Fatalf("send vs reap keys must match for same (repo, branch): %q vs %q", kSend, kReap)
+		}
+
+		sendLease, err := AcquireActionLease(repo, "feat/x", "send", 120)
+		if err != nil {
+			t.Fatalf("AcquireActionLease(send) failed: %v", err)
+		}
+		defer func() { _ = sendLease.Release() }()
+
+		// Metadata file still preserves action_kind="send".
+		metaBytes, err := os.ReadFile(filepath.Join(actionLeaseDir(), sendLease.Key+".json"))
+		if err != nil {
+			t.Fatalf("read lease metadata: %v", err)
+		}
+		var meta actionLeaseMeta
+		if err := json.Unmarshal(metaBytes, &meta); err != nil || meta.ActionKind != "send" {
+			t.Fatalf("lease metadata action_kind = %q (err=%v), want send", meta.ActionKind, err)
+		}
+
+		// Contending reap lease on the exact same repo+branch must fail with ErrActionLeaseHeld.
+		if _, err := AcquireActionLease(repo, "feat/x", "reap", 120); !errors.Is(err, ErrActionLeaseHeld) {
+			t.Fatalf("contending reap acquire error = %v, want ErrActionLeaseHeld", err)
+		}
+		if !IsActionLeaseHeld(repo, "feat/x", "reap") {
+			t.Fatal("IsActionLeaseHeld(reap) returned false while send holds the (repo, branch) lease")
+		}
+	})
 }

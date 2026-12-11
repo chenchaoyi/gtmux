@@ -36,7 +36,7 @@ func TestPHP2002_ActionLeaseMutualExclusionAndYieldIntegration(t *testing.T) {
 	if _, err := AcquireActionLease(symRepo, "main", "reap", 120); !errors.Is(err, ErrActionLeaseHeld) {
 		t.Fatalf("contending acquire error = %v, want ErrActionLeaseHeld", err)
 	}
-	// Distinct branch or action kind does not collide.
+	// Distinct branch does not collide.
 	other, err := AcquireActionLease(realRepo, "feat/other", "reap", 120)
 	if err != nil {
 		t.Fatalf("distinct branch unexpectedly contended: %v", err)

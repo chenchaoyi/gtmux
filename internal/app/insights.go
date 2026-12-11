@@ -16,7 +16,8 @@ import (
 
 func insightsMachineHeads() map[string]bool {
 	recs := events.Recent(0, 0, 4096, func(r events.Record) bool {
-		return r.Event == events.AuditEventSend
+		return r.Event == events.AuditEventSend &&
+			(r.Actor == "hq" || strings.HasPrefix(r.Actor, "agent:"))
 	})
 	sums := make([]string, 0, len(recs))
 	for _, r := range recs {
@@ -171,7 +172,7 @@ func cmdInsights(args []string) int {
 				i18n.Sae("gtmux insights: invalid --days "+args[i], "gtmux insights: 无效的 --days 参数 "+args[i])
 				return 2
 			}
-			days = n
+			days = insights.NormalizeDays(n)
 		case "--agent":
 			if i+1 >= len(args) {
 				i18n.Sae("gtmux insights: --agent requires a value", "gtmux insights: --agent 需要参数值")
@@ -318,7 +319,7 @@ func cmdInsightsReview(args []string) int {
 				i18n.Sae("gtmux insights review: invalid --days "+args[i], "gtmux insights review: 无效的 --days 参数 "+args[i])
 				return 2
 			}
-			days = n
+			days = insights.NormalizeDays(n)
 		case "--agent":
 			if i+1 >= len(args) {
 				i18n.Sae("gtmux insights review: --agent requires a value", "gtmux insights review: --agent 需要参数值")

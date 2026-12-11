@@ -850,21 +850,41 @@ export interface TranscriptSender {
   pane?: string; // the sending pane, when it has one
 }
 
+const GTMUX_COORD_ENVELOPE_PREFIXES = [
+  '[gtmux HQ inbox notice ',
+  '[gtmux HQ coordination]',
+  '[gtmux HQ reply to agent request ',
+  '[gtmux agent note]',
+  '[gtmux goal-step ',
+  '[gtmux relay ',
+];
+const SESSION_BINDING_LINE_RE = /^\[gtmux session binding\] [0-9a-f]{32}$/;
+
 /**
- * Reports whether a turn prompt is a gtmux system-injected wake/control signal
- * (such as `» · gtmux·tick`, `» gtmux·startup`, `» ◆ gtmux·...`, `[CONTROL gtmux:...]`)
- * rather than human-authored text or a real `[gtmux workspace message ...]` turn.
+ * Reports whether a turn prompt is a gtmux system-injected wake/control/coordination
+ * signal rather than human-authored text or a real `[gtmux workspace message ...]` turn.
  */
 export function isSystemWakePrompt(prompt?: string, from?: TranscriptSender): boolean {
   if (from?.kind === 'system') return true;
   if (from) return false;
-  const raw = (prompt || '').replace(/<\/?pasted_content(?:\s+id="[^"]*")?\s*>/g, '').trim();
+  let raw = (prompt || '').replace(/<\/?pasted_content(?:\s+id="[^"]*")?\s*>/g, '').trim();
   if (!raw || raw.startsWith('[gtmux workspace message ')) return false;
+  raw = raw
+    .replace(/<(system-reminder|task-notification)\b[^>]*>[\s\S]*?<\/(system-reminder|task-notification)>/g, '')
+    .replace(/<(system-reminder|task-notification)\b[^>]*>[\s\S]*/g, '')
+    .trim();
+  if (!raw || raw.startsWith('[gtmux workspace message ')) return false;
+  if (GTMUX_COORD_ENVELOPE_PREFIXES.some(p => raw.startsWith(p))) return true;
   let matched = false;
   let inQuote = false;
   for (const line of raw.split('\n')) {
     const t = line.trim();
-    if (!t) continue;
+    if (!t || SESSION_BINDING_LINE_RE.test(t)) continue;
+    if (inQuote) {
+      if ((t.match(/"/g) || []).length % 2 === 1) inQuote = false;
+      continue;
+    }
+    if (GTMUX_COORD_ENVELOPE_PREFIXES.some(p => t.startsWith(p))) return true;
     const isWake =
       t.startsWith('[CONTROL gtmux:') ||
       t.startsWith('[SYSTEM NOTIFICATION') ||
@@ -873,11 +893,7 @@ export function isSystemWakePrompt(prompt?: string, from?: TranscriptSender): bo
       (t.startsWith('»') && t.includes('gtmux·'));
     if (isWake) {
       matched = true;
-      if ((t.match(/"/g) || []).length % 2 === 1) inQuote = !inQuote;
-      continue;
-    }
-    if (inQuote) {
-      if ((t.match(/"/g) || []).length % 2 === 1) inQuote = false;
+      inQuote = (t.match(/"/g) || []).length % 2 === 1;
       continue;
     }
     return false;

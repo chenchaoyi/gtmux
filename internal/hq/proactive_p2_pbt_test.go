@@ -22,6 +22,7 @@ func TestPBT025_PresenceTotalClassificationAndActionLeaseDeterminism(t *testing.
 				win := rapid.SampledFrom([]string{"", "s:@1:%1", "s:@1:%2", "s:@2:%3"}).Draw(rt, "win")
 				fin := rapid.Bool().Draw(rt, "fin")
 
+				prevState := snap.State
 				snap = EstimatePresence(snap, PresenceSample{
 					Now:                now,
 					HIDIdleSec:         hidIdle,
@@ -63,8 +64,14 @@ func TestPBT025_PresenceTotalClassificationAndActionLeaseDeterminism(t *testing.
 				if hasSig && eff >= cfg.AwaySec && snap.State != PresenceAway {
 					rt.Fatalf("effectiveIdle=%d >= AwaySec=%d yielded %s, want away", eff, cfg.AwaySec, snap.State)
 				}
-				if (!hasSig || eff < cfg.AwaySec) && snap.State == PresenceAway {
+				if hasSig && eff < cfg.AwaySec && snap.State == PresenceAway {
 					rt.Fatalf("active signal (hasSig=%t eff=%d) yielded away", hasSig, eff)
+				}
+				if !hasSig && prevState == PresenceAway && snap.State != PresenceAway {
+					rt.Fatalf("missing signal while away failed to preserve away (got %s)", snap.State)
+				}
+				if !hasSig && prevState != PresenceAway && snap.State == PresenceAway {
+					rt.Fatalf("missing signal from %s unexpectedly yielded away", prevState)
 				}
 			}
 		})

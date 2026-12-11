@@ -6,8 +6,8 @@ The catalogue covers 1835 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4539 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3027 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4557 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3033 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 176 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1163,6 +1163,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SCV-003 | Every response sets Cache-Control: no-store; every error returns application/json {"error":"..."} with the right HTTP status (400/403/405/500/501). |
 | SCV-004 | Help catalogs expose calibration and --expire-stale/--days; --expire-stale outside HQ home fails with gate error; --days=3 parses cleanly; extra positional args return non-zero without duplicate Go flag stderr spam; override prints canonical normalized about -> mode. |
 | SCV-005 | Exact-commit pass succeeds without walking; verified release-metadata-only and non-Android commits resolve to the passing ancestor; any unverified Android-touching commit or failed CI raises DeliveryError. |
+| R3H-001 | AGENTS.md yields 0 prompts and 0 fake skills; overnight wakes do not inflate prior human prompt AvgTurns; 0-human-prompt wake sessions are excluded; oversized line is skipped cleanly without unbounded allocation; large days clamps cleanly; human screenshot/CLI sends are preserved while hq/agent:* sends are filtered. |
+| R3H-002 | Coordination envelopes return true while [gtmux workspace message ...] returns false on all 4 surfaces; session-binding trailers and reminder blocks do not break wake detection; Mobile InsightsSheet localizes tool_loop:2, high_rework:45%, tool_errors:3, and long_rework_session. |
+| R3H-003 | Cancelled startup never leaves an active SCStream running; throwing context.check() cancels engine before rethrowing; clicks/scrolls inside regular Gtmux windows pause auto-scroll while ScrollControlPanel clicks do not. |
+| R3H-004 | Stitched output has monotonic non-duplicated rows with no dropped band; clamped global/local ROI agrees between AutoScroller target and returned source_rect_pt. |
+| R3H-005 | Zero-Ts records receive current Unix timestamp and are read back by events.Read; focused-user yields and HQ send prompts do not trigger passive omissions; missing telemetry while Away stays PresenceAway; steady Away ticks perform zero presence.json rewrites. |
+| R3H-006 | send --l2 and reap --l2 share the same (mainRepo, branch) lock key; bare-shell reap panes do not false-yield; empty repoDirs clears stale PRCache and failed gh skips wakes; bare shell panes do not trigger branch-collision and fresh zero-commit worktrees do not trigger reclaimable-worktree. |
 | SUH-001 | Omission success unwraps .snapshot and updates tally/categories/recent_feedback; failure preserves typed what/why draft; Save to KB sends best-practices for taken and corrections for declined/omission without calling invalid preferences topic; occupied prefill preserves existing draft and reports preservedExisting; ZH normal label reads 保持提醒. |
 | SUH-002 | Mobile header wraps/clamps within 390px; .cx-input uses flex: 1 1 0; .hq-kb-candidates-summary and .hq-matters-group-summary render 14px SVG chevrons instead of bare browser markers; mobile .dialog-head has symmetric vertical padding. |
 | SUH-003 | Conversation stays anchored at tail across viewport shrink; sibling scroll notifications do not cancel reveal; occupied draft sets store notice banner and copies prompt to pasteboard cleanly. |
