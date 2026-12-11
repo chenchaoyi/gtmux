@@ -27,7 +27,7 @@ gtmux reads your existing tmux sessions and detects running coding agents withou
 | **iPhone & iPad** | iOS / iPadOS ([App Store](https://apps.apple.com/us/app/gtmux/id6791144062)) | Push notifications, Live Activity, Home/Lock Screen widgets, multi-server switcher, iPad split workspace & All-panes grid |
 | **Android** | Android phone & tablet ([guide](mobileapp/ANDROID.md)) | Shared React Native client with multi-server radar, Chat/Terminal, Trace, Diff, and push alerts |
 
-**Supported agents:** **Claude Code**, **Codex**, **Gemini CLI**, **Kimi Code**, **OpenCode**, **Antigravity (`agy`)**, and **DeepSeek Harness (`dsh`)**.
+**Supported agents:** **Claude Code**, **Codex**, **Gemini CLI**, **Kimi Code**, **OpenCode**, **Antigravity (`agy`)**, and **DeepSeek Harness (`dsh`)** — 15 agents in total including Cursor CLI, Copilot CLI, and Kiro CLI (see [Agent setup and support](docs/guides/agent-integrations.md)).
 
 <a id="getting-started" data-doc-heading="Get connected"></a><a id="quickstart" data-doc-heading="1. Download and install"></a>
 
@@ -160,7 +160,7 @@ Guides: [Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge
 
 ### 6. Agent integrations
 
-Per-agent adapters separate process detection, hooks, transcript readers, and terminal control across **Claude Code**, **Codex**, **Gemini CLI**, **Kimi Code**, **OpenCode**, **Antigravity (`agy`)**, and **DeepSeek Harness (`dsh`)**. Run `gtmux doctor --fix` to wire up hooks and wrappers for whichever agents you have installed.
+Per-agent adapters separate process detection, hooks, transcript readers, and terminal control across **Claude Code**, **Codex**, **Gemini CLI**, **Kimi Code**, **OpenCode**, **Antigravity (`agy`)**, and **DeepSeek Harness (`dsh`)**, plus additional adapters including Cursor CLI, Copilot CLI, and Kiro CLI (15 agents total). Run `gtmux doctor --fix` to wire up hooks and wrappers for whichever agents you have installed.
 
 Guides: [Agent setup and support](docs/guides/agent-integrations.md) · [DeepSeek Harness setup](docs/guides/deepseek-harness.md).
 
