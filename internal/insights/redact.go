@@ -154,10 +154,7 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 	if now.IsZero() {
 		now = time.Now()
 	}
-	days := opts.Days
-	if days < 0 {
-		days = 30
-	}
+	days := NormalizeDays(opts.Days)
 	maxSamples := opts.MaxSamples
 	if maxSamples <= 0 {
 		maxSamples = 6
@@ -182,15 +179,12 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 		}
 	}
 
-	var cutoff int64
-	if days > 0 {
-		cutoff = now.Add(-time.Duration(days) * 24 * time.Hour).Unix()
-	}
+	cutoff := windowCutoff(now, days)
 
 	var matching []SessionSummary
 	for _, entry := range idx.Files {
 		s := entry.Summary
-		if s.PromptCount == 0 && len(s.Tools) == 0 {
+		if s.PromptCount == 0 {
 			continue
 		}
 		ts := s.LastAt

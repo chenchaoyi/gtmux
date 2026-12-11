@@ -959,11 +959,34 @@
     if (from) return false;
     var raw = String(prompt || '').replace(/<\/?pasted_content(?:\s+id="[^"]*")?\s*>/g, '').trim();
     if (!raw || raw.indexOf('[gtmux workspace message ') === 0) return false;
+    raw = raw.replace(/<(system-reminder|task-notification)\b[^>]*>[\s\S]*?<\/(system-reminder|task-notification)>/g, '');
+    raw = raw.replace(/<(system-reminder|task-notification)\b[^>]*>[\s\S]*/g, '').trim();
+    if (!raw || raw.indexOf('[gtmux workspace message ') === 0) return false;
+    var coordPrefixes = [
+      '[gtmux HQ inbox notice ',
+      '[gtmux HQ coordination]',
+      '[gtmux HQ reply to agent request ',
+      '[gtmux agent note]',
+      '[gtmux goal-step ',
+      '[gtmux relay '
+    ];
+    for (var c = 0; c < coordPrefixes.length; c++) {
+      if (raw.indexOf(coordPrefixes[c]) === 0) return true;
+    }
+    var bindingRe = /^\[gtmux session binding\] [0-9a-f]{32}$/;
     var matched = false, inQuote = false;
     var lines = raw.split('\n');
     for (var i = 0; i < lines.length; i++) {
       var t = lines[i].trim();
-      if (!t) continue;
+      if (!t || bindingRe.test(t)) continue;
+      if (inQuote) {
+        var q2 = t.match(/"/g);
+        if (q2 && q2.length % 2 === 1) inQuote = false;
+        continue;
+      }
+      for (var j = 0; j < coordPrefixes.length; j++) {
+        if (t.indexOf(coordPrefixes[j]) === 0) return true;
+      }
       var isWake = t.indexOf('[CONTROL gtmux:') === 0 ||
         t.indexOf('[SYSTEM NOTIFICATION') === 0 ||
         t.indexOf('[gtmux]') === 0 ||
@@ -972,12 +995,7 @@
       if (isWake) {
         matched = true;
         var q = t.match(/"/g);
-        if (q && q.length % 2 === 1) inQuote = !inQuote;
-        continue;
-      }
-      if (inQuote) {
-        var q2 = t.match(/"/g);
-        if (q2 && q2.length % 2 === 1) inQuote = false;
+        inQuote = !!(q && q.length % 2 === 1);
         continue;
       }
       return false;

@@ -14,19 +14,48 @@ struct DesktopConversationEntry: Identifiable {
 }
 
 /// Reports whether raw text consists solely of gtmux system-injected wake,
-/// control, or notification lines (never matching real human `[gtmux workspace message ...]`).
+/// control, coordination, or notification lines (never matching real human
+/// `[gtmux workspace message ...]`).
 func isSystemWakePrompt(_ raw: String) -> Bool {
-    let stripped = raw
+    var stripped = raw
         .replacingOccurrences(of: #"</?pasted_content(?:\s+id="[^"]*")?\s*>"#, with: "", options: .regularExpression)
         .trimmingCharacters(in: .whitespacesAndNewlines)
     if stripped.isEmpty || stripped.hasPrefix("[gtmux workspace message ") {
         return false
     }
+    stripped = stripped
+        .replacingOccurrences(of: #"(?s)<(system-reminder|task-notification)\b[^>]*>.*?</(system-reminder|task-notification)>"#, with: "", options: .regularExpression)
+        .replacingOccurrences(of: #"(?s)<(system-reminder|task-notification)\b[^>]*>.*"#, with: "", options: .regularExpression)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    if stripped.isEmpty || stripped.hasPrefix("[gtmux workspace message ") {
+        return false
+    }
+    let coordPrefixes = [
+        "[gtmux HQ inbox notice ",
+        "[gtmux HQ coordination]",
+        "[gtmux HQ reply to agent request ",
+        "[gtmux agent note]",
+        "[gtmux goal-step ",
+        "[gtmux relay ",
+    ]
+    if coordPrefixes.contains(where: { stripped.hasPrefix($0) }) {
+        return true
+    }
     var matched = false
     var inQuote = false
     for line in stripped.split(separator: "\n", omittingEmptySubsequences: false) {
         let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.isEmpty { continue }
+        if t.isEmpty || t.range(of: #"^\[gtmux session binding\] [0-9a-f]{32}$"#, options: .regularExpression) != nil {
+            continue
+        }
+        if inQuote {
+            let quoteCount = t.filter { $0 == "\"" }.count
+            if quoteCount % 2 == 1 { inQuote = false }
+            continue
+        }
+        if coordPrefixes.contains(where: { t.hasPrefix($0) }) {
+            return true
+        }
         let isWake =
             t.hasPrefix("[CONTROL gtmux:") ||
             t.hasPrefix("[SYSTEM NOTIFICATION") ||
@@ -36,12 +65,7 @@ func isSystemWakePrompt(_ raw: String) -> Bool {
         if isWake {
             matched = true
             let quoteCount = t.filter { $0 == "\"" }.count
-            if quoteCount % 2 == 1 { inQuote.toggle() }
-            continue
-        }
-        if inQuote {
-            let quoteCount = t.filter { $0 == "\"" }.count
-            if quoteCount % 2 == 1 { inQuote = false }
+            inQuote = (quoteCount % 2 == 1)
             continue
         }
         return false

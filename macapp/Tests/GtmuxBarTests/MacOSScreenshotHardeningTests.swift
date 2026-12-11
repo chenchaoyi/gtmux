@@ -1,5 +1,5 @@
 import AppKit
-import GtmuxScreenshot
+@testable import GtmuxScreenshot
 import XCTest
 @testable import GtmuxBar
 
@@ -361,5 +361,231 @@ final class MacOSScreenshotHardeningTests: XCTestCase {
         session3.finish(.cancelled)
         XCTAssertFalse(scroller3.isRunning, "finish(_:) must stop AutoScroller unconditionally")
         XCTAssertEqual(outcomes.count, 1)
+    }
+
+    // MARK: - R3H-003: SCStream startup cancellation leak guards and AutoScroller local takeover monitor
+
+    @MainActor func testR3H003_ScrollSessionCancelDuringFreshOrEngineStartNeverLeaksStream() async throws {
+        guard let screen = NSScreen.screens.first else { throw XCTSkip("no display") }
+        let rect = CGRect(x: 0, y: 0, width: 320, height: 240)
+        let display = FrozenDisplay(
+            screen: screen, displayID: 1, bounds: rect, scale: 2,
+            image: solidImage(width: 640, height: 480)
+        )
+        let outURL = FileManager.default.temporaryDirectory.appendingPathComponent("r3h003-session-\(UUID().uuidString).png")
+
+        // 1. Cancelling while awaiting ShareableContentCache.shared.fresh() must skip engine.start() entirely.
+        let scroller1 = AutoScroller(areaQuartz: rect, accessibilityCheck: { true }, postWheel: { _, _ in true })
+        let session1 = ScreenshotScrollSession(display: display, localRect: rect, output: outURL, scroller: scroller1) { _ in }
+        var startCalled1 = false
+        var cancelCalled1 = false
+        await session1.performStartup(
+            refreshShareable: {
+                session1.cancelCapture()
+            },
+            startEngine: {
+                startCalled1 = true
+            },
+            cancelEngine: {
+                cancelCalled1 = true
+            },
+            autoScrollDelayNs: 0
+        )
+        XCTAssertFalse(startCalled1, "engine.start() must not be called when cancelled during shareable refresh")
+        XCTAssertFalse(cancelCalled1)
+        XCTAssertFalse(scroller1.isRunning)
+
+        // 2. Cancelling while engine.start() is in flight must immediately call engine.cancel() when start returns.
+        let scroller2 = AutoScroller(areaQuartz: rect, accessibilityCheck: { true }, postWheel: { _, _ in true })
+        let session2 = ScreenshotScrollSession(display: display, localRect: rect, output: outURL, scroller: scroller2) { _ in }
+        var startCalled2 = false
+        var cancelCalled2 = false
+        await session2.performStartup(
+            refreshShareable: {},
+            startEngine: {
+                startCalled2 = true
+                session2.cancelCapture()
+            },
+            cancelEngine: {
+                cancelCalled2 = true
+            },
+            autoScrollDelayNs: 0
+        )
+        XCTAssertTrue(startCalled2)
+        XCTAssertTrue(cancelCalled2, "engine.cancel() must run immediately if cancelled while engine.start() was in flight")
+        XCTAssertFalse(scroller2.isRunning, "auto-scroll must never start after mid-startup cancellation")
+    }
+
+    func testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream() async throws {
+        // 1. Cancel before stream assignment prevents startCapture() from ever running.
+        let engine1 = ScrollingCaptureEngine(pointWidth: 320, scale: 2, maxHeight: 2000)
+        var startCount1 = 0
+        var stopCount1 = 0
+        try await engine1.startStreamForTesting(prepare: {
+            let box = ScrollStreamBox(
+                startCapture: { startCount1 += 1 },
+                stopCapture: { stopCount1 += 1 }
+            )
+            // Simulate concurrent cancel() arriving before stream assignment completes.
+            let sema = DispatchSemaphore(value: 0)
+            Task.detached {
+                await engine1.cancel()
+                sema.signal()
+            }
+            sema.wait()
+            return box
+        })
+        XCTAssertEqual(startCount1, 0, "startCapture must not be invoked when engine was cancelled before assignment")
+        XCTAssertEqual(stopCount1, 0)
+        XCTAssertFalse(engine1.hasLiveStreamForTesting)
+
+        // 2. Cancel while startCapture() is in flight must stop the now-started stream when startCapture() completes.
+        let engine2 = ScrollingCaptureEngine(pointWidth: 320, scale: 2, maxHeight: 2000)
+        let lock = NSLock()
+        var stopCallsAfterStart = 0
+        var startFinished = false
+        var startEnteredCont: CheckedContinuation<Void, Never>?
+        var releaseStartCont: CheckedContinuation<Void, Never>?
+
+        let startTask = Task {
+            try await engine2.startStreamForTesting(prepare: {
+                ScrollStreamBox(
+                    startCapture: {
+                        startEnteredCont?.resume()
+                        startEnteredCont = nil
+                        await withCheckedContinuation { cont in
+                            releaseStartCont = cont
+                        }
+                        lock.withLock { startFinished = true }
+                    },
+                    stopCapture: {
+                        lock.withLock {
+                            if startFinished {
+                                stopCallsAfterStart += 1
+                            }
+                        }
+                    }
+                )
+            })
+        }
+
+        await withCheckedContinuation { cont in
+            startEnteredCont = cont
+        }
+        await engine2.cancel()
+        releaseStartCont?.resume()
+        releaseStartCont = nil
+        try await startTask.value
+
+        XCTAssertEqual(lock.withLock { stopCallsAfterStart }, 1, "stream cancelled mid-startCapture must be stopped once startCapture completes")
+        XCTAssertFalse(engine2.hasLiveStreamForTesting, "cancelled stream must not remain retained")
+
+        // 3. Starting a fresh session on the engine resets the cancelled flag and works cleanly.
+        var freshStarts = 0
+        var freshStops = 0
+        try await engine2.startStreamForTesting(prepare: {
+            ScrollStreamBox(
+                startCapture: { freshStarts += 1 },
+                stopCapture: { freshStops += 1 }
+            )
+        })
+        XCTAssertEqual(freshStarts, 1)
+        XCTAssertTrue(engine2.hasLiveStreamForTesting)
+        await engine2.cancel()
+        XCTAssertEqual(freshStops, 1)
+        XCTAssertFalse(engine2.hasLiveStreamForTesting)
+    }
+
+    @MainActor func testR3H003_AutoScrollerLocalMonitorIgnoresControlPanelAndPausesOnOwnWindow() throws {
+        guard let screen = NSScreen.screens.first else { throw XCTSkip("no display") }
+        _ = NSApplication.shared
+        let rect = CGRect(x: 0, y: 0, width: 320, height: 240)
+        let display = FrozenDisplay(
+            screen: screen, displayID: 1, bounds: rect, scale: 2,
+            image: solidImage(width: 640, height: 480)
+        )
+        let outURL = FileManager.default.temporaryDirectory.appendingPathComponent("r3h003-local-\(UUID().uuidString).png")
+
+        let scroller = AutoScroller(areaQuartz: rect, accessibilityCheck: { true }, postWheel: { _, _ in true })
+        let session = ScreenshotScrollSession(display: display, localRect: rect, output: outURL, scroller: scroller) { _ in }
+        defer { session.finish(.cancelled) }
+
+        XCTAssertTrue(scroller.start(monitorUserTakeover: true))
+        XCTAssertTrue(scroller.hasGlobalEventMonitor)
+        XCTAssertTrue(scroller.hasLocalEventMonitor)
+
+        // 1. Local click on ScrollControlPanel must be ignored so clicking Speed/Pause HUD never fights takeover.
+        let controlPanel = ScrollControlPanel.makeControlBar(frame: NSRect(x: 20, y: 20, width: 360, height: 48))
+        let panelClick = try XCTUnwrap(NSEvent.mouseEvent(
+            with: .leftMouseDown,
+            location: NSPoint(x: 40, y: 20),
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: controlPanel.windowNumber,
+            context: nil,
+            eventNumber: 1,
+            clickCount: 1,
+            pressure: 1
+        ))
+        XCTAssertTrue(panelClick.window === controlPanel)
+        XCTAssertNil(scroller.handleMonitoredEvent(panelClick, isLocal: true))
+        XCTAssertTrue(scroller.isRunning, "clicking ScrollControlPanel must not pause auto-scroll via takeover monitor")
+
+        // 2. Synthetic wheel event (tagged with syntheticEventTag) arriving locally must be ignored.
+        let synthCG = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -42, wheel2: 0, wheel3: 0))
+        synthCG.setIntegerValueField(.eventSourceUserData, value: AutoScroller.syntheticEventTag)
+        let synthEvent = try XCTUnwrap(NSEvent(cgEvent: synthCG))
+        XCTAssertNil(scroller.handleMonitoredEvent(synthEvent, isLocal: true))
+        XCTAssertTrue(scroller.isRunning, "synthetic scroll wheel event must never trigger user takeover")
+
+        // 3. Local click inside another Gtmux window (e.g. Gtmux HQ) must pause auto-scroll with .userClick.
+        let hqWindow = NSWindow(
+            contentRect: NSRect(x: 100, y: 100, width: 400, height: 300),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        hqWindow.isReleasedWhenClosed = false
+        let hqClick = try XCTUnwrap(NSEvent.mouseEvent(
+            with: .leftMouseDown,
+            location: NSPoint(x: 50, y: 50),
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: hqWindow.windowNumber,
+            context: nil,
+            eventNumber: 2,
+            clickCount: 1,
+            pressure: 1
+        ))
+        XCTAssertTrue(hqClick.window === hqWindow)
+        XCTAssertEqual(scroller.handleMonitoredEvent(hqClick, isLocal: true), .userClick)
+        XCTAssertFalse(scroller.isRunning, "clicking Gtmux's own non-control window must pause auto-scroll")
+        XCTAssertFalse(scroller.hasGlobalEventMonitor, "stop() must remove global monitor")
+        XCTAssertFalse(scroller.hasLocalEventMonitor, "stop() must remove local monitor")
+
+        // 4. Local keyDown and real user scrollWheel in Gtmux's own window pause with .userKey and .userScroll.
+        XCTAssertTrue(scroller.start(monitorUserTakeover: true))
+        let hqKey = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown,
+            location: .zero,
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: hqWindow.windowNumber,
+            context: nil,
+            characters: "j",
+            charactersIgnoringModifiers: "j",
+            isARepeat: false,
+            keyCode: 38
+        ))
+        XCTAssertEqual(scroller.handleMonitoredEvent(hqKey, isLocal: true), .userKey)
+        XCTAssertFalse(scroller.isRunning)
+
+        XCTAssertTrue(scroller.start(monitorUserTakeover: true))
+        let userWheelCG = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -20, wheel2: 0, wheel3: 0))
+        let userWheelEvent = try XCTUnwrap(NSEvent(cgEvent: userWheelCG))
+        XCTAssertEqual(scroller.handleMonitoredEvent(userWheelEvent, isLocal: true), .userScroll)
+        XCTAssertFalse(scroller.isRunning)
+        XCTAssertFalse(scroller.hasGlobalEventMonitor)
+        XCTAssertFalse(scroller.hasLocalEventMonitor)
     }
 }

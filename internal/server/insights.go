@@ -2,10 +2,34 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 )
+
+const maxInsightsDays = 36500
+
+func parseInsightsDays(raw string, fallback int) int {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		if errors.Is(err, strconv.ErrRange) && !strings.HasPrefix(raw, "-") {
+			return maxInsightsDays
+		}
+		return fallback
+	}
+	if n < 0 {
+		return fallback
+	}
+	if n > maxInsightsDays {
+		return maxInsightsDays
+	}
+	return n
+}
 
 func (s *Server) handleInsights(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -21,12 +45,7 @@ func (s *Server) handleInsights(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	days := 30
-	if raw := strings.TrimSpace(q.Get("days")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n >= 0 {
-			days = n
-		}
-	}
+	days := parseInsightsDays(q.Get("days"), 30)
 	agent := strings.TrimSpace(q.Get("agent"))
 	project := strings.TrimSpace(q.Get("project"))
 	refresh := q.Get("refresh") == "1" || strings.EqualFold(q.Get("refresh"), "true")
@@ -53,12 +72,7 @@ func (s *Server) handleInsightsSessions(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	q := r.URL.Query()
-	days := 30
-	if raw := strings.TrimSpace(q.Get("days")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n >= 0 {
-			days = n
-		}
-	}
+	days := parseInsightsDays(q.Get("days"), 30)
 	limit := 50
 	if raw := strings.TrimSpace(q.Get("limit")); raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 && n <= 200 {
@@ -110,6 +124,9 @@ func (s *Server) handleInsightsReview(w http.ResponseWriter, r *http.Request) {
 		days := 30
 		if body.Days != nil && *body.Days >= 0 {
 			days = *body.Days
+			if days > maxInsightsDays {
+				days = maxInsightsDays
+			}
 		}
 		out, err := s.deps.InsightsGenerateReview(days, strings.TrimSpace(body.Agent), strings.TrimSpace(body.Project))
 		if err != nil {

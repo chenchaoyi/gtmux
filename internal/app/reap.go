@@ -262,6 +262,9 @@ func barePaneTask(pane, worktree, branch string, isLinked bool) dispatch.Task {
 // autonomous reap runs, acquiring a single-flight repo/branch action lease when a
 // worktree is present and journaling `gtmux:audit:yielded` on abort.
 func runReapYieldGuard(t dispatch.Task, observedSeq, plannedAt, now int64) (hq.YieldVerdict, func()) {
+	if observedSeq == 0 {
+		observedSeq = max(events.LatestSeq(), events.CurrentSeq())
+	}
 	repo := t.Worktree
 	if repo != "" {
 		if main := dispatch.MainRepo(repo); main != "" {

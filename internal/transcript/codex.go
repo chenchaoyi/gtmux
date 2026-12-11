@@ -528,6 +528,35 @@ func codexStep(line string, st *parseState) {
 	}
 }
 
+// codexInjectedPrefixes lists harness-injected user-role envelopes persisted by
+// Codex rollouts (AGENTS.md instructions, environment snapshots, permissions,
+// collaboration mode, instructions, and turn-aborted markers). None were typed
+// by the user.
+var codexInjectedPrefixes = []string{
+	"# AGENTS.md instructions",
+	"<environment_context>",
+	"<permissions instructions>",
+	"<collaboration_mode>",
+	"<INSTRUCTIONS>",
+	"<user_instructions>",
+	"<turn_aborted>",
+}
+
+// IsCodexInjectedMessage reports whether raw is a Codex harness-injected
+// user-role message rather than a human-authored prompt.
+func IsCodexInjectedMessage(raw string) bool {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return false
+	}
+	for _, prefix := range codexInjectedPrefixes {
+		if strings.HasPrefix(s, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
 func codexUserPrompt(raw string) (string, bool) {
 	s := strings.TrimSpace(raw)
 	// Desktop persists page-navigation controls as user-role messages. Remove
@@ -551,9 +580,9 @@ func codexUserPrompt(raw string) (string, bool) {
 		}
 		s = strings.TrimSpace(s[end+len(closePage):])
 	}
-	// Codex writes the initial repository instructions and environment snapshot as
-	// role=user response_items. They were supplied by the harness, not typed in chat.
-	if strings.HasPrefix(s, "# AGENTS.md instructions") || strings.HasPrefix(s, "<environment_context>") {
+	// Codex writes repository instructions and harness envelopes as role=user
+	// response_items. They were supplied by the harness, not typed in chat.
+	if IsCodexInjectedMessage(s) {
 		return "", false
 	}
 	return CleanUserPrompt(s)

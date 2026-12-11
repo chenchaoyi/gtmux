@@ -14,11 +14,13 @@ import (
 )
 
 // ErrActionLeaseHeld reports that another active process already holds the
-// single-flight lease for the same (repo_root, branch, action_kind) tuple.
+// single-flight lease for the same (repo_root, branch) tuple.
 var ErrActionLeaseHeld = errors.New("action lease already held")
 
 // ActionLease is a kernel-flock-backed single-flight lock scoped to a canonical
-// (repo_root, branch, action_kind) tuple. The OS releases it automatically on crash.
+// (repo_root, branch) tuple so distinct L2 actions (such as send and reap) targeting
+// the same repo and branch are mutually exclusive. The OS releases it automatically
+// on crash; ActionKind is recorded in the JSON lease metadata.
 type ActionLease struct {
 	Key        string
 	RepoRoot   string
@@ -43,8 +45,11 @@ func actionLeaseDir() string {
 }
 
 // CanonicalActionLeaseKey derives a deterministic, filesystem-safe lease key from
-// (repoRoot, branch, actionKind). Symlinked repo paths resolve to the same key.
-func CanonicalActionLeaseKey(repoRoot, branch, actionKind string) string {
+// (repoRoot, branch). ActionKind is intentionally excluded from the lock filename
+// hash so conflicting L2 actions (such as send vs reap) on the same repo and branch
+// contend on the same flock; actionKind is preserved inside the JSON lease metadata.
+// Symlinked repo paths resolve to the same key.
+func CanonicalActionLeaseKey(repoRoot, branch, _ string) string {
 	root := strings.TrimSpace(repoRoot)
 	if root != "" {
 		if resolved, err := filepath.EvalSymlinks(root); err == nil {
@@ -53,8 +58,7 @@ func CanonicalActionLeaseKey(repoRoot, branch, actionKind string) string {
 		root = filepath.Clean(root)
 	}
 	br := strings.TrimSpace(branch)
-	kind := strings.ToLower(strings.TrimSpace(actionKind))
-	sum := sha256.Sum256([]byte(root + "\x00" + br + "\x00" + kind))
+	sum := sha256.Sum256([]byte(root + "\x00" + br))
 	return "action-" + hex.EncodeToString(sum[:8])
 }
 

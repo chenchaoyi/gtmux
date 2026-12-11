@@ -11,8 +11,10 @@ import (
 	"testing"
 
 	"github.com/chenchaoyi/gtmux/internal/advice"
+	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqworkspace"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
+	"github.com/chenchaoyi/gtmux/internal/mine"
 	"github.com/chenchaoyi/gtmux/internal/server"
 )
 
@@ -207,5 +209,37 @@ func TestSCV004CLIHelpAdviceGateAndCalibrationArgParsing(t *testing.T) {
 	})
 	if !strings.Contains(outAuto, "hygiene -> auto") {
 		t.Fatalf("expected normalized 'hygiene -> auto', got %q", outAuto)
+	}
+}
+
+func TestR3H001_InsightsMachineHeadsExcludesHumanActors(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	records := []events.Record{
+		{Event: events.AuditEventSend, Pane: "%1", Actor: "hq", Summary: "landed: hq automated dispatch"},
+		{Event: events.AuditEventSend, Pane: "%2", Actor: "agent:%9", Summary: "landed: peer agent relay dispatch"},
+		{Event: events.AuditEventSend, Pane: "%3", Actor: "user", Summary: "landed: screenshot editor human prompt"},
+		{Event: events.AuditEventSend, Pane: "%4", Actor: "terminal:ttys001", Summary: "landed: cli manual human prompt"},
+		{Event: events.AuditEventSend, Pane: "%5", Actor: "phone:ios-1", Summary: "landed: phone app human prompt"},
+		{Event: events.AuditEventSend, Pane: "%6", Actor: "browser:web-1", Summary: "landed: web browser human prompt"},
+	}
+	for _, r := range records {
+		events.Append(r)
+	}
+
+	heads := insightsMachineHeads()
+	for _, wantMachine := range []string{"hq automated dispatch", "peer agent relay dispatch"} {
+		if !heads[mine.HeadKey(wantMachine)] {
+			t.Errorf("expected non-human dispatch %q in insightsMachineHeads, got %+v", wantMachine, heads)
+		}
+	}
+	for _, wantHuman := range []string{
+		"screenshot editor human prompt",
+		"cli manual human prompt",
+		"phone app human prompt",
+		"web browser human prompt",
+	} {
+		if heads[mine.HeadKey(wantHuman)] {
+			t.Errorf("human send %q must NOT be in insightsMachineHeads", wantHuman)
+		}
 	}
 }

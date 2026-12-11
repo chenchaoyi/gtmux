@@ -31,6 +31,7 @@ type PRSnapshot struct {
 	ReviewDecision string `json:"review_decision"` // APPROVED | CHANGES_REQUESTED | REVIEW_REQUIRED | ""
 	Mergeable      string `json:"mergeable"`       // MERGEABLE | CONFLICTING | UNKNOWN | ""
 	UpdatedAt      int64  `json:"updated_at"`
+	FetchedAt      int64  `json:"fetched_at,omitempty"` // unix seconds when gtmux last polled this PR
 }
 
 // PRCache stores the latest cached PR snapshots on disk for both wake diffing and
@@ -53,7 +54,36 @@ type PRFinding struct {
 const (
 	prGreenGraceSec int64 = 3600
 	prDedupSec      int64 = 24 * 3600
+	// DefaultPRCacheTTLSec bounds how long cached PR snapshots remain eligible for
+	// conditional GoalHold (`on_pr_ci`) evaluation and failed-repo carry-over.
+	DefaultPRCacheTTLSec int64 = 2 * 3600
 )
+
+// FilterFreshPRCache returns only PR entries within ttlSec of now.
+// When now <= 0, the cache is returned unchanged (preserves pure fixture tests without a clock).
+func FilterFreshPRCache(c PRCache, now, ttlSec int64) PRCache {
+	if now <= 0 {
+		return c
+	}
+	if ttlSec <= 0 {
+		ttlSec = DefaultPRCacheTTLSec
+	}
+	if c.UpdatedAt <= 0 || now-c.UpdatedAt > ttlSec {
+		return PRCache{}
+	}
+	fresh := make([]PRSnapshot, 0, len(c.PRs))
+	for _, pr := range c.PRs {
+		fetchedAt := pr.FetchedAt
+		if fetchedAt <= 0 {
+			fetchedAt = c.UpdatedAt
+		}
+		if now-fetchedAt > ttlSec {
+			continue
+		}
+		fresh = append(fresh, pr)
+	}
+	return PRCache{UpdatedAt: c.UpdatedAt, PRs: fresh}
+}
 
 // AnalyzePRSnapshots classifies cached PRs purely and deterministically.
 // Active worker branches suppress orphan failure and review-pending alarms.
@@ -208,9 +238,16 @@ func queryGHOpenPRsCtx(parent context.Context, ghPath, repoDir string) ([]PRSnap
 }
 
 // sweepPRCache queries each discovered repository under a bounded sweep context,
-// merges prior cached PRs for any repository whose query failed or timed out,
-// and avoids advancing UpdatedAt when zero repositories succeeded.
+// merges prior cached PRs for any repository whose query failed or timed out
+// (dropping entries older than DefaultPRCacheTTLSec), clears a non-empty cache when
+// no repositories remain open, and avoids advancing UpdatedAt when zero repositories succeeded.
 func sweepPRCache(ctx context.Context, prior PRCache, ghPath string, repoDirs []string, now int64) (PRCache, bool) {
+	if len(repoDirs) == 0 {
+		if len(prior.PRs) == 0 {
+			return prior, false
+		}
+		return PRCache{}, true
+	}
 	var freshPRs []PRSnapshot
 	succeededRepos := map[string]bool{}
 	failedRepos := map[string]bool{}
@@ -228,6 +265,11 @@ func sweepPRCache(ctx context.Context, prior PRCache, ghPath string, repoDirs []
 		}
 		succeeded++
 		succeededRepos[repoName] = true
+		for i := range prs {
+			if prs[i].FetchedAt <= 0 {
+				prs[i].FetchedAt = now
+			}
+		}
 		freshPRs = append(freshPRs, prs...)
 	}
 	if succeeded == 0 {
@@ -237,6 +279,16 @@ func sweepPRCache(ctx context.Context, prior PRCache, ghPath string, repoDirs []
 	merged = append(merged, freshPRs...)
 	for _, pr := range prior.PRs {
 		if failedRepos[pr.Repo] && !succeededRepos[pr.Repo] {
+			fetchedAt := pr.FetchedAt
+			if fetchedAt <= 0 {
+				fetchedAt = prior.UpdatedAt
+			}
+			if fetchedAt > 0 && now-fetchedAt > DefaultPRCacheTTLSec {
+				continue
+			}
+			if pr.FetchedAt <= 0 {
+				pr.FetchedAt = fetchedAt
+			}
 			merged = append(merged, pr)
 		}
 	}
@@ -292,6 +344,9 @@ func prWatchSweep(now int64) {
 	nextCache, shouldSave := sweepPRCache(sweepCtx, prior, ghPath, repoDirs, now)
 	if shouldSave {
 		savePRCache(nextCache)
+	}
+	if !shouldSave || len(repoDirs) == 0 {
+		return
 	}
 
 	findings := AnalyzePRSnapshots(nextCache.PRs, activeBranches, now)

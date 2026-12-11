@@ -452,4 +452,153 @@ final class ScrollStitcherTests: XCTestCase {
             }
         }
     }
+
+    /// Renders a viewport with unique per-row scrolling content except identical non-uniform banner
+    /// bands inside `repeatedBannerRanges`, above a sticky footer. When two frames align both
+    /// identical banners right above the sticky footer, `maxBottom` transiently exceeds `keep`.
+    private func renderViewportWithRepeatedBanners(
+        width: Int,
+        viewportHeight: Int,
+        scrollOffset: Int,
+        stickyFooter: Int,
+        repeatedBannerRanges: [Range<Int>]
+    ) -> CGImage {
+        let bytesPerRow = width * 4
+        var buf = [UInt8](repeating: 255, count: viewportHeight * bytesPerRow)
+
+        for y in 0..<viewportHeight {
+            let base = y * bytesPerRow
+            if y >= viewportHeight - stickyFooter {
+                for x in 0..<width {
+                    let idx = base + x * 4
+                    buf[idx] = 42; buf[idx + 1] = 44; buf[idx + 2] = 48; buf[idx + 3] = 255
+                }
+            } else {
+                let contentY = scrollOffset + y
+                if let banner = repeatedBannerRanges.first(where: { $0.contains(contentY) }) {
+                    // Non-uniform striped dark-teal banner whose rows depend only on offset within the banner,
+                    // so two occurrences at the same viewport position match cleanly without looking like a uniform margin.
+                    let localY = contentY - banner.lowerBound
+                    for x in 0..<width {
+                        let idx = base + x * 4
+                        let accent = ((x + localY) % 13) < 4
+                        buf[idx] = accent ? 22 : 34
+                        buf[idx + 1] = accent ? 92 : 52
+                        buf[idx + 2] = accent ? 118 : 66
+                        buf[idx + 3] = 255
+                    }
+                } else {
+                    let band = contentY / 5
+                    let r = UInt8((band * 53 + contentY * 11) % 200 + 30)
+                    let g = UInt8((band * 97 + contentY * 17) % 200 + 30)
+                    let b = UInt8((band * 149 + contentY * 7) % 200 + 30)
+                    for x in 0..<width {
+                        let idx = base + x * 4
+                        let stripe = ((x + contentY * 3) % 29) < 8 ? UInt8(35) : UInt8(0)
+                        buf[idx] = r &+ stripe
+                        buf[idx + 1] = g &+ stripe
+                        buf[idx + 2] = b
+                        buf[idx + 3] = 255
+                    }
+                }
+            }
+        }
+
+        let provider = CGDataProvider(data: Data(buf) as CFData)!
+        return CGImage(
+            width: width, height: viewportHeight,
+            bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: bytesPerRow,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        )!
+    }
+
+    func testR3H004_GrowingBottomStaticBandAboveStickyFooterNeverDuplicatesOrDropsRows() throws {
+        let width = 280
+        let viewportHeight = 200
+        let footer = 16
+        let banners = [244..<264, 294..<314] // Two identical 20px bands separated by 30px of unique content
+
+        func verifyPixelExact(stitcher: ScrollStitcher, expectedMovingHeight: Int) throws {
+            let expectedTotal = expectedMovingHeight + footer
+            XCTAssertEqual(stitcher.state.stickyFooterRows, footer)
+            XCTAssertEqual(stitcher.currentHeight, expectedTotal)
+            let composed = try XCTUnwrap(stitcher.compose())
+            XCTAssertEqual(composed.height, expectedTotal)
+            let stitchedPx = rgbaPixels(of: composed)
+            let bpr = width * 4
+
+            // Render a single ground-truth page with zero footer so contentY == y for 0..<expectedMovingHeight.
+            let truth = renderViewportWithRepeatedBanners(
+                width: width,
+                viewportHeight: expectedMovingHeight,
+                scrollOffset: 0,
+                stickyFooter: 0,
+                repeatedBannerRanges: banners
+            )
+            let truthPx = rgbaPixels(of: truth)
+            for y in 0..<expectedMovingHeight {
+                for x in stride(from: 20, to: width - 20, by: 24) {
+                    let i = y * bpr + x * 4
+                    XCTAssertEqual(stitchedPx[i], truthPx[i], "red mismatch at x=\(x), y=\(y)")
+                    XCTAssertEqual(stitchedPx[i + 1], truthPx[i + 1], "green mismatch at x=\(x), y=\(y)")
+                    XCTAssertEqual(stitchedPx[i + 2], truthPx[i + 2], "blue mismatch at x=\(x), y=\(y)")
+                }
+            }
+            // Footer rows stay intact at the bottom.
+            for y in expectedMovingHeight..<expectedTotal {
+                let i = y * bpr + (width / 2) * 4
+                XCTAssertEqual(stitchedPx[i], 42)
+                XCTAssertEqual(stitchedPx[i + 1], 44)
+                XCTAssertEqual(stitchedPx[i + 2], 48)
+            }
+        }
+
+        // 1. Locked sticky footer case: maxBottom grows from 16 to 36 on Frame 3, then returns to 16 on Frame 4.
+        let locked = ScrollStitcher(maxHeight: 2000)
+        XCTAssertEqual(locked.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 0, stickyFooter: footer, repeatedBannerRanges: banners)), .started)
+        XCTAssertEqual(locked.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 40, stickyFooter: footer, repeatedBannerRanges: banners)), .scrolled(offset: 40))
+        XCTAssertEqual(locked.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 80, stickyFooter: footer, repeatedBannerRanges: banners)), .scrolled(offset: 40))
+        XCTAssertEqual(locked.state.stickyFooterRows, footer)
+        // At scrollOffset=80, rows 164..<184 hold contentY=244..<264; at scrollOffset=130, rows 164..<184 hold contentY=294..<314.
+        // Both match identically right above the 16px footer, making maxBottom = 36 > keep = 16.
+        XCTAssertEqual(locked.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 130, stickyFooter: footer, repeatedBannerRanges: banners)), .scrolled(offset: 50))
+        XCTAssertEqual(locked.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 180, stickyFooter: footer, repeatedBannerRanges: banners)), .scrolled(offset: 50))
+        try verifyPixelExact(stitcher: locked, expectedMovingHeight: 180 + (viewportHeight - footer))
+
+        // 2. Tentative footer promotion case: maxBottom grows from 16 to 36 on Frame 2 (the promotion frame).
+        let promoting = ScrollStitcher(maxHeight: 2000)
+        XCTAssertEqual(promoting.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 40, stickyFooter: footer, repeatedBannerRanges: banners)), .started)
+        XCTAssertEqual(promoting.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 80, stickyFooter: footer, repeatedBannerRanges: banners)), .scrolled(offset: 40))
+        XCTAssertEqual(promoting.state.stickyFooterRows, 0, "still tentative after 1 scrolled frame")
+        XCTAssertEqual(promoting.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 130, stickyFooter: footer, repeatedBannerRanges: banners)), .scrolled(offset: 50))
+        XCTAssertEqual(promoting.append(renderViewportWithRepeatedBanners(width: width, viewportHeight: viewportHeight, scrollOffset: 180, stickyFooter: footer, repeatedBannerRanges: banners)), .scrolled(offset: 50))
+
+        // Compare against ground truth starting from scrollOffset=40.
+        let expectedMovingH = (180 - 40) + (viewportHeight - footer)
+        let expectedTotal = expectedMovingH + footer
+        XCTAssertEqual(promoting.state.stickyFooterRows, footer)
+        XCTAssertEqual(promoting.currentHeight, expectedTotal)
+        let composed = try XCTUnwrap(promoting.compose())
+        XCTAssertEqual(composed.height, expectedTotal)
+        let stitchedPx = rgbaPixels(of: composed)
+        let truth = renderViewportWithRepeatedBanners(
+            width: width,
+            viewportHeight: expectedMovingH,
+            scrollOffset: 40,
+            stickyFooter: 0,
+            repeatedBannerRanges: banners
+        )
+        let truthPx = rgbaPixels(of: truth)
+        let bpr = width * 4
+        for y in 0..<expectedMovingH {
+            for x in stride(from: 20, to: width - 20, by: 24) {
+                let i = y * bpr + x * 4
+                XCTAssertEqual(stitchedPx[i], truthPx[i], "promotion red mismatch at x=\(x), y=\(y)")
+                XCTAssertEqual(stitchedPx[i + 1], truthPx[i + 1], "promotion green mismatch at x=\(x), y=\(y)")
+                XCTAssertEqual(stitchedPx[i + 2], truthPx[i + 2], "promotion blue mismatch at x=\(x), y=\(y)")
+            }
+        }
+    }
 }

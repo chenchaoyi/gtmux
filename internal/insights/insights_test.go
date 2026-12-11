@@ -321,3 +321,204 @@ func TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages(t *testing
 		t.Fatalf("grounded bucket prompts = %d, want 1 (unwrapped workspace message)", groundedCount)
 	}
 }
+
+func TestR3H001_CodexInjectedMessagesFiltered(t *testing.T) {
+	tmp := t.TempDir()
+	storeDir := filepath.Join(tmp, "insights")
+	codexPath := filepath.Join(tmp, "codex", "2026", "12", "11", "rollout-agents.jsonl")
+	now := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
+	ts := now.Add(-15 * time.Minute).Format(time.RFC3339)
+
+	writeLines(t, codexPath, []string{
+		fmt.Sprintf(`{"timestamp":"%s","type":"session_meta","payload":{"id":"sess-codex-agents","cwd":"/work/gtmux"}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions for /work/gtmux\nRead skills/bogus-agents-skill/SKILL.md and internal/app/app.go"}]}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context><cwd>/work/gtmux</cwd></environment_context>"}]}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<permissions instructions>sandbox policy</permissions instructions>"}]}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<collaboration_mode>default</collaboration_mode>"}]}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<INSTRUCTIONS>system rules</INSTRUCTIONS>"}]}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<user_instructions>prefs</user_instructions>"}]}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<turn_aborted>interrupted</turn_aborted>"}]}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Check the test status"}]}}`, ts),
+		fmt.Sprintf(`{"timestamp":"%s","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"All passing."}]}}`, ts),
+	})
+
+	roots := []Root{{Agent: "codex", Dir: filepath.Join(tmp, "codex"), Glob: filepath.Join("*", "*", "*", "*.jsonl")}}
+	if _, err := Sync(storeDir, SyncOptions{Now: now, Roots: roots}); err != nil {
+		t.Fatalf("Sync failed: %v", err)
+	}
+	idx, sz, err := LoadIndex(storeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := idx.Files[filepath.Clean(codexPath)].Summary
+	if entry.PromptCount != 1 {
+		t.Fatalf("codex PromptCount = %d, want 1 (all harness blocks excluded)", entry.PromptCount)
+	}
+	if entry.Buckets[BucketGrounded].Prompts != 0 {
+		t.Fatalf("grounded bucket = %d, want 0 (AGENTS.md must not inflate grounded prompts)", entry.Buckets[BucketGrounded].Prompts)
+	}
+	if entry.Skills["bogus-agents-skill"] != 0 {
+		t.Fatalf("skills = %+v, want bogus-agents-skill excluded", entry.Skills)
+	}
+	rep := BuildReport(idx, sz, QueryOptions{Now: now, Days: 30, InstalledSkills: []string{}})
+	if rep.Summary.Prompts != 1 || rep.Summary.Sessions != 1 {
+		t.Fatalf("report summary = %+v, want 1 session and 1 prompt", rep.Summary)
+	}
+}
+
+func TestR3H001_DroppedWakeClearsBucketAndWakeOnlySessionExcluded(t *testing.T) {
+	tmp := t.TempDir()
+	t.Setenv("HOME", tmp)
+	storeDir := filepath.Join(tmp, "insights")
+	mixedPath := filepath.Join(tmp, "claude", "proj", "sess-mixed.jsonl")
+	wakeOnlyPath := filepath.Join(tmp, "claude", "proj", "sess-wake-only.jsonl")
+
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	day1 := now.Add(-12 * time.Hour)
+	nightWake := now.Add(-2 * time.Hour)
+	machineHeads := mine.HeadsFromSendSummaries([]string{"landed: automated hq check"})
+
+	writeLines(t, mixedPath, []string{
+		fmt.Sprintf(`{"type":"user","sessionId":"sess-mixed","cwd":"/work/gtmux","timestamp":"%s","message":{"content":"Fix internal/insights/extract.go"}}`, day1.Format(time.RFC3339)),
+		fmt.Sprintf(`{"type":"assistant","sessionId":"sess-mixed","timestamp":"%s","message":{"content":[{"type":"text","text":"Fixed."}]}}`, day1.Add(time.Minute).Format(time.RFC3339)),
+		// Overnight wake + multiple assistant replies must NOT inflate grounded turns or bump LastAt.
+		fmt.Sprintf(`{"type":"user","sessionId":"sess-mixed","timestamp":"%s","message":{"content":"» · gtmux·tick │ 3 pending"}}`, nightWake.Format(time.RFC3339)),
+		fmt.Sprintf(`{"type":"assistant","sessionId":"sess-mixed","timestamp":"%s","message":{"content":[{"type":"text","text":"Wake reply 1."}]}}`, nightWake.Add(time.Minute).Format(time.RFC3339)),
+		fmt.Sprintf(`{"type":"assistant","sessionId":"sess-mixed","timestamp":"%s","message":{"content":[{"type":"text","text":"Wake reply 2."}]}}`, nightWake.Add(2*time.Minute).Format(time.RFC3339)),
+		// Machine-dispatched prompt + assistant reply must also clear active bucket and skip LastAt.
+		fmt.Sprintf(`{"type":"user","sessionId":"sess-mixed","timestamp":"%s","message":{"content":"automated hq check"}}`, nightWake.Add(3*time.Minute).Format(time.RFC3339)),
+		fmt.Sprintf(`{"type":"assistant","sessionId":"sess-mixed","timestamp":"%s","message":{"content":[{"type":"text","text":"Checked."}]}}`, nightWake.Add(4*time.Minute).Format(time.RFC3339)),
+	})
+
+	// Wake-only HQ session that ran failing tools on wakes (PromptCount == 0).
+	writeLines(t, wakeOnlyPath, []string{
+		fmt.Sprintf(`{"type":"user","sessionId":"sess-wake-only","cwd":"/work/hq","timestamp":"%s","message":{"content":"» · gtmux·tick │ overnight check"}}`, nightWake.Format(time.RFC3339)),
+		fmt.Sprintf(`{"type":"assistant","sessionId":"sess-wake-only","timestamp":"%s","message":{"content":[{"type":"tool_use","id":"w1","name":"Bash","input":{"command":"false"}},{"type":"tool_use","id":"w2","name":"Bash","input":{"command":"false"}},{"type":"tool_use","id":"w3","name":"Bash","input":{"command":"false"}}]}}`, nightWake.Format(time.RFC3339)),
+		fmt.Sprintf(`{"type":"user","sessionId":"sess-wake-only","timestamp":"%s","message":{"content":[{"type":"tool_result","tool_use_id":"w1","is_error":true,"content":"exit status 1"},{"type":"tool_result","tool_use_id":"w2","is_error":true,"content":"exit status 1"},{"type":"tool_result","tool_use_id":"w3","is_error":true,"content":"exit status 1"}]}}`, nightWake.Format(time.RFC3339)),
+		fmt.Sprintf(`{"type":"assistant","sessionId":"sess-wake-only","timestamp":"%s","message":{"content":[{"type":"text","text":"Retried."}]}}`, nightWake.Add(time.Minute).Format(time.RFC3339)),
+	})
+
+	roots := []Root{{Agent: "claude", Dir: filepath.Join(tmp, "claude"), Glob: filepath.Join("*", "*.jsonl")}}
+	if _, err := Sync(storeDir, SyncOptions{Now: now, Roots: roots, MachineHeads: machineHeads}); err != nil {
+		t.Fatalf("Sync failed: %v", err)
+	}
+	idx, sz, err := LoadIndex(storeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mixed := idx.Files[filepath.Clean(mixedPath)].Summary
+	if mixed.PromptCount != 1 {
+		t.Fatalf("mixed PromptCount = %d, want 1", mixed.PromptCount)
+	}
+	if mixed.Buckets[BucketGrounded].Turns != 2 {
+		t.Fatalf("grounded bucket turns = %d, want 2 (1 prompt + 1 reply; wake replies must not leak)", mixed.Buckets[BucketGrounded].Turns)
+	}
+	if mixed.LastAt != day1.Add(time.Minute).Unix() {
+		t.Fatalf("mixed LastAt = %d, want %d (wakes and wake replies must not bump LastAt)", mixed.LastAt, day1.Add(time.Minute).Unix())
+	}
+
+	wakeOnly := idx.Files[filepath.Clean(wakeOnlyPath)].Summary
+	if wakeOnly.PromptCount != 0 {
+		t.Fatalf("wakeOnly PromptCount = %d, want 0", wakeOnly.PromptCount)
+	}
+
+	rep := BuildReport(idx, sz, QueryOptions{Now: now, Days: 30, InstalledSkills: []string{}})
+	if rep.Summary.Sessions != 1 || rep.Summary.HighFrictionCount != 0 {
+		t.Fatalf("BuildReport summary = %+v, want 1 session and 0 high-friction (wake-only excluded)", rep.Summary)
+	}
+	sessResp := ListSessions(idx, QueryOptions{Now: now, Days: 30})
+	if sessResp.Total != 1 || len(sessResp.Sessions) != 1 || sessResp.Sessions[0].SessionID != "sess-mixed" {
+		t.Fatalf("ListSessions = %+v, want only sess-mixed", sessResp)
+	}
+	pack := BuildRedactedSamplePack(idx, ReviewOptions{Now: now, Days: 30})
+	for _, sample := range pack.Samples {
+		if sample.SessionID == "sess-wake-only" {
+			t.Fatalf("BuildRedactedSamplePack unexpectedly included wake-only session: %+v", sample)
+		}
+	}
+}
+
+func TestR3H001_OversizedJSONLLineStreamedAndSkipped(t *testing.T) {
+	tmp := t.TempDir()
+	storeDir := filepath.Join(tmp, "insights")
+	claudePath := filepath.Join(tmp, "claude", "proj", "sess-huge.jsonl")
+	now := time.Date(2026, 12, 11, 14, 0, 0, 0, time.UTC)
+	ts := now.Add(-5 * time.Minute).Format(time.RFC3339)
+
+	// Build a single JSONL line larger than maxScanLineBytes (4 MiB + 64 KiB).
+	hugePayload := strings.Repeat("x", maxScanLineBytes+65536)
+	hugeLine := fmt.Sprintf(`{"type":"user","sessionId":"sess-huge","timestamp":"%s","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"%s"}]}}`, ts, hugePayload)
+	writeLines(t, claudePath, []string{
+		fmt.Sprintf(`{"type":"user","sessionId":"sess-huge","cwd":"/work/gtmux","timestamp":"%s","message":{"content":"First normal prompt"}}`, ts),
+		hugeLine,
+		fmt.Sprintf(`{"type":"user","sessionId":"sess-huge","cwd":"/work/gtmux","timestamp":"%s","message":{"content":"Second normal prompt after huge line"}}`, ts),
+	})
+
+	roots := []Root{{Agent: "claude", Dir: filepath.Join(tmp, "claude"), Glob: filepath.Join("*", "*.jsonl")}}
+	res1, err := Sync(storeDir, SyncOptions{Now: now, Roots: roots})
+	if err != nil {
+		t.Fatalf("Sync failed: %v", err)
+	}
+	if res1.FilesScanned != 1 {
+		t.Fatalf("FilesScanned = %d, want 1", res1.FilesScanned)
+	}
+	idx, _, err := LoadIndex(storeDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := idx.Files[filepath.Clean(claudePath)].Summary
+	if got.PromptCount != 2 {
+		t.Fatalf("PromptCount = %d, want 2 (lines before and after oversized line scanned)", got.PromptCount)
+	}
+
+	// Second sync must be a strict no-op (byte offset cleanly advanced past oversized line).
+	res2, err := Sync(storeDir, SyncOptions{Now: now, Roots: roots})
+	if err != nil {
+		t.Fatalf("second Sync failed: %v", err)
+	}
+	if res2.FilesScanned != 0 || res2.BytesRead != 0 {
+		t.Fatalf("expected noop second sync after oversized line, got %+v", res2)
+	}
+}
+
+func TestR3H001_LargeDaysWindowClampedWithoutOverflow(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Date(2026, 12, 11, 15, 0, 0, 0, time.UTC)
+	idx := Index{
+		Version:    indexSchemaVersion,
+		LastSyncAt: now.Unix(),
+		Files: map[string]fileEntry{
+			"/recent": {
+				Agent: "claude",
+				Summary: SessionSummary{
+					SessionID:   "s-recent",
+					Agent:       "claude",
+					Project:     "gtmux",
+					FirstAt:     now.Add(-2 * time.Hour).Unix(),
+					LastAt:      now.Add(-1 * time.Hour).Unix(),
+					PromptCount: 3,
+					TurnCount:   6,
+				},
+			},
+		},
+	}
+
+	rep := BuildReport(idx, 256, QueryOptions{Now: now, Days: 999999999, InstalledSkills: []string{}})
+	if rep.Days != MaxWindowDays {
+		t.Fatalf("rep.Days = %d, want clamped %d", rep.Days, MaxWindowDays)
+	}
+	if rep.Summary.Sessions != 1 || rep.Summary.Prompts != 3 {
+		t.Fatalf("huge days window overflowed cutoff and dropped sessions: %+v", rep.Summary)
+	}
+
+	sess := ListSessions(idx, QueryOptions{Now: now, Days: 999999999})
+	if sess.Total != 1 {
+		t.Fatalf("ListSessions huge days total = %d, want 1", sess.Total)
+	}
+
+	pack := BuildRedactedSamplePack(idx, ReviewOptions{Now: now, Days: 999999999})
+	if len(pack.Samples) != 1 {
+		t.Fatalf("BuildRedactedSamplePack huge days samples = %d, want 1", len(pack.Samples))
+	}
+}

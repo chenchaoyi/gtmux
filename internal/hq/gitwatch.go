@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
@@ -24,6 +25,7 @@ import (
 type GitHygieneConfig struct {
 	UnpushedThresholdSec  int64 // default 24h
 	DirtyIdleThresholdSec int64 // default 24h
+	ReclaimableGraceSec   int64 // default 1h; freshly created worktrees within this window are not flagged
 }
 
 func (c GitHygieneConfig) normalized() GitHygieneConfig {
@@ -33,22 +35,29 @@ func (c GitHygieneConfig) normalized() GitHygieneConfig {
 	if c.DirtyIdleThresholdSec <= 0 {
 		c.DirtyIdleThresholdSec = 24 * 3600
 	}
+	if c.ReclaimableGraceSec <= 0 {
+		c.ReclaimableGraceSec = 3600
+	}
 	return c
 }
 
 // GitPaneState is a normalized snapshot of one live pane's local Git context.
 type GitPaneState struct {
-	PaneID           string
-	Loc              string
-	RepoRoot         string // canonical main repository path
-	Worktree         string // canonical worktree path
-	Branch           string // current branch name ("" if detached)
-	IsLinkedWorktree bool
-	Dirty            bool
-	UnpushedCount    int
-	OldestUnpushedAt int64 // unix seconds of oldest unpushed commit (0 if none)
-	MergedIntoBase   bool  // true if branch is locally merged into base
-	LastActivityAt   int64 // unix seconds of last pane activity/view (0 if unknown)
+	PaneID            string
+	Loc               string
+	Agent             string // agent display name ("" for plain non-agent shell panes)
+	PaneStatus        string // live radar status when known: working | waiting | idle | running | ""
+	RepoRoot          string // canonical main repository path
+	Worktree          string // canonical worktree path
+	Branch            string // current branch name ("" if detached)
+	IsLinkedWorktree  bool
+	Dirty             bool
+	UnpushedCount     int
+	OldestUnpushedAt  int64 // unix seconds of oldest unpushed commit (0 if none)
+	MergedIntoBase    bool  // true if branch is locally merged into base
+	AtBaseTip         bool  // true if HEAD equals the base ref (no branch divergence yet)
+	WorktreeCreatedAt int64 // unix seconds when the worktree was created (0 if unknown)
+	LastActivityAt    int64 // unix seconds of last pane activity/view (0 if unknown)
 }
 
 // GitHygieneFinding is one deterministic offline Git hygiene or conflict finding.
@@ -75,6 +84,7 @@ func AnalyzeGitHygiene(panes []GitPaneState, cfg GitHygieneConfig, now int64) []
 	byRepoBranch := map[repoBranch][]string{}
 	byWorktree := map[string]GitPaneState{}
 	wtMaxActivity := map[string]int64{}
+	wtActivePane := map[string]bool{}
 
 	for _, p := range panes {
 		repo := filepath.Clean(strings.TrimSpace(p.RepoRoot))
@@ -86,9 +96,14 @@ func AnalyzeGitHygiene(panes []GitPaneState, cfg GitHygieneConfig, now int64) []
 		if wt == "" || wt == "." {
 			wt = repo
 		}
-		if br != "" && br != "HEAD" && p.PaneID != "" {
+		// Only agent panes participate in branch-collision detection; plain shell panes
+		// viewing the same checkout (e.g. git status or test runner) are normal workflow.
+		if strings.TrimSpace(p.Agent) != "" && br != "" && br != "HEAD" && p.PaneID != "" {
 			k := repoBranch{repo: repo, branch: br}
 			byRepoBranch[k] = append(byRepoBranch[k], p.PaneID)
+		}
+		if p.PaneStatus == "working" || p.PaneStatus == "waiting" || p.PaneStatus == "running" {
+			wtActivePane[wt] = true
 		}
 		prev, exists := byWorktree[wt]
 		if !exists {
@@ -98,11 +113,16 @@ func AnalyzeGitHygiene(panes []GitPaneState, cfg GitHygieneConfig, now int64) []
 			byWorktree[wt] = p
 		} else {
 			// Order-independent associative merge for the same worktree:
-			// conservative on Dirty (OR) and MergedIntoBase (AND), max on UnpushedCount,
-			// oldest non-zero OldestUnpushedAt, and lexicographically smallest PaneID/Branch.
+			// conservative on Dirty (OR), AtBaseTip (OR), and MergedIntoBase (AND),
+			// max on UnpushedCount/WorktreeCreatedAt, oldest non-zero OldestUnpushedAt,
+			// and lexicographically smallest PaneID/Branch.
 			prev.Dirty = prev.Dirty || p.Dirty
 			prev.IsLinkedWorktree = prev.IsLinkedWorktree || p.IsLinkedWorktree
 			prev.MergedIntoBase = prev.MergedIntoBase && p.MergedIntoBase
+			prev.AtBaseTip = prev.AtBaseTip || p.AtBaseTip
+			if p.WorktreeCreatedAt > prev.WorktreeCreatedAt {
+				prev.WorktreeCreatedAt = p.WorktreeCreatedAt
+			}
 			if p.UnpushedCount > prev.UnpushedCount {
 				prev.UnpushedCount = p.UnpushedCount
 			}
@@ -151,7 +171,9 @@ func AnalyzeGitHygiene(panes []GitPaneState, cfg GitHygieneConfig, now int64) []
 				Summary: fmt.Sprintf("%s@%s has %d unpushed commit(s) >%dh", repoName, st.Branch, st.UnpushedCount, cfg.UnpushedThresholdSec/3600),
 			})
 		}
-		if st.IsLinkedWorktree && !st.Dirty && st.MergedIntoBase && st.Branch != "" {
+		recentlyCreated := st.WorktreeCreatedAt > 0 && now >= st.WorktreeCreatedAt && now-st.WorktreeCreatedAt < cfg.ReclaimableGraceSec
+		if st.IsLinkedWorktree && !st.Dirty && st.MergedIntoBase && st.Branch != "" &&
+			!st.AtBaseTip && !wtActivePane[wt] && !recentlyCreated {
 			findings = append(findings, GitHygieneFinding{
 				Key:     gitFindingKey("reclaimable-worktree", wt, st.Branch),
 				Kind:    "reclaimable-worktree",
@@ -210,7 +232,7 @@ func runLocalGit(dir string, args ...string) (string, error) {
 }
 
 // inspectLocalGitWorktree reads purely local Git metadata (zero network, zero gh).
-func inspectLocalGitWorktree(wt, branch string, isLinked bool) (dirty bool, unpushed int, oldestUnpushed int64, merged bool) {
+func inspectLocalGitWorktree(wt, branch string, isLinked bool) (dirty bool, unpushed int, oldestUnpushed int64, merged, atBaseTip bool, createdAt int64) {
 	if d, err := dispatch.WorktreeDirty(wt); err == nil {
 		dirty = d
 	}
@@ -226,16 +248,26 @@ func inspectLocalGitWorktree(wt, branch string, isLinked bool) (dirty bool, unpu
 	}
 	if isLinked && branch != "" && branch != "main" && branch != "master" {
 		for _, base := range []string{"origin/main", "main", "origin/master", "master"} {
-			if _, err := runLocalGit(wt, "rev-parse", "--verify", "--quiet", base); err != nil {
+			baseSHA, err := runLocalGit(wt, "rev-parse", "--verify", "--quiet", base)
+			if err != nil {
 				continue
+			}
+			headSHA, headErr := runLocalGit(wt, "rev-parse", "--verify", "--quiet", "HEAD")
+			if headErr == nil && headSHA != "" && headSHA == baseSHA {
+				atBaseTip = true
 			}
 			if _, err := runLocalGit(wt, "merge-base", "--is-ancestor", "HEAD", base); err == nil {
 				merged = true
 			}
 			break
 		}
+		if fi, err := os.Stat(filepath.Join(wt, ".git")); err == nil {
+			createdAt = fi.ModTime().Unix()
+		} else if fi, err := os.Stat(wt); err == nil {
+			createdAt = fi.ModTime().Unix()
+		}
 	}
-	return dirty, unpushed, oldestUnpushed, merged
+	return dirty, unpushed, oldestUnpushed, merged, atBaseTip, createdAt
 }
 
 const gitFindingDedupSec int64 = 24 * 3600
@@ -258,6 +290,12 @@ func gitWatchSweep(now int64) {
 		hqHome = r
 	}
 	rows := radar.GatherPanes()
+	agentStatus := map[string]string{}
+	for _, a := range radar.CachedAgents() {
+		if a.PaneID != "" {
+			agentStatus[a.PaneID] = a.Status
+		}
+	}
 	wtCache := map[string]GitPaneState{}
 	var states []GitPaneState
 	for _, row := range rows {
@@ -283,21 +321,33 @@ func gitWatchSweep(now int64) {
 		}
 		st, cached := wtCache[wt]
 		if !cached {
-			dirty, unpushed, oldest, merged := inspectLocalGitWorktree(wt, br, isLinked)
+			dirty, unpushed, oldest, merged, atBaseTip, createdAt := inspectLocalGitWorktree(wt, br, isLinked)
 			st = GitPaneState{
-				RepoRoot:         mainRepo,
-				Worktree:         wt,
-				Branch:           br,
-				IsLinkedWorktree: isLinked,
-				Dirty:            dirty,
-				UnpushedCount:    unpushed,
-				OldestUnpushedAt: oldest,
-				MergedIntoBase:   merged,
+				RepoRoot:          mainRepo,
+				Worktree:          wt,
+				Branch:            br,
+				IsLinkedWorktree:  isLinked,
+				Dirty:             dirty,
+				UnpushedCount:     unpushed,
+				OldestUnpushedAt:  oldest,
+				MergedIntoBase:    merged,
+				AtBaseTip:         atBaseTip,
+				WorktreeCreatedAt: createdAt,
 			}
 			wtCache[wt] = st
 		}
 		st.PaneID = row.PaneID
 		st.Loc = row.Loc
+		if row.Tier == "agent" {
+			if row.Agent != "" {
+				st.Agent = row.Agent
+			} else {
+				st.Agent = "agent"
+			}
+		} else {
+			st.Agent = ""
+		}
+		st.PaneStatus = agentStatus[row.PaneID]
 		st.LastActivityAt = row.ViewedAt
 		states = append(states, st)
 	}

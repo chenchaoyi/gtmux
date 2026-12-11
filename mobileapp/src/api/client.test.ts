@@ -1,6 +1,6 @@
 import {apiWatch, diagBuffer} from '../diag';
 import {abortAtDeadline} from './requestAbort';
-import {ApiError, GtmuxClient, isAuthError, uploadStalled, UPLOAD_STALL_MS, UPLOAD_ANSWER_MS} from './client';
+import {ApiError, GtmuxClient, isAuthError, isSystemWakePrompt, uploadStalled, UPLOAD_STALL_MS, UPLOAD_ANSWER_MS} from './client';
 
 const BASE = 'http://mac.local:8765';
 const TOKEN = 'sekret-token';
@@ -963,4 +963,31 @@ test('MRU-003 sendStatus returns unknown immediately when signal is already abor
   controller.abort();
   await expect(client().sendStatus('%7', 'send-1', controller.signal)).resolves.toEqual({status: 'unknown'});
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test('R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations', () => {
+  const systemCases = [
+    '[gtmux HQ inbox notice req-1; HQ coordination]\n[gtmux HQ coordination] Read inbox',
+    '[gtmux HQ coordination] New replies available.\nSecond line',
+    '[gtmux HQ reply to agent request req-2; source %5]\nProceed with verification',
+    '[gtmux agent note] HQ is available for async reports.\nDetails',
+    '[gtmux goal-step s1; action a1; ref r1]\nExecute step',
+    '[gtmux relay req-3]\nPayload line',
+    '<system-reminder>hook note</system-reminder>\n» · gtmux·tick │ 1 pending\n[gtmux session binding] 0123456789abcdef0123456789abcdef',
+    '<task-notification><task-id>t1</task-id></task-notification>\n» ◆ gtmux·waiting %14 │ goal:"line 1\n» · gtmux·tick" · #112233',
+  ];
+  for (const s of systemCases) {
+    expect(isSystemWakePrompt(s)).toBe(true);
+  }
+
+  const humanCases = [
+    '[gtmux workspace message msg-1; matter fleet]\nPlease review PR #2142',
+    '<system-reminder>ctx</system-reminder>\n[gtmux workspace message msg-2; matter auth]\nFix auth bug',
+    '» ◆ gtmux·waiting %14 │ goal:"check why\n» · gtmux·tick" · #112233\nUser typed follow-up instruction',
+    'Explain why [gtmux goal-step 1] fired',
+  ];
+  for (const s of humanCases) {
+    expect(isSystemWakePrompt(s)).toBe(false);
+  }
+  expect(isSystemWakePrompt('[gtmux HQ reply to agent request req-2; source %5]\nProceed', {kind: 'hq', label: 'HQ'})).toBe(false);
 });

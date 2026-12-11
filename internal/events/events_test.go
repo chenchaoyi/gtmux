@@ -290,3 +290,28 @@ func TestOverCeiling(t *testing.T) {
 		t.Error("a 3MB active file over a 1MB cap should be over ceiling")
 	}
 }
+
+func TestR3H005_AppendStampsMissingTsAndPreservesExplicitTs(t *testing.T) {
+	tinyCap(t, 20)
+	before := time.Now().Unix()
+	Append(Record{Event: "gtmux:audit:hq-notify", Pane: "%7", Summary: "suppressed:quiet · harm=medium · Build"})
+	after := time.Now().Unix()
+	const explicitTs = int64(1_700_000_123)
+	Append(Record{Ts: explicitTs, Event: "gtmux:audit:hq-proposal", Summary: "approve p1 (approved)"})
+
+	all := Read(0, after)
+	if len(all) != 2 {
+		t.Fatalf("read all = %d, want 2", len(all))
+	}
+	if all[0].Ts < before || all[0].Ts > after {
+		t.Fatalf("missing Ts was not stamped defensively: got %d, want in [%d, %d]", all[0].Ts, before, after)
+	}
+	if all[1].Ts != explicitTs {
+		t.Fatalf("explicit Ts was overwritten: got %d, want %d", all[1].Ts, explicitTs)
+	}
+	// Time-windowed Read must see the auto-stamped record.
+	recent := Read(60, after)
+	if len(recent) != 1 || recent[0].Event != "gtmux:audit:hq-notify" {
+		t.Fatalf("windowed Read missed auto-stamped record: %+v", recent)
+	}
+}

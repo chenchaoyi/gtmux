@@ -900,11 +900,13 @@
   "internal/app/hq_calibration_cli_test.go": {
     "cases": [
       "SCV-001",
-      "SCV-004"
+      "SCV-004",
+      "R3H-001"
     ],
     "selectors": [
       "TestSCV001ReconcileExpiredProposalAdvicePreservesTakenAndWrapsBadRequest",
-      "TestSCV004CLIHelpAdviceGateAndCalibrationArgParsing"
+      "TestSCV004CLIHelpAdviceGateAndCalibrationArgParsing",
+      "TestR3H001_InsightsMachineHeadsExcludesHumanActors"
     ]
   },
   "internal/app/hq_notification_source_guard_test.go": {
@@ -2401,6 +2403,14 @@
       "TestAuditHQSelfHealAndSurveyEvents"
     ]
   },
+  "internal/events/events_test.go": {
+    "cases": [
+      "R3H-005"
+    ],
+    "selectors": [
+      "TestR3H005_AppendStampsMissingTsAndPreservesExplicitTs"
+    ]
+  },
   "internal/events/follow_test.go": {
     "cases": [
       "EFT-001"
@@ -2559,7 +2569,8 @@
   },
   "internal/hq/actionlock_test.go": {
     "cases": [
-      "PHP2-002"
+      "PHP2-002",
+      "R3H-006"
     ],
     "selectors": [
       "TestPHP2002_ActionLeaseMutualExclusionAndYieldIntegration"
@@ -2773,10 +2784,12 @@
   },
   "internal/hq/gitwatch_test.go": {
     "cases": [
-      "PHP3-002"
+      "PHP3-002",
+      "R3H-006"
     ],
     "selectors": [
-      "TestPHP3002_AnalyzeGitHygieneDetectsCollisionsUnpushedReclaimableAndDirtyIdle"
+      "TestPHP3002_AnalyzeGitHygieneDetectsCollisionsUnpushedReclaimableAndDirtyIdle",
+      "TestR3H006_GitWatchAgentOnlyCollisionAndFreshWorktreeGate"
     ]
   },
   "internal/hq/hardening_test.go": {
@@ -2885,10 +2898,12 @@
   },
   "internal/hq/mine_test.go": {
     "cases": [
-      "HQIL-003"
+      "HQIL-003",
+      "R3H-001"
     ],
     "selectors": [
-      "TestPlaybookTeachesTranscriptLeadsInBothLanguages"
+      "TestPlaybookTeachesTranscriptLeadsInBothLanguages",
+      "TestR3H001_MachineHeadsFiltersToHQAndAgentActors"
     ]
   },
   "internal/hq/observation_contract_test.go": {
@@ -2948,15 +2963,18 @@
   },
   "internal/hq/presence_test.go": {
     "cases": [
-      "PHP2-001"
+      "PHP2-001",
+      "R3H-005"
     ],
     "selectors": [
-      "TestPHP2001_PresenceEstimationAndIOHIDParser"
+      "TestPHP2001_PresenceEstimationAndIOHIDParser",
+      "TestR3H005_PreserveAwayOnMissingSignalAndZeroWriteWhileAway"
     ]
   },
   "internal/hq/proactive_p2_pbt_test.go": {
     "cases": [
-      "PBT-025"
+      "PBT-025",
+      "R3H-005"
     ],
     "selectors": [
       "TestPBT025_PresenceTotalClassificationAndActionLeaseDeterminism"
@@ -2964,7 +2982,8 @@
   },
   "internal/hq/proactive_p3_pbt_test.go": {
     "cases": [
-      "PBT-026"
+      "PBT-026",
+      "R3H-006"
     ],
     "selectors": [
       "TestPBT026_Phase3OffPaneRadarAndConditionalHoldInvariants"
@@ -3000,10 +3019,12 @@
   },
   "internal/hq/prwatch_test.go": {
     "cases": [
-      "PHP3-003"
+      "PHP3-003",
+      "R3H-006"
     ],
     "selectors": [
-      "TestPHP3003_PRWatchClassificationCacheRoundTripAndOptInGuard"
+      "TestPHP3003_PRWatchClassificationCacheRoundTripAndOptInGuard",
+      "TestR3H006_PRCacheClearsEmptySkipsFailedSweepAndExpiresHoldTriggers"
     ]
   },
   "internal/hq/relay_attention_review_test.go": {
@@ -3188,7 +3209,8 @@
     "cases": [
       "PHRW-001",
       "PHRW-003",
-      "PHRW-004"
+      "PHRW-004",
+      "R3H-005"
     ],
     "selectors": [
       "TestPHRW001_EnforceCommanderYieldAuditsAndRespectsActionLease",
@@ -3248,12 +3270,14 @@
     "cases": [
       "PHP5-003",
       "PHP5-005",
-      "SCV-001"
+      "SCV-001",
+      "R3H-005"
     ],
     "selectors": [
       "TestPHP5003_VoISpotCheckPassiveOmissionAndMaintenanceHints",
       "TestPHP5005_PlaybookV84TeachesSilentEvoPhase5",
-      "TestSCV001SelectSilentSpotChecksSkipsUserMutedCategory"
+      "TestSCV001SelectSilentSpotChecksSkipsUserMutedCategory",
+      "TestR3H005_PassiveOmissionExcludesActiveHumanReasonsAndMachineSends"
     ]
   },
   "internal/hq/slowtick_test.go": {
@@ -3346,11 +3370,13 @@
   },
   "internal/hq/yieldguard_test.go": {
     "cases": [
-      "PHQ-005"
+      "PHQ-005",
+      "R3H-006"
     ],
     "selectors": [
       "TestPHQ005_CheckCommanderYieldAllCollisionVectors",
-      "TestPHQ005_LatestUserInstructionSeqForTarget"
+      "TestPHQ005_LatestUserInstructionSeqForTarget",
+      "TestR3H006_YieldGuardDefaultObservedSeqBareShellAndCrossActionLock"
     ]
   },
   "internal/hqinput/dsh_rotation_test.go": {
@@ -4064,12 +4090,17 @@
     "cases": [
       "INS-001",
       "INS-002",
-      "SWK-002"
+      "SWK-002",
+      "R3H-001"
     ],
     "selectors": [
       "TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning",
       "TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction",
-      "TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages"
+      "TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages",
+      "TestR3H001_CodexInjectedMessagesFiltered",
+      "TestR3H001_DroppedWakeClearsBucketAndWakeOnlySessionExcluded",
+      "TestR3H001_OversizedJSONLLineStreamedAndSkipped",
+      "TestR3H001_LargeDaysWindowClampedWithoutOverflow"
     ]
   },
   "internal/insights/pbt_test.go": {
@@ -5492,11 +5523,13 @@
   "internal/server/insights_test.go": {
     "cases": [
       "INS-003",
-      "INS2-003"
+      "INS2-003",
+      "R3H-001"
     ],
     "selectors": [
       "TestINS003_InsightsEndpointsOwnerAllowedGuestForbidden",
-      "TestINS2_003_InsightsReviewAndKBEndpointsAuth"
+      "TestINS2_003_InsightsReviewAndKBEndpointsAuth",
+      "TestR3H001_InsightsEndpointsClampHugeDays"
     ]
   },
   "internal/server/interaction_test.go": {
@@ -5726,7 +5759,8 @@
       "SDH-002",
       "PMU-002",
       "SWK-003",
-      "SUH-001"
+      "SUH-001",
+      "R3H-002"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -5781,7 +5815,8 @@
       "activity counts repeated tools and renders ordered plain-text details",
       "PMU-002 Web style.css spans single or odd trailing .profile-field full width without dangling borders",
       "SWK-003 Web renders gtmux system wake turns as muted system-wake-row without human bubble or avatar",
-      "SUH-001 Web app unwraps omission snapshot, preserves omissionDraft on failure, routes Save to KB directly to best-practices/corrections with why fallback, and keeps KB subtabs on load error"
+      "SUH-001 Web app unwraps omission snapshot, preserves omissionDraft on failure, routes Save to KB directly to best-practices/corrections with why fallback, and keeps KB subtabs on load error",
+      "R3H-002 Web isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -6455,10 +6490,12 @@
   },
   "internal/transcript/wake_evidence_test.go": {
     "cases": [
-      "HWA-013"
+      "HWA-013",
+      "R3H-002"
     ],
     "selectors": [
-      "TestHWA013WakeWitnessRequiresExpectedNewTurnAndExactFirstPrompt"
+      "TestHWA013WakeWitnessRequiresExpectedNewTurnAndExactFirstPrompt",
+      "TestR3H002_CoordinationEnvelopesAndParityRules"
     ]
   },
   "internal/usage/agy_backfill_test.go": {
@@ -6649,6 +6686,14 @@
     ],
     "selectors": [
       "testMACAUD001PlanLabelKindAndStatusTooltip"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQChatPresentationTests.swift": {
+    "cases": [
+      "R3H-002"
+    ],
+    "selectors": [
+      "testR3H002SystemWakePromptParityWithCoordinationEnvelopesAndQuotes"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQChoiceFixture.swift": {
@@ -6926,7 +6971,8 @@
       "MSH-002",
       "MSH-003",
       "MSH-004",
-      "SUH-005"
+      "SUH-005",
+      "R3H-003"
     ],
     "selectors": [
       "testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions",
@@ -6938,7 +6984,10 @@
       "testMSH004_MarksViewMosaicTileCacheInvalidatesOnMoveAndBlockWidthChange",
       "testMSH004_MultiMonitorHQWindowPreservesSecondaryDisplayAndRecentersOffscreen",
       "testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters",
-      "testSUH005_ScrollSessionAutoScrollGuardAndTeardownStop"
+      "testSUH005_ScrollSessionAutoScrollGuardAndTeardownStop",
+      "testR3H003_ScrollSessionCancelDuringFreshOrEngineStartNeverLeaksStream",
+      "testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream",
+      "testR3H003_AutoScrollerLocalMonitorIgnoresControlPanelAndPausesOnOwnWindow"
     ]
   },
   "macapp/Tests/GtmuxBarTests/MarkdownTests.swift": {
@@ -7099,12 +7148,16 @@
   "macapp/Tests/GtmuxBarTests/ScreenshotAgentSourceTests.swift": {
     "cases": [
       "ASC-003",
-      "SMU-004"
+      "SMU-004",
+      "R3H-003",
+      "R3H-004"
     ],
     "selectors": [
       "testASC003SourcesExpireAndNeverWidenChangedOwnershipOrRegion",
       "testASC003MissingPermissionDoesNotPromptOrListOtherApps",
-      "testSMU004_ScrollRefusesWithoutAccessibilityAndRevalidatesSource"
+      "testSMU004_ScrollRefusesWithoutAccessibilityAndRevalidatesSource",
+      "testR3H003_HeadlessScrollCancelsEngineOnPostLoopContextFailureAndMidLoopErrors",
+      "testR3H004_ClampedScrollROIKeepsLocalGlobalAndSourceRectConsistent"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotAgentWorkTests.swift": {
@@ -7313,7 +7366,8 @@
       "SMU-002",
       "MSH-002",
       "SSF-001",
-      "SSF-002"
+      "SSF-002",
+      "R3H-004"
     ],
     "selectors": [
       "testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome",
@@ -7321,7 +7375,8 @@
       "testMSH002_StickyFooterRequiresTwoScrolledFramesIgnoresUniformMarginsAndTracksShrink",
       "testMSH002_ScrollingCaptureEngineConcurrentStopAndCancelAreRaceSafe",
       "testSSF001_ScrollStitcherEliminatesPeriodicBottomRoundedCornerNotches",
-      "testSSF002_FixedSidebarAndSparsePageRecoverExactOffsetsAndAvoidSidebarRepetition"
+      "testSSF002_FixedSidebarAndSparsePageRecoverExactOffsetsAndAvoidSidebarRepetition",
+      "testR3H004_GrowingBottomStaticBandAboveStickyFooterNeverDuplicatesOrDropsRows"
     ]
   },
   "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift": {
@@ -7895,14 +7950,16 @@
       "RDR-004",
       "KBS-005",
       "MRU-003",
-      "MRU-004"
+      "MRU-004",
+      "R3H-002"
     ],
     "selectors": [
       "usage accepts a real empty report but keeps refusals, bad bodies and network failures",
       "rejects a body that is not an array",
       "hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified",
       "MRU-003 theme returns null when offline fetch rejects",
-      "MRU-003 sendStatus returns unknown immediately when signal is already aborted"
+      "MRU-003 sendStatus returns unknown immediately when signal is already aborted",
+      "R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations"
     ]
   },
   "mobileapp/src/api/conversation.test.ts": {
@@ -8528,7 +8585,8 @@
     "cases": [
       "INS-004",
       "INS2-004",
-      "SUH-006"
+      "SUH-006",
+      "R3H-002"
     ],
     "selectors": [
       "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
@@ -8536,7 +8594,8 @@
       "renders clean empty state, unsupported state, and handles timeframe switch and refresh",
       "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",
       "INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)",
-      "SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ"
+      "SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ",
+      "R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH"
     ]
   },
   "mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx": {

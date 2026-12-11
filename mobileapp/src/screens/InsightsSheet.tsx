@@ -129,8 +129,21 @@ function bucketLabel(id: string, zh: boolean): string {
   }
 }
 
-function frictionReasonLabel(reason: string, zh: boolean): string {
-  switch (reason) {
+export function frictionReasonLabel(reason: string, zh: boolean): string {
+  const raw = String(reason || '').trim();
+  if (!raw) return '';
+  if (raw === 'long_rework_session') {
+    return zh ? '长返工会话' : 'Long rework session';
+  }
+  const idx = raw.indexOf(':');
+  if (idx > 0) {
+    const key = raw.slice(0, idx);
+    const val = raw.slice(idx + 1);
+    if (key === 'tool_loop') return zh ? `工具循环 ×${val}` : `Tool loop ×${val}`;
+    if (key === 'high_rework') return zh ? `高返工 ${val}` : `High rework ${val}`;
+    if (key === 'tool_errors') return zh ? `工具报错 ×${val}` : `Tool errors ×${val}`;
+  }
+  switch (raw) {
     case 'high_rework':
       return zh ? '高返工' : 'High rework';
     case 'tool_loop':
@@ -141,7 +154,7 @@ function frictionReasonLabel(reason: string, zh: boolean): string {
     case 'long_session':
       return zh ? '超长会话' : 'Long session';
     default:
-      return reason.replace(/_/g, ' ');
+      return raw.replace(/_/g, ' ');
   }
 }
 

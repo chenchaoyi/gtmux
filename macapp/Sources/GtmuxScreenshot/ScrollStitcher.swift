@@ -143,8 +143,8 @@ public final class ScrollStitcher {
             ? 0
             : clampedBottom
         let contentTop = maxTop
-        let contentBottom = frame.height - maxBottom
-        let contentHeight = contentBottom - contentTop
+        var contentBottom = frame.height - maxBottom
+        var contentHeight = contentBottom - contentTop
         guard contentHeight >= 16 else {
             return .unchanged
         }
@@ -189,12 +189,21 @@ public final class ScrollStitcher {
         updateStaticSidebars(prev: prev, curr: frame, contentTop: contentTop, contentBottom: contentBottom, matchX: matchX)
 
         // Require bottom static rows to persist across >= 2 scrolled frames before locking as a sticky footer,
-        // and keep stickyFooterCount/stickyFooterRows strictly consistent whenever maxBottom shrinks.
+        // and keep stickyFooterCount/stickyFooterRows strictly consistent whenever maxBottom shrinks or grows.
         if maxBottom > 0 {
             if !stickyFooterRows.isEmpty {
                 let keep = min(maxBottom, stickyFooterCount)
                 stickyFooterRows = ((frame.height - keep)..<frame.height).map { Self.rowSlice(frame, y: $0) }
                 stickyFooterCount = keep
+                if maxBottom > keep {
+                    // Align contentBottom and effectivePrevBottom with the footer rows actually retained so
+                    // rows above stickyFooterRows are neither duplicated nor dropped.
+                    let alignedBottom = frame.height - keep
+                    contentBottom = alignedBottom
+                    if !footerUnmounted {
+                        effectivePrevBottom = alignedBottom
+                    }
+                }
             } else if stickyFooterStreak == 0 {
                 // First scrolled frame with a static bottom band: hold it tentatively without promoting yet.
                 let movingCount = rows.count + tailRows.count
@@ -204,6 +213,13 @@ public final class ScrollStitcher {
                     popMovingTail(trim)
                     prevMovingBottom = max(contentTop, prevMovingBottom - trim)
                     stickyFooterStreak = 1
+                }
+                if maxBottom > trim {
+                    let alignedBottom = frame.height - trim
+                    contentBottom = alignedBottom
+                    if !footerUnmounted {
+                        effectivePrevBottom = alignedBottom
+                    }
                 }
             } else {
                 // Second+ consecutive scrolled frame with static bottom chrome: promote common suffix to sticky footer.
@@ -222,6 +238,15 @@ public final class ScrollStitcher {
                 } else {
                     stickyFooterStreak = 0
                 }
+                if maxBottom > keep {
+                    // Align contentBottom and effectivePrevBottom with the footer rows actually promoted so
+                    // rows above stickyFooterRows are neither duplicated nor dropped.
+                    let alignedBottom = frame.height - keep
+                    contentBottom = alignedBottom
+                    if !footerUnmounted {
+                        effectivePrevBottom = alignedBottom
+                    }
+                }
             }
         } else {
             if !tentativeFooterRows.isEmpty {
@@ -238,6 +263,7 @@ public final class ScrollStitcher {
                 stickyFooterCount = 0
             }
         }
+        contentHeight = contentBottom - contentTop
         if maxTop > stickyHeaderCount {
             stickyHeaderCount = maxTop
         }
@@ -355,12 +381,15 @@ public final class ScrollStitcher {
         desiredGuard: Int
     ) {
         // When a sticky footer shrank without triggering footerUnmounted, prevMovingBottom may lag
-        // effectivePrevBottom; flush the already-clean tailRows and append directly from appendStart.
+        // effectivePrevBottom; flush the already-clean tailRows and append directly from safeAppendStart
+        // so rows already committed up to prevMovingBottom are never duplicated.
         if prevMovingBottom != effectivePrevBottom {
             flushTailToRows()
-            let nextGuard = min(desiredGuard, max(0, allowed - 1))
+            let safeAppendStart = min(currEnd, max(appendStart, prevMovingBottom - dy))
+            let netCount = currEnd - safeAppendStart
+            let nextGuard = min(desiredGuard, max(0, netCount - 1))
             let commitEnd = currEnd - nextGuard
-            for y in appendStart..<commitEnd {
+            for y in safeAppendStart..<commitEnd {
                 rows.append(preparedRow(frame, y: y, applySidebarBackdrop: true, preserveBottomCorner: false))
             }
             if nextGuard > 0 {

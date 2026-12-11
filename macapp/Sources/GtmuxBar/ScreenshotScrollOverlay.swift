@@ -109,6 +109,10 @@ final class ScreenshotScrollSession {
         self.state = ScreenshotScrollState()
         self.output = output
         self.completion = completion
+        self.scroller.shouldIgnoreLocalWindow = { [weak self] window in
+            guard let window else { return false }
+            return window === self?.barWindow || window is ScrollControlPanel
+        }
         self.scroller.onStop = { [weak self] reason in
             Task { @MainActor in
                 guard let self else { return }
@@ -161,48 +165,76 @@ final class ScreenshotScrollSession {
 
         Task { [weak self] in
             guard let self else { return }
-            do {
-                // Refresh shareable content once after ordering overlays so only the scroll
-                // frame and control bar are excluded while Gtmux windows (e.g. gtmux HQ) stay visible.
-                let liveShareable = (try? await ShareableContentCache.shared.fresh()) ?? shareable
-                let liveDisplay = liveShareable.displays.first(where: { $0.displayID == display.displayID }) ?? scDisplay
-                let excludedWindows = liveShareable.windows.filter { overlayIDs.contains($0.windowID) }
-                let filter = SCContentFilter(display: liveDisplay, excludingWindows: excludedWindows)
-                try await self.engine.start(
-                    filter: filter,
-                    sourceRect: localRect,
-                    pixelWidth: pxW,
-                    pixelHeight: pxH,
-                    onProgress: { [weak self] progress in
-                        Task { @MainActor in
-                            guard let self, !self.finished, !self.stopping else { return }
-                            self.state.pixelWidth = progress.width
-                            self.state.stitchedHeight = progress.stitchedHeight
-                            self.state.framesAccepted = progress.framesAccepted
-                            self.state.isFull = progress.isFull
-                            self.scroller.observeStitcher(step: progress.step)
-                            if progress.isFull {
-                                self.state.statusNote = L10n.shared.tr("Max height reached", "已达最大高度")
+            var liveShareable = shareable
+            await self.performStartup(
+                refreshShareable: {
+                    // Refresh shareable content once after ordering overlays so only the scroll
+                    // frame and control bar are excluded while Gtmux windows (e.g. gtmux HQ) stay visible.
+                    liveShareable = (try? await ShareableContentCache.shared.fresh()) ?? shareable
+                },
+                startEngine: {
+                    let liveDisplay = liveShareable.displays.first(where: { $0.displayID == display.displayID }) ?? scDisplay
+                    let excludedWindows = liveShareable.windows.filter { overlayIDs.contains($0.windowID) }
+                    let filter = SCContentFilter(display: liveDisplay, excludingWindows: excludedWindows)
+                    try await self.engine.start(
+                        filter: filter,
+                        sourceRect: localRect,
+                        pixelWidth: pxW,
+                        pixelHeight: pxH,
+                        onProgress: { [weak self] progress in
+                            Task { @MainActor in
+                                guard let self, !self.finished, !self.stopping else { return }
+                                self.state.pixelWidth = progress.width
+                                self.state.stitchedHeight = progress.stitchedHeight
+                                self.state.framesAccepted = progress.framesAccepted
+                                self.state.isFull = progress.isFull
+                                self.scroller.observeStitcher(step: progress.step)
+                                if progress.isFull {
+                                    self.state.statusNote = L10n.shared.tr("Max height reached", "已达最大高度")
+                                }
+                            }
+                        },
+                        onStopped: { [weak self] err in
+                            Task { @MainActor in
+                                guard let self, !self.finished, !self.stopping else { return }
+                                if let err {
+                                    self.finish(.failed(err.localizedDescription))
+                                }
                             }
                         }
-                    },
-                    onStopped: { [weak self] err in
-                        Task { @MainActor in
-                            guard let self, !self.finished, !self.stopping else { return }
-                            if let err {
-                                self.finish(.failed(err.localizedDescription))
-                            }
-                        }
-                    }
-                )
-                // If Accessibility is granted, begin smooth auto-scroll automatically after the first frame settles.
-                if self.state.accessibilityGranted {
-                    try? await Task.sleep(nanoseconds: 180_000_000)
-                    self.startDeferredAutoScrollIfActive()
+                    )
+                },
+                cancelEngine: {
+                    await self.engine.cancel()
                 }
-            } catch {
-                self.finish(.failed(error.localizedDescription))
+            )
+        }
+    }
+
+    func performStartup(
+        refreshShareable: () async -> Void,
+        startEngine: () async throws -> Void,
+        cancelEngine: () async -> Void,
+        autoScrollDelayNs: UInt64 = 180_000_000
+    ) async {
+        do {
+            await refreshShareable()
+            guard !self.finished, !self.stopping else { return }
+            try await startEngine()
+            if self.finished || self.stopping {
+                await cancelEngine()
+                return
             }
+            // If Accessibility is granted, begin smooth auto-scroll automatically after the first frame settles.
+            if self.state.accessibilityGranted {
+                if autoScrollDelayNs > 0 {
+                    try? await Task.sleep(nanoseconds: autoScrollDelayNs)
+                }
+                self.startDeferredAutoScrollIfActive()
+            }
+        } catch {
+            guard !self.finished, !self.stopping else { return }
+            self.finish(.failed(error.localizedDescription))
         }
     }
 
