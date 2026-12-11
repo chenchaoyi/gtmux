@@ -9,8 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def seed_valid_repo(root: Path) -> None:
+    workflows = ", ".join(workflow_guard.REQUIRED_MOBILE_WORKFLOWS)
     (root / "AGENTS.md").write_text(
-        f"# Repo guide\n\n- Mobile handoff: `{workflow_guard.REQUIRED_MOBILE_HANDOFF_HELPER}`\n",
+        f"# Repo guide\n\n- Mobile handoff: `{workflow_guard.REQUIRED_MOBILE_HANDOFF_HELPER}` ({workflows})\n",
         encoding="utf-8",
     )
     for pointer in workflow_guard.REQUIRED_POINTERS:
@@ -84,6 +85,32 @@ class WorkflowGuardTests(unittest.TestCase):
             )
             errs = workflow_guard.check_repo(root)
             self.assertTrue(any("first 80 lines" in e for e in errs), errs)
+
+    def test_DPM_001_rejects_missing_or_buried_dual_platform_workflows(self):
+        for omitted in workflow_guard.REQUIRED_MOBILE_WORKFLOWS:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                seed_valid_repo(root)
+                kept = [w for w in workflow_guard.REQUIRED_MOBILE_WORKFLOWS if w != omitted]
+                (root / "AGENTS.md").write_text(
+                    f"# Repo guide\n\n- Mobile handoff: {workflow_guard.REQUIRED_MOBILE_HANDOFF_HELPER} {' '.join(kept)}\n",
+                    encoding="utf-8",
+                )
+                errs = workflow_guard.check_repo(root)
+                self.assertTrue(any(omitted in e and "first 80 lines" in e for e in errs), errs)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            seed_valid_repo(root)
+            buried = "\n".join([f"line {i}" for i in range(workflow_guard.AGENTS_TOP_HEADER_LINES + 5)])
+            (root / "AGENTS.md").write_text(
+                f"# Repo guide\n- {workflow_guard.REQUIRED_MOBILE_HANDOFF_HELPER}\n{buried}\n"
+                f"{' '.join(workflow_guard.REQUIRED_MOBILE_WORKFLOWS)}\n",
+                encoding="utf-8",
+            )
+            errs = workflow_guard.check_repo(root)
+            for wf in workflow_guard.REQUIRED_MOBILE_WORKFLOWS:
+                self.assertTrue(any(wf in e and "first 80 lines" in e for e in errs), errs)
 
 
 if __name__ == "__main__":

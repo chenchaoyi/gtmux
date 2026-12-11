@@ -6,7 +6,7 @@ The catalogue covers 1831 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4518 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4519 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 3002 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 176 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -398,6 +398,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | DUX-004 | Normal trigger (e.g. ctx 79% >= 75%) with active auto-rotation returns stOK with auto-rotation note; disabled/unsupported auto-rotation or stuck states (ctx >= 90%, prolonged unrotated knock, stalled pending rotation, extreme overrun) return stRec with clear manual intervention guidance. |
 | DWI-001 | Count each entry in its stage, including known refusals and legacy unconfirmed attempts. Count the occupied slot with distinct files once, leaving the hard-link pair out of the conflict count. Unrecognized or nonregular entries remain protected. Neither body contents nor changes to files are needed for inspection. |
 | DWI-002 | The row reports separate stage counts and simultaneously advises preserved unknown outcomes, same-slot records and actual unrecognized entries. Refusals alone have informational status and no unclassified warning. |
+| DPM-001 | Real repo and complete top-header fixtures pass; omitting or burying either ios-test-delivery.yml or android-test-delivery.yml past the top 80-line header fails closed. |
 | DAH-001 | Mounted DetailView state survives compact<->regular transitions; compact list visibility and Android back button behave accurately; inline selection routes cross-server taps cleanly without remount leaks. |
 | DAH-002 | Non-hinge devices resolve to posture 'none' with isFoldable=false; foldable states report exact crease axis, offset, pane dimensions, and angleDeg; HingeProvider subscribes/unsubscribes cleanly. |
 | ENG-001 | ci.yml cancels only pull_request runs; release/delivery/store-assets jobs declare timeout-minutes; check-design.sh has no undefined fail command, terminates CLI list at uninstall, and checks all generated web scripts; import-boundaries.sh enforces radar, hq, dispatchbridge, and internal/app boundaries. |

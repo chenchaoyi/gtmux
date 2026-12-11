@@ -1,0 +1,25 @@
+{
+  "id": "dual-platform-mobile-delivery-rule",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-11",
+    "decision": "Require AGENTS.md top mandatory workflow header to declare both ios-test-delivery.yml and android-test-delivery.yml alongside deliver-mobile-package.py so every release/install with mobile changes automatically builds and delivers both iOS and Android packages (direct device install first, builds.ccy.dev link fallback).",
+    "notes": "Closes the workflow gap where a release/install request with mobileapp changes only updated macOS CLI/menu-bar app because Rule 5 specified how to deliver a package but did not bind release/install triggers to dual-platform iOS + Android packaging."
+  },
+  "cases": [
+    {
+      "id": "DPM-001",
+      "layer": "G",
+      "description": "Workflow guard requires AGENTS.md top mandatory header to declare both ios-test-delivery.yml and android-test-delivery.yml alongside deliver-mobile-package.py",
+      "setup": "Construct repo fixtures where AGENTS.md includes all three mobile delivery tokens in the top 80 lines, omits ios-test-delivery.yml, omits android-test-delivery.yml, or buries either workflow past line 80.",
+      "action": "Run workflow_guard.check_repo.",
+      "expected": "Real repo and complete top-header fixtures pass; omitting or burying either ios-test-delivery.yml or android-test-delivery.yml past the top 80-line header fails closed.",
+      "planned_files": [
+        "scripts/workflow_guard.py",
+        "scripts/workflow_guard_test.py"
+      ]
+    }
+  ],
+  "seal": "e7c9b4918c930bbaa4bde6d048d46a02ff1cbf73503131d21ed23dfba8ce45f1"
+}
