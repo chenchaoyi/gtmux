@@ -221,24 +221,81 @@
     return '';
   }
 
+  function structuredPrompt(header, lines, prompt) {
+    var g = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : null);
+    if (g && g.GtmuxHQHub && typeof g.GtmuxHQHub.buildHQStructuredPrompt === 'function') {
+      return g.GtmuxHQHub.buildHQStructuredPrompt(header, lines, prompt);
+    }
+    if (typeof module === 'object' && module.exports && typeof require === 'function') {
+      try {
+        var hub = require('./hq-hub.js');
+        if (hub && typeof hub.buildHQStructuredPrompt === 'function') {
+          return hub.buildHQStructuredPrompt(header, lines, prompt);
+        }
+      } catch (e) {}
+    }
+    var quoteLines = [];
+    function pushLines(raw) {
+      if (raw == null) return;
+      String(raw).split(/\r?\n/).forEach(function (part) {
+        var trimmed = part.trim();
+        if (trimmed) quoteLines.push('> ' + trimmed);
+      });
+    }
+    pushLines(header);
+    if (Array.isArray(lines)) {
+      lines.forEach(pushLines);
+    } else if (lines != null && lines !== '') {
+      pushLines(lines);
+    }
+    var body = prompt == null ? '' : String(prompt);
+    if (!quoteLines.length) return body;
+    return quoteLines.join('\n') + '\n\n' + body;
+  }
+
+  function matterHeader(title, zh) {
+    var cleanTitle = String(title || '').trim();
+    if (zh) return '**【事项】**' + cleanTitle;
+    return '**[Matter]**' + (cleanTitle ? ' ' + cleanTitle : '');
+  }
+
+  function humanInputPrompt(questionPrompt, choice, zh) {
+    var rawPrompt = String(questionPrompt || '').trim();
+    var parts = rawPrompt
+      ? rawPrompt.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean)
+      : [];
+    var first = parts[0] || '';
+    var rest = parts.slice(1);
+    var header = zh
+      ? '**【待确认问题】**' + first
+      : '**[Matter · Question]**' + (first ? ' ' + first : '');
+    var reply = choice != null && String(choice).trim()
+      ? String(choice)
+      : (zh ? '我的回复：' : 'My reply: ');
+    return structuredPrompt(header, rest, reply);
+  }
+
   function statusCheckPrompt(title, zh) {
-    return zh
-      ? '请核查事项「' + title + '」的最新进展，并按「目标与结论 → 当前进展与卡点 → 是否需要我介入」给出简洁进展简报。'
-      : 'Please check the latest status of “' + title + '” and reply with a concise status briefing: goal & verdict, current progress & blockers, and whether my input is needed.';
+    var body = zh
+      ? '请核查该事项的最新进展，并按「目标与结论 → 当前进展与卡点 → 是否需要我介入」给出简洁进展简报。'
+      : 'Please check the latest status of this matter and reply with a concise status briefing: goal & verdict, current progress & blockers, and whether my input is needed.';
+    return structuredPrompt(matterHeader(title, zh), [], body);
   }
 
   function guidancePrompt(title, zh) {
-    return zh ? '关于「' + title + '」的补充指示：' : 'Guidance for “' + title + '”: ';
+    return structuredPrompt(matterHeader(title, zh), [], zh ? '补充指示：' : 'My guidance: ');
   }
 
   function lifecyclePrompt(title, target, zh) {
+    var body;
     if (target === 'completed') {
-      return zh ? '请核验并将事项「' + title + '」标记为已完成。' : 'Please verify and mark matter “' + title + '” as completed.';
+      body = zh ? '请核验并将该事项标记为已完成。' : 'Please verify and mark this matter as completed.';
+    } else if (target === 'closed') {
+      body = zh ? '请结束事项，不再继续跟进。' : 'Please close this matter and stop following up.';
+    } else {
+      body = zh ? '请重新开启并继续跟进该事项。' : 'Please reopen and continue following this matter.';
     }
-    if (target === 'closed') {
-      return zh ? '请结束事项「' + title + '」，不再继续跟进。' : 'Please close matter “' + title + '” and stop following up.';
-    }
-    return zh ? '请重新开启并继续跟进事项「' + title + '」。' : 'Please reopen and continue following matter “' + title + '”.';
+    return structuredPrompt(matterHeader(title, zh), [], body);
   }
 
   function makeEl(doc, tag, cls, text) {
@@ -406,7 +463,7 @@
             cBtn.type = 'button';
             cBtn.disabled = !canPrefill;
             cBtn.onclick = function () {
-              if (canPrefill) opts.onPrefill(q.prompt + '\n' + choice);
+              if (canPrefill) opts.onPrefill(humanInputPrompt(q.prompt, choice, zh));
             };
             choices.appendChild(cBtn);
           });
@@ -573,6 +630,7 @@
     summarizeMatterBriefing: summarizeMatterBriefing,
     resolveDecisionStatus: resolveDecisionStatus,
     decisionBadgeLabel: decisionBadgeLabel,
+    humanInputPrompt: humanInputPrompt,
     statusCheckPrompt: statusCheckPrompt,
     guidancePrompt: guidancePrompt,
     lifecyclePrompt: lifecyclePrompt,

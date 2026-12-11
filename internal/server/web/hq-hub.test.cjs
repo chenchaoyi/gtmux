@@ -1408,3 +1408,270 @@ test('UDC-005 unified Decisions orders Blocking before Suggestions, forwards opt
   assert.match(zhPanelText, /沉淀为规则/);
   assert.match(zhPanelText, /已降频/);
 });
+
+test('HPX-002 Web HQ prefill uses unified structured prompts across Insights, Board, Knowledge, and Matter plus end-cursor/scroll and dialog focus handoff', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const hqInsights = require('./hq-insights.js');
+  const hqMatter = require('./hq-matter.js');
+  const doc = fakeDoc();
+
+  // 1. Canonical buildHQStructuredPrompt quotes header + split non-empty lines and preserves trailing prompt spaces.
+  const built = hqHub.buildHQStructuredPrompt(
+    '**[Header]** Title',
+    ['First line', '', 'Line A\n  Line B  ', '   '],
+    'My reply: '
+  );
+  assert.equal(
+    built,
+    '> **[Header]** Title\n> First line\n> Line A\n> Line B\n\nMy reply: '
+  );
+
+  // 2. Insights prompts (EN & ZH) — both per-recommendation and review-level Discuss with HQ.
+  const rec = {
+    id: 'rec-1',
+    title: 'Attach failing test output',
+    topic: 'workflows',
+    lesson: 'Include failing command and path upfront.',
+    evidence: '9.3% vs 35.7% rework',
+  };
+  const review = {
+    days: 30,
+    headline: 'Grounded prompts cut rework by 3.8x.',
+    strengths: [],
+    improvements: [],
+    recommendations: [rec],
+  };
+  assert.equal(
+    hqInsights.buildDiscussPrompt(rec, review, false),
+    '> **[Session Insights · Recommendation]** (30d · @workflows)\n' +
+      '> Attach failing test output\n' +
+      '> - Include failing command and path upfront.\n' +
+      '> - Evidence: 9.3% vs 35.7% rework\n\n' +
+      'My thoughts / question: '
+  );
+  assert.equal(
+    hqInsights.buildDiscussPrompt(rec, review, true),
+    '> **【会话洞察 · 建议】**（近 30 天 · @workflows）\n' +
+      '> Attach failing test output\n' +
+      '> - Include failing command and path upfront.\n' +
+      '> - 依据：9.3% vs 35.7% rework\n\n' +
+      '我的想法 / 问题：'
+  );
+  assert.equal(
+    hqInsights.buildReviewDiscussPrompt(review, false),
+    '> **[Session Insights · Coaching Review]** (30d)\n' +
+      '> Grounded prompts cut rework by 3.8x.\n\n' +
+      'My thoughts / question: '
+  );
+  assert.equal(
+    hqInsights.buildReviewDiscussPrompt(review, true),
+    '> **【会话洞察 · 深度复盘】**（近 30 天）\n' +
+      '> Grounded prompts cut rework by 3.8x.\n\n' +
+      '我的想法 / 问题：'
+  );
+
+  const reviewDiscussCalls = [];
+  const insContainer = doc.createElement('div');
+  insContainer.ownerDocument = doc;
+  const insTree = hqInsights.renderInsightsView(insContainer, {
+    data: { summary: { sessions: 4, prompts: 20 }, latest_review: review },
+    days: 30,
+  }, {
+    zh: false,
+    onDiscussHQ: txt => reviewDiscussCalls.push(txt),
+  });
+  const reviewDiscussBtn = collect(insTree).find(n => n.attrs['data-testid'] === 'hq-ins-discuss-review-hq');
+  assert.ok(reviewDiscussBtn);
+  reviewDiscussBtn.onclick();
+  assert.equal(reviewDiscussCalls.length, 1);
+  assert.equal(reviewDiscussCalls[0], hqInsights.buildReviewDiscussPrompt(review, false));
+
+  // 3. Board prompts (EN & ZH) — Reply, Accept recommendation, and Refresh.
+  const boardPayload = {
+    exists: true,
+    text: '# Board\n',
+    structured: {
+      freshness: { stale: true, age_sec: 9000 },
+      fleet: { drift_untracked: 1, drift_gone: 0 },
+      decisions: [
+        { number: 44, headline: 'Ship release candidate now?', has_suggestion: true },
+      ],
+    },
+  };
+  for (const zh of [false, true]) {
+    const prefilled = [];
+    const boardTree = hqHub.renderBoardView(doc, boardPayload, {
+      zh,
+      onPrefillHQ: txt => prefilled.push(txt),
+    });
+    const bNodes = collect(boardTree);
+    bNodes.find(n => n.attrs['data-testid'] === 'hq-board-decision-reply-44').onclick();
+    bNodes.find(n => n.attrs['data-testid'] === 'hq-board-decision-accept-44').onclick();
+    bNodes.find(n => n.attrs['data-testid'] === 'hq-board-reconcile').onclick();
+    assert.equal(prefilled.length, 3);
+    if (!zh) {
+      assert.equal(prefilled[0], '> **[Situation Board · Decision #44]** Ship release candidate now?\n\nMy reply: ');
+      assert.equal(prefilled[1], '> **[Situation Board · Decision #44]** Ship release candidate now?\n\nAgreed — please proceed with your recommendation.');
+      assert.equal(prefilled[2], '> **[Situation Board]** notes/board.md\n\nPlease reconcile and refresh the situation board against live panes and pending decisions.');
+    } else {
+      assert.equal(prefilled[0], '> **【态势板 · 待定 #44】**Ship release candidate now?\n\n我的回复：');
+      assert.equal(prefilled[1], '> **【态势板 · 待定 #44】**Ship release candidate now?\n\n同意，按你的建议推进。');
+      assert.equal(prefilled[2], '> **【态势板】**notes/board.md\n\n请根据当前实况刷新并整理态势板，补齐未入板窗格并核实待定事项。');
+    }
+  }
+
+  // 4. Knowledge prompts (EN & ZH) — Refine entry and Write up pending notes.
+  assert.equal(
+    hqHub.knowledgeRefinePrompt('rules/prefill-ux', 'Keep cursor at end', false),
+    '> **[Knowledge · rules/prefill-ux]** Keep cursor at end\n\n' +
+      'Please refine this entry into two parts: top 2–3 concise core rules, with remaining logs/citations under "## Evidence & history" (at most 3). If obsolete, recommend retiring it with a brief reason.'
+  );
+  assert.equal(
+    hqHub.knowledgeRefinePrompt('rules/prefill-ux', '保持光标在末尾', true),
+    '> **【知识库 · rules/prefill-ux】**保持光标在末尾\n\n' +
+      '请精炼整理该条目：顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多 3 条）；若已过时请直接建议退休并说明原因。'
+  );
+  assert.equal(
+    hqHub.knowledgeWriteUpPrompt(3, false),
+    '> **[Knowledge · Pending Notes]** 3 captured notes\n\n' +
+      'Please review and write up the pending captured notes into the knowledge base.'
+  );
+  assert.equal(
+    hqHub.knowledgeWriteUpPrompt(3, true),
+    '> **【知识库 · 待提炼线索】**共 3 条\n\n' +
+      '请整理这些待提炼线索并写入知识库。'
+  );
+
+  // 5. Matter prompts (EN & ZH) — Human input choices, Add guidance, Check latest status, and lifecycle.
+  assert.equal(
+    hqMatter.humanInputPrompt('Ship at 18:00?', 'Proceed now', false),
+    '> **[Matter · Question]** Ship at 18:00?\n\nProceed now'
+  );
+  assert.equal(
+    hqMatter.humanInputPrompt('Ship at 18:00?', '', false),
+    '> **[Matter · Question]** Ship at 18:00?\n\nMy reply: '
+  );
+  assert.equal(
+    hqMatter.humanInputPrompt('今晚 18:00 发布吗？', '可以发布', true),
+    '> **【待确认问题】**今晚 18:00 发布吗？\n\n可以发布'
+  );
+  assert.equal(
+    hqMatter.humanInputPrompt('今晚 18:00 发布吗？', '', true),
+    '> **【待确认问题】**今晚 18:00 发布吗？\n\n我的回复：'
+  );
+  assert.equal(hqMatter.guidancePrompt('Release v1.0', false), '> **[Matter]** Release v1.0\n\nMy guidance: ');
+  assert.equal(hqMatter.guidancePrompt('发布 v1.0', true), '> **【事项】**发布 v1.0\n\n补充指示：');
+  assert.match(hqMatter.statusCheckPrompt('Release v1.0', false), /^> \*\*\[Matter\]\*\* Release v1\.0\n\nPlease check the latest status/);
+  assert.match(hqMatter.statusCheckPrompt('发布 v1.0', true), /^> \*\*【事项】\*\*发布 v1\.0\n\n请核查该事项的最新进展/);
+  assert.equal(
+    hqMatter.lifecyclePrompt('Release v1.0', 'completed', false),
+    '> **[Matter]** Release v1.0\n\nPlease verify and mark this matter as completed.'
+  );
+  assert.equal(
+    hqMatter.lifecyclePrompt('发布 v1.0', 'closed', true),
+    '> **【事项】**发布 v1.0\n\n请结束事项，不再继续跟进。'
+  );
+
+  const matterPrefills = [];
+  const matterTree = hqMatter.renderMatterDetail(doc, {
+    matter: {
+      id: 'm-hpx',
+      title: 'Release v1.0',
+      state: 'needs-input',
+      user_input: { id: 'q-1', prompt: 'Ship at 18:00?', choices: ['Proceed now'] },
+    },
+    messages: [],
+  }, {
+    zh: false,
+    canPrefill: true,
+    onPrefill: txt => matterPrefills.push(txt),
+  });
+  collect(matterTree).find(n => n.className.includes('hq-choice-btn')).onclick();
+  assert.deepEqual(matterPrefills, ['> **[Matter · Question]** Ship at 18:00?\n\nProceed now']);
+
+  // 6. applyComposerPrefill expands compact composer, sets value, dispatches input, places caret at end, and scrolls to bottom (immediate + deferred).
+  let expanded = false;
+  let focusCount = 0;
+  let inputEvents = 0;
+  const rafQueue = [];
+  const deferQueue = [];
+  const ta = {
+    value: '',
+    isConnected: true,
+    selectionStart: 0,
+    selectionEnd: 0,
+    scrollTop: 0,
+    scrollHeight: 40,
+    focus() { focusCount++; },
+    setSelectionRange(start, end) {
+      this.selectionStart = start;
+      this.selectionEnd = end;
+    },
+    dispatchEvent(ev) {
+      if (ev && ev.type === 'input') {
+        inputEvents++;
+        this.scrollHeight = 260;
+      }
+    },
+  };
+  const composer = {
+    el: { querySelector: sel => (sel === 'textarea' ? ta : null) },
+    input: ta,
+    focus() { expanded = true; ta.focus(); },
+  };
+  const longPrompt = hqInsights.buildDiscussPrompt(rec, review, false);
+  const ok = hqHub.applyComposerPrefill(composer, longPrompt, {
+    raf: fn => rafQueue.push(fn),
+    defer: fn => deferQueue.push(fn),
+  });
+  assert.equal(ok, true);
+  assert.equal(expanded, true);
+  assert.equal(inputEvents, 1);
+  assert.equal(ta.value, longPrompt);
+  assert.equal(ta.selectionStart, longPrompt.length);
+  assert.equal(ta.selectionEnd, longPrompt.length);
+  assert.equal(ta.scrollTop, 260);
+  assert.ok(focusCount >= 2);
+  assert.equal(rafQueue.length, 1);
+  assert.equal(deferQueue.length, 1);
+
+  // Simulate browser layout/dialog-close resetting selection and scroll before rAF/timeout runs.
+  ta.selectionStart = 0;
+  ta.selectionEnd = 0;
+  ta.scrollTop = 0;
+  ta.scrollHeight = 310;
+  rafQueue[0]();
+  assert.equal(ta.selectionStart, longPrompt.length);
+  assert.equal(ta.selectionEnd, longPrompt.length);
+  assert.equal(ta.scrollTop, 310);
+
+  ta.selectionStart = 4;
+  ta.selectionEnd = 4;
+  ta.scrollTop = 10;
+  deferQueue[0]();
+  assert.equal(ta.selectionStart, longPrompt.length);
+  assert.equal(ta.selectionEnd, longPrompt.length);
+  assert.equal(ta.scrollTop, 310);
+
+  // Existing non-empty draft is preserved while caret moves to end of existing draft.
+  const existing = 'Existing user draft ';
+  ta.value = existing;
+  ta.selectionStart = 0;
+  ta.selectionEnd = 0;
+  ta.scrollTop = 0;
+  ta.scrollHeight = 120;
+  hqHub.applyComposerPrefill(composer, 'Should not overwrite', { raf: () => {}, defer: () => {} });
+  assert.equal(ta.value, existing);
+  assert.equal(ta.selectionStart, existing.length);
+  assert.equal(ta.selectionEnd, existing.length);
+  assert.equal(ta.scrollTop, 120);
+
+  // 7. app.js disables browserDialog restoreFocus before closing HQ Hub dialogs on every prefill path.
+  const appSrc = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  assert.match(appSrc, /onPrefill:\s*function\s*\(text\)\s*\{\s*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);\s*prefillHQComposer\(text\);/);
+  assert.match(appSrc, /onPrefillHQ:\s*function\s*\(promptText\)\s*\{\s*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);\s*prefillHQComposer\(promptText\);/);
+  assert.match(appSrc, /onDiscussHQ:\s*function\s*\(promptText\)\s*\{\s*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);/);
+  assert.match(appSrc, /applyComposerPrefill\(paneComposer,\s*text\)/);
+  assert.match(appSrc, /knowledgeWriteUpPrompt\(n,\s*ZH\)/);
+});

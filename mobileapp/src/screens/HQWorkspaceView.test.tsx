@@ -118,10 +118,24 @@ test('overview opens a matter, distinguishes delivery from completion and only p
   expect(text()).toContain('Correlated public reply');
   expect(d.matter.state).toBe('needs-input');
   await press('Ask HQ');
-  expect(consoleRender.mock.calls.at(-1)?.[0].prefill).toContain(
-    'Choose verification scope',
-  );
+  const firstPrefill = consoleRender.mock.calls.at(-1)?.[0].prefill;
+  expect(firstPrefill?.text).toContain('Choose verification scope');
+  expect(firstPrefill?.text).toMatch(/^> \*\*\[Matter · Ask HQ\]\*\*/);
+  expect(typeof firstPrefill?.at).toBe('number');
   expect(mockSelect).not.toHaveBeenCalled();
+
+  // Repeating the exact same Ask HQ handoff from overview must stamp a newer `at` nonce
+  // so HQConsoleView & Composer re-trigger focus and caret placement.
+  await act(async () => consoleRender.mock.calls.at(-1)?.[0].onBack());
+  await act(async () =>
+    tree.root
+      .findAllByProps({ testID: 'hq-matter-verify-tests' })[0]
+      .props.onPress(),
+  );
+  await press('Ask HQ');
+  const secondPrefill = consoleRender.mock.calls.at(-1)?.[0].prefill;
+  expect(secondPrefill?.text).toBe(firstPrefill?.text);
+  expect(secondPrefill?.at).toBeGreaterThan(firstPrefill?.at);
 });
 test('resource summaries lead the overview with real facts and keep resource navigation', async () => {
   await mount();

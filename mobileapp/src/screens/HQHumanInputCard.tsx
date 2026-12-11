@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View, StyleSheet } from 'react-native';
 import type { HQMatter } from '../api/hqWorkspace';
+import { buildHumanInputReplyPrompt } from '../ui/hqPrompt';
 import type { Palette } from '../ui/theme';
 
 // A choice prepares a message in the existing composer. It never executes work.
@@ -83,9 +84,12 @@ export function HQHumanInputCard({
                   accessibilityRole="button"
                   onPress={() =>
                     onReply(
-                      `${q.prompt}\n${
-                        i === (q.choices || []).length ? '' : choice
-                      }`,
+                      buildHumanInputReplyPrompt({
+                        prompt: q.prompt,
+                        choice:
+                          i === (q.choices || []).length ? undefined : choice,
+                        zh,
+                      }),
                     )
                   }
                   style={[

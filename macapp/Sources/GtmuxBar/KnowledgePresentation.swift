@@ -628,11 +628,5 @@ extension KBEntry {
 /// Prompt instructing HQ to restructure a verbose entry into concise core rules + evidence,
 /// or retire it when already fixed/obsolete.
 func knowledgeRefinePrompt(entryID: String, title: String, l10n: L10n) -> String {
-    let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    let zhTitle = cleanTitle.isEmpty ? "" : "（\(cleanTitle)）"
-    let enTitle = cleanTitle.isEmpty ? "" : " (\(cleanTitle))"
-    return l10n.tr(
-        "Please refine knowledge entry \(entryID)\(enTitle) into two parts: top 2–3 concise core rules, with remaining incident logs and citations consolidated under '## Evidence & history' (at most 3 representative entries). If it is already obsolete or fixed in a newer version, recommend retiring it with a brief reason.",
-        "请精炼整理知识条目 \(entryID)\(zhTitle)：改为两段式结构——顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多保留 3 条代表性记录）；若该条目已随版本修复或不再适用，请直接建议退休并说明原因。"
-    )
+    HQPromptBuilder.knowledgeRefine(entryID: entryID, title: title, lang: l10n.lang)
 }

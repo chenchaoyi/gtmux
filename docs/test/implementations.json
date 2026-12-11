@@ -5819,7 +5819,8 @@
       "PHP2-005",
       "SBP-002",
       "PHP5-004",
-      "UDC-005"
+      "UDC-005",
+      "HPX-002"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -5834,13 +5835,15 @@
       "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
       "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
       "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high",
-      "UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls"
+      "UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls",
+      "HPX-002 Web HQ prefill uses unified structured prompts across Insights, Board, Knowledge, and Matter plus end-cursor/scroll and dialog focus handoff"
     ]
   },
   "internal/server/web/hq-insights.test.cjs": {
     "cases": [
       "INS-004",
-      "INS2-004"
+      "INS2-004",
+      "HPX-002"
     ],
     "selectors": [
       "INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",
@@ -6616,7 +6619,8 @@
   "macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift": {
     "cases": [
       "MC-HQ-CHOICE",
-      "MC-HQ-READ"
+      "MC-HQ-READ",
+      "HPX-001"
     ],
     "selectors": [
       "testChoicePreparesFocusWithoutSendingAndPreservesEditedDraft",
@@ -6628,7 +6632,8 @@
   },
   "macapp/Tests/GtmuxBarTests/HQChoiceWindowTests.swift": {
     "cases": [
-      "MC-HQ-WINDOW"
+      "MC-HQ-WINDOW",
+      "HPX-001"
     ],
     "selectors": [
       "testCompleteWindowPinsComposerAndNativeChoiceUpdatesAndFocusesEditor",
@@ -6638,7 +6643,8 @@
   "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift": {
     "cases": [
       "INS-004",
-      "INS2-004"
+      "INS2-004",
+      "HPX-001"
     ],
     "selectors": [
       "testINS004_InsightsDecodeAndResourcePageMetadata",
@@ -6815,7 +6821,8 @@
   },
   "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
     "cases": [
-      "SBP-004"
+      "SBP-004",
+      "HPX-001"
     ],
     "selectors": [
       "testAllResourceEntrancesReuseWindowAndPreserveAllDraftScopes",
@@ -8362,7 +8369,8 @@
   },
   "mobileapp/src/screens/HQScreen.ux-parity.test.tsx": {
     "cases": [
-      "WMU-002"
+      "WMU-002",
+      "HPX-003"
     ],
     "selectors": [
       "WMU-002 HQConsoleView wires returnSends, fontPref, guest gate, and Trace Jump to chat"
@@ -8390,7 +8398,8 @@
   },
   "mobileapp/src/screens/HQWorkspaceView.test.tsx": {
     "cases": [
-      "CPH-003"
+      "CPH-003",
+      "HPX-003"
     ],
     "selectors": [
       "conversation page pauses periodic workspace polling until returning to overview"
@@ -8400,7 +8409,8 @@
     "cases": [
       "CT-DRAFT",
       "CT-HQ",
-      "MSD-010"
+      "MSD-010",
+      "HPX-003"
     ],
     "selectors": [
       "pending HQ question opens the original matter",
@@ -8900,7 +8910,8 @@
   },
   "mobileapp/src/screens/boardSections.test.ts": {
     "cases": [
-      "HQBC-001"
+      "HQBC-001",
+      "HPX-003"
     ],
     "selectors": [
       "reads the shipped $lang legacy board example"
@@ -10888,6 +10899,31 @@
     "selectors": [
       "TestUDC001ExpireStaleIdempotent",
       "TestUDC002OverridesAndCalibrationSnapshot"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQPrefillPromptTests.swift": {
+    "cases": [
+      "HPX-001"
+    ],
+    "selectors": [
+      "testHPX001StructuredPromptFormatAndCaretAtEnd"
+    ]
+  },
+  "mobileapp/src/ui/hqPrompt.test.ts": {
+    "cases": [
+      "HPX-003"
+    ],
+    "selectors": [
+      "buildHQStructuredPrompt prefixes header and every split non-empty line, preserves trailing space on prompt, and safely quotes multi-line inputs",
+      "places caret at end via selection & setSelection, releases lock on selection change, re-focuses after iOS pageSheet dismissal, and handles repeat identical prefill"
+    ]
+  },
+  "mobileapp/src/screens/HQHumanInputCard.test.tsx": {
+    "cases": [
+      "HPX-003"
+    ],
+    "selectors": [
+      "current question is visible, choices only prepare a reply and impact is disclosed separately"
     ]
   }
 }

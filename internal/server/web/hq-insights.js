@@ -309,28 +309,69 @@
     return k;
   }
 
+  function structuredPrompt(header, lines, prompt) {
+    var g = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : null);
+    if (g && g.GtmuxHQHub && typeof g.GtmuxHQHub.buildHQStructuredPrompt === 'function') {
+      return g.GtmuxHQHub.buildHQStructuredPrompt(header, lines, prompt);
+    }
+    if (typeof module === 'object' && module.exports && typeof require === 'function') {
+      try {
+        var hub = require('./hq-hub.js');
+        if (hub && typeof hub.buildHQStructuredPrompt === 'function') {
+          return hub.buildHQStructuredPrompt(header, lines, prompt);
+        }
+      } catch (e) {}
+    }
+    var quoteLines = [];
+    function pushLines(raw) {
+      if (raw == null) return;
+      String(raw).split(/\r?\n/).forEach(function (part) {
+        var trimmed = part.trim();
+        if (trimmed) quoteLines.push('> ' + trimmed);
+      });
+    }
+    pushLines(header);
+    if (Array.isArray(lines)) {
+      lines.forEach(pushLines);
+    } else if (lines != null && lines !== '') {
+      pushLines(lines);
+    }
+    var body = prompt == null ? '' : String(prompt);
+    if (!quoteLines.length) return body;
+    return quoteLines.join('\n') + '\n\n' + body;
+  }
+
+  function reviewScopeLabel(review, zh) {
+    return review && Number(review.days) > 0
+      ? (zh ? '近 ' + review.days + ' 天' : review.days + 'd')
+      : (zh ? '全部窗口' : 'all-time');
+  }
+
   function buildDiscussPrompt(rec, review, zh) {
     var title = String((rec && rec.title) || '').trim();
     var topic = String((rec && rec.topic) || '').trim();
     var lesson = String((rec && rec.lesson) || '').trim();
     var evidence = String((rec && rec.evidence) || '').trim();
-    var scope = review && Number(review.days) > 0
-      ? (zh ? '近 ' + review.days + ' 天' : review.days + 'd')
-      : (zh ? '全部窗口' : 'all-time');
-    if (zh) {
-      var headZh = '请结合会话洞察复盘（' + scope + '）帮我评估这条建议';
-      if (topic) headZh += '（' + topic + '）';
-      var bodyZh = title ? '：「' + title + '」' : '：';
-      if (lesson) bodyZh += (title ? '——' : '') + lesson;
-      if (evidence) bodyZh += '（依据：' + evidence + '）';
-      return headZh + bodyZh + '。建议如何落地或调整？';
-    }
-    var headEn = 'Let’s discuss this Session Insights (' + scope + ') recommendation';
-    if (topic) headEn += ' [' + topic + ']';
-    var bodyEn = title ? ': "' + title + '"' : ': ';
-    if (lesson) bodyEn += (title ? ' — ' : '') + lesson;
-    if (evidence) bodyEn += ' (Evidence: ' + evidence + ')';
-    return headEn + bodyEn + '. Should we apply or refine it?';
+    var scope = reviewScopeLabel(review, zh);
+    var meta = topic ? scope + ' · @' + topic : scope;
+    var header = zh
+      ? '**【会话洞察 · 建议】**（' + meta + '）'
+      : '**[Session Insights · Recommendation]** (' + meta + ')';
+    var lines = [];
+    if (title) lines.push(title);
+    if (lesson) lines.push('- ' + lesson);
+    if (evidence) lines.push((zh ? '- 依据：' : '- Evidence: ') + evidence);
+    return structuredPrompt(header, lines, zh ? '我的想法 / 问题：' : 'My thoughts / question: ');
+  }
+
+  function buildReviewDiscussPrompt(review, zh) {
+    var scope = reviewScopeLabel(review, zh);
+    var headline = String((review && review.headline) || '').trim();
+    var header = zh
+      ? '**【会话洞察 · 深度复盘】**（' + scope + '）'
+      : '**[Session Insights · Coaching Review]** (' + scope + ')';
+    var lines = headline ? [headline] : [];
+    return structuredPrompt(header, lines, zh ? '我的想法 / 问题：' : 'My thoughts / question: ');
   }
 
   function buildReviewItemList(doc, items, emptyText, isImprovements) {
@@ -386,6 +427,18 @@
     head.appendChild(titleWrap);
 
     var actions = makeEl(doc, 'div', 'hq-ins-coaching-actions');
+    if (review && typeof opts.onDiscussHQ === 'function') {
+      var reviewDiscussBtn = makeEl(doc, 'button', 'hq-ins-rec-btn is-discuss');
+      reviewDiscussBtn.type = 'button';
+      reviewDiscussBtn.setAttribute('data-ins-action', 'discuss-review-hq');
+      reviewDiscussBtn.setAttribute('data-testid', 'hq-ins-discuss-review-hq');
+      reviewDiscussBtn.appendChild(makeChatSvg(doc));
+      reviewDiscussBtn.appendChild(makeEl(doc, 'span', '', t(zh, 'Discuss with HQ', '与 HQ 讨论')));
+      reviewDiscussBtn.onclick = function () {
+        opts.onDiscussHQ(buildReviewDiscussPrompt(review, zh), null, review);
+      };
+      actions.appendChild(reviewDiscussBtn);
+    }
     var genBtn = makeEl(doc, 'button', 'hq-ins-coaching-btn');
     genBtn.type = 'button';
     genBtn.disabled = st.reviewLoading;
@@ -1258,6 +1311,7 @@
     reasonLabel: reasonLabel,
     heatmapLevel: heatmapLevel,
     buildDiscussPrompt: buildDiscussPrompt,
+    buildReviewDiscussPrompt: buildReviewDiscussPrompt,
     renderInsightsView: renderInsightsView,
   };
 });

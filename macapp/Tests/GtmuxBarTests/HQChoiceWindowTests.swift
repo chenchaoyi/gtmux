@@ -62,13 +62,17 @@ import XCTest
                     }
                     try await Task.sleep(nanoseconds: 100_000_000)
                 }
+                let expectedReply = HQPromptBuilder.humanInputReply(
+                    prompt: "Confirm the synthetic sample", choice: "Done", lang: L10n.shared.lang)
                 let option = try XCTUnwrap(NativeUIProbe.find("hq-human-choice-0", in: host))
                 XCTAssertTrue(option.accessibilityPerformPress())
                 try await HQChoiceTestSupport.waitUntil {
-                    note.string == "Confirm the synthetic sample\nDone"
+                    note.string == expectedReply
                         && window.firstResponder === note
                 }
-                XCTAssertEqual(note.string, "Confirm the synthetic sample\nDone")
+                XCTAssertEqual(note.string, expectedReply)
+                XCTAssertEqual(note.selectedRange().location, (expectedReply as NSString).length)
+                XCTAssertEqual(note.selectedRange().length, 0)
                 XCTAssertEqual(
                     NativeUIProbe.find("hq-human-choice-0", in: host)?.accessibilityValue()
                         as? String,
@@ -123,12 +127,15 @@ import XCTest
         XCTAssertFalse(labels.contains(L10n.shared.tr("No conversation yet.", "还没有对话。")))
         let note = try XCTUnwrap(NativeUIProbe.views(MessageTextView.self, in: host).first)
         window.makeFirstResponder(nil)
+        let expectedReply = HQPromptBuilder.humanInputReply(
+            prompt: "Confirm the synthetic sample", choice: "Done", lang: L10n.shared.lang)
         XCTAssertTrue(
             try XCTUnwrap(NativeUIProbe.find("hq-human-choice-0", in: host))
                 .accessibilityPerformPress())
         try await HQChoiceTestSupport.waitUntil {
-            note.string == "Confirm the synthetic sample\nDone" && window.firstResponder === note
+            note.string == expectedReply && window.firstResponder === note
         }
+        XCTAssertEqual(note.selectedRange().location, (expectedReply as NSString).length)
         XCTAssertTrue(store.canSend)
         XCTAssertTrue(fake.actions.isEmpty)
         gate.signal()

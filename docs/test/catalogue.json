@@ -36532,46 +36532,46 @@
           "name": "testChoicePreparesFocusWithoutSendingAndPreservesEditedDraft",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
         },
         {
           "id": "MAP-ae59716ae51d",
-          "line": 31,
+          "line": 33,
           "kind": "reviewed-selector",
           "name": "testSlowSourceDiscoveryCannotBlockReplyOrRollBackNewCanonicalData",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
         },
         {
           "id": "MAP-fa1c60fa2d92",
-          "line": 62,
+          "line": 67,
           "kind": "reviewed-selector",
           "name": "testSourceTimeoutDoesNotBecomeTheQuestionOrDraftError",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
         },
         {
           "id": "MAP-ed56b3b277a8",
-          "line": 79,
+          "line": 84,
           "kind": "reviewed-selector",
           "name": "testStoredClientUsesReadOnlyFlagAndOnlyLegacyUsageFallsBack",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
         },
         {
           "id": "MAP-b135d4ac2897",
-          "line": 117,
+          "line": 122,
           "kind": "reviewed-selector",
           "name": "testUnavailableSourceMetadataNeverClaimsTheSessionIsGone",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
         }
       ],
-      "sha256": "35a885eabfdcb6cf909fc124c99679a32550a0e7cbb1d11b724275a68986d864"
+      "sha256": "1e2221aa5395cda92d82a19e8b84c23fb9fdf809de861602ab73e02a6e6ed7c1"
     },
     "macapp/Tests/GtmuxBarTests/HQChoiceWindowTests.swift": {
       "layer": "L3",
@@ -36584,19 +36584,19 @@
           "name": "testCompleteWindowPinsComposerAndNativeChoiceUpdatesAndFocusesEditor",
           "dynamic": false,
           "layer": "L3",
-          "design": "MC-HQ-WINDOW"
+          "design": "MC-HQ-WINDOW,HPX-001"
         },
         {
           "id": "MAP-a11ab8aaa94d",
-          "line": 92,
+          "line": 96,
           "kind": "reviewed-selector",
           "name": "testCurrentQuestionRemainsUsableWhileConversationReadWaits",
           "dynamic": false,
           "layer": "L3",
-          "design": "MC-HQ-WINDOW"
+          "design": "MC-HQ-WINDOW,HPX-001"
         }
       ],
-      "sha256": "49ac2114150d419318aac3909df2cdae53a516130b5283b952390626d7120cb5"
+      "sha256": "5e23a3aab853e0d12cb40e44d75d53d74af7bd1064a1c7bf6b2cf2379f44e218"
     },
     "macapp/Tests/GtmuxBarTests/HQConversationScrollIntentTests.swift": {
       "sha256": "3d1ad91fd9a940dbb1dc7a14c7f16e26c3542136607e6163b41b0d66fdd3b20b",
@@ -37246,7 +37246,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
-      "sha256": "09bdc081f32e23d3cc888d16a3684fba0d178a0fb112eb910d2a0255992fc6c1",
+      "sha256": "d8e112d1cbe086a40fe802a551724032522ef1966b38d7f9c0cf91e684eed19f",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -49261,7 +49261,7 @@
       ]
     },
     "mobileapp/src/screens/HQHumanInputCard.test.tsx": {
-      "sha256": "5d8a7024b9b29829e91ee7520f8d7ea014743cb6658f0eebfe94003786d2bc90",
+      "sha256": "909e7f421d2fb7217f0526f8a4c5e79990b5d5d8dfa533c7cc7c7d9d1d14a7f0",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -49275,7 +49275,7 @@
         },
         {
           "id": "LEG-cf5b5be89d03",
-          "line": 38,
+          "line": 44,
           "kind": "test",
           "name": "a saved reply is not requested again and old unstructured records ask HQ to clarify",
           "dynamic": false,
@@ -49751,7 +49751,7 @@
       "sha256": "7b66c5ad44b4a85f671fc8398e64dae1ef03ca0cd91b93c96b44c34536779210"
     },
     "mobileapp/src/screens/HQWorkspaceView.test.tsx": {
-      "sha256": "125834831de1e70948896fc432dce8ff86d1a06fc1f6b6aad1f21416d8e06592",
+      "sha256": "b259bf8f62f9b355ff08e367879789fac6d6a23771396caeec00507f3780c5ad",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -49765,7 +49765,7 @@
         },
         {
           "id": "LEG-3eb43796d7e1",
-          "line": 126,
+          "line": 140,
           "kind": "test",
           "name": "resource summaries lead the overview with real facts and keep resource navigation",
           "dynamic": false,
@@ -49773,7 +49773,7 @@
         },
         {
           "id": "LEG-d8c2e0716810",
-          "line": 143,
+          "line": 157,
           "kind": "test",
           "name": "an unavailable workspace in the conversation stays unknown instead of becoming an empty legacy queue",
           "dynamic": false,
@@ -49781,7 +49781,7 @@
         },
         {
           "id": "LEG-ac50c9b90e4a",
-          "line": 175,
+          "line": 189,
           "kind": "test",
           "name": "wide overviews flow current matters together while expansion remains reversible",
           "dynamic": false,
@@ -49789,7 +49789,7 @@
         },
         {
           "id": "LEG-b98c82161f0b",
-          "line": 208,
+          "line": 222,
           "kind": "test",
           "name": "slow summaries are independent, serialized and cannot leak across a client switch",
           "dynamic": false,
@@ -49797,7 +49797,7 @@
         },
         {
           "id": "LEG-584b419022f8",
-          "line": 237,
+          "line": 251,
           "kind": "test",
           "name": "briefing cards distinguish current assessment from a historical result and preserve matter identity",
           "dynamic": false,
@@ -49805,7 +49805,7 @@
         },
         {
           "id": "LEG-a41727636256",
-          "line": 271,
+          "line": 285,
           "kind": "test",
           "name": "a transient resource failure marks previous readings, an auth failure clears all private data",
           "dynamic": false,
@@ -49813,7 +49813,7 @@
         },
         {
           "id": "LEG-b79eae4d6153",
-          "line": 283,
+          "line": 297,
           "kind": "test",
           "name": "a resource auth failure retires an older workspace response as well",
           "dynamic": false,
@@ -49821,7 +49821,7 @@
         },
         {
           "id": "LEG-46dfd73f25be",
-          "line": 307,
+          "line": 321,
           "kind": "test",
           "name": "refresh failure retains content; authorization revocation clears it",
           "dynamic": false,
@@ -49829,7 +49829,7 @@
         },
         {
           "id": "LEG-3aa072be2262",
-          "line": 320,
+          "line": 334,
           "kind": "test",
           "name": "switching clients retires old requests and private content",
           "dynamic": false,
@@ -49837,7 +49837,7 @@
         },
         {
           "id": "LEG-64095c8cc2eb",
-          "line": 343,
+          "line": 357,
           "kind": "test",
           "name": "older servers retain existing HQ and guests never request workspace data",
           "dynamic": false,
@@ -49845,7 +49845,7 @@
         },
         {
           "id": "LEG-87573caa688a",
-          "line": 356,
+          "line": 370,
           "kind": "test",
           "name": "old-server capability can recover without navigating away from a conversation",
           "dynamic": false,
@@ -49853,7 +49853,7 @@
         },
         {
           "id": "LEG-9a31f6099f2a",
-          "line": 373,
+          "line": 387,
           "kind": "test",
           "name": "participants require the original live agent/home/thread, not a recycled pane",
           "dynamic": false,
@@ -49861,7 +49861,7 @@
         },
         {
           "id": "LEG-bac98f7862bc",
-          "line": 408,
+          "line": 422,
           "kind": "test",
           "name": "overview previews share the Markdown parser without showing formatting syntax or link targets",
           "dynamic": false,
@@ -49869,7 +49869,7 @@
         },
         {
           "id": "LEG-d22e65fd05b5",
-          "line": 416,
+          "line": 430,
           "kind": "test",
           "name": "a failed older page can return to latest without reopening the matter",
           "dynamic": false,
@@ -49877,7 +49877,7 @@
         },
         {
           "id": "LEG-a6d4bed85074",
-          "line": 438,
+          "line": 452,
           "kind": "test",
           "name": "closing a resource returns to its originating overview; composing from it stays in HQ",
           "dynamic": false,
@@ -49885,12 +49885,12 @@
         },
         {
           "id": "MAP-dc827bff21af",
-          "line": 160,
+          "line": 174,
           "kind": "reviewed-selector",
           "name": "conversation page pauses periodic workspace polling until returning to overview",
           "dynamic": false,
           "layer": "L2",
-          "design": "CPH-003"
+          "design": "CPH-003,HPX-003"
         }
       ]
     },
@@ -49905,28 +49905,28 @@
           "name": "pending HQ question opens the original matter",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-DRAFT,CT-HQ,MSD-010"
+          "design": "CT-DRAFT,CT-HQ,MSD-010,HPX-003"
         },
         {
           "id": "MAP-f119dbaabb64",
-          "line": 162,
+          "line": 161,
           "kind": "reviewed-selector",
           "name": "late HQ overview and matter responses",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-DRAFT,CT-HQ,MSD-010"
+          "design": "CT-DRAFT,CT-HQ,MSD-010,HPX-003"
         },
         {
           "id": "MAP-acb5ed213eb0",
-          "line": 209,
+          "line": 208,
           "kind": "reviewed-selector",
           "name": "a prepared HQ question stays scoped",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-DRAFT,CT-HQ,MSD-010"
+          "design": "CT-DRAFT,CT-HQ,MSD-010,HPX-003"
         }
       ],
-      "sha256": "9c626499c441712ab149719bfd9d233c342baad60124f31d6963f5758071d418"
+      "sha256": "362afe560cc62902c9e3c6086fac1b5951e71279a20ca860473dcaac054703f3"
     },
     "mobileapp/src/screens/KnowledgeSheet.test.tsx": {
       "sha256": "2485d40b74c1d72700f9f3c3ce482bfbd0af1dddba29ee666eb62f1499556091",
@@ -51381,7 +51381,7 @@
       "sha256": "510bdf75091ff0818954848b75439dad61f5db3e51df73f6cd9aedee487a75f2"
     },
     "mobileapp/src/screens/boardSections.test.ts": {
-      "sha256": "9a2ac7bb29d4bc2a39f996015c61fd9a8a46091388b7bcbacf0943be4fe25bff",
+      "sha256": "c11304a3d29abcbebb22b7cb0020d2899a8b4e126a125bad2c9be8d8ec5a8cac",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -51547,7 +51547,7 @@
         },
         {
           "id": "LEG-a58baeee77fa",
-          "line": 178,
+          "line": 181,
           "kind": "it",
           "name": "passes over prose and fences, and an empty section has no items",
           "dynamic": false,
@@ -51555,7 +51555,7 @@
         },
         {
           "id": "LEG-c3d488672915",
-          "line": 230,
+          "line": 233,
           "kind": "it",
           "name": "retains child entries when lifting a top-level decision body",
           "dynamic": false,
@@ -51563,12 +51563,12 @@
         },
         {
           "id": "MAP-e51f89ef8bda",
-          "line": 204,
+          "line": 207,
           "kind": "reviewed-selector",
           "name": "reads the shipped $lang legacy board example",
           "dynamic": false,
           "layer": "L1",
-          "design": "HQBC-001"
+          "design": "HQBC-001,HPX-003"
         }
       ]
     },
@@ -76846,7 +76846,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -76855,7 +76855,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -76864,7 +76864,7 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-b0b45ac0dc2b",
@@ -76873,7 +76873,7 @@
           "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-6dbf819152c3",
@@ -76882,7 +76882,7 @@
           "name": "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-6006bddb9c1e",
@@ -76891,7 +76891,7 @@
           "name": "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-7f3cdd5056df",
@@ -76900,7 +76900,7 @@
           "name": "KBMH-003",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-0cb697bc63c5",
@@ -76909,7 +76909,7 @@
           "name": "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-9d9acd4ae5be",
@@ -76918,7 +76918,7 @@
           "name": "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-cdb9c8acd3eb",
@@ -76927,7 +76927,7 @@
           "name": "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
           "dynamic": false,
           "layer": "L2",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-1255cda487c1",
@@ -76936,7 +76936,7 @@
           "name": "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-e182d1374478",
@@ -76945,7 +76945,7 @@
           "name": "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         },
         {
           "id": "MAP-342c03df1aac",
@@ -76954,10 +76954,19 @@
           "name": "UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
+        },
+        {
+          "id": "MAP-7d06213dcd3d",
+          "line": 1412,
+          "kind": "reviewed-selector",
+          "name": "HPX-002 Web HQ prefill uses unified structured prompts across Insights, Board, Knowledge, and Matter plus end-cursor/scroll and dialog focus handoff",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002"
         }
       ],
-      "sha256": "cd1271a80dd67f6c02762cf708789892ed959b29903ac099d62103bfa44dcfda"
+      "sha256": "d34323afb5da93ae209f6bed022611916202de550d66fbf05d722a89bd64edb9"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -78602,15 +78611,15 @@
       "cases": [
         {
           "id": "MAP-dc1a28592145",
-          "line": 43,
+          "line": 49,
           "kind": "reviewed-selector",
           "name": "WMU-002 HQConsoleView wires returnSends, fontPref, guest gate, and Trace Jump to chat",
           "dynamic": false,
           "layer": "L1",
-          "design": "WMU-002"
+          "design": "WMU-002,HPX-003"
         }
       ],
-      "sha256": "c3bf1f60199f68ec9abb30905b35cbef9f292f9a3852d9b136c50e009467450f"
+      "sha256": "7b008d071e221b790b61fbb05db55c25fdb0e3074ce653bd81e2fef606d11e41"
     },
     "mobileapp/src/screens/PaneBrowserScreen.search.test.tsx": {
       "layer": "L1",
@@ -81491,7 +81500,7 @@
           "name": "INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-002"
         },
         {
           "id": "MAP-21b851923c11",
@@ -81500,7 +81509,7 @@
           "name": "INS-004 Web HQ Insights renders localized ZH labels, loading, error retry, and empty states",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-002"
         },
         {
           "id": "MAP-2c34fbd3faac",
@@ -81509,7 +81518,7 @@
           "name": "INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode triangles",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-002"
         },
         {
           "id": "MAP-13ab98ea8d42",
@@ -81518,7 +81527,7 @@
           "name": "INS2-004 Web HQ Insights renders empty opt-in Coaching Review callout and loading state",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-002"
         },
         {
           "id": "MAP-ead7e23e7a04",
@@ -81527,19 +81536,19 @@
           "name": "INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB transition, and Discuss with HQ callback",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-002"
         },
         {
           "id": "MAP-4ffa15f76a22",
-          "line": 534,
+          "line": 535,
           "kind": "reviewed-selector",
           "name": "INS2-004 Web HQ Insights Phase 2 API wiring, Discuss handoff, and responsive CSS craft",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-002"
         }
       ],
-      "sha256": "6bf97776750ed4abd9a49283a925cfe8849bf833e1cd3096bc79bfce13ac9dc0"
+      "sha256": "df3e492b68d6dfd1aa1f4b2d869d892ac713378fd4819c9004c5c9277c4cd8ca"
     },
     "internal/usage/prune_test.go": {
       "layer": "L1",
@@ -81568,7 +81577,7 @@
           "name": "testINS004_InsightsDecodeAndResourcePageMetadata",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-001"
         },
         {
           "id": "MAP-fd69b631cccb",
@@ -81577,7 +81586,7 @@
           "name": "testINS004_HQInsightsViewRendersPopulatedAndEmptyStates",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-001"
         },
         {
           "id": "MAP-3b682aa977fd",
@@ -81586,19 +81595,19 @@
           "name": "testINS2004_CoachingReviewDecodeBackwardCompatAndCopy",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-001"
         },
         {
           "id": "MAP-5babacea25aa",
-          "line": 389,
+          "line": 390,
           "kind": "reviewed-selector",
           "name": "testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004"
+          "design": "INS-004,INS2-004,HPX-001"
         }
       ],
-      "sha256": "3cab1ef8a6623d09046c1756ae5b0b46b88c6b1312029ae486f1f2a81a73183d"
+      "sha256": "078ecfe8b483efb967bcd21ee3e32eb7cdeac1a6a8f39fd19cf7ea30ab727e99"
     },
     "mobileapp/src/screens/InsightsSheet.test.tsx": {
       "layer": "L1",
@@ -82336,6 +82345,47 @@
         }
       ],
       "sha256": "fad134f0f828ca539682bc72bd62837ab1e451944187c69c63b3795bcfd9db39"
+    },
+    "macapp/Tests/GtmuxBarTests/HQPrefillPromptTests.swift": {
+      "layer": "L2",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-12674305659d",
+          "line": 39,
+          "kind": "reviewed-selector",
+          "name": "testHPX001StructuredPromptFormatAndCaretAtEnd",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HPX-001"
+        }
+      ],
+      "sha256": "852bb7ea42e0af574f39c15f9aa27002793dc2a0a26e491db2aaea4a9cd65d83"
+    },
+    "mobileapp/src/ui/hqPrompt.test.ts": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-d634f5f3dfba",
+          "line": 36,
+          "kind": "reviewed-selector",
+          "name": "buildHQStructuredPrompt prefixes header and every split non-empty line, preserves trailing space on prompt, and safely quotes multi-line inputs",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HPX-003"
+        },
+        {
+          "id": "MAP-8b5984460f17",
+          "line": 191,
+          "kind": "reviewed-selector",
+          "name": "places caret at end via selection & setSelection, releases lock on selection change, re-focuses after iOS pageSheet dismissal, and handles repeat identical prefill",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HPX-003"
+        }
+      ],
+      "sha256": "4bb33607e647dbd96ed0b022797f4e2a1488fbf30391c4d54d016870420fd358"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

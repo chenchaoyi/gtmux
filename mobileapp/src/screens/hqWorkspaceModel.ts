@@ -1,4 +1,9 @@
 import { parseBlocks, type Inline } from '../ui/markdown';
+import {
+  buildMatterGuidancePrompt,
+  buildMatterLifecyclePrompt,
+  buildMatterStatusCheckPrompt,
+} from '../ui/hqPrompt';
 import { agentName } from '../trace/model';
 import type { BoardStructured } from '../api/client';
 import type { Agent } from '../api/types';
@@ -564,13 +569,11 @@ export function decisionBadgeLabel(
 }
 
 export function statusCheckPrompt(title: string, zh: boolean): string {
-  return zh
-    ? `请核查事项「${title}」的最新进展，并按「目标与结论 → 当前进展与卡点 → 是否需要我介入」给出简洁进展简报。`
-    : `Please check the latest status of “${title}” and reply with a concise status briefing: goal & verdict, current progress & blockers, and whether my input is needed.`;
+  return buildMatterStatusCheckPrompt({ title, zh });
 }
 
 export function guidancePrompt(title: string, zh: boolean): string {
-  return zh ? `关于「${title}」的补充指示：` : `Guidance for “${title}”: `;
+  return buildMatterGuidancePrompt({ title, zh });
 }
 
 export function lifecyclePrompt(
@@ -578,17 +581,5 @@ export function lifecyclePrompt(
   target: 'completed' | 'closed' | 'open',
   zh: boolean,
 ): string {
-  if (target === 'completed') {
-    return zh
-      ? `请核验并将事项「${title}」标记为已完成。`
-      : `Please verify and mark matter “${title}” as completed.`;
-  }
-  if (target === 'closed') {
-    return zh
-      ? `请结束事项「${title}」，不再继续跟进。`
-      : `Please close matter “${title}” and stop following up.`;
-  }
-  return zh
-    ? `请重新开启并继续跟进事项「${title}」。`
-    : `Please reopen and continue following matter “${title}”.`;
+  return buildMatterLifecyclePrompt({ title, action: target, zh });
 }

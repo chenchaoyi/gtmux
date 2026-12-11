@@ -24,6 +24,7 @@ import {useApp} from '../state/AppContext';
 import {ERRORED_COLOR, paletteFor, StatusColor} from '../ui/theme';
 import {adjustSessionFont, DEFAULT_SESSION_FONT, LEGACY_FONT_KEY, restoreSessionFont, SESSION_FONT_KEY} from '../ui/fontSettings';
 import {Composer} from '../ui/Composer';
+import type {HQPrefill} from '../ui/hqPrompt';
 import {draftKeyFor} from '../state/drafts';
 import {historyScope} from '../state/history';
 import {acts, tally} from './hqActsModel';
@@ -116,7 +117,7 @@ export function HQView(
 }
 const renderHQConsole = (props: React.ComponentProps<typeof HQConsoleView>) => <HQConsoleView {...props} />;
 
-export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSidebar, layout = 'compact', showInspector = true, openResource, onResourceExit, workspaceMode = false, matterSummary, initialBoard, initialBoardLoading, initialBoardError, initialInsights, initialInsightsUnsupported}: {agent: Agent; prefill?: string; onBack?: () => void; onShowSidebar?: () => void; layout?: SizeClass; showInspector?: boolean; openResource?: HQResourceRequest; onResourceExit?: (destination: 'overview' | 'console') => void; workspaceMode?: boolean; matterSummary?: HQMatterCounts; initialBoard?: HQBoard; initialBoardLoading?: boolean; initialBoardError?: boolean; initialInsights?: InsightsReport | null; initialInsightsUnsupported?: boolean}) {
+export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSidebar, layout = 'compact', showInspector = true, openResource, onResourceExit, workspaceMode = false, matterSummary, initialBoard, initialBoardLoading, initialBoardError, initialInsights, initialInsightsUnsupported}: {agent: Agent; prefill?: string | HQPrefill; onBack?: () => void; onShowSidebar?: () => void; layout?: SizeClass; showInspector?: boolean; openResource?: HQResourceRequest; onResourceExit?: (destination: 'overview' | 'console') => void; workspaceMode?: boolean; matterSummary?: HQMatterCounts; initialBoard?: HQBoard; initialBoardLoading?: boolean; initialBoardError?: boolean; initialInsights?: InsightsReport | null; initialInsightsUnsupported?: boolean}) {
   const {select} = useWorkspace();
   // A regular shell keeps a fixed, non-folding header and reading-width chat/composer even
   // in portrait or workspace mode; `regular` tracks whether the side inspector also fits.
@@ -237,8 +238,10 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   const [pendingDelivery, setPendingDelivery] = useState<SendDelivery | undefined>();
   // Retire the optimistic row in this commit, before passive effect cleanup.
   const visiblePendingPrompt = pendingEcho.current && !chatEchoRecorded(pendingEcho.current, turns) ? pending : undefined;
+  const incomingPrefillText = typeof prefillProp === 'string' ? prefillProp : prefillProp?.text;
+  const incomingPrefillAt = typeof prefillProp === 'string' ? undefined : prefillProp?.at;
   const [selected, setSelected] = useState<DigestRow | null>(null);
-  const [zone, setZone] = useState<Zone | null>(null); // null until the first digest picks it
+  const [zone, setZone] = useState<Zone | null>(() => (incomingPrefillText ? 'console' : null)); // null until the first digest picks it
   const [boardOpen, setBoardOpen] = useState(openResource?.page === 'board');
   const [tasks, setTasks] = useState<BackgroundTask[]>([]);
   const [tasksOpen, setTasksOpen] = useState(false);
@@ -749,26 +752,43 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
     setTerminalOpen(true);
   }, []);
   const command = useCallback((text: string) => sendHQ({text, enter: true}), [sendHQ]);
+  const prefillSeq = useRef(0);
+  const nextPrefillAt = useCallback(() => {
+    const next = Math.max(Date.now(), prefillSeq.current + 1);
+    prefillSeq.current = next;
+    return next;
+  }, []);
   // What the composer opens with: the radar's pane mention on arrival, or a board
   // item's quote when the commander chose to word a decision himself (board-ask-reply).
-  const [prefill, setPrefill] = useState<{text: string; at: number} | null>(
-    prefillText ? {text: prefillText, at: Date.now()} : null,
+  const [prefill, setPrefill] = useState<HQPrefill | null>(() =>
+    incomingPrefillText ? {text: incomingPrefillText, at: incomingPrefillAt ?? nextPrefillAt()} : null,
   );
+  const prevIncomingPrefill = useRef<{text?: string; at?: number}>({
+    text: incomingPrefillText,
+    at: incomingPrefillAt,
+  });
   useEffect(() => {
-    if (prefillText) setPrefill({text: prefillText, at: Date.now()});
-  }, [prefillText]);
+    const prev = prevIncomingPrefill.current;
+    if (incomingPrefillText === prev.text && incomingPrefillAt === prev.at) return;
+    prevIncomingPrefill.current = {text: incomingPrefillText, at: incomingPrefillAt};
+    if (incomingPrefillText) {
+      setZone('console');
+      setPrefill({text: incomingPrefillText, at: incomingPrefillAt ?? nextPrefillAt()});
+    }
+  }, [incomingPrefillText, incomingPrefillAt, nextPrefillAt]);
   const tellHQ = useCallback(
     (item: AskItem, mode: 'accept' | 'compose') => {
       setBoardOpen(false);
+      setZone('console');
       onResourceExit?.('console');
       const quote = askQuote(item, zh);
       if (mode === 'accept') {
-        command(quote + (zh ? '按你的建议办。' : 'do as you suggest.'));
+        command(quote + (zh ? '按你的建议办。' : 'Do as you suggest.'));
       } else {
-        setPrefill({text: quote, at: Date.now()});
+        setPrefill({text: quote, at: nextPrefillAt()});
       }
     },
-    [command, zh, onResourceExit],
+    [command, zh, onResourceExit, nextPrefillAt],
   );
 
   // Open a worker's own Detail — the ONLY place direct input to a worker lives.
@@ -963,15 +983,16 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
   }, [select]);
   const onBoardAskHQ = useCallback((prompt: string) => {
     setBoardOpen(false);
+    setZone('console');
     onResourceExit?.('console');
-    setPrefill({text: prompt, at: Date.now()});
-  }, [onResourceExit]);
+    setPrefill({text: prompt, at: nextPrefillAt()});
+  }, [onResourceExit, nextPrefillAt]);
   const onInsightsAskHQ = useCallback((prompt: string) => {
     setInsightsOpen(false);
     setZone('console');
     onResourceExit?.('console');
-    setPrefill({text: prompt, at: Date.now()});
-  }, [onResourceExit]);
+    setPrefill({text: prompt, at: nextPrefillAt()});
+  }, [onResourceExit, nextPrefillAt]);
   const onUsageOpenPane = useCallback((pane: string) => {
     const target = agents.find(x => x.pane_id === pane && x.role !== 'supervisor' && x.source !== 'native');
     if (!target) return;
@@ -1367,8 +1388,9 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         }
         onAskHQ={demo ? undefined : text => {
           setKnowledgeOpen(false);
+          setZone('console');
           onResourceExit?.('console');
-          setPrefill({text, at: Date.now()});
+          setPrefill({text, at: nextPrefillAt()});
         }}
         onCapture={demo ? undefined : async (topic, lesson) => {
           const r = await client.hqKnowledgeCapture(topic, lesson);

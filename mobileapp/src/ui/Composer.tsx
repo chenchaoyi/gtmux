@@ -316,6 +316,16 @@ export const Composer = React.memo(function Composer({
   const [text, setText] = useState('');
   const textRef = useRef(text);
   textRef.current = text;
+  // One-shot selection override applied when a prefill lands, then cleared immediately
+  // on selection change / edit / settle so user cursor movement is never locked.
+  const [pendingSelection, setPendingSelection] = useState<{start: number; end: number} | undefined>(undefined);
+  const pendingSelectionRef = useRef<{start: number; end: number} | undefined>(undefined);
+  const clearPendingSelection = useCallback(() => {
+    if (pendingSelectionRef.current !== undefined) {
+      pendingSelectionRef.current = undefined;
+      setPendingSelection(undefined);
+    }
+  }, []);
   // Restoring a draft must never race the typing it is restoring: if the load
   // lands after the first keystroke it would wipe it, so it only applies while
   // the box is still untouched.
@@ -478,19 +488,51 @@ export const Composer = React.memo(function Composer({
     setSelectedSkills([]);
     setSelectedCommand(null);
   }, [keyTarget]);
+  const prefillText = prefill?.text;
+  const prefillAt = prefill?.at;
   useEffect(() => {
-    if (!prefill || !prefill.text) return;
+    if (!prefillText) return;
     typed.current = true; // a hand-off outranks a stored draft
     dirtyRef.current = true;
-    textRef.current = prefill.text;
-    setText(prefill.text);
+    textRef.current = prefillText;
+    setText(prefillText);
+    const end = prefillText.length;
+    const nextSel = {start: end, end};
+    pendingSelectionRef.current = nextSel;
+    setPendingSelection(nextSel);
     // The field only exists while composing. A hand-off into the resting key row filled
-    // a box nobody could see (simulator, 2026-09-14: 「我来说…」 on a board item put the
-    // quote in state and the screen kept showing Tab/↑/↓), so open the box first.
+    // a box nobody could see (simulator, 2026-09-14), so open the box first.
     setComposing(true);
-    const id = setTimeout(() => inputRef.current?.focus(), 50);
-    return () => clearTimeout(id); // an unmount before the field exists has nothing to focus
-  }, [prefill?.at]); // eslint-disable-line react-hooks/exhaustive-deps
+    const applyCaret = (input: (TextInput & {setSelection?: (start: number, end: number) => void}) | null) => {
+      if (!input) return;
+      input.focus();
+      input.setSelection?.(end, end);
+    };
+    // Focus immediately if no sheet is dismissing, then re-ensure focus and end-caret
+    // placement once an iOS pageSheet dismissal (~350ms) finishes.
+    let clearId: ReturnType<typeof setTimeout> | undefined;
+    const fastId = setTimeout(() => {
+      applyCaret(inputRef.current as (TextInput & {setSelection?: (start: number, end: number) => void}) | null);
+    }, 60);
+    const settleMs = Platform.OS === 'ios' ? 380 : 120;
+    const settleId = setTimeout(() => {
+      const input = inputRef.current as (TextInput & {setSelection?: (start: number, end: number) => void}) | null;
+      if (input && !input.isFocused?.()) {
+        applyCaret(input);
+        clearId = setTimeout(() => {
+          clearPendingSelection();
+        }, 60);
+      } else if (pendingSelectionRef.current) {
+        input?.setSelection?.(end, end);
+        clearPendingSelection();
+      }
+    }, settleMs);
+    return () => {
+      clearTimeout(fastId);
+      clearTimeout(settleId);
+      if (clearId !== undefined) clearTimeout(clearId);
+    };
+  }, [prefillAt, prefillText, clearPendingSelection]);
   const restored = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!restore || restored.current === restore.at) return;
@@ -567,6 +609,7 @@ export const Composer = React.memo(function Composer({
       typed.current = false;
       dirtyRef.current = false;
       textRef.current = '';
+      clearPendingSelection();
       setText('');
       setAttachments([]);
       setSelectedSkills([]);
@@ -587,7 +630,7 @@ export const Composer = React.memo(function Composer({
     return () => {
       alive = false;
     };
-  }, [draftKey, demo]);
+  }, [draftKey, demo, clearPendingSelection]);
   // Persisted a beat after you stop typing, not per keystroke: a draft only has
   // to survive leaving the screen, and this runs only when the user actually edited.
   useEffect(() => {
@@ -789,6 +832,7 @@ export const Composer = React.memo(function Composer({
     dirtyRef.current = false;
     typed.current = false;
     textRef.current = '';
+    clearPendingSelection();
     setText('');
     setSelectedSkills([]);
     setSelectedCommand(null);
@@ -1254,7 +1298,10 @@ export const Composer = React.memo(function Composer({
         ref={inputRef}
         testID={TestIds.composer.input}
         value={text}
+        selection={pendingSelection}
+        onSelectionChange={clearPendingSelection}
         onChangeText={t => {
+          clearPendingSelection();
           typed.current = true;
           dirtyRef.current = true;
           textRef.current = t;

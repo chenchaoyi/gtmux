@@ -367,7 +367,8 @@ final class HQInsightsTests: XCTestCase {
         XCTAssertEqual(HQInsightsView.redactionBadgeText(review: nil, l10n: .shared), "本地脱敏")
         XCTAssertEqual(HQInsightsView.redactionBadgeText(review: review, l10n: .shared), "本地脱敏 · 4 处脱敏")
         let zhPrompt = HQInsightsView.discussWithHQPrompt(review: review, l10n: .shared)
-        XCTAssertTrue(zhPrompt.contains("HQ"))
+        XCTAssertTrue(zhPrompt.hasPrefix("> **【会话洞察 · 深度复盘】**"))
+        XCTAssertTrue(zhPrompt.contains("\n\n我的想法 / 问题："))
         XCTAssertFalse(zhPrompt.contains("中控"))
 
         // Verify Phase 2 agent display names and macOS SF Symbols exist.

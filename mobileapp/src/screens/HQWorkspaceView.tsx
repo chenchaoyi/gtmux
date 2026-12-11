@@ -26,6 +26,7 @@ import { HQAvatar } from '../ui/HQAvatar';
 import { ChromeText } from '../ui/ChromeText';
 import { HoverPressable } from '../ui/HoverPressable';
 import { SidebarIcon } from '../ui/Icons';
+import type { HQPrefill } from '../ui/hqPrompt';
 import { TestIds } from '../constants/testIds';
 import type { SizeClass } from '../ui/layout';
 import { HQOverview } from './HQOverview';
@@ -60,7 +61,7 @@ export function clearPendingHQDestinationForTesting(): void {
 
 type Props = {
   agent: Agent;
-  prefill?: string;
+  prefill?: string | HQPrefill;
   onBack?: () => void;
   onShowSidebar?: () => void;
   layout?: SizeClass;
@@ -91,10 +92,24 @@ export function HQWorkspaceView(
   const { fontScale } = useWindowDimensions();
   const zh = lang === 'zh',
     t = (en: string, cn: string) => (zh ? cn : en);
+  const prefillSeq = useRef(0);
+  const nextPrefillAt = useCallback(() => {
+    const next = Math.max(Date.now(), prefillSeq.current + 1);
+    prefillSeq.current = next;
+    return next;
+  }, []);
+  const incomingPrefillText =
+    typeof props.prefill === 'string' ? props.prefill : props.prefill?.text;
+  const incomingPrefillAt =
+    typeof props.prefill === 'string' ? undefined : props.prefill?.at;
   const [page, setPage] = useState<'overview' | 'console'>(() =>
-    props.prefill || props.openResource ? 'console' : 'overview',
+    incomingPrefillText || props.openResource ? 'console' : 'overview',
   );
-  const [prefill, setPrefill] = useState(props.prefill);
+  const [prefill, setPrefill] = useState<HQPrefill | undefined>(() =>
+    incomingPrefillText
+      ? { text: incomingPrefillText, at: incomingPrefillAt ?? nextPrefillAt() }
+      : undefined,
+  );
   const [resource, setResource] = useState(props.openResource);
   const [record, setRecord] = useState<{
     client: typeof client;
@@ -235,13 +250,39 @@ export function HQWorkspaceView(
       setInsightsCache(null);
     }
   }, [boardCache, insightsCache, client]);
+  const prevIncomingRef = useRef<{
+    text?: string;
+    at?: number;
+    openResource?: HQResourceRequest;
+  }>({
+    text: incomingPrefillText,
+    at: incomingPrefillAt,
+    openResource: props.openResource,
+  });
   useEffect(() => {
-    if (props.prefill || props.openResource) {
+    const prev = prevIncomingRef.current;
+    const prefillChanged =
+      incomingPrefillText !== prev.text || incomingPrefillAt !== prev.at;
+    const resourceChanged = props.openResource !== prev.openResource;
+    prevIncomingRef.current = {
+      text: incomingPrefillText,
+      at: incomingPrefillAt,
+      openResource: props.openResource,
+    };
+    if (!prefillChanged && !resourceChanged) return;
+    if (prefillChanged && incomingPrefillText) {
       setPage('console');
-      setPrefill(props.prefill);
+      setPrefill({
+        text: incomingPrefillText,
+        at: incomingPrefillAt ?? nextPrefillAt(),
+      });
+      setResource(props.openResource);
+    } else if (resourceChanged && props.openResource) {
+      setPage('console');
+      setPrefill(undefined);
       setResource(props.openResource);
     }
-  }, [props.prefill, props.openResource]);
+  }, [incomingPrefillText, incomingPrefillAt, props.openResource, nextPrefillAt]);
   const prevResetScopeRef = useRef({
     client,
     navigationIdentity,
@@ -368,7 +409,7 @@ export function HQWorkspaceView(
         value: insReading.value,
       });
     }
-    setPrefill(text);
+    setPrefill(text ? { text, at: nextPrefillAt() } : undefined);
     setResource(door ? { page: door, ...(tab ? { tab } : {}), at: Date.now() } : undefined);
     setPage('console');
   };

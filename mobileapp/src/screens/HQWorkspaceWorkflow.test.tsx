@@ -128,9 +128,8 @@ test('pending HQ question opens the original matter, prepares a real composer an
     'contract-matter',
   );
   await press('All');
-  expect(tree.root.findAllByType(TextInput)[0].props.value).toBe(
-    'Which scope?\nAll',
-  );
+  const expectedReply = '> **[Matter · Human Input]**\n> Which scope?\n\nMy reply: All';
+  expect(tree.root.findAllByType(TextInput)[0].props.value).toBe(expectedReply);
   expect(mockContext.client.sendResult).not.toHaveBeenCalled();
   await act(async () =>
     tree.root.findByProps({ testID: 'composer-send' }).props.onPress(),
@@ -138,7 +137,7 @@ test('pending HQ question opens the original matter, prepares a real composer an
   await flush();
   expect(mockContext.client.sendResult).toHaveBeenCalledTimes(1);
   expect(mockContext.client.sendResult).toHaveBeenCalledWith('%6', {
-    text: 'Which scope?\nAll',
+    text: expectedReply,
     enter: true,
     send_id: expect.any(String),
   });
