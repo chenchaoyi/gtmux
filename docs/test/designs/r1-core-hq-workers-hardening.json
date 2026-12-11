@@ -1,0 +1,150 @@
+{
+  "id": "r1-core-hq-workers-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-11",
+    "decision": "Approve Round 1 core, HQ, knowledge vault, proactive HQ, and Cloudflare workers hardening regression tests plus PBT-032 (Unified Decisions & Calibration Overrides) before writing test code",
+    "notes": "Self-reviewed by the implementation owner before modifying any test files (not independent peer/user approval). Covers all 13 verified fixes across Go server/core, HQ wake/vault/proactive/storage/mining, tunnel-worker/relay-worker edge hardening, and PBT-032 rapid property invariants."
+  },
+  "cases": [
+    {
+      "id": "R1H-001",
+      "layer": "L2",
+      "description": "PushManager.UnregisterByDevice dispatches Live Activity end push on device revocation and Push-to-Start skips unattributed device tokens",
+      "setup": "Create a PushManager with a fake relay recorder, an enrolled device holding both alert and Live Activity tokens, and an unattributed legacy device token carrying an ActivityStartToken.",
+      "action": "Call UnregisterByDevice for the enrolled device and trigger PushLiveActivity with active working panes.",
+      "expected": "UnregisterByDevice delegates to forget without pre-deleting activityTokens so an Event='end' Live Activity push is delivered to the revoked device's activity token, while Push-to-Start skips unattributed tokens and emits zero start pushes for them.",
+      "planned_files": [
+        "internal/server/push_scope_test.go",
+        "internal/server/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "R1H-002",
+      "layer": "L1",
+      "description": "Insights BuildRedactedSamplePack and GenerateReview redact all project, friction, and source path fields and count hits accurately",
+      "setup": "Build an insights Index containing secrets/PII inside SessionSummary.Project, FrictionReasons, SourcePath, AvailableProjs, FilterProject, and opts.Project.",
+      "action": "Invoke BuildRedactedSamplePack and GenerateReview (including with a custom Runner returning an unredacted Project field).",
+      "expected": "Embedded Report.Friction[i].Project, FrictionReasons, Report.Projects[i].Project, AvailableProjs, FilterProject, pack.Project, and ReviewReport.Project contain zero raw secrets, Report.Friction[i].SourcePath is cleared to empty string, and RedactedHits counts all newly masked fields.",
+      "planned_files": [
+        "internal/insights/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "R1H-003",
+      "layer": "L2",
+      "description": "Proxied remote streams audit live_open/live_close and attach_open/attach_close with Flusher intact, and /api/insights* handlers enforce no-store, JSON 405, and strict JSON 400/413 body decoding",
+      "setup": "Start a local Server with a mock remote SSE/WebSocket upstream saved in remotes.json and configured Insights deps, capturing diag access entries.",
+      "action": "Open and close proxied /api/remote/<id>/api/events and /api/remote/<id>/api/attach streams, and send valid, invalid-method, empty-body, malformed-JSON, and oversized-body requests to all four /api/insights* endpoints.",
+      "expected": "serveAuditedStream matches /api/events by suffix so proxied SSE retains Flusher and records live_open/live_close (and attach_open/attach_close for attach); all four /api/insights* handlers set Cache-Control: no-store and return JSON 405 on disallowed methods; POST /api/insights/review accepts empty EOF body as defaults, returns 400 on malformed JSON, and returns 413 on oversized >32 KiB bodies.",
+      "planned_files": [
+        "internal/server/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "R1H-004",
+      "layer": "L2",
+      "description": "Remotes registry serializes RMW mutations with mutex+flock, bounds upstream JSON decodes to 2 MiB, and validates HTTPS non-loopback Alt URLs",
+      "setup": "Configure isolated HOME directories, mock HTTP servers emitting >2 MiB responses, concurrent goroutines mutating remotes.json, and adversarial Alt URLs (http://, localhost, 127.0.0.1, ::1, empty host, https://valid.example).",
+      "action": "Execute concurrent SaveRemote/RenameRemote/RemoveRemote/SaveRemoteAddresses/MoveRemote operations, call Client.getJSON/RedeemEnrollCodeFull/probeRemotes against oversized >2 MiB JSON bodies, and pass mixed valid/invalid Alts through SaveRemote, SaveRemoteAddresses, FindMoved, and server remoteCandidates/probeRemotes.",
+      "expected": "Concurrent mutations preserve all non-removed remotes without lost updates or corrupt JSON; >2 MiB upstream JSON responses fail cleanly without unbounded allocation; only https:// non-loopback Alts are saved or probed while http://, localhost, 127.0.0.1, and ::1 are rejected; existing loopback failover tests remain explicitly scoped via test-only opt-in.",
+      "planned_files": [
+        "internal/connect/r1_hardening_test.go",
+        "internal/connect/remotes_test.go",
+        "internal/server/r1_hardening_test.go",
+        "internal/server/remotes_test.go"
+      ]
+    },
+    {
+      "id": "R1H-005",
+      "layer": "L2",
+      "description": "Go Core P2 hardening: sanitizeTerm rejects leading dash, ValidToken rejects expired tokens, artifact entries ignores dotfiles/temp files at 512 limit, attach client enforces WS read deadline and ping keepalive, and writeRemoteClients/saveCounter use atomic WritePrivateFile",
+      "setup": "Prepare unit fixtures for attach TERM sanitization, EnrollManager with expired guest/device tokens, an artifact directory populated with MaxFiles pairs plus dotfiles (.DS_Store, .lock, .revocations.json) and temp files, a silent WebSocket server for attach client timeout, and managed state paths for writeRemoteClients and saveCounter.",
+      "action": "Call sanitizeTerm('-V') and resolveTerm, EnrollManager.ValidToken on expired vs live tokens, artifact.List/Add at 512 artifacts with extra dotfiles/temp files, runAttachSession against an unresponsive WS peer with short test deadlines, and call writeRemoteClients and saveCounter.",
+      "expected": "Leading-dash TERM strings are rejected by sanitizeTerm and infocmp uses '--'; ValidToken returns false for expired tokens; artifact entries() succeeds with 512 artifact pairs plus dotfiles/temp files while still rejecting >MaxFiles*2 artifact files; attach client exits promptly on read deadline timeout and sends periodic pings; remote-clients.json and usage counter files are written atomically with 0600 permissions.",
+      "planned_files": [
+        "internal/server/r1_hardening_test.go",
+        "internal/artifact/r1_hardening_test.go",
+        "internal/connect/r1_hardening_test.go",
+        "internal/app/r1_hardening_test.go",
+        "internal/usage/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "R1H-006",
+      "layer": "L2",
+      "description": "HQ legacy wake tolerates transient empty identity probes, hoists hqpane.CacheScope during drain, and logs initial .legacy-uncertain parking at warn while reserving error/diag.Failed for exhausted rescue",
+      "setup": "Create an isolated hqnudge environment with fake terminal IO simulating transient empty identity on poll 0 vs proven mismatched identity, counting hqpane lister calls during drain, and capturing diag log entries during initial parking vs exhausted rescue.",
+      "action": "Run waitExactWakeDraft with transient empty probe then valid target vs proven different target, run drain with a queued legacy wake under hqpane lister instrumentation, and exercise holdLegacyWake plus final exhausted rescue in rescueStrandedLegacyAttempts.",
+      "expected": "Transient empty identity on poll 0 does not abort waitExactWakeDraft immediately so subsequent polls settle and submit, whereas a proven different target aborts immediately; drain performs bounded hqpane resolution via CacheScope; initial .legacy-uncertain parking with rescue budget remaining logs at warn level (refused) while exhausted rescue logs at error level (diag.Failed).",
+      "planned_files": [
+        "internal/hqnudge/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "R1H-007",
+      "layer": "L2",
+      "description": "Knowledge secret vault hardens ImportVaultKey verification, stale .vault.key cleanup, ensureVaultRecipient fail-closed guards, and EncryptSensitiveLedger scrubbing of retired sensitive ops",
+      "setup": "Use isolated HQ knowledge dirs with injectable OS keystore hooks simulating success, locked Keychain error, and file fallback; seed .vault.pub, stale .vault.key, encrypted ledger entries, and retired sensitive ledger records.",
+      "action": "Call ImportVaultKey with mismatched vs matching keys, storeVaultIdentity when OS keystore succeeds alongside a stale .vault.key, ensureVaultRecipient with corrupt .vault.pub, locked OS keystore error, or pre-existing encrypted ledger entries, and EncryptSensitiveLedger on a ledger containing retired sensitive entries.",
+      "expected": "ImportVaultKey refuses keys that mismatch .vault.pub or fail to decrypt existing BodyEnc entries without overwriting keystore; storeVaultIdentity removes stale .vault.key after OS store succeeds; ensureVaultRecipient fails closed in all three hazard conditions without generating a replacement key; EncryptSensitiveLedger scrubs plaintext from retired sensitive records as well as live ones.",
+      "planned_files": [
+        "internal/knowledge/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "R1H-008",
+      "layer": "L2",
+      "description": "Proactive HQ validates ProposalInput before creating advice and persists expired proposal status while marking linked advice Moot",
+      "setup": "Initialize isolated HQ workspace and advice stores.",
+      "action": "Invoke hqProposalCreateWithAdvice with invalid category/fields, then create a valid proposal with linked advice and call ActProposal and hqProposalActWithFeedback after ExpiresAt.",
+      "expected": "Invalid proposal creation fails via ValidateProposalInput with zero advice records created; acting on an expired proposal persists ProposalStatusExpired to disk despite returning ErrProposalExpired, and hqProposalActWithFeedback marks the linked advice Moot.",
+      "planned_files": [
+        "internal/app/r1_hardening_test.go",
+        "internal/hqworkspace/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "R1H-009",
+      "layer": "L2",
+      "description": "HQ & Storage P2 hardening: StorageStoreName workflow lookup, doctor runtime store classification, stale action-leases pruning, fail-closed yield list-clients error, rotate_pending paste settle wait, horizon WatermarkUnset guard, holdwatch p.Errored trigger, and mine/agy byte-offset fallback ID",
+      "setup": "Prepare isolated state directories with workflowStores/official runtime stores, stale vs active action-leases, stubbed tmux list-clients error in yieldguard, instrumented dispatch.IO for rotate_pending, unset watermark in horizon, Errored radar.Pane in holdwatch, and multi-pass incremental Antigravity transcript with StepIndex==0.",
+      "action": "Exercise state.StorageStoreName, measureStateStorage, diskHygieneSweep, GatherYieldSnapshot with list-clients failure, advanceHQRotationWithClock Paste->Enter sequence, countUnreadSinceWatermark with WatermarkUnset, EvaluateHoldTriggerPredicate with p.Errored=true, and incremental readAgy across two passes.",
+      "expected": "workflowStores and official runtime stores classify under working runtime storage (0 unclassified); stale unheld action-leases metadata is pruned while live leases survive; GatherYieldSnapshot fails closed (UserFocused=true, FocusIdleSec=0) on list-clients error; rotate_pending waits between Paste and Enter; countUnreadSinceWatermark returns 0 when watermark is unset; holdwatch fires on p.Errored=true; incremental readAgy emits distinct byte-offset IDs when StepIndex==0.",
+      "planned_files": [
+        "internal/state/r1_hardening_test.go",
+        "internal/app/r1_hardening_test.go",
+        "internal/hq/r1_hardening_test.go",
+        "internal/hq/yieldguard_test.go",
+        "internal/mine/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "PBT-032",
+      "layer": "L2",
+      "description": "Property-based invariants for Unified Decisions & Calibration Overrides (ExpireStale idempotence & TTL boundary, calibration-overrides precedence & mutual exclusion, and Overview.Decisions blocking/suggestion count conservation)",
+      "setup": "Use pgregory.net/rapid generators over random advice ledgers, TTL boundaries, override maps (auto/normal/quiet), and arbitrary sequences of workspace matter and proposal mutations (create/ask/answer/approve/defer/dismiss/always/expire).",
+      "action": "Run randomized ExpireStale passes, StatsByAboutAt + ApplyOverrides under arbitrary override combinations, and BuildOverview after arbitrary matter and proposal state transitions.",
+      "expected": "(a) ExpireStale marks open advices iff a.At <= now-ttlSec, never mutates already-closed or fresher advices, and a second immediate pass expires 0 items (idempotence); (b) calibration overrides obey strict precedence (quiet -> ShouldThrottle=true, EligibleForL3=false, ThrottleRecovered=false, EffectiveMode=quiet; normal -> ShouldThrottle=false, EligibleForL3=false, ThrottleRecovered=false, EffectiveMode=normal; auto -> preserves computed SilentEvo flags) with strict mutual exclusion among ShouldThrottle/EligibleForL3/ThrottleRecovered; (c) Overview.Decisions always conserves BlockingCount == exact count of unanswered needs-input matters, SuggestionsCount == len(OpenProposals(db, now)), and TotalCount == BlockingCount + SuggestionsCount.",
+      "planned_files": [
+        "internal/advice/overrides_pbt_test.go",
+        "internal/hqworkspace/decisions_pbt_test.go"
+      ]
+    },
+    {
+      "id": "R1H-010",
+      "layer": "L3",
+      "description": "Cloudflare tunnel-worker and relay-worker edge hardening: strict Bearer prefix in directAuthfile, stateless edge pre-validation before DIRECT_REGISTRY DO, relay HEAD /health, and integer iOS badge validation",
+      "setup": "Configure tunnel-worker unit/workerd fixtures (with instrumented DIRECT_REGISTRY DO stub to verify rejected requests never hit the DO) and relay-worker unit fixtures.",
+      "action": "Send raw non-Bearer auth headers to directAuthfile and entry.ts /direct/{authfile,users}, send malformed code/deviceId bodies to entry.ts /direct/{redeem,move}, and send HEAD /health and float/string/integer badge payloads to relay-worker.",
+      "expected": "directAuthfile rejects tokens lacking the exact 'Bearer ' prefix with 401; entry.ts rejects missing/malformed Bearer headers on /direct/{authfile,users} and malformed code/deviceId on /direct/{redeem,move} at the stateless edge with zero DIRECT_REGISTRY DO invocations; relay-worker responds 200 with empty body to HEAD /health and rejects non-integer iOS badge values with 400 while allowing valid integer badges.",
+      "planned_files": [
+        "tunnel-worker/src/index.test.ts",
+        "tunnel-worker/test/lifecycle.spec.ts",
+        "relay-worker/src/index.test.ts"
+      ]
+    }
+  ],
+  "seal": "ff8102e9a0f06365e37f649f1806d38eaaa123b9873aaa50b1d8c8a6a2ee6d94"
+}
