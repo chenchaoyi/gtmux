@@ -34,9 +34,9 @@
 
 ---
 
-## 3. 面向业务可读的全量属性目录（`PBT-001`–`PBT-031`）
+## 3. 面向业务可读的全量属性目录（`PBT-001`–`PBT-032`）
 
-全部 32 项 PBT 目录条目（`PBT-001`–`PBT-031`，其中 `PBT-024` 分为 macOS 与 Workers 两套）按 **7 个业务域**组织，方便直接从业务视角核对 `gtmux` 的质量底线。
+全部 33 项 PBT 目录条目（`PBT-001`–`PBT-032`，其中 `PBT-024` 分为 macOS 与 Workers 两套）按 **7 个业务域**组织，方便直接从业务视角核对 `gtmux` 的质量底线。
 
 ### 业务域 1 · 终端控制、草稿防覆盖与会话恢复
 
@@ -69,6 +69,7 @@
 | **PBT-027** | L1 · `internal/mine/approval_pbt_test.go`, `internal/advice/calibration_pbt_test.go`, `internal/knowledge/dream_preference_pbt_test.go` | **普通的「好的 / ok / thanks」绝不能被误挖成用户长期偏好，包含纠正语气的句子绝不能被当成表扬，同一个建议类别绝不能同时触发降频与升档，偏好漂移复审绝不能触碰敏感条目或依赖台账顺序。** | (a) 通用短应答永不命中 `isApprovalShaped`，混合纠正+偏好语句恒保持 `KindCorrection` 优先；(b) `StatsByAbout` 严格守恒全部计数、保证 `!(ShouldThrottle && EligibleForL3)` 互斥，且追加 `Taken` / `Declined` 满足单调性；(c) `preferenceDriftSignals` 严格排列不变、永不标记 `Sensitive`/`accounts` 条目，且不误标活跃无重叠偏好。 |
 | **PBT-028** | L1 · `internal/hq/boardparse_pbt_test.go` | **畸形 Markdown 态势板绝不会让解析崩溃，在线 Agent 窗格绝不会在「已入板」与「未入板漂移」之间遗漏或重复计数，HQ 头部新增每日交接日志时绝不会导致历史折叠状态串位。** | (a) 任意随机 Markdown/管道符/代码块输入下 `ParseBoard` 零 panic 且 KPI 非负；(b) 每个在线非 Shell Agent 窗格严格归入已追踪 `Panes` 或 `UntrackedPanes` 之一（绝不同时出现）；(c) 对 `live.Panes` 排列顺序严格不变；(d) 头部插入新日期交接组时既有分组 ID 恒定不变。 |
 | **PBT-030** | L1 · `internal/advice/silentevo_pbt_test.go`, `internal/hq/silentevo_pbt_test.go`, `internal/server/hq_proactive_harm_test.go` | **高影响漏报发生后绝不能继续把该类别锁死在降频盲区，用户正在聚焦或已介入处理时绝不能多嘴打扰，每日静默抽检绝不突破预算或选到 HQ 自身，低影响闲聊绝不能吃掉每小时最后一条高影响推送配额。** | (a) `StatsByAboutAt` 守恒含 `Omission` 在内的全部结果计数，保证 `ShouldThrottle`/`EligibleForL3`/`ThrottleRecovered` 互斥，且近期高影响漏报必清除 `ShouldThrottle` 并阻断 `EligibleForL3`；(b) `EvaluateVoI` 在 `AlreadyMitigating` 或聚焦空闲 `<60s` 时恒输出 `PreventableHarm == 0` 与 `certify_skip`，且伤害值随 `HarmWeight` 严格单调递增；(c) `SelectSilentSpotChecks` 严格遵守 `[0,3]` 上界、恒设 `Silent == true`、排除 HQ 窗格且同 UTC 日确定一致；(d) `EvaluateHQNotifyGate` 在 `MaxPerHour >= 2` 时绝不让 `low` 影响推送消耗最后一条小时槽位。 |
+| **PBT-032** | L2 · `internal/advice/overrides_pbt_test.go`, `internal/hqworkspace/decisions_pbt_test.go` | **待处理建议绝不误过期或重复过期，用户手动设定的主动度覆写（`quiet`/`normal`/`auto`）优先级绝不失效，统一决策中心（Decision Center）的阻塞项与建议项汇总数绝不漏算或重算。** | (a) `ExpireStale` 仅对 `a.At <= now-ttlSec` 的开放建议标为过期、绝不改写已终结或未到期条目，且立即复跑严格幂等；(b) `ApplyOverrides` 严格保持覆写优先级（`quiet` 强制 `ShouldThrottle=true`/`EffectiveMode=quiet`，`normal` 强制 `ShouldThrottle=false`/`EffectiveMode=normal`，`auto` 保留 SilentEvo 计算结果）及三态互斥；(c) `Overview.Decisions` 恒守恒 `BlockingCount == 未答复阻塞事项数`、`SuggestionsCount == len(OpenProposals(db, now))` 及 `TotalCount == BlockingCount + SuggestionsCount`。 |
 
 ### 业务域 4 · 知识密库、信息安全与凭证脱敏
 

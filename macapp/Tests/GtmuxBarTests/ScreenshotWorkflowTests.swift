@@ -238,7 +238,7 @@ import XCTest
         let lookupEntered = expectation(description: "lookup entered"), captured = expectation(description: "new selection captured")
         defer { releaseLookup.signal() }
         controller.access.preflight = { true }
-        controller.readPanes = { lookupEntered.fulfill(); releaseLookup.wait(); return Data("[]".utf8) }
+        controller.readPanes = { lookupEntered.fulfill(); _ = releaseLookup.wait(timeout: .now() + 5); return Data("[]".utf8) }
         controller.presentAlert = { title, detail in XCTFail("unexpected alert \(title): \(detail)") }
         let png = try XCTUnwrap(AnnotationRenderer.pngData(try image(false), pointSize: CGSize(width: 16, height: 16)))
         var captures = 0
