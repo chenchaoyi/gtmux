@@ -1,1 +1,1 @@
-Check progress, run slash commands and skills, and preview local web apps. Follow tasks, host status, and local knowledge with HQ, plus usage widgets and alerts.
+Check agent progress, run slash commands, and preview local web apps. Follow decisions, session insights, and local knowledge with HQ, plus usage widgets.

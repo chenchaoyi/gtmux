@@ -1,0 +1,20 @@
+Since the last App Store release (1.0.250):
+
+Session Insights
+- Open "Insights" in HQ to view prompt effectiveness, cache reuse, activity heatmap, frequently used skills, tool failure rates, and high-friction sessions.
+- Run an optional redacted review of recent sessions, open "Discuss with HQ" with the summary prefilled, or save takeaways to "Knowledge".
+
+HQ Decisions and Calibration
+- Blocking items in "Needs input · Blocking" now appear ahead of "HQ Suggestions". On each suggestion, tap "Approve", "Snooze", "Dismiss" (with an optional note), or "Always allow" for safe routine actions.
+- Switch to "HQ Calibration" inside "Knowledge" to set each reminder category to Auto, Active, or Quiet, and to report missed alerts.
+- HQ notifications pause routine alerts during active work and send timely summaries when something needs your attention.
+
+Situation Board
+- "Board" now groups fleet status, host resources, pending decisions, live panes, and recent handoffs, with search, filters, and a "Raw" Markdown view.
+
+Chat and other improvements
+- System wake messages in HQ chat now appear as notice banners separated from your own messages.
+- Tapping "Discuss with HQ" separates quoted context from your reply, puts the cursor at the end, and warns before replacing an unsent draft.
+- Unified activity section labels in Chat, improved iPad rotation and offline upload recovery, and fixed many stability and refresh bugs.
+
+Update your gtmux server as well to use Session Insights, HQ Calibration, and the updated Situation Board.
