@@ -1,0 +1,102 @@
+{
+  "id": "hq-unified-decisions-calibration",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-11",
+    "decision": "Unify HQ decision queues into a Blocking-first two-tier Decisions model (Blocking above HQ Suggestions), add 7-day stale advice expiry and user calibration overrides, expose owner-only /api/hq/calibration* endpoints + gtmux hq calibration CLI, and surface an HQ Calibration panel across Web, macOS, and Mobile/iPad.",
+    "notes": "Eliminates the 4-way fragmentation across pane waiting, board decisions, proposals tray, and CLI-only advice ledger while letting users inspect and tune HQ proactivity directly."
+  },
+  "cases": [
+    {
+      "id": "UDC-001",
+      "layer": "L1",
+      "description": "Stale open advices older than TTL expire idempotently to moot while recent open advices remain open",
+      "setup": "Create an isolated HQ home with advice.jsonl containing open advices older than 7 days, one recent open advice younger than 7 days, and one already-marked advice.",
+      "action": "Call advice.ExpireStale(now, advice.DefaultAdviceTTLSec) twice.",
+      "expected": "First call marks only the stale open advices as moot with auto-expiry words and leaves the recent open advice untouched; second call returns 0 expired.",
+      "planned_files": [
+        "internal/advice/advice.go",
+        "internal/advice/overrides_test.go"
+      ]
+    },
+    {
+      "id": "UDC-002",
+      "layer": "L1",
+      "description": "User calibration overrides persist in calibration-overrides.json and govern effective throttling and CalibrationSnapshot output",
+      "setup": "Create an isolated HQ home with low-acceptance category history (auto-throttled) and high-acceptance history.",
+      "action": "Set normal override on throttled category, quiet override on healthy category, build CalibrationSnapshot, then reset to auto.",
+      "expected": "normal forces ShouldThrottle=false and EffectiveMode=normal; quiet forces ShouldThrottle=true and EffectiveMode=quiet; canonical proactive categories always appear in CalibrationSnapshot; auto removes the override cleanly.",
+      "planned_files": [
+        "internal/advice/overrides.go",
+        "internal/advice/advice.go",
+        "internal/advice/overrides_test.go"
+      ]
+    },
+    {
+      "id": "UDC-003",
+      "layer": "L1",
+      "description": "Workspace Overview exposes unified Decisions counts (blocking_count, suggestions_count, total_count)",
+      "setup": "Create a workspace database with active human_input matters and open proposals.",
+      "action": "Build Overview via hqworkspace.BuildOverview.",
+      "expected": "overview.Decisions.BlockingCount equals len(overview.HumanInput), SuggestionsCount equals len(overview.Proposals), and TotalCount equals their sum.",
+      "planned_files": [
+        "internal/hqworkspace/overview.go",
+        "internal/hqworkspace/proposals_test.go",
+        "tests/contracts/http-contract.json",
+        "tests/web/fixture.cjs",
+        "mobileapp/e2e/fake-serve/server.ts"
+      ]
+    },
+    {
+      "id": "UDC-004",
+      "layer": "L2",
+      "description": "HTTP /api/hq/calibration, /api/hq/calibration/override, and /api/hq/calibration/omission enforce owner auth and round-trip state",
+      "setup": "Start HTTP server test harness with owner token, guest token, and wired HQ calibration handlers.",
+      "action": "Request GET /api/hq/calibration, POST /api/hq/calibration/override, and POST /api/hq/calibration/omission as guest and as owner.",
+      "expected": "Guest requests are rejected (403); owner GET returns snapshot JSON; owner override and omission POSTs validate inputs, invoke handlers, and return updated snapshot JSON.",
+      "planned_files": [
+        "internal/server/hq_proactive.go",
+        "internal/server/hq_proactive_test.go"
+      ]
+    },
+    {
+      "id": "UDC-005",
+      "layer": "L2",
+      "description": "Web HQ Hub renders Blocking decisions above HQ Suggestions, supports optional dismiss reason, and renders HQ Calibration controls",
+      "setup": "Create synthetic DOM fixtures with blocking human_input matters, open proposals, and a CalibrationSnapshot.",
+      "action": "Render unified decisions list and renderCalibrationPanel in hq-hub.test.cjs.",
+      "expected": "Blocking items appear before HQ Suggestions; dismissing with an optional reason forwards reason to onAct; Calibration panel displays category scorecard, 3-way Auto/Active/Quiet toggle, Report Omission form, and Save to KB action.",
+      "planned_files": [
+        "internal/server/web/hq-hub.js",
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "UDC-006",
+      "layer": "L2",
+      "description": "macOS HQ calibration models decode CLI JSON cleanly and expose effective mode, override selection, and Decisions ordering",
+      "setup": "Construct JSON fixtures matching gtmux hq calibration status --json and HQWorkspaceSnapshot with blocking matters and proposals.",
+      "action": "Decode HQCalibrationSnapshot and evaluate HQOverviewModel decision counts in swift test.",
+      "expected": "All calibration fields (tally, categories, effectiveMode, userOverride, recentFeedback) decode accurately and HQOverviewModel exposes blocking and suggestion counts cleanly.",
+      "planned_files": [
+        "macapp/Sources/GtmuxBar/HQWorkspaceModels.swift",
+        "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift"
+      ]
+    },
+    {
+      "id": "UDC-007",
+      "layer": "L2",
+      "description": "Mobile HQOverview renders Blocking above HQ Suggestions and HQCalibrationSection supports override toggles, omission reporting, and KB promotion",
+      "setup": "Render HQOverview with both needs-input matters and open proposals, and render HQCalibrationSection with a CalibrationSnapshot fixture.",
+      "action": "Inspect element order in HQOverview and trigger override toggle, omission form submit, and Save to KB callback in Jest.",
+      "expected": "Needs-input (Blocking) section precedes HQ Suggestions section; override toggle calls onOverride with target mode; omission submit calls onReportOmission; Save to KB calls onSaveToKB.",
+      "planned_files": [
+        "mobileapp/src/screens/HQOverview.tsx",
+        "mobileapp/src/screens/HQCalibrationSection.tsx",
+        "mobileapp/src/screens/HQOverview.proposals.test.tsx"
+      ]
+    }
+  ],
+  "seal": "b4bcdcba0cff6e12ecb4e044348883a2e4c90569f2346da99beb8fd769f714dd"
+}

@@ -1,0 +1,9 @@
+# Tasks: Unified HQ Decisions & Calibration Model
+
+- [x] 1. Seal test design plan (`docs/test/designs/hq-unified-decisions-calibration.json`) and commit before test code
+- [x] 2. Implement Go core in `internal/advice` (`overrides.go`, `ExpireStale`, `ApplyOverrides`, `BuildCalibrationSnapshot`, `EffectiveMode`), `internal/hqworkspace` (`Overview.Decisions`), `internal/hq` (`selfcheck`/`distill` wiring + playbook v86), `internal/app` (`gtmux hq calibration`, `gtmux advice --expire-stale`, proposal expiry back-sync), and `internal/server` (`/api/hq/calibration*` routes)
+- [x] 3. Implement Web UI updates (`app.js`, `hq-hub.js`, `hq-matter.js`, `style.css`, `hq-hub.test.cjs`): Blocking-first Decisions ordering, optional dismiss reason, and `Knowledge / HQ Calibration` panel
+- [x] 4. Implement macOS app updates (`HQWorkspaceClient.swift`, `HQWorkspaceModels.swift`, `HQWorkspaceOverview.swift`, `HQKnowledgeView.swift`, `HQCalibrationView.swift`, tests): Decisions ordering, optional dismiss reason, and `Knowledge / HQ Calibration` panel
+- [x] 5. Implement Mobile/iPad updates (`hqWorkspace.ts`, `client.ts`, `demoClient.ts`, `HQOverview.tsx`, `KnowledgeSheet.tsx`, `HQCalibrationSection.tsx`, Jest tests): fix `HQAboutStats` drift, Blocking-first Decisions ordering, optional dismiss reason, and `Knowledge / HQ Calibration` panel
+- [x] 6. Author bilingual design and user documentation (`docs/design/UNIFIED-DECISIONS-AND-CALIBRATION.{md,zh.md}`, `docs/design/PROACTIVE-HQ.{md,zh.md}`, `api/contract.md`, `docs/guides/hq-supervisor.{md,zh.md}`, `docs/guides/phone-and-web.{md,zh.md}`, `docs/cli.{md,zh.md}`, `docs/phone.{md,zh.md}`)
+- [x] 7. Run all local checks (`make check`, Web tests, macOS `swift test`, Mobile `npm run check`, `./scripts/check-design.sh`, `openspec validate --strict`, `openspec archive`, `test_design.py --pr-history`) and merge PR after green CI
