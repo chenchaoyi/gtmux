@@ -3002,15 +3002,24 @@
     var root = makeEl(doc, 'section', 'hq-proposals');
     root.setAttribute('data-hq-proposals', '1');
     root.setAttribute('data-testid', 'hq-proposals');
-    root.setAttribute('aria-label', t(zh, 'Proposals', '主动建议'));
+    root.setAttribute('aria-label', t(zh, 'HQ Suggestions', 'HQ 建议'));
 
     var head = makeEl(doc, 'div', 'hq-proposals-head');
-    head.appendChild(
-      makeEl(doc, 'h4', 'hq-proposals-title', t(zh, 'Proposals', '主动建议') + ' (' + list.length + ')')
+    var headLeft = makeEl(doc, 'div', 'hq-proposals-head-left');
+    headLeft.appendChild(
+      makeEl(doc, 'h4', 'hq-proposals-title', t(zh, 'HQ Suggestions', 'HQ 建议') + ' (' + list.length + ')')
     );
-    head.appendChild(
-      makeEl(doc, 'span', 'hq-proposals-subtitle', t(zh, 'Non-blocking · act when convenient', '非阻塞 · 方便时处理'))
+    headLeft.appendChild(
+      makeEl(doc, 'span', 'hq-proposals-subtitle', t(zh, 'Non-blocking · optional suggestions from HQ', '不阻塞执行 · HQ 主动建议'))
     );
+    head.appendChild(headLeft);
+    if (typeof opts.onOpenCalibration === 'function') {
+      var tuneBtn = makeEl(doc, 'button', 'hq-proposals-tune-btn', t(zh, 'Tune HQ', '调教 HQ'));
+      tuneBtn.type = 'button';
+      tuneBtn.setAttribute('data-testid', 'hq-proposals-tune');
+      tuneBtn.onclick = opts.onOpenCalibration;
+      head.appendChild(tuneBtn);
+    }
     root.appendChild(head);
 
     if (opts.error) {
@@ -3068,6 +3077,17 @@
         card.appendChild(makeEl(doc, 'p', 'hq-proposal-action', t(zh, 'Action: ', '拟执行：') + p.proposed_action));
       }
 
+      var isBusy = !!(opts.busyId && opts.busyId === p.id);
+      var reasonRow = makeEl(doc, 'div', 'hq-proposal-reason-row');
+      var reasonInput = makeEl(doc, 'input', 'hq-proposal-reason-input');
+      reasonInput.type = 'text';
+      reasonInput.disabled = isBusy;
+      reasonInput.placeholder = t(zh, 'Optional reason (helps HQ calibrate)…', '可选原因（帮助 HQ 校准偏好）…');
+      reasonInput.setAttribute('aria-label', t(zh, 'Optional reason when dismissing', '忽略时的可选原因'));
+      reasonInput.setAttribute('data-testid', 'hq-proposal-reason-' + p.id);
+      reasonRow.appendChild(reasonInput);
+      card.appendChild(reasonRow);
+
       var actionsRow = makeEl(doc, 'div', 'hq-proposal-actions');
       var actions = [
         { key: 'approve', label: t(zh, 'Approve', '批准'), cls: 'hq-proposal-btn is-primary' },
@@ -3077,7 +3097,6 @@
       if (canAlwaysAllowProposal(p)) {
         actions.push({ key: 'always', label: t(zh, 'Always allow', '同类自动允许'), cls: 'hq-proposal-btn is-always' });
       }
-      var isBusy = !!(opts.busyId && opts.busyId === p.id);
       var cardButtons = [];
       actions.forEach(function (act) {
         var btn = makeEl(doc, 'button', act.cls, act.label);
@@ -3088,11 +3107,16 @@
         btn.onclick = function () {
           if (btn.disabled) return;
           cardButtons.forEach(function (b) { b.disabled = true; });
+          reasonInput.disabled = true;
           if (typeof opts.onAct === 'function') {
-            var res = opts.onAct(p, act.key);
+            var reasonVal = String(reasonInput.value || '').trim();
+            var res = act.key === 'dismiss'
+              ? opts.onAct(p, act.key, { reason: reasonVal })
+              : opts.onAct(p, act.key);
             if (res && typeof res.then === 'function') {
               res.catch(function () {
                 cardButtons.forEach(function (b) { b.disabled = false; });
+                reasonInput.disabled = false;
               });
             }
           }
@@ -3104,6 +3128,385 @@
       cards.appendChild(card);
     });
     root.appendChild(cards);
+    return root;
+  }
+
+  var CALIBRATION_CANONICAL_CATEGORIES = ['neglect', 'momentum', 'hygiene', 'autonomy_upgrade'];
+
+  function calibrationCategoryLabel(cat, zh) {
+    var key = String(cat || '').toLowerCase();
+    if (PROPOSAL_CATEGORIES[key]) return PROPOSAL_CATEGORIES[key][zh ? 1 : 0];
+    if (key === 'general') return t(zh, 'General', '通用');
+    var cleaned = key.replace(/[-_]+/g, ' ').trim();
+    return cleaned ? cleaned.charAt(0).toUpperCase() + cleaned.slice(1) : key;
+  }
+
+  function calibrationModeMeta(mode, zh) {
+    switch (String(mode || '').toLowerCase()) {
+      case 'throttled':
+        return { label: t(zh, 'Throttled', '已降频'), cls: 'is-mode-throttled' };
+      case 'quiet':
+        return { label: t(zh, 'Quiet', '静音'), cls: 'is-mode-quiet' };
+      case 'l3_ready':
+        return { label: t(zh, 'L3 ready', '可升 L3'), cls: 'is-mode-l3' };
+      default:
+        return { label: t(zh, 'Normal', '正常'), cls: 'is-mode-normal' };
+    }
+  }
+
+  function calibrationOutcomeMeta(outcome, zh) {
+    switch (String(outcome || '').toLowerCase()) {
+      case 'omission':
+        return { label: t(zh, 'Omission', '漏报'), cls: 'is-outcome-omission' };
+      case 'taken':
+        return { label: t(zh, 'Taken', '已采纳'), cls: 'is-outcome-taken' };
+      default:
+        return { label: t(zh, 'Declined', '已拒绝'), cls: 'is-outcome-declined' };
+    }
+  }
+
+  function renderCalibrationPanel(doc, snapshot, opts) {
+    opts = opts || {};
+    var zh = !!opts.zh;
+    var data = snapshot && typeof snapshot === 'object' ? snapshot : {};
+    var tally = data.tally && typeof data.tally === 'object' ? data.tally : {};
+    var categories = Array.isArray(data.categories) ? data.categories : [];
+    var feedback = Array.isArray(data.recent_feedback) ? data.recent_feedback : [];
+    var windowDays = Number(data.window_days || 30);
+
+    var root = makeEl(doc, 'div', 'hq-cal-panel');
+    root.setAttribute('data-testid', 'hq-calibration-panel');
+
+    var head = makeEl(doc, 'section', 'hq-cal-header');
+    var headTop = makeEl(doc, 'div', 'hq-cal-header-top');
+    var titleWrap = makeEl(doc, 'div', 'hq-cal-title-wrap');
+    titleWrap.appendChild(makeEl(doc, 'h3', 'hq-cal-title', t(zh, 'HQ Calibration', 'HQ 调教')));
+    titleWrap.appendChild(
+      makeEl(doc, 'span', 'hq-cal-window-pill', zh ? '近 ' + windowDays + ' 天' : 'Last ' + windowDays + 'd')
+    );
+    headTop.appendChild(titleWrap);
+    if (typeof opts.onRefresh === 'function') {
+      var refreshBtn = makeEl(doc, 'button', 'dialog-secondary hq-hub-refresh', t(zh, 'Refresh', '刷新'));
+      refreshBtn.type = 'button';
+      refreshBtn.setAttribute('data-testid', 'hq-cal-refresh');
+      refreshBtn.onclick = opts.onRefresh;
+      headTop.appendChild(refreshBtn);
+    }
+    head.appendChild(headTop);
+
+    var boundary = makeEl(
+      doc,
+      'p',
+      'hq-cal-boundary',
+      t(
+        zh,
+        'Decisions handle what needs you now (Blocking first, HQ Suggestions below). Calibration tunes how proactive HQ is per category. Knowledge Base stores long-lived rules.',
+        '「待你拍板」处理当下事项（阻塞待决优先，HQ 建议随后）；「HQ 调教」校准各类主动建议的频率；「知识库」沉淀长期复用规则。'
+      )
+    );
+    boundary.setAttribute('data-testid', 'hq-cal-boundary');
+    head.appendChild(boundary);
+
+    var tallyGrid = makeEl(doc, 'div', 'hq-cal-tally');
+    tallyGrid.setAttribute('data-testid', 'hq-cal-tally');
+    [
+      { key: 'given', label: t(zh, 'Given', '总建议'), value: Number(tally.given || 0), tone: 'neutral' },
+      { key: 'taken', label: t(zh, 'Taken', '已采纳'), value: Number(tally.taken || 0), tone: 'good' },
+      { key: 'declined', label: t(zh, 'Declined', '已拒绝'), value: Number(tally.declined || 0), tone: 'muted' },
+      { key: 'omissions', label: t(zh, 'Omissions', '漏报'), value: Number(tally.omissions || 0), tone: Number(tally.omissions || 0) > 0 ? 'warn' : 'neutral' },
+    ].forEach(function (kpi) {
+      var card = makeEl(doc, 'div', 'hq-cal-kpi is-' + kpi.tone);
+      card.setAttribute('data-testid', 'hq-cal-kpi-' + kpi.key);
+      card.appendChild(makeEl(doc, 'span', 'hq-cal-kpi-value', String(kpi.value)));
+      card.appendChild(makeEl(doc, 'span', 'hq-cal-kpi-label', kpi.label));
+      tallyGrid.appendChild(card);
+    });
+    head.appendChild(tallyGrid);
+    root.appendChild(head);
+
+    if (opts.notice) {
+      var noticeEl = makeEl(doc, 'p', 'hq-cal-notice', String(opts.notice));
+      noticeEl.setAttribute('role', 'status');
+      noticeEl.setAttribute('data-testid', 'hq-cal-notice');
+      root.appendChild(noticeEl);
+    }
+    if (opts.error) {
+      var errEl = makeEl(doc, 'p', 'hq-cal-error', String(opts.error));
+      errEl.setAttribute('role', 'alert');
+      errEl.setAttribute('data-testid', 'hq-cal-error');
+      root.appendChild(errEl);
+    }
+
+    var catSec = makeEl(doc, 'section', 'hq-cal-section');
+    catSec.setAttribute('data-testid', 'hq-cal-categories');
+    catSec.appendChild(makeEl(doc, 'h4', 'hq-cal-section-title', t(zh, 'Category Proactivity', '分类主动度')));
+    if (!categories.length) {
+      catSec.appendChild(
+        makeEl(doc, 'p', 'hq-matters-empty', t(zh, 'No calibration categories available yet.', '暂无可校准的分类数据。'))
+      );
+    } else {
+      var catList = makeEl(doc, 'div', 'hq-cal-cat-list');
+      categories.forEach(function (cat) {
+        if (!cat || !cat.about) return;
+        var about = String(cat.about);
+        var row = makeEl(doc, 'div', 'hq-cal-cat-row');
+        row.setAttribute('data-cal-about', about);
+        row.setAttribute('data-testid', 'hq-cal-cat-' + about);
+
+        var info = makeEl(doc, 'div', 'hq-cal-cat-info');
+        var nameLine = makeEl(doc, 'div', 'hq-cal-cat-name-line');
+        nameLine.appendChild(makeEl(doc, 'span', 'hq-cal-cat-name', calibrationCategoryLabel(about, zh)));
+        nameLine.appendChild(makeEl(doc, 'code', 'hq-cal-cat-slug', about));
+        var modeInfo = calibrationModeMeta(cat.effectiveMode || 'normal', zh);
+        var modeBadge = makeEl(doc, 'span', 'hq-cal-mode-badge ' + modeInfo.cls, modeInfo.label);
+        modeBadge.setAttribute('data-cal-effective-mode', String(cat.effectiveMode || 'normal'));
+        modeBadge.setAttribute('data-testid', 'hq-cal-mode-' + about);
+        nameLine.appendChild(modeBadge);
+        info.appendChild(nameLine);
+
+        var taken = Number(cat.taken || 0);
+        var declined = Number(cat.declined || 0);
+        var decided = taken + declined;
+        var omissions = Number(cat.omissions || 0);
+        var rateVal = cat.hasRate && typeof cat.takenRate === 'number'
+          ? cat.takenRate
+          : (decided > 0 ? taken / decided : 0);
+        var acceptText = decided > 0
+          ? (zh ? '采纳率 ' : 'Acceptance ') + Math.round(rateVal * 100) + '% (' + taken + '/' + decided + ')'
+          : t(zh, 'No decided samples yet', '暂无已决样本');
+        var omissionText = zh ? '漏报 ' + omissions : 'Omissions ' + omissions;
+        info.appendChild(makeEl(doc, 'div', 'hq-cal-cat-stats', acceptText + ' · ' + omissionText));
+        row.appendChild(info);
+
+        var currentOverride = String(cat.userOverride || '').toLowerCase();
+        var activeKey = currentOverride === 'normal' ? 'normal' : currentOverride === 'quiet' ? 'quiet' : 'auto';
+        var isRowBusy = !!(opts.busyAbout && opts.busyAbout === about);
+        var seg = makeEl(doc, 'div', 'hq-cal-seg');
+        seg.setAttribute('role', 'group');
+        seg.setAttribute('aria-label', t(zh, 'Proactivity override for ', '主动度覆盖：') + about);
+        [
+          { mode: 'auto', label: t(zh, 'Auto', '自动') },
+          { mode: 'normal', label: t(zh, 'Active', '保持活跃') },
+          { mode: 'quiet', label: t(zh, 'Quiet', '静音') },
+        ].forEach(function (item) {
+          var isOn = activeKey === item.mode;
+          var btn = makeEl(doc, 'button', 'hq-cal-seg-btn' + (isOn ? ' is-active' : ''), item.label);
+          btn.type = 'button';
+          btn.disabled = isRowBusy;
+          btn.setAttribute('aria-pressed', String(isOn));
+          btn.setAttribute('data-cal-override-about', about);
+          btn.setAttribute('data-cal-override-mode', item.mode);
+          btn.setAttribute('data-testid', 'hq-cal-toggle-' + about + '-' + item.mode);
+          btn.onclick = function () {
+            if (btn.disabled || isOn) return;
+            if (typeof opts.onOverride === 'function') opts.onOverride(about, item.mode);
+          };
+          seg.appendChild(btn);
+        });
+        row.appendChild(seg);
+        catList.appendChild(row);
+      });
+      catSec.appendChild(catList);
+    }
+    root.appendChild(catSec);
+
+    var omSec = makeEl(doc, 'section', 'hq-cal-section');
+    var omDetails = makeEl(doc, 'details', 'hq-cal-omission-details');
+    omDetails.setAttribute('data-testid', 'hq-cal-omission-details');
+    if (opts.omissionError) omDetails.setAttribute('open', '');
+    var omSummary = makeEl(doc, 'summary', 'hq-cal-omission-summary');
+    omSummary.setAttribute('data-testid', 'hq-cal-omission-toggle');
+    omSummary.appendChild(makeBoardChevron(doc, 14));
+    omSummary.appendChild(makeEl(doc, 'span', 'hq-cal-omission-summary-title', t(zh, 'Report HQ Omission', '报告 HQ 漏报')));
+    omSummary.appendChild(
+      makeEl(doc, 'span', 'hq-cal-omission-summary-hint', t(zh, 'Flag something HQ should have alerted you about', '反馈 HQ 本应主动提醒却未发声的情况'))
+    );
+    omDetails.appendChild(omSummary);
+
+    var omForm = makeEl(doc, 'form', 'hq-cal-omission-form');
+    omForm.setAttribute('data-testid', 'hq-cal-omission-form');
+
+    var whatInput = makeEl(doc, 'input', 'hq-cal-input');
+    whatInput.type = 'text';
+    whatInput.placeholder = t(zh, 'What did HQ miss? (required)', 'HQ 漏报了什么？（必填）');
+    whatInput.setAttribute('aria-label', t(zh, 'What did HQ miss', '漏报内容'));
+    whatInput.setAttribute('data-testid', 'hq-cal-omission-what');
+    whatInput.disabled = !!opts.omissionSubmitting;
+    omForm.appendChild(whatInput);
+
+    var selectRow = makeEl(doc, 'div', 'hq-cal-form-row');
+    var aboutChoices = CALIBRATION_CANONICAL_CATEGORIES.slice();
+    categories.forEach(function (c) {
+      if (c && c.about && aboutChoices.indexOf(c.about) < 0) aboutChoices.push(c.about);
+    });
+    if (aboutChoices.indexOf('general') < 0) aboutChoices.push('general');
+
+    var aboutWrap = makeEl(doc, 'label', 'hq-cal-field');
+    aboutWrap.appendChild(makeEl(doc, 'span', 'hq-cal-field-label', t(zh, 'Category', '分类')));
+    var aboutSel = makeEl(doc, 'select', 'hq-cal-select');
+    aboutSel.setAttribute('data-testid', 'hq-cal-omission-about');
+    aboutSel.disabled = !!opts.omissionSubmitting;
+    aboutChoices.forEach(function (key) {
+      var opt = makeEl(doc, 'option', '', calibrationCategoryLabel(key, zh) + ' (' + key + ')');
+      opt.value = key;
+      aboutSel.appendChild(opt);
+    });
+    aboutSel.value = aboutChoices[0] || 'neglect';
+    aboutWrap.appendChild(aboutSel);
+    selectRow.appendChild(aboutWrap);
+
+    var harmWrap = makeEl(doc, 'label', 'hq-cal-field');
+    harmWrap.appendChild(makeEl(doc, 'span', 'hq-cal-field-label', t(zh, 'Impact', '影响级别')));
+    var harmSel = makeEl(doc, 'select', 'hq-cal-select');
+    harmSel.setAttribute('data-testid', 'hq-cal-omission-harm');
+    harmSel.disabled = !!opts.omissionSubmitting;
+    [
+      { value: 'low', label: t(zh, 'Low', '低') },
+      { value: 'medium', label: t(zh, 'Medium', '中') },
+      { value: 'high', label: t(zh, 'High', '高') },
+    ].forEach(function (h) {
+      var opt = makeEl(doc, 'option', '', h.label);
+      opt.value = h.value;
+      if (h.value === 'medium') opt.selected = true;
+      harmSel.appendChild(opt);
+    });
+    harmSel.value = 'medium';
+    harmWrap.appendChild(harmSel);
+    selectRow.appendChild(harmWrap);
+    omForm.appendChild(selectRow);
+
+    var whyInput = makeEl(doc, 'input', 'hq-cal-input');
+    whyInput.type = 'text';
+    whyInput.placeholder = t(zh, 'Why it mattered or expected behavior (optional)…', '影响或期望的提醒方式（可选）…');
+    whyInput.setAttribute('aria-label', t(zh, 'Why it mattered', '补充说明'));
+    whyInput.setAttribute('data-testid', 'hq-cal-omission-why');
+    whyInput.disabled = !!opts.omissionSubmitting;
+    omForm.appendChild(whyInput);
+
+    var omErr = makeEl(doc, 'p', 'hq-cal-form-error', opts.omissionError ? String(opts.omissionError) : '');
+    omErr.setAttribute('role', 'alert');
+    omErr.setAttribute('data-testid', 'hq-cal-omission-error');
+    omErr.hidden = !opts.omissionError;
+    omForm.appendChild(omErr);
+
+    var omActions = makeEl(doc, 'div', 'hq-cal-form-actions');
+    var omSubmit = makeEl(
+      doc,
+      'button',
+      'hq-proposal-btn is-primary',
+      opts.omissionSubmitting ? t(zh, 'Recording…', '提交中…') : t(zh, 'Record omission', '记录漏报')
+    );
+    omSubmit.type = 'submit';
+    omSubmit.disabled = !!opts.omissionSubmitting;
+    omSubmit.setAttribute('data-testid', 'hq-cal-omission-submit');
+    omActions.appendChild(omSubmit);
+    omForm.appendChild(omActions);
+
+    omForm.onsubmit = function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var whatVal = String(whatInput.value || '').trim();
+      if (!whatVal) {
+        omErr.textContent = t(zh, 'Please describe what HQ missed.', '请填写 HQ 漏报的内容。');
+        omErr.hidden = false;
+        return;
+      }
+      omErr.hidden = true;
+      if (typeof opts.onReportOmission === 'function') {
+        opts.onReportOmission({
+          what: whatVal,
+          about: String(aboutSel.value || 'general').trim(),
+          harm: String(harmSel.value || 'medium').trim(),
+          why: String(whyInput.value || '').trim(),
+        });
+      }
+    };
+    omDetails.appendChild(omForm);
+    omSec.appendChild(omDetails);
+    root.appendChild(omSec);
+
+    var fbSec = makeEl(doc, 'section', 'hq-cal-section');
+    fbSec.setAttribute('data-testid', 'hq-cal-feedback');
+    fbSec.appendChild(
+      makeEl(
+        doc,
+        'h4',
+        'hq-cal-section-title',
+        t(zh, 'Recent Feedback', '近期反馈') + (feedback.length ? ' (' + feedback.length + ')' : '')
+      )
+    );
+    if (!feedback.length) {
+      fbSec.appendChild(
+        makeEl(
+          doc,
+          'p',
+          'hq-matters-empty',
+          t(zh, 'No recent feedback or omissions recorded yet.', '暂时还没有近期反馈或漏报记录。')
+        )
+      );
+    } else {
+      var fbList = makeEl(doc, 'div', 'hq-cal-fb-list');
+      var savingMap = opts.savingFeedbackIds && typeof opts.savingFeedbackIds === 'object' ? opts.savingFeedbackIds : {};
+      var savedMap = opts.savedFeedbackIds && typeof opts.savedFeedbackIds === 'object' ? opts.savedFeedbackIds : {};
+      feedback.forEach(function (item) {
+        if (!item) return;
+        var itemId = String(item.id || '');
+        var card = makeEl(doc, 'article', 'hq-cal-fb-row');
+        if (itemId) card.setAttribute('data-testid', 'hq-cal-fb-' + itemId);
+
+        var fbMeta = makeEl(doc, 'div', 'hq-cal-fb-meta');
+        var outMeta = calibrationOutcomeMeta(item.outcome, zh);
+        var outBadge = makeEl(doc, 'span', 'hq-cal-outcome-badge ' + outMeta.cls, outMeta.label);
+        outBadge.setAttribute('data-cal-outcome', String(item.outcome || 'declined'));
+        fbMeta.appendChild(outBadge);
+        if (item.about) {
+          fbMeta.appendChild(makeEl(doc, 'span', 'hq-proposal-pill', calibrationCategoryLabel(item.about, zh)));
+        }
+        if (String(item.harmTier || '').toLowerCase() === 'high') {
+          fbMeta.appendChild(makeEl(doc, 'span', 'hq-proposal-pill is-harm-high', t(zh, 'High impact', '高影响')));
+        }
+        var fbAge = formatAge(item.markedAt || item.at, zh, opts.nowSec);
+        if (fbAge) fbMeta.appendChild(makeEl(doc, 'span', 'hq-hub-meta', fbAge));
+        card.appendChild(fbMeta);
+
+        if (item.what) {
+          card.appendChild(makeEl(doc, 'div', 'hq-cal-fb-what', String(item.what)));
+        }
+        if (item.words) {
+          card.appendChild(makeEl(doc, 'p', 'hq-cal-fb-words', '“' + String(item.words) + '”'));
+        }
+
+        if (typeof opts.onSaveToKB === 'function') {
+          var isSaving = !!(itemId && savingMap[itemId]);
+          var isSaved = !!(itemId && savedMap[itemId]);
+          var saveBtn = makeEl(
+            doc,
+            'button',
+            'hq-proposal-btn hq-cal-save-btn' + (isSaved ? ' is-saved' : ''),
+            isSaved
+              ? t(zh, 'Saved to KB', '已沉淀到知识库')
+              : isSaving
+              ? t(zh, 'Saving…', '保存中…')
+              : t(zh, 'Save to KB', '沉淀为规则')
+          );
+          saveBtn.type = 'button';
+          saveBtn.disabled = isSaving || isSaved;
+          if (itemId) {
+            saveBtn.setAttribute('data-cal-save-kb', itemId);
+            saveBtn.setAttribute('data-testid', 'hq-cal-save-kb-' + itemId);
+          }
+          saveBtn.onclick = function () {
+            if (saveBtn.disabled) return;
+            opts.onSaveToKB(item);
+          };
+          var fbActions = makeEl(doc, 'div', 'hq-cal-fb-actions');
+          fbActions.appendChild(saveBtn);
+          card.appendChild(fbActions);
+        }
+        fbList.appendChild(card);
+      });
+      fbSec.appendChild(fbList);
+    }
+    root.appendChild(fbSec);
     return root;
   }
 
@@ -3126,6 +3529,8 @@
     proposalCategoryLabel: proposalCategoryLabel,
     canAlwaysAllowProposal: canAlwaysAllowProposal,
     renderProposalsTray: renderProposalsTray,
+    calibrationCategoryLabel: calibrationCategoryLabel,
+    renderCalibrationPanel: renderCalibrationPanel,
     renderBoardView: renderBoardView,
     renderKnowledgeIndex: renderKnowledgeIndex,
     renderKnowledgeDetail: renderKnowledgeDetail,

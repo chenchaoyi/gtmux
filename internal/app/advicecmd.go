@@ -31,6 +31,8 @@ func CmdAdvice(args []string) int {
 		jsonOut, tally   bool
 		openOnly         bool
 		asOmission       bool
+		expireStale      bool
+		expireDays       = 7
 		limit            = 10
 	)
 	take := func(i *int, flag string) (string, bool) {
@@ -109,6 +111,19 @@ func CmdAdvice(args []string) int {
 			tally = true
 		case a == "--open":
 			openOnly = true
+		case a == "--expire-stale":
+			expireStale = true
+		case a == "--days":
+			v, ok := take(&i, a)
+			if !ok {
+				return 2
+			}
+			n, err := strconv.Atoi(v)
+			if err != nil || n <= 0 {
+				i18n.Sae("gtmux advice: --days wants a positive number", "gtmux advice: --days 要一个正整数")
+				return 2
+			}
+			expireDays = n
 		case a == "--list":
 			// listing is the default when nothing else is asked for
 		case a == "-h" || a == "--help":
@@ -136,6 +151,23 @@ func CmdAdvice(args []string) int {
 	}
 
 	switch {
+	case expireStale:
+		expired, err := advice.ExpireStale(advice.Now(), int64(expireDays)*86400)
+		if err != nil {
+			i18n.Sae("gtmux advice: "+err.Error(), "gtmux advice: "+err.Error())
+			return 1
+		}
+		if jsonOut {
+			b, _ := json.Marshal(struct {
+				Expired int `json:"expired"`
+				Days    int `json:"days"`
+			}{Expired: expired, Days: expireDays})
+			fmt.Println(string(b))
+			return 0
+		}
+		i18n.Say(fmt.Sprintf("✓ expired %d stale open advice(s) older than %dd", expired, expireDays),
+			fmt.Sprintf("✓ 已自动归档 %d 条超过 %d 天的过期待定建议", expired, expireDays))
+		return 0
 	case asOmission:
 		if what == "" && id != "" {
 			if !adviceGate() {
@@ -251,6 +283,9 @@ func adviceTally(live []advice.Advice, since string, jsonOut bool) int {
 	}
 	t := advice.Count(live, floor)
 	byAbout := advice.StatsByAboutAt(live, now, floor)
+	if overrides, err := advice.LoadOverrides(); err == nil && len(overrides) > 0 {
+		byAbout = advice.ApplyOverrides(byAbout, overrides)
+	}
 	if jsonOut {
 		payload := struct {
 			advice.Tally
@@ -288,7 +323,11 @@ func adviceTally(live []advice.Advice, since string, jsonOut bool) int {
 			if st.Omissions > 0 {
 				tags = append(tags, fmt.Sprintf(i18n.Tr("%d omit", "%d漏报"), st.Omissions))
 			}
-			if st.ShouldThrottle {
+			if st.UserOverride == advice.OverrideQuiet {
+				tags = append(tags, i18n.Tr("user:quiet", "用户静音"))
+			} else if st.UserOverride == advice.OverrideNormal {
+				tags = append(tags, i18n.Tr("user:active", "用户强制提醒"))
+			} else if st.ShouldThrottle {
 				tags = append(tags, i18n.Tr("throttle", "降频建议"))
 			} else if st.ThrottleRecovered {
 				tags = append(tags, i18n.Tr("recovered", "已恢复监测"))
@@ -365,6 +404,7 @@ func adviceUsage() int {
   advice <id> --taken | --declined [--words "<their answer>"] | --moot
   advice [--open] [--limit N] [--json]      # what was advised, newest first
   advice --tally [--since 30d|12h|all] [--json]
+  advice --expire-stale [--days 7] [--json]  # mark open advice older than N days moot
 
   The supervisor's record of its own counsel. The other ledgers hold what HQ knows,
   dispatched and saw; this one holds what it PROPOSED, which is the only one that can
@@ -376,6 +416,7 @@ func adviceUsage() int {
   advice <id> --taken | --declined [--words "<他的原话>"] | --moot
   advice [--open] [--limit N] [--json]      # 提过的建议，最新的在前
   advice --tally [--since 30d|12h|all] [--json]
+  advice --expire-stale [--days 7] [--json]  # 自动归档超过 N 天的过期待定建议
 
   HQ 给自己记的参谋台账。别的台账记的是它知道什么、派了什么活、看到了什么；
   这一本记的是它提过什么建议。只有这一本能回答：它的判断到底值不值钱，

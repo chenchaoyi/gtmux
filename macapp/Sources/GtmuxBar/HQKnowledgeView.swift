@@ -49,6 +49,11 @@ enum KnowledgeSortMode: String, CaseIterable, Equatable {
     case hits
 }
 
+enum KnowledgeSectionTab: String, CaseIterable, Equatable {
+    case knowledge
+    case calibration
+}
+
 enum HQKnowledgeFilter {
     static func isStandingRule(_ e: KBEntry) -> Bool {
         let hasAudience = !(e.audience ?? "").isEmpty
@@ -134,6 +139,7 @@ enum HQKnowledgeDateFormatters {
 }
 
 final class HQKnowledgeNavigation: ObservableObject {
+    @Published var sectionTab: KnowledgeSectionTab = .knowledge
     @Published var pane: KnowledgePane = .index
     @Published var query = ""
     @Published var openTopics: Set<String> = []

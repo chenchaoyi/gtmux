@@ -201,6 +201,14 @@ export async function startFake(opts: {guest?: boolean; port?: number; token?: s
           const input=source?.user_input;
           if(input && !input.answer_id)item.preview={message_id:input.id,kind:'question',body:input.prompt,at:input.at};
         }
+        const blockingCount = Array.isArray(value.overview.human_input) ? value.overview.human_input.length : 0;
+        const proposals = (value.overview as { proposals?: unknown[] }).proposals;
+        const suggestionsCount = Array.isArray(proposals) ? proposals.length : 0;
+        (value.overview as { decisions?: { blocking_count: number; suggestions_count: number; total_count: number } }).decisions = {
+          blocking_count: blockingCount,
+          suggestions_count: suggestionsCount,
+          total_count: blockingCount + suggestionsCount,
+        };
         return json(res,200,value);
       }
       const detail=world.matters.get(matter);

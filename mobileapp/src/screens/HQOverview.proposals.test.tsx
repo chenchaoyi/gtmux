@@ -1,12 +1,13 @@
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
 import {Text, TouchableOpacity} from 'react-native';
-import type {HQProposal} from '../api/hqWorkspace';
+import type {HQCalibrationSnapshot, HQProposal} from '../api/hqWorkspace';
 import type {Agent} from '../api/types';
 import {demoHQMatter, demoHQWorkspace} from '../ui/demoHQWorkspace';
 import {paletteFor} from '../ui/theme';
 import {HQOverview} from './HQOverview';
 import {HQWorkspaceView} from './HQWorkspaceView';
+import {HQCalibrationSection} from './HQCalibrationSection';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
@@ -175,7 +176,7 @@ test('PHP2-005 HQOverview renders non-blocking Proposals separately from Needs I
     .findAllByType(Text)
     .map(n => [n.props.children].flat(Infinity).join(''))
     .join(' ');
-  expect(zhText).toContain('主动建议');
+  expect(zhText).toContain('HQ 建议');
   expect(zhText).toContain('同类自动允许');
   expect(tree.root.findByProps({testID: 'hq-proposal-act-prop-l2-rev-approve'}).props.disabled).toBe(true);
   expect(tree.root.findByProps({testID: 'hq-proposal-act-prop-l4-irrev-approve'}).props.disabled).toBe(false);
@@ -259,4 +260,199 @@ test('PHP5-004 HQOverview renders calm High impact badge strictly for high harm_
     .join('');
   expect(zhText).toBe('高影响');
   act(() => tree.unmount());
+});
+
+test('UDC-007 HQOverview renders Blocking before HQ Suggestions with optional dismiss reason, and HQCalibrationSection triggers override, omission, and Save to KB', async () => {
+  const now = 2_000_000;
+  const data = demoHQWorkspace(false, now);
+  data.overview.proposals = sampleProposals(now).slice(0, 2);
+  const onProposalAct = jest.fn();
+  const onOpenCalibration = jest.fn();
+
+  let overviewTree!: renderer.ReactTestRenderer;
+  act(() => {
+    overviewTree = renderer.create(
+      <HQOverview
+        data={data}
+        pal={paletteFor('light')}
+        zh={false}
+        onMatter={jest.fn()}
+        onProposalAct={onProposalAct}
+        onOpenCalibration={onOpenCalibration}
+      />,
+    );
+  });
+
+  // (a) Blocking (needs-input) strictly precedes HQ Suggestions (hq-proposals-section),
+  // which in turn precedes Following (hq-group-open).
+  const orderedTestIDs = overviewTree.root
+    .findAll(node => typeof node.props?.testID === 'string')
+    .map(node => node.props.testID as string);
+  const needsInputIdx = orderedTestIDs.indexOf('hq-group-needs-input');
+  const proposalsIdx = orderedTestIDs.indexOf('hq-proposals-section');
+  const followingIdx = orderedTestIDs.indexOf('hq-group-open');
+  expect(needsInputIdx).toBeGreaterThanOrEqual(0);
+  expect(proposalsIdx).toBeGreaterThan(needsInputIdx);
+  expect(followingIdx).toBeGreaterThan(proposalsIdx);
+
+  // Tune HQ link opens calibration segment.
+  const tuneBtn = overviewTree.root.findByProps({testID: 'hq-open-calibration'});
+  act(() => tuneBtn.props.onPress());
+  expect(onOpenCalibration).toHaveBeenCalledTimes(1);
+
+  // 1-tap Dismiss without opening reason works immediately.
+  act(() => {
+    overviewTree.root
+      .findByProps({testID: 'hq-proposal-act-prop-l4-irrev-dismiss'})
+      .props.onPress();
+  });
+  expect(onProposalAct).toHaveBeenCalledWith(data.overview.proposals[1], 'dismiss');
+
+  // Optional reason toggle exposes inline TextInput and forwards reason on Dismiss.
+  act(() => {
+    overviewTree.root
+      .findByProps({testID: 'hq-proposal-reason-toggle-prop-l2-rev'})
+      .props.onPress();
+  });
+  const reasonInput = overviewTree.root.findByProps({
+    testID: 'hq-proposal-reason-prop-l2-rev',
+  });
+  act(() => reasonInput.props.onChangeText('  keep cache until release  '));
+  act(() => {
+    overviewTree.root
+      .findByProps({testID: 'hq-proposal-act-prop-l2-rev-dismiss'})
+      .props.onPress();
+  });
+  expect(onProposalAct).toHaveBeenCalledWith(
+    data.overview.proposals[0],
+    'dismiss',
+    'keep cache until release',
+  );
+  act(() => overviewTree.unmount());
+
+  // (b) HQCalibrationSection triggers onOverride, onReportOmission, and onSaveToKB cleanly.
+  const snapshot: HQCalibrationSnapshot = {
+    window_days: 30,
+    tally: {given: 12, taken: 7, declined: 3, moot: 1, open: 0, omissions: 1},
+    categories: [
+      {
+        about: 'neglect',
+        given: 6,
+        taken: 4,
+        declined: 2,
+        moot: 0,
+        open: 0,
+        takenRate: 0.67,
+        hasRate: true,
+        effectiveMode: 'normal',
+      },
+      {
+        about: 'hygiene',
+        given: 6,
+        taken: 1,
+        declined: 5,
+        moot: 0,
+        open: 0,
+        takenRate: 0.17,
+        hasRate: true,
+        shouldThrottle: true,
+        effectiveMode: 'throttled',
+      },
+    ],
+    recent_feedback: [
+      {
+        id: 'adv-fb-1',
+        at: now - 1800,
+        markedAt: now - 1200,
+        what: 'Clean temporary build artifacts',
+        about: 'hygiene',
+        outcome: 'declined',
+        words: 'Still inspecting failure logs',
+      },
+    ],
+  };
+  const onOverride = jest.fn();
+  const onReportOmission = jest.fn();
+  const onSaveToKB = jest.fn();
+
+  let calTree!: renderer.ReactTestRenderer;
+  act(() => {
+    calTree = renderer.create(
+      <HQCalibrationSection
+        snapshot={snapshot}
+        nowSecs={now}
+        pal={paletteFor('light')}
+        zh={false}
+        onOverride={onOverride}
+        onReportOmission={onReportOmission}
+        onSaveToKB={onSaveToKB}
+      />,
+    );
+  });
+
+  expect(calTree.root.findByProps({testID: 'hq-calibration-section'})).toBeTruthy();
+
+  // Trigger 3-way override buttons.
+  act(() => {
+    calTree.root
+      .findByProps({testID: 'hq-calibration-override-neglect-quiet'})
+      .props.onPress();
+  });
+  expect(onOverride).toHaveBeenCalledWith('neglect', 'quiet');
+
+  act(() => {
+    calTree.root
+      .findByProps({testID: 'hq-calibration-override-hygiene-normal'})
+      .props.onPress();
+  });
+  expect(onOverride).toHaveBeenCalledWith('hygiene', 'normal');
+
+  act(() => {
+    calTree.root
+      .findByProps({testID: 'hq-calibration-override-neglect-auto'})
+      .props.onPress();
+  });
+  expect(onOverride).toHaveBeenCalledWith('neglect', 'auto');
+
+  // Expand omission form, fill fields, and submit.
+  act(() => {
+    calTree.root
+      .findByProps({testID: 'hq-calibration-omission-toggle'})
+      .props.onPress();
+  });
+  act(() => {
+    calTree.root
+      .findByProps({testID: 'hq-calibration-omission-what'})
+      .props.onChangeText('Nightly deploy failed for 3 hours');
+    calTree.root
+      .findByProps({testID: 'hq-calibration-omission-about-hygiene'})
+      .props.onPress();
+    calTree.root
+      .findByProps({testID: 'hq-calibration-omission-harm-high'})
+      .props.onPress();
+    calTree.root
+      .findByProps({testID: 'hq-calibration-omission-why'})
+      .props.onChangeText('Blocked staging verification');
+  });
+  await act(async () => {
+    await calTree.root
+      .findByProps({testID: 'hq-calibration-omission-submit'})
+      .props.onPress();
+  });
+  expect(onReportOmission).toHaveBeenCalledWith({
+    what: 'Nightly deploy failed for 3 hours',
+    about: 'hygiene',
+    harm: 'high',
+    why: 'Blocked staging verification',
+  });
+
+  // Trigger Save to KB on recent feedback item.
+  act(() => {
+    calTree.root
+      .findByProps({testID: 'hq-calibration-save-kb-adv-fb-1'})
+      .props.onPress();
+  });
+  expect(onSaveToKB).toHaveBeenCalledWith(snapshot.recent_feedback[0]);
+
+  act(() => calTree.unmount());
 });

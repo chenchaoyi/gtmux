@@ -3966,10 +3966,12 @@
   },
   "internal/hqworkspace/proposals_test.go": {
     "cases": [
-      "PHP2-003"
+      "PHP2-003",
+      "UDC-003"
     ],
     "selectors": [
-      "TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection"
+      "TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection",
+      "TestUDC003OverviewDecisionsSummary"
     ]
   },
   "internal/hqworkspace/register_test.go": {
@@ -5430,11 +5432,13 @@
     "cases": [
       "PHP2-003",
       "PHP2-004",
-      "PBT-025"
+      "PBT-025",
+      "UDC-004"
     ],
     "selectors": [
       "TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup",
-      "TestPBT025_HQNotifyGateRateQuietAndDedupInvariants"
+      "TestPBT025_HQNotifyGateRateQuietAndDedupInvariants",
+      "TestUDC004CalibrationEndpoints"
     ]
   },
   "internal/server/hq_test.go": {
@@ -5814,7 +5818,8 @@
       "KBHF-002",
       "PHP2-005",
       "SBP-002",
-      "PHP5-004"
+      "PHP5-004",
+      "UDC-005"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -5828,7 +5833,8 @@
       "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
       "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
       "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
-      "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high"
+      "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high",
+      "UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls"
     ]
   },
   "internal/server/web/hq-insights.test.cjs": {
@@ -6765,7 +6771,8 @@
   "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift": {
     "cases": [
       "PHP2-005",
-      "PHP5-004"
+      "PHP5-004",
+      "UDC-006"
     ],
     "selectors": [
       "testProposalDecodingWithAndWithoutProposalsField",
@@ -6774,7 +6781,8 @@
       "testStoreActOnProposalStateTransitionsAndRefresh",
       "testStoreActOnProposalErrorHandling",
       "testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow",
-      "testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper"
+      "testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper",
+      "testUDC006CalibrationModelsAndDecisionsCounts"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
@@ -7548,7 +7556,8 @@
     "cases": [
       "CT-HTTP",
       "HITL-008",
-      "DCC-005"
+      "DCC-005",
+      "UDC-003"
     ],
     "selectors": [
       "startFake"
@@ -8269,12 +8278,14 @@
   "mobileapp/src/screens/HQOverview.proposals.test.tsx": {
     "cases": [
       "PHP2-005",
-      "PHP5-004"
+      "PHP5-004",
+      "UDC-007"
     ],
     "selectors": [
       "PHP2-005 HQOverview renders non-blocking Proposals separately from Needs Input and hides Always allow on irreversible or L3/L4 proposals",
       "PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview",
-      "PHP5-004 HQOverview renders calm High impact badge strictly for high harm_tier proposals"
+      "PHP5-004 HQOverview renders calm High impact badge strictly for high harm_tier proposals",
+      "UDC-007 HQOverview renders Blocking before HQ Suggestions with optional dismiss reason, and HQCalibrationSection triggers override, omission, and Save to KB"
     ]
   },
   "mobileapp/src/screens/HQOverview.test.tsx": {
@@ -10351,7 +10362,8 @@
   "tests/contracts/http-contract.json": {
     "cases": [
       "HGD-007",
-      "HITL-008"
+      "HITL-008",
+      "UDC-003"
     ],
     "selectors": [
       "\"hq-overview\"",
@@ -10517,7 +10529,8 @@
       "HITL-008",
       "WFP-003",
       "SSD-004",
-      "W2H-003"
+      "W2H-003",
+      "UDC-003"
     ],
     "selectors": [
       "async function start"
@@ -10865,6 +10878,16 @@
     "selectors": [
       "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
       "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
+    ]
+  },
+  "internal/advice/overrides_test.go": {
+    "cases": [
+      "UDC-001",
+      "UDC-002"
+    ],
+    "selectors": [
+      "TestUDC001ExpireStaleIdempotent",
+      "TestUDC002OverridesAndCalibrationSnapshot"
     ]
   }
 }

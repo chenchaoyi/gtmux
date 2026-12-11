@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   canAlwaysAllowProposal,
   type HQOverviewItem,
@@ -36,6 +36,7 @@ export function HQOverview({
   wide,
   onMatter,
   onProposalAct,
+  onOpenCalibration,
   busyProposalId,
   proposalError,
 }: {
@@ -44,11 +45,18 @@ export function HQOverview({
   zh: boolean;
   wide?: boolean;
   onMatter: (id: string) => void;
-  onProposalAct?: (proposal: HQProposal, action: HQProposalAction) => void | Promise<void>;
+  onProposalAct?: (
+    proposal: HQProposal,
+    action: HQProposalAction,
+    reason?: string,
+  ) => void | Promise<void>;
+  onOpenCalibration?: () => void;
   busyProposalId?: string | null;
   proposalError?: string | null;
 }) {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [reasonOpenIds, setReasonOpenIds] = useState<Set<string>>(new Set());
+  const [dismissReasons, setDismissReasons] = useState<Record<string, string>>({});
   const t = (en: string, cn: string) => (zh ? cn : en);
   const proposals = useMemo(
     () => (Array.isArray(data.overview.proposals) ? data.overview.proposals : []),
@@ -61,7 +69,7 @@ export function HQOverview({
   const groups = [
     {
       key: 'needs-input',
-      title: t('Needs input', '待你处理'),
+      title: t('Needs input · Blocking', '待你处理 · 阻塞待决'),
       items:
         data.overview.human_input ??
         data.overview.needs_input.filter(i => {
@@ -100,6 +108,8 @@ export function HQOverview({
       : initial;
     return { ...group, all, items, previewCount: initial.length };
   });
+  const blockingGroup = groups[0];
+  const ongoingGroups = groups.slice(1);
   const onHoldAll = [...matters.values()].filter(m => isHeldMatter(m, data.conversations));
   const onHoldOpen = expanded.has('on-hold');
   const onHoldPreview = (data.overview.on_hold ?? []).filter(i =>
@@ -116,6 +126,32 @@ export function HQOverview({
       next.has(key) ? next.delete(key) : next.add(key);
       return next;
     });
+  const toggleReasonInput = (proposalId: string) =>
+    setReasonOpenIds(prev => {
+      const next = new Set(prev);
+      next.has(proposalId) ? next.delete(proposalId) : next.add(proposalId);
+      return next;
+    });
+  const handleDismissProposal = (proposal: HQProposal) => {
+    const trimmedReason = (dismissReasons[proposal.id] ?? '').trim();
+    if (trimmedReason) {
+      onProposalAct?.(proposal, 'dismiss', trimmedReason);
+    } else {
+      onProposalAct?.(proposal, 'dismiss');
+    }
+    setDismissReasons(prev => {
+      if (!(proposal.id in prev)) return prev;
+      const next = { ...prev };
+      delete next[proposal.id];
+      return next;
+    });
+    setReasonOpenIds(prev => {
+      if (!prev.has(proposal.id)) return prev;
+      const next = new Set(prev);
+      next.delete(proposal.id);
+      return next;
+    });
+  };
   const card = (item: HQOverviewItem, solo: boolean, compactStamp = false) => {
     const matter = matters.get(item.matter_id);
     if (!matter) return null;
@@ -176,15 +212,43 @@ export function HQOverview({
       </TouchableOpacity>
     );
   };
+  const renderGroup = (group: (typeof groups)[number]) => (
+    <View key={group.key} testID={`hq-group-${group.key}`}>
+      <View style={s.sectionHead}>
+        <Text accessibilityRole="header" style={[s.sectionTitle, {color: pal.fg}]}>{group.title}</Text>
+        <Text style={[s.count, {color: pal.fg2}]}>{group.items.length} / {group.all.length}</Text>
+      </View>
+      <View style={[styles.cards, wide && styles.currentGrid]}>
+        {group.items.length === 0 && <Text style={[s.empty, {color: pal.fg2}]}>{group.empty}</Text>}
+        {group.items.map(item => card(item, group.items.length === 1, group.key === 'needs-input'))}
+      </View>
+      {more(group)}
+    </View>
+  );
   return (
     <>
+      {renderGroup(blockingGroup)}
       {proposals.length > 0 && (
         <View testID="hq-proposals-section" style={styles.proposalsSection}>
           <View style={s.sectionHead}>
-            <Text accessibilityRole="header" style={[s.sectionTitle, {color: pal.fg}]}>
-              {t('Proposals', '主动建议')}
-            </Text>
-            <Text style={[s.count, {color: pal.fg2}]}>{proposals.length}</Text>
+            <View style={styles.proposalTitleRow}>
+              <Text accessibilityRole="header" style={[s.sectionTitle, {color: pal.fg}]}>
+                {t('HQ Suggestions', 'HQ 建议')}
+              </Text>
+              <Text style={[s.count, {color: pal.fg2}]}>{proposals.length}</Text>
+            </View>
+            {onOpenCalibration && (
+              <TouchableOpacity
+                testID="hq-open-calibration"
+                accessibilityRole="button"
+                onPress={onOpenCalibration}
+                style={styles.tuneLink}
+              >
+                <Text style={[styles.tuneLinkText, {color: BRAND}]}>
+                  {t('Tune HQ', '调教 HQ')}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
           <Text style={[styles.proposalsSubtitle, {color: pal.fg2}]}>
             {t('Non-blocking · act when convenient', '非阻塞 · 方便时处理')}
@@ -199,6 +263,8 @@ export function HQOverview({
               const busy = busyProposalId === proposal.id;
               const irreversible = proposal.reversibility === 'irreversible';
               const showAlways = canAlwaysAllowProposal(proposal);
+              const reasonOpen = reasonOpenIds.has(proposal.id);
+              const reasonDraft = dismissReasons[proposal.id] ?? '';
               return (
                 <View
                   key={proposal.id}
@@ -277,6 +343,31 @@ export function HQOverview({
                       {proposal.proposed_action}
                     </Text>
                   )}
+                  {reasonOpen && (
+                    <TextInput
+                      testID={`hq-proposal-reason-${proposal.id}`}
+                      accessibilityLabel={t('Optional reason for dismissing', '可选的忽略原因')}
+                      value={reasonDraft}
+                      editable={!busy}
+                      onChangeText={val =>
+                        setDismissReasons(prev => ({ ...prev, [proposal.id]: val }))
+                      }
+                      placeholder={t(
+                        'Optional reason for HQ calibration…',
+                        '可选：写下忽略原因，帮助调教 HQ…',
+                      )}
+                      placeholderTextColor={pal.fg3}
+                      returnKeyType="done"
+                      style={[
+                        styles.reasonInput,
+                        {
+                          color: pal.fg,
+                          backgroundColor: pal.bg,
+                          borderColor: pal.divider,
+                        },
+                      ]}
+                    />
+                  )}
                   <View style={styles.proposalActions}>
                     <TouchableOpacity
                       testID={`hq-proposal-act-${proposal.id}-approve`}
@@ -311,7 +402,7 @@ export function HQOverview({
                       testID={`hq-proposal-act-${proposal.id}-dismiss`}
                       accessibilityRole="button"
                       disabled={busy}
-                      onPress={() => onProposalAct?.(proposal, 'dismiss')}
+                      onPress={() => handleDismissProposal(proposal)}
                       style={[
                         styles.proposalBtn,
                         {backgroundColor: pal.bg, borderColor: pal.divider},
@@ -339,6 +430,25 @@ export function HQOverview({
                         </Text>
                       </TouchableOpacity>
                     )}
+                    <TouchableOpacity
+                      testID={`hq-proposal-reason-toggle-${proposal.id}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: reasonOpen }}
+                      disabled={busy}
+                      onPress={() => toggleReasonInput(proposal.id)}
+                      style={[
+                        styles.reasonToggleBtn,
+                        {
+                          backgroundColor: reasonOpen ? pal.rowSelected : pal.surface,
+                          borderColor: pal.divider,
+                        },
+                        busy && styles.proposalBtnDisabled,
+                      ]}
+                    >
+                      <Text style={[styles.reasonToggleText, {color: pal.fg2}]}>
+                        {reasonOpen ? t('Hide reason', '收起原因') : t('Add reason', '写原因')}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 </View>
               );
@@ -351,19 +461,7 @@ export function HQOverview({
           {t('Current matters', '当前事项')}
         </Text>
       </View>}
-      {groups.map(group => (
-        <View key={group.key} testID={`hq-group-${group.key}`}>
-          <View style={s.sectionHead}>
-            <Text accessibilityRole="header" style={[s.sectionTitle, {color: pal.fg}]}>{group.title}</Text>
-            <Text style={[s.count, {color: pal.fg2}]}>{group.items.length} / {group.all.length}</Text>
-          </View>
-          <View style={[styles.cards, wide && styles.currentGrid]}>
-            {group.items.length === 0 && <Text style={[s.empty, {color: pal.fg2}]}>{group.empty}</Text>}
-            {group.items.map(item => card(item, group.items.length === 1, group.key === 'needs-input'))}
-          </View>
-          {more(group)}
-        </View>
-      ))}
+      {ongoingGroups.map(renderGroup)}
       {onHoldAll.length > 0 && (
         <View key="on-hold">
           <TouchableOpacity
@@ -457,6 +555,15 @@ const styles = StyleSheet.create({
   onHoldCards: { marginTop: 10 },
   currentGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   proposalsSection: { marginBottom: 8 },
+  proposalTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  tuneLink: {
+    minHeight: 44,
+    paddingHorizontal: 8,
+    marginTop: 6,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  tuneLinkText: { fontSize: 13, fontWeight: '600' },
   proposalsSubtitle: { fontSize: 12, lineHeight: 16, marginTop: -6, marginBottom: 10 },
   proposalError: { fontSize: 12, lineHeight: 16, marginBottom: 8 },
   proposalCard: {
@@ -477,6 +584,14 @@ const styles = StyleSheet.create({
   proposalAge: { fontSize: 11, marginLeft: 2 },
   proposalSummary: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
   proposalDetail: { fontSize: 13, lineHeight: 18 },
+  reasonInput: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    fontSize: 13,
+  },
   proposalActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   proposalBtn: {
     minHeight: 44,
@@ -491,6 +606,16 @@ const styles = StyleSheet.create({
   proposalBtnDisabled: { opacity: 0.5 },
   proposalBtnText: { fontSize: 13, fontWeight: '600' },
   proposalBtnPrimaryText: { fontSize: 13, fontWeight: '600', color: '#FFFFFF' },
+  reasonToggleBtn: {
+    minHeight: 44,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  reasonToggleText: { fontSize: 12.5, fontWeight: '600' },
   more: {minHeight: 56, marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12},
   moreText: {flex: 1, gap: 3},
   moreCaption: {textAlign: 'left', marginTop: 0},

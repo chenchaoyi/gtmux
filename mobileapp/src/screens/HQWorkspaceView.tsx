@@ -146,13 +146,18 @@ export function HQWorkspaceView(
     setFailed(true);
   }, []);
   const handleProposalAct = useCallback(
-    async (proposal: HQProposal, action: HQProposalAction) => {
+    async (proposal: HQProposal, action: HQProposalAction, reason?: string) => {
       if (busyProposalId || typeof client.hqProposalAct !== 'function') return;
       const actClient = client;
+      const trimmedReason = reason?.trim();
       setBusyProposalId(proposal.id);
       setProposalError(null);
       try {
-        await actClient.hqProposalAct({ id: proposal.id, action });
+        await actClient.hqProposalAct({
+          id: proposal.id,
+          action,
+          ...(trimmedReason ? { reason: trimmedReason } : {}),
+        });
         if (!mountedRef.current || clientRef.current !== actClient) return;
         retry.current();
       } catch (error) {
@@ -343,7 +348,11 @@ export function HQWorkspaceView(
         })}
       </React.Fragment>
     );
-  const talk = (text?: string, door?: HQResourceRequest['page']) => {
+  const talk = (
+    text?: string,
+    door?: HQResourceRequest['page'],
+    tab?: HQResourceRequest['tab'],
+  ) => {
     const reading = resources.readings.board;
     if (reading.value !== undefined || reading.failed) {
       setBoardCache({
@@ -360,7 +369,7 @@ export function HQWorkspaceView(
       });
     }
     setPrefill(text);
-    setResource(door ? { page: door, at: Date.now() } : undefined);
+    setResource(door ? { page: door, ...(tab ? { tab } : {}), at: Date.now() } : undefined);
     setPage('console');
   };
   return (
@@ -477,6 +486,7 @@ export function HQWorkspaceView(
             wide={contentWidth / fontScale >= 700}
             onMatter={setSelected}
             onProposalAct={handleProposalAct}
+            onOpenCalibration={() => talk(undefined, 'knowledge', 'calibration')}
             busyProposalId={busyProposalId}
             proposalError={proposalError}
           />

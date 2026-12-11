@@ -43,15 +43,98 @@ func hqProposalsJSON(all bool) ([]byte, error) {
 	if list == nil {
 		list = []hqworkspace.Proposal{}
 	}
+	reconcileExpiredProposalAdvice(now)
 	var stats []advice.AboutStats
 	if adv, err := advice.List(); err == nil {
-		stats = advice.StatsByAbout(adv, 0)
+		stats = advice.StatsByAboutAt(adv, now, 0)
+		if overrides, err := advice.LoadOverrides(); err == nil && len(overrides) > 0 {
+			stats = advice.ApplyOverrides(stats, overrides)
+		}
 	}
 	return json.Marshal(hqProposalsPayload{
 		Proposals:   list,
 		AdviceStats: stats,
 		Presence:    hq.LoadPresence(),
 	})
+}
+
+func reconcileExpiredProposalAdvice(now int64) {
+	allProps, err := workspaceStore().ListProposals(true, now)
+	if err != nil || len(allProps) == 0 {
+		return
+	}
+	adv, err := advice.List()
+	if err != nil || len(adv) == 0 {
+		return
+	}
+	openAdv := make(map[string]bool, len(adv))
+	for _, a := range adv {
+		if a.Open() {
+			openAdv[a.ID] = true
+		}
+	}
+	for _, p := range allProps {
+		if p.Status == hqworkspace.ProposalStatusExpired && p.AdviceID != "" && openAdv[p.AdviceID] {
+			_ = advice.Mark(p.AdviceID, advice.Moot, "proposal expired", now)
+			delete(openAdv, p.AdviceID)
+		}
+	}
+}
+
+func hqCalibrationJSON() ([]byte, error) {
+	now := time.Now().Unix()
+	reconcileExpiredProposalAdvice(now)
+	expired, _ := advice.ExpireStale(now, advice.DefaultAdviceTTLSec)
+	snap, err := advice.BuildCalibrationSnapshot(now, 30*86400)
+	if err != nil {
+		return nil, err
+	}
+	snap.ExpiredStale = expired
+	return json.Marshal(snap)
+}
+
+func hqCalibrationOverrideJSON(req server.HQCalibrationOverrideRequest) ([]byte, error) {
+	now := time.Now().Unix()
+	if _, err := advice.SetOverride(req.About, req.Mode, req.Reason, now); err != nil {
+		return nil, err
+	}
+	modeLabel := strings.TrimSpace(req.Mode)
+	if modeLabel == "" {
+		modeLabel = "auto"
+	}
+	events.Append(events.Record{
+		Event:   "gtmux:audit:hq-calibration",
+		Summary: fmt.Sprintf("override %s=%s", strings.TrimSpace(req.About), modeLabel),
+	})
+	return hqCalibrationJSON()
+}
+
+func hqCalibrationOmissionJSON(req server.HQCalibrationOmissionRequest) ([]byte, error) {
+	now := time.Now().Unix()
+	about := strings.TrimSpace(req.About)
+	if about == "" {
+		about = "general"
+	}
+	harm := strings.TrimSpace(req.Harm)
+	if harm == "" {
+		harm = advice.HarmMedium
+	}
+	id, err := advice.RecordOmission(req.What, req.Why, about, harm, now)
+	if err != nil {
+		return nil, err
+	}
+	events.Append(events.Record{
+		Event:   "gtmux:audit:hq-calibration",
+		Summary: fmt.Sprintf("omission %s (%s/%s)", id, about, harm),
+	})
+	snap, err := advice.BuildCalibrationSnapshot(now, 30*86400)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(struct {
+		ID       string                     `json:"id"`
+		Snapshot advice.CalibrationSnapshot `json:"snapshot"`
+	}{ID: id, Snapshot: snap})
 }
 
 func hqProposalCreateWithAdvice(in hqworkspace.ProposalInput, now int64) (hqworkspace.Proposal, error) {
@@ -176,6 +259,8 @@ func cmdHQDispatch(args []string) int {
 			return cmdHQWorkspace(args[1:])
 		case "proposals":
 			return cmdHQProposals(args[1:])
+		case "calibration":
+			return cmdHQCalibration(args[1:])
 		case "notify":
 			return cmdHQNotify(args[1:])
 		}
@@ -549,5 +634,137 @@ func runHQNotify(args []string) error {
 		return nil
 	}
 	fmt.Printf("sent hq-highlight to %d device(s) (presence=%s)\n", res.Sent, res.Presence)
+	return nil
+}
+
+func cmdHQCalibration(args []string) int {
+	if len(args) > 0 && (args[0] == "-h" || args[0] == "--help" || args[0] == "help") {
+		hqCalibrationUsage()
+		return 0
+	}
+	var err error
+	if len(args) == 0 || strings.HasPrefix(args[0], "-") {
+		err = cmdHQCalibrationStatus(args)
+	} else {
+		switch args[0] {
+		case "status", "list", "show":
+			err = cmdHQCalibrationStatus(args[1:])
+		case "override", "set":
+			err = cmdHQCalibrationOverride(args[1:])
+		case "omission", "report-omission":
+			err = cmdHQCalibrationOmission(args[1:])
+		default:
+			err = fmt.Errorf("unknown subcommand %q (want status, override, or omission)", args[0])
+		}
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gtmux hq calibration:", err)
+		return 1
+	}
+	return 0
+}
+
+func hqCalibrationUsage() {
+	i18n.Say(`usage: gtmux hq calibration <subcommand> [flags]
+  status [--json]                                               # show 30d scorecard, overrides & recent feedback
+  override --about <cat> --mode auto|normal|quiet [--reason ...] [--json]
+  omission --what "..." [--about <cat>] [--harm low|medium|high] [--why ...] [--json]`,
+		`用法：gtmux hq calibration <子命令> [参数]
+  status [--json]                                               # 查看 30 天校准成绩单、分类覆盖与近期反馈
+  override --about <类别> --mode auto|normal|quiet [--reason ...] [--json]
+  omission --what "..." [--about <类别>] [--harm low|medium|high] [--why ...] [--json]`)
+}
+
+func cmdHQCalibrationStatus(args []string) error {
+	fs := flag.NewFlagSet("hq calibration status", flag.ContinueOnError)
+	asJSON := fs.Bool("json", false, "output JSON")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	b, err := hqCalibrationJSON()
+	if err != nil {
+		return err
+	}
+	if *asJSON {
+		fmt.Println(string(b))
+		return nil
+	}
+	var snap advice.CalibrationSnapshot
+	if err := json.Unmarshal(b, &snap); err != nil {
+		return err
+	}
+	i18n.Say(fmt.Sprintf("HQ calibration (%dd): %d given · %d taken · %d declined · %d omissions",
+		snap.WindowDays, snap.Tally.Given, snap.Tally.Taken, snap.Tally.Declined, snap.Tally.Omissions),
+		fmt.Sprintf("HQ 校准（近 %d 天）：提议 %d · 采纳 %d · 忽略 %d · 漏报 %d",
+			snap.WindowDays, snap.Tally.Given, snap.Tally.Taken, snap.Tally.Declined, snap.Tally.Omissions))
+	for _, st := range snap.Categories {
+		rate := "—"
+		if st.HasRate {
+			rate = fmt.Sprintf("%.0f%%", st.TakenRate*100)
+		}
+		fmt.Printf("  %-18s %-10s %d/%d (%s)\n", st.About, st.EffectiveMode, st.Taken, st.Taken+st.Declined, rate)
+	}
+	return nil
+}
+
+func cmdHQCalibrationOverride(args []string) error {
+	fs := flag.NewFlagSet("hq calibration override", flag.ContinueOnError)
+	about := fs.String("about", "", "category name")
+	mode := fs.String("mode", "auto", "override mode: auto | normal | quiet")
+	reason := fs.String("reason", "", "optional short note")
+	asJSON := fs.Bool("json", false, "output JSON")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	b, err := hqCalibrationOverrideJSON(server.HQCalibrationOverrideRequest{
+		About:  *about,
+		Mode:   *mode,
+		Reason: *reason,
+	})
+	if err != nil {
+		return err
+	}
+	if *asJSON {
+		fmt.Println(string(b))
+		return nil
+	}
+	i18n.Say(fmt.Sprintf("✓ calibration override set: %s -> %s", strings.TrimSpace(*about), strings.TrimSpace(*mode)),
+		fmt.Sprintf("✓ 已更新 HQ 校准覆盖：%s → %s", strings.TrimSpace(*about), strings.TrimSpace(*mode)))
+	return nil
+}
+
+func cmdHQCalibrationOmission(args []string) error {
+	fs := flag.NewFlagSet("hq calibration omission", flag.ContinueOnError)
+	what := fs.String("what", "", "what HQ missed")
+	about := fs.String("about", "general", "category name")
+	harm := fs.String("harm", "medium", "harm tier: low | medium | high")
+	why := fs.String("why", "", "optional context")
+	asJSON := fs.Bool("json", false, "output JSON")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return nil
+		}
+		return err
+	}
+	b, err := hqCalibrationOmissionJSON(server.HQCalibrationOmissionRequest{
+		What:  *what,
+		About: *about,
+		Harm:  *harm,
+		Why:   *why,
+	})
+	if err != nil {
+		return err
+	}
+	if *asJSON {
+		fmt.Println(string(b))
+		return nil
+	}
+	i18n.Say("✓ omission recorded for HQ calibration", "✓ 已记录 HQ 漏报反馈，将用于后续校准")
 	return nil
 }

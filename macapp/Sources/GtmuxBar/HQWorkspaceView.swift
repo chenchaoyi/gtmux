@@ -33,6 +33,7 @@ struct HQWorkspaceView: View {
                         l10n: l10n,
                         store: store.resources,
                         page: page,
+                        workspace: store,
                         onOverview: { store.select(.overview) },
                         onAskHQ: { prompt in
                             if !store.prepareExistingWorkReview(body: prompt) {

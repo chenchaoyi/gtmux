@@ -8,11 +8,17 @@ protocol HQWorkspaceServing {
     func act(_ action: HQWorkspaceAction) throws
     func drain() throws
     func actOnProposal(id: String, action: String, reason: String?) async throws
+    func fetchCalibration() async throws -> HQCalibrationSnapshot
+    func setCalibrationOverride(about: String, mode: String, reason: String?) async throws -> HQCalibrationSnapshot
+    func reportCalibrationOmission(what: String, about: String, harm: String, why: String?) async throws -> HQCalibrationSnapshot
 }
 
 extension HQWorkspaceServing {
     func summary() throws -> HQWorkspaceSnapshot { try snapshot() }
     func actOnProposal(id: String, action: String, reason: String?) async throws {}
+    func fetchCalibration() async throws -> HQCalibrationSnapshot { HQCalibrationSnapshot() }
+    func setCalibrationOverride(about: String, mode: String, reason: String?) async throws -> HQCalibrationSnapshot { HQCalibrationSnapshot() }
+    func reportCalibrationOmission(what: String, about: String, harm: String, why: String?) async throws -> HQCalibrationSnapshot { HQCalibrationSnapshot() }
 }
 
 struct HQWorkspaceClient: HQWorkspaceServing {
@@ -80,6 +86,16 @@ struct HQWorkspaceClient: HQWorkspaceServing {
         _ = try call(["act", "--stdin", "--json"], input: e.encode(action))
     }
     func drain() throws { _ = try call(["drain", "--json"]) }
+    private func runAsync(_ args: [String], input: Data? = nil) async throws -> Data {
+        let runner = execute
+        let result: (status: Int32, stdout: String, stderr: String) = await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                cont.resume(returning: runner(args, input))
+            }
+        }
+        return try response(result)
+    }
+
     func actOnProposal(id: String, action: String, reason: String?) async throws {
         var args = ["hq", "proposals", "act", "--id", id, "--action", action]
         if let reason {
@@ -89,13 +105,39 @@ struct HQWorkspaceClient: HQWorkspaceServing {
             }
         }
         args.append("--json")
-        let runner = execute
-        let result: (status: Int32, stdout: String, stderr: String) = await withCheckedContinuation { cont in
-            DispatchQueue.global(qos: .userInitiated).async {
-                cont.resume(returning: runner(args, nil))
+        _ = try await runAsync(args)
+    }
+
+    func fetchCalibration() async throws -> HQCalibrationSnapshot {
+        let data = try await runAsync(["hq", "calibration", "status", "--json"])
+        return try decode(data)
+    }
+
+    func setCalibrationOverride(about: String, mode: String, reason: String?) async throws -> HQCalibrationSnapshot {
+        var args = ["hq", "calibration", "override", "--about", about, "--mode", mode]
+        if let reason {
+            let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                args += ["--reason", trimmed]
             }
         }
-        _ = try response(result)
+        args.append("--json")
+        let data = try await runAsync(args)
+        return try decode(data)
+    }
+
+    func reportCalibrationOmission(what: String, about: String, harm: String, why: String?) async throws -> HQCalibrationSnapshot {
+        var args = ["hq", "calibration", "omission", "--what", what, "--about", about, "--harm", harm]
+        if let why {
+            let trimmed = why.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                args += ["--why", trimmed]
+            }
+        }
+        args.append("--json")
+        let data = try await runAsync(args)
+        let wrapped: HQCalibrationOmissionResponse = try decode(data)
+        return wrapped.snapshot
     }
 }
 

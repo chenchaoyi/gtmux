@@ -1,16 +1,36 @@
 import Foundation
 
+/// Unified two-tier decision inbox counts (Blocking items + non-blocking HQ Suggestions).
+struct HQOverviewDecisions: Codable, Equatable, Sendable {
+    var blockingCount: Int
+    var suggestionsCount: Int
+    var totalCount: Int
+}
+
 struct HQOverviewSnapshot: Decodable {
     var humanInput: [HQOverviewItem]? = nil
     var awaitingHq: [HQOverviewItem]? = nil
     var onHold: [HQOverviewItem]? = nil
     var proposals: [HQProposal]? = nil
+    var decisions: HQOverviewDecisions? = nil
     var generatedAt: Int64
     var since: Int64
     var needsInput: [HQOverviewItem]
     var following: [HQOverviewItem]
     var recent: [HQOverviewChange]
     var recentTotal: Int
+
+    /// Explicit server-provided decision counts, falling back to local counts for older CLIs.
+    var resolvedDecisions: HQOverviewDecisions {
+        if let decisions { return decisions }
+        let blocking = humanInput?.count ?? 0
+        let suggestions = proposals?.count ?? 0
+        return HQOverviewDecisions(
+            blockingCount: blocking,
+            suggestionsCount: suggestions,
+            totalCount: blocking + suggestions
+        )
+    }
 }
 struct HQOverviewItem: Decodable, Identifiable {
     var matterId: String
@@ -93,6 +113,18 @@ enum HQOverviewModel {
     }
     static func proposals(in snapshot: HQWorkspaceSnapshot?) -> [HQProposal] {
         snapshot?.overview?.proposals ?? []
+    }
+    static func decisions(in snapshot: HQWorkspaceSnapshot?) -> HQOverviewDecisions {
+        if let explicit = snapshot?.overview?.decisions {
+            return explicit
+        }
+        let blocking = snapshot?.overview?.humanInput?.count ?? HQMatterGroup.needsInput.matters(in: snapshot).count
+        let suggestions = snapshot?.overview?.proposals?.count ?? 0
+        return HQOverviewDecisions(
+            blockingCount: blocking,
+            suggestionsCount: suggestions,
+            totalCount: blocking + suggestions
+        )
     }
     static func snippet(_ body: String) -> AttributedString {
         var text = (try? AttributedString(markdown: body)) ?? AttributedString(body)

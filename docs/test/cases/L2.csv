@@ -520,7 +520,8 @@ MAP-8c722e686be5,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,
 MAP-6cde1202d0f1,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,220,reviewed-selector,TestPhase1OldObservationDeferralAndSchemaMigration,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-05f8c00db7ff,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,281,reviewed-selector,TestPhase1ExactAttributionAndAmbiguity,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-e52d8982cd3d,L2,go:internal,internal/hqworkspace/proposals_pbt_test.go,9,reviewed-selector,TestPBT025_ProposalStateMachineIrreversibilityAndVisibilityInvariants,False,PBT-025
-MAP-ee7544692785,L2,go:internal,internal/hqworkspace/proposals_test.go,8,reviewed-selector,TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection,False,PHP2-003
+MAP-ee7544692785,L2,go:internal,internal/hqworkspace/proposals_test.go,8,reviewed-selector,TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection,False,"PHP2-003,UDC-003"
+MAP-a0d9aa8cbcba,L2,go:internal,internal/hqworkspace/proposals_test.go,75,reviewed-selector,TestUDC003OverviewDecisionsSummary,False,"PHP2-003,UDC-003"
 MAP-13073625e63f,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,5,reviewed-selector,TestHRF002DueDeferredReportKeepsItsConsumedReservation,False,"HRF-002,HRF-003"
 MAP-f939c98ca273,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,20,reviewed-selector,TestHRF003PairedRelayRetainsEarlierMatchingStop,False,"HRF-002,HRF-003"
 MAP-6655d6f58f73,L2,reviewed implementation,internal/hqworkspace/triage_test.go,8,reviewed-selector,TestWorkspaceTriageAssessment,False,"HPT-001,HRR-003"
@@ -811,8 +812,9 @@ MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37
 MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
-MAP-2d7a8e3f9bff,L2,go:internal,internal/server/hq_proactive_test.go,13,reviewed-selector,TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup,False,"PHP2-003,PHP2-004,PBT-025"
-MAP-65a51e73d1d0,L2,go:internal,internal/server/hq_proactive_test.go,127,reviewed-selector,TestPBT025_HQNotifyGateRateQuietAndDedupInvariants,False,"PHP2-003,PHP2-004,PBT-025"
+MAP-2d7a8e3f9bff,L2,go:internal,internal/server/hq_proactive_test.go,13,reviewed-selector,TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
+MAP-65a51e73d1d0,L2,go:internal,internal/server/hq_proactive_test.go,191,reviewed-selector,TestPBT025_HQNotifyGateRateQuietAndDedupInvariants,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
+MAP-d92338b88ea8,L2,go:internal,internal/server/hq_proactive_test.go,127,reviewed-selector,TestUDC004CalibrationEndpoints,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -1085,7 +1087,7 @@ MAP-700b6c8e3834,L2,reviewed implementation,internal/server/web/design-consisten
 MAP-5b5110a4affc,L2,reviewed implementation,internal/server/web/design-consistency.test.cjs,173,reviewed-selector,generated document contract offers,False,"DFC-002,DFC-003,DFC-004,DFC-007,DFC-009"
 MAP-92676feada09,L2,reviewed implementation,internal/server/web/design-recovery.test.cjs,46,reviewed-selector,DFR-001,False,DFR-001
 MAP-e63e89176901,L2,reviewed implementation,internal/server/web/execution-chain.test.cjs,8,reviewed-selector,"CRX-005 adjacent equal process presentations retain count, order and distinct arguments",False,CRX-005
-MAP-cdb9c8acd3eb,L2,go:testdata,internal/server/web/hq-hub.test.cjs,948,reviewed-selector,"PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004"
+MAP-cdb9c8acd3eb,L2,go:testdata,internal/server/web/hq-hub.test.cjs,948,reviewed-selector,"PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",False,"WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005"
 MAP-d8a43e052824,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,39,reviewed-selector,HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH,False,"HITL-007,HCS-005,CHO-002"
 MAP-aeb3eacd9176,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,94,reviewed-selector,"HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",False,"HITL-007,HCS-005,CHO-002"
 MAP-e73758978a96,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,180,reviewed-selector,HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable,False,"HITL-007,HCS-005,CHO-002"
@@ -1169,13 +1171,14 @@ MAP-13000f6f2e66,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterB
 MAP-4c7b07ad7d86,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQMatterBriefingTests.swift,126,reviewed-selector,testBriefingCardAndActionBarRenderForActiveAndClosedMatters,False,HITL-005
 MAP-b4f647d0a506,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift,44,reviewed-selector,testCanonicalGroupsAndHiddenCountIgnoreEndedMergedStaleAndDuplicateRows,False,"MC-HQ-OVERVIEW-STATE,MC-HQ-OVERVIEW-BRIEF"
 MAP-67fdd9c30f6e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOverviewClarityTests.swift,63,reviewed-selector,testCurrentAssessmentTakesPriorityWithoutBorrowingReceiptOrMetadataTime,False,"MC-HQ-OVERVIEW-STATE,MC-HQ-OVERVIEW-BRIEF"
-MAP-6e37fab03ab6,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,124,reviewed-selector,testProposalDecodingWithAndWithoutProposalsField,False,"PHP2-005,PHP5-004"
-MAP-b73c2670e4dc,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,165,reviewed-selector,testAllowsStandingAutoGating,False,"PHP2-005,PHP5-004"
-MAP-8b9786487c8d,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,176,reviewed-selector,testClientActOnProposalCLIArgs,False,"PHP2-005,PHP5-004"
-MAP-7db130c7c7dc,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,203,reviewed-selector,testStoreActOnProposalStateTransitionsAndRefresh,False,"PHP2-005,PHP5-004"
-MAP-9ec0e15ce678,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,240,reviewed-selector,testStoreActOnProposalErrorHandling,False,"PHP2-005,PHP5-004"
-MAP-dde660cf070c,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,257,reviewed-selector,testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow,False,"PHP2-005,PHP5-004"
-MAP-645875548aa6,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,311,reviewed-selector,testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper,False,"PHP2-005,PHP5-004"
+MAP-6e37fab03ab6,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,124,reviewed-selector,testProposalDecodingWithAndWithoutProposalsField,False,"PHP2-005,PHP5-004,UDC-006"
+MAP-b73c2670e4dc,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,165,reviewed-selector,testAllowsStandingAutoGating,False,"PHP2-005,PHP5-004,UDC-006"
+MAP-8b9786487c8d,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,176,reviewed-selector,testClientActOnProposalCLIArgs,False,"PHP2-005,PHP5-004,UDC-006"
+MAP-7db130c7c7dc,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,203,reviewed-selector,testStoreActOnProposalStateTransitionsAndRefresh,False,"PHP2-005,PHP5-004,UDC-006"
+MAP-9ec0e15ce678,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,240,reviewed-selector,testStoreActOnProposalErrorHandling,False,"PHP2-005,PHP5-004,UDC-006"
+MAP-dde660cf070c,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,257,reviewed-selector,testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow,False,"PHP2-005,PHP5-004,UDC-006"
+MAP-645875548aa6,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,311,reviewed-selector,testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper,False,"PHP2-005,PHP5-004,UDC-006"
+MAP-cc57d1826559,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,328,reviewed-selector,testUDC006CalibrationModelsAndDecisionsCounts,False,"PHP2-005,PHP5-004,UDC-006"
 MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,222,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
 MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,"USG-CMP-004,AGY-LMT-002"
 MAP-c4231cd4ede9,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,6,reviewed-selector,testLAP005CanonicalFileLinkUsesSeparateArguments,False,LAP-005
@@ -1254,7 +1257,7 @@ MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,46,reviewed-selector,RN fake / Go contract:,False,CT-HTTP
 MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,53,reviewed-selector,RN client consumes original ordinals,False,CT-HTTP
 MAP-ce6389608028,L2,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,reviewed-selector,"DAG-002 over the demo world, with a directory that has all four marks, every agent row has one",False,DAG-002
-MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005"
+MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005,UDC-003"
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
 MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011"
@@ -1400,9 +1403,10 @@ LEG-cf5b5be89d03,L2,RN / mobile harness,mobileapp/src/screens/HQHumanInputCard.t
 MAP-69af732bc29f,L2,reviewed implementation,mobileapp/src/screens/HQLiveEarlierReset.test.tsx,10,reviewed-selector,HQ retires the frozen live viewport on a new empty reset while reading an earlier session,False,HLS-001
 MAP-1763727d91ad,L2,reviewed implementation,mobileapp/src/screens/HQMatterBriefing.test.tsx,45,reviewed-selector,"renders stale Situation Briefing Card, HITL prefill actions with closure Alert confirmation, and collapsed withdrawn decisions",False,HITL-006
 MAP-dd8d104bf1d7,L2,reviewed implementation,mobileapp/src/screens/HQMatterBriefing.test.tsx,171,reviewed-selector,renders healthy active working session briefing in English without staleness warning,False,HITL-006
-MAP-029cb9cc1451,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,112,reviewed-selector,PHP2-005 HQOverview renders non-blocking Proposals separately from Needs Input and hides Always allow on irreversible or L3/L4 proposals,False,"PHP2-005,PHP5-004"
-MAP-0b6c32140c09,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,186,reviewed-selector,PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview,False,"PHP2-005,PHP5-004"
-MAP-9de014f0fb15,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,229,reviewed-selector,PHP5-004 HQOverview renders calm High impact badge strictly for high harm_tier proposals,False,"PHP2-005,PHP5-004"
+MAP-029cb9cc1451,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,113,reviewed-selector,PHP2-005 HQOverview renders non-blocking Proposals separately from Needs Input and hides Always allow on irreversible or L3/L4 proposals,False,"PHP2-005,PHP5-004,UDC-007"
+MAP-0b6c32140c09,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,187,reviewed-selector,PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview,False,"PHP2-005,PHP5-004,UDC-007"
+MAP-9de014f0fb15,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,230,reviewed-selector,PHP5-004 HQOverview renders calm High impact badge strictly for high harm_tier proposals,False,"PHP2-005,PHP5-004,UDC-007"
+MAP-6d85e40ad0fd,L2,mobile:jest,mobileapp/src/screens/HQOverview.proposals.test.tsx,265,reviewed-selector,"UDC-007 HQOverview renders Blocking before HQ Suggestions with optional dismiss reason, and HQCalibrationSection triggers override, omission, and Save to KB",False,"PHP2-005,PHP5-004,UDC-007"
 LEG-ba61977b1dfa,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,11,test.each(),HQ summary retains distinct question: $title / $prompt,True,legacy-not-retrospectively-reviewed
 LEG-bd72cd6835fc,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,15,test,`HQ card shows an identical question once and keeps its reason (${zh}/${mode})`,True,legacy-not-retrospectively-reviewed
 LEG-68a52ff962ec,L2,RN / mobile harness,mobileapp/src/screens/HQOverview.test.tsx,28,test,`HQ remaining cards stay discoverable with fallback preview (wide=${wide})`,True,legacy-not-retrospectively-reviewed
@@ -2927,10 +2931,10 @@ MAP-7087d44de42a,L2,Go core / CLI / server,relay/relay_test.go,272,reviewed-sele
 MAP-cc2d322ce6d4,L2,CI / tooling,scripts/mac_widget_test.py,49,reviewed-selector,test_macs001_build_script_auto_detects_developer_id_outside_ci,False,MACS-001
 MAP-2a8e1df3263e,L2,reviewed implementation,tests/contracts/http-contract.cjs,5,reviewed-selector,async function observe,False,CT-HTTP
 MAP-c856d62bb0c7,L2,reviewed implementation,tests/contracts/http-contract.cjs,36,reviewed-selector,function verify,False,CT-HTTP
-MAP-aeaadc032b3b,L2,reviewed implementation,tests/contracts/http-contract.json,307,reviewed-selector,"""hq-overview""",False,"HGD-007,HITL-008"
-MAP-233816800d4e,L2,reviewed implementation,tests/contracts/http-contract.json,413,reviewed-selector,"""hq-detail-page""",False,"HGD-007,HITL-008"
+MAP-aeaadc032b3b,L2,reviewed implementation,tests/contracts/http-contract.json,307,reviewed-selector,"""hq-overview""",False,"HGD-007,HITL-008,UDC-003"
+MAP-233816800d4e,L2,reviewed implementation,tests/contracts/http-contract.json,418,reviewed-selector,"""hq-detail-page""",False,"HGD-007,HITL-008,UDC-003"
 MAP-184f052913f1,L2,reviewed implementation,tests/web/backend-contract.test.cjs,34,reviewed-selector,Web fake / Go contract:,False,CT-HTTP
-MAP-c9d3762e7230,L2,reviewed implementation,tests/web/fixture.cjs,59,reviewed-selector,async function start,False,"CT-HTTP,HITL-008,WFP-003,SSD-004,W2H-003"
+MAP-c9d3762e7230,L2,reviewed implementation,tests/web/fixture.cjs,59,reviewed-selector,async function start,False,"CT-HTTP,HITL-008,WFP-003,SSD-004,W2H-003,UDC-003"
 MAP-c5b3565396f2,L2,web:browser,tests/web/hq-hub-insights.test.cjs,7,reviewed-selector,"W2H-003 Executive Situation Board search & wikilink, Proactive HQ Proposals, Session Insights Coaching Review, and HQ Chat system wake notice",False,W2H-003
 MAP-e5604b1208c7,L2,reviewed implementation,tests/web/http-contract-validator.test.cjs,4,reviewed-selector,"wire contract rejects type, permission, ordinal, omission and security-header drift",False,CT-HTTP
 MAP-4d6e719d741b,L2,web:browser,tests/web/web-feature-parity.test.cjs,7,reviewed-selector,"WFP-003 Web HQ Hub tabs, Workbench All-Panes plain tile, in-app Layout Preset modal, and Settings Disconnect",False,WFP-003

@@ -335,6 +335,11 @@
           ],
           "overview": {
             "awaiting_hq": [],
+            "decisions": {
+              "blocking_count": 1,
+              "suggestions_count": 0,
+              "total_count": 1
+            },
             "following": [],
             "generated_at": 1700000000,
             "human_input": [

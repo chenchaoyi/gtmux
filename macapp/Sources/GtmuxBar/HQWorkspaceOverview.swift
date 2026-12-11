@@ -80,6 +80,15 @@ struct HQWorkspaceOverview: View {
             HStack(spacing: 7) {
                 StatusBadge(status: group.status, size: 17).accessibilityHidden(true)
                 Text(group.title(l10n)).font(HQTypography.section)
+                if group == .needsInput && !matters.isEmpty {
+                    Text(l10n.tr("Blocking", "阻塞待决"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.Status.waiting)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Theme.Status.waiting.opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
+                        .accessibilityIdentifier("hq-overview-blocking-badge")
+                }
                 Text("\(items.count) / \(matters.count)").font(HQTypography.body.monospacedDigit()).foregroundStyle(.secondary)
                     .accessibilityLabel(l10n.tr("Showing \(items.count) of \(matters.count)", "已显示 \(items.count) 项，共 \(matters.count) 项"))
                 Spacer(minLength: 4)
@@ -131,17 +140,34 @@ struct HQWorkspaceOverview: View {
 
     private func proposalsSection(_ proposals: [HQProposal]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-                    .accessibilityHidden(true)
-                Text(l10n.tr("Proposals", "主动提案")).font(HQTypography.section)
-                Text("\(proposals.count)")
-                    .font(HQTypography.body.monospacedDigit())
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
+                    Text(l10n.tr("HQ Suggestions", "HQ 建议")).font(HQTypography.section)
+                    Text("\(proposals.count)")
+                        .font(HQTypography.body.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Button {
+                        store.resources.knowledgeNavigation.sectionTab = .calibration
+                        store.select(.resource(.knowledge))
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 12, weight: .medium))
+                                .accessibilityHidden(true)
+                            Text(l10n.tr("Tune HQ", "调教 HQ"))
+                                .font(HQTypography.caption)
+                        }
+                    }
+                    .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                Spacer(minLength: 8)
-                Text(l10n.tr("Non-blocking · act when ready", "非阻塞 · 方便时处理"))
+                    .accessibilityIdentifier("hq-overview-tune-hq")
+                }
+                Text(l10n.tr("Non-blocking · optional suggestions from HQ", "不阻塞执行 · HQ 主动建议"))
                     .font(HQTypography.caption)
                     .foregroundStyle(.secondary)
             }
@@ -155,9 +181,9 @@ struct HQWorkspaceOverview: View {
                         proposal: proposal,
                         isBusy: store.actingProposalId == proposal.id,
                         disabled: store.acting || store.actingProposalId != nil
-                    ) { action in
+                    ) { action, reason in
                         Task {
-                            await store.actOnProposal(id: proposal.id, action: action, reason: nil)
+                            await store.actOnProposal(id: proposal.id, action: action, reason: reason)
                         }
                     }
                 }
@@ -214,13 +240,21 @@ struct HQWorkspaceOverview: View {
     }
 }
 
-/// Non-blocking proposal card shown in the Overview Proposals tray.
+/// Non-blocking suggestion card shown in the Overview HQ Suggestions tray.
 private struct HQProposalRow: View {
     let l10n: L10n
     let proposal: HQProposal
     let isBusy: Bool
     let disabled: Bool
-    let onAct: (String) -> Void
+    let onAct: (String, String?) -> Void
+
+    @State private var showNote = false
+    @State private var noteText = ""
+
+    private var trimmedNote: String? {
+        let trimmed = noteText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
 
     private var categoryTint: Color {
         switch proposal.category {
@@ -333,9 +367,20 @@ private struct HQProposalRow: View {
                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
             }
 
+            if showNote {
+                TextField(
+                    l10n.tr("Optional note (e.g. why dismissing) to help tune HQ…", "选填备注（如忽略原因），帮助 HQ 校准…"),
+                    text: $noteText
+                )
+                .textFieldStyle(.roundedBorder)
+                .font(HQTypography.caption)
+                .disabled(disabled)
+                .accessibilityIdentifier("hq-proposal-note-\(proposal.id)")
+            }
+
             HQActionLayout {
                 Button {
-                    onAct("approve")
+                    onAct("approve", trimmedNote)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "checkmark")
@@ -350,7 +395,7 @@ private struct HQProposalRow: View {
                 .accessibilityIdentifier("hq-proposal-approve-\(proposal.id)")
 
                 Button {
-                    onAct("defer")
+                    onAct("defer", trimmedNote)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "clock")
@@ -365,7 +410,7 @@ private struct HQProposalRow: View {
                 .accessibilityIdentifier("hq-proposal-defer-\(proposal.id)")
 
                 Button {
-                    onAct("dismiss")
+                    onAct("dismiss", trimmedNote)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "xmark")
@@ -381,7 +426,7 @@ private struct HQProposalRow: View {
 
                 if proposal.allowsStandingAuto {
                     Button {
-                        onAct("always")
+                        onAct("always", trimmedNote)
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "bolt.shield")
@@ -395,6 +440,22 @@ private struct HQProposalRow: View {
                     .disabled(disabled)
                     .accessibilityIdentifier("hq-proposal-always-\(proposal.id)")
                 }
+
+                Button {
+                    showNote.toggle()
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: showNote ? "text.badge.minus" : "square.and.pencil")
+                            .font(.system(size: 12, weight: .medium))
+                            .accessibilityHidden(true)
+                        Text(showNote ? l10n.tr("Hide note", "收起备注") : l10n.tr("Add note", "附言"))
+                    }
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+                .foregroundStyle(.secondary)
+                .disabled(disabled)
+                .accessibilityIdentifier("hq-proposal-note-toggle-\(proposal.id)")
             }
         }
         .padding(.horizontal, 16)

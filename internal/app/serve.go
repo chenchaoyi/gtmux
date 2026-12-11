@@ -471,9 +471,12 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 			}
 			return json.Marshal(res)
 		},
-		HQNotifyContext: hqNotifyContext,
-		HQNotifyVoI:     hqNotifyVoI,
-		OnHQNotifyAudit: hqNotifyAudit,
+		HQCalibration:         hqCalibrationJSON,
+		HQCalibrationOverride: hqCalibrationOverrideJSON,
+		HQCalibrationOmission: hqCalibrationOmissionJSON,
+		HQNotifyContext:       hqNotifyContext,
+		HQNotifyVoI:           hqNotifyVoI,
+		OnHQNotifyAudit:       hqNotifyAudit,
 		// The knowledge base, owner-only (hq-knowledge-on-phone). The act dep closes the
 		// verb list a second time: serve decides what a phone may do, the domain decides
 		// what each verb means.

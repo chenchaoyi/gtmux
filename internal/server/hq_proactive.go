@@ -284,6 +284,107 @@ func (s *Server) handleHQProposalAct(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(b)
 }
 
+// HQCalibrationOverrideRequest updates or clears a user proactivity override for
+// a single advice/proposal category.
+type HQCalibrationOverrideRequest struct {
+	About  string `json:"about"`
+	Mode   string `json:"mode"` // auto | normal | quiet
+	Reason string `json:"reason,omitempty"`
+}
+
+// HQCalibrationOmissionRequest records a user-reported HQ missed alert (omission).
+type HQCalibrationOmissionRequest struct {
+	What  string `json:"what"`
+	Why   string `json:"why,omitempty"`
+	About string `json:"about,omitempty"`
+	Harm  string `json:"harm,omitempty"` // low | medium | high
+}
+
+func (s *Server) handleHQCalibration(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if callerScope(r.Context()) == scopeGuest {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if s.deps.HQCalibration == nil {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"window_days":30,"tally":{},"categories":[],"recent_feedback":[]}`))
+		return
+	}
+	b, err := s.deps.HQCalibration()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
+func (s *Server) handleHQCalibrationOverride(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if callerScope(r.Context()) == scopeGuest {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if s.deps.HQCalibrationOverride == nil {
+		http.Error(w, "calibration unavailable", http.StatusNotImplemented)
+		return
+	}
+	var req HQCalibrationOverrideRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
+		return
+	}
+	if strings.TrimSpace(req.About) == "" {
+		http.Error(w, "about is required", http.StatusBadRequest)
+		return
+	}
+	b, err := s.deps.HQCalibrationOverride(req)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
+func (s *Server) handleHQCalibrationOmission(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if callerScope(r.Context()) == scopeGuest {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	if s.deps.HQCalibrationOmission == nil {
+		http.Error(w, "calibration unavailable", http.StatusNotImplemented)
+		return
+	}
+	var req HQCalibrationOmissionRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
+		http.Error(w, "invalid json", http.StatusBadRequest)
+		return
+	}
+	if strings.TrimSpace(req.What) == "" {
+		http.Error(w, "what is required", http.StatusBadRequest)
+		return
+	}
+	b, err := s.deps.HQCalibrationOmission(req)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(b)
+}
+
 func (s *Server) handleHQNotify(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
