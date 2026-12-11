@@ -1114,6 +1114,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | R1WM-008 | Pending sensitive entries return [.land(id:revision:), .withdraw(id:), .retire(id:)] without .carry, while non-sensitive entries continue returning [.carry(id:), .withdraw(id:), .retire(id:)]. |
 | R1WM-009 | isGeneratingInsightsReview clears safely and the active 7d insights snapshot's latestReview and insightsReviewError are NOT overwritten by the stale 30d review payload. |
 | R1WM-010 | HQInsightsView uses 960pt maxWidth for both the scrolling content column and filter bar per docs/design/UI-CRAFT.md. |
+| R2H-001 | Cancel-before-start runs await engine.cancel() directly without blocking a cooperative thread, mid-startCapture cancel never drops wakeups regardless of task scheduling order, and no fixture gate can wait indefinitely on failure. |
 | PWR-001 | One production collection per producer tick, no extra REST collections within freshness; explicit next producer bypasses TTL; clone ownership preserved; failure/oversize never turns stale bytes into success; scopes never cross |
 | PWR-002 | Frame probes within one pass share exact text; each pane is captured at most once, no frame survives into next gather; new approval becomes waiting without invented done; unrelated non-Codex states retained |
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |

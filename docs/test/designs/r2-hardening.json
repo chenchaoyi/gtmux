@@ -1,0 +1,27 @@
+{
+  "id": "r2-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent self-review (not independent human approval)",
+    "date": "2026-12-12",
+    "decision": "Approve Round 2 macOS test concurrency deadlock & bounded-wait hardening design (R2H-001) before modifying test code",
+    "notes": "Eliminates the Swift Concurrency lost-wakeup deadlock and cooperative-pool DispatchSemaphore.wait() in MacOSScreenshotHardeningTests (testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream) by making ScrollingCaptureEngine.startStreamForTesting prepare async and coordinating startCapture/cancel via a lock-protected AsyncSignal, and bounds unbounded DispatchSemaphore.wait() calls across ScreenshotWorkflowTests, HQChoiceFixture, and HQProposalsTests."
+  },
+  "cases": [
+    {
+      "id": "R2H-001",
+      "layer": "L1",
+      "description": "ScrollingCaptureEngine cancel-before-start and cancel-mid-start tests coordinate via deadlock-free async signals without blocking cooperative threads, and macOS fixture semaphores enforce bounded wait timeouts",
+      "setup": "ScrollingCaptureEngine in MacOSScreenshotHardeningTests with async prepare and lock-protected AsyncSignal handshakes, plus ScreenshotWorkflowTests, HQChoiceFixture, and HQProposalsTests synchronization gates.",
+      "action": "Invoke testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream repeatedly under concurrent task scheduling (signaling before and after awaiting) and exercise bounded semaphore waits in the macOS test fixtures.",
+      "expected": "Cancel-before-start runs await engine.cancel() directly without blocking a cooperative thread, mid-startCapture cancel never drops wakeups regardless of task scheduling order, and no fixture gate can wait indefinitely on failure.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQChoiceFixture.swift",
+        "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift"
+      ]
+    }
+  ],
+  "seal": "02d5317b2efe6d4281be8022d1a90dd1eaa315401cd5ad008c6f2beed4de3a7e"
+}
