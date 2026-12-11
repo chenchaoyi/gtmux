@@ -168,7 +168,11 @@ func distillSensor(now int64) {
 	}
 	prompt := "drain captures (knowledge add --capture / dismiss) + distil the period (add/supersede/retire --why); silent unless real curation"
 	if liveAdvice, err := advice.List(); err == nil && len(liveAdvice) > 0 {
-		if cal := distillCalibrationHint(advice.StatsByAboutAt(liveAdvice, now, now-distillCalibrationWindow)); cal != "" {
+		stats := advice.StatsByAboutAt(liveAdvice, now, now-distillCalibrationWindow)
+		if overrides, err := advice.LoadOverrides(); err == nil && len(overrides) > 0 {
+			stats = advice.ApplyOverrides(stats, overrides)
+		}
+		if cal := distillCalibrationHint(stats); cal != "" {
 			prompt += " · advice calibration (" + cal + "; propose L3 upgrades explicitly, never silently promote)"
 		}
 	}

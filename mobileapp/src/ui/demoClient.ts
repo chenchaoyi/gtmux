@@ -12,6 +12,7 @@ import {serverNowSec} from '../api/clock';
 // is opened).
 
 import {GtmuxClient, DigestRow, HQBoard, HQEvent, InsightsReviewReport, KnowledgeEntry, KnowledgeIndex, TranscriptTurn, SendPayload, UsageReport} from '../api/client';
+import type {HQCalibrationSnapshot} from '../api/hqWorkspace';
 import {Agent, PaneResponse, ReplyOption, TermTheme} from '../api/types';
 import {sampleAgents, demoPanes, demoDigest, demoBoard, demoEvents, demoKnowledge, demoKnowledgeBody, demoPaneText, demoTranscript, demoOptions, demoDiff, demoReply, demoHQReply, demoTheme, DEMO_DESKTOP_ID, DEMO_HOME_ID} from './demoData';
 import {demoUsage} from './demoUsage';
@@ -75,6 +76,65 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
   let phase: 'waiting' | 'working' | 'done' | 'declined' = 'waiting';
   let timer: ReturnType<typeof setTimeout> | undefined;
   let demoReview: InsightsReviewReport | undefined;
+  let demoCalibration: HQCalibrationSnapshot = {
+    window_days: 30,
+    tally: {given: 9, taken: 6, declined: 2, moot: 1, open: 0, omissions: 0},
+    categories: [
+      {
+        about: 'neglect',
+        given: 4,
+        taken: 3,
+        declined: 1,
+        moot: 0,
+        open: 0,
+        takenRate: 0.75,
+        hasRate: true,
+        effectiveMode: 'normal',
+      },
+      {
+        about: 'momentum',
+        given: 3,
+        taken: 2,
+        declined: 1,
+        moot: 0,
+        open: 0,
+        takenRate: 0.67,
+        hasRate: true,
+        effectiveMode: 'normal',
+      },
+      {
+        about: 'hygiene',
+        given: 2,
+        taken: 1,
+        declined: 0,
+        moot: 1,
+        open: 0,
+        takenRate: 1.0,
+        hasRate: true,
+        effectiveMode: 'normal',
+      },
+      {
+        about: 'autonomy_upgrade',
+        given: 0,
+        taken: 0,
+        declined: 0,
+        moot: 0,
+        open: 0,
+        effectiveMode: 'normal',
+      },
+    ],
+    recent_feedback: [
+      {
+        id: 'demo-fb-1',
+        at: started - 5400,
+        what: lang === 'zh' ? '清理旧构建缓存 worktree' : 'Clean stale build cache worktree',
+        about: 'hygiene',
+        outcome: 'declined',
+        words: lang === 'zh' ? '当前还在复用构建产物，暂不清理' : 'Still reusing artifacts during release verification',
+        markedAt: started - 3600,
+      },
+    ],
+  };
   const receipts = new Map<string, SendResult>();
   // Scripted overrides on top of sampleAgents — the hero's status arc + the
   // supervisor's subtitle following it.
@@ -441,6 +501,75 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
     async hqMatter(id: string) {return demoHQMatter(id, lang === 'zh', started, phase);},
     async hqProposals() {return {proposals: []};},
     async hqProposalAct() {throw new Error('Proposal actions are unavailable in demo mode.');},
+    async hqCalibration() {
+      return {
+        ...demoCalibration,
+        tally: {...demoCalibration.tally},
+        categories: demoCalibration.categories.map(c => ({...c})),
+        recent_feedback: demoCalibration.recent_feedback.map(f => ({...f})),
+      };
+    },
+    async hqCalibrationOverride(req) {
+      const about = req.about.trim().toLowerCase() || 'general';
+      const userOverride: '' | 'normal' | 'quiet' = req.mode === 'auto' ? '' : req.mode;
+      const effectiveMode: 'normal' | 'throttled' | 'quiet' | 'l3_ready' =
+        userOverride === 'quiet' ? 'quiet' : 'normal';
+      let matched = false;
+      const categories = demoCalibration.categories.map(c => {
+        if (c.about !== about) return {...c};
+        matched = true;
+        return {
+          ...c,
+          userOverride,
+          ...(req.reason ? {userOverrideReason: req.reason} : {}),
+          effectiveMode,
+          shouldThrottle: userOverride === 'quiet',
+        };
+      });
+      if (!matched) {
+        categories.push({
+          about,
+          given: 0,
+          taken: 0,
+          declined: 0,
+          moot: 0,
+          open: 0,
+          userOverride,
+          effectiveMode,
+          shouldThrottle: userOverride === 'quiet',
+        });
+      }
+      demoCalibration = {...demoCalibration, categories};
+      return fake.hqCalibration();
+    },
+    async hqCalibrationOmission(req) {
+      const now = Math.floor(Date.now() / 1000);
+      const id = `demo-om-${now}`;
+      const about = (req.about ?? '').trim().toLowerCase() || 'general';
+      const harm = req.harm ?? 'medium';
+      demoCalibration = {
+        ...demoCalibration,
+        tally: {
+          ...demoCalibration.tally,
+          given: demoCalibration.tally.given + 1,
+          omissions: (demoCalibration.tally.omissions ?? 0) + 1,
+        },
+        recent_feedback: [
+          {
+            id,
+            at: now,
+            markedAt: now,
+            what: req.what.trim(),
+            ...(req.why?.trim() ? {why: req.why.trim()} : {}),
+            about,
+            harmTier: harm,
+            outcome: 'omission',
+          },
+          ...demoCalibration.recent_feedback,
+        ].slice(0, 20),
+      };
+      return {id, snapshot: await fake.hqCalibration()};
+    },
     async hqBoard(): Promise<HQBoard> {
       return phase === 'waiting' ? initialBoard : demoBoard(lang === 'zh', currentAgents());
     },

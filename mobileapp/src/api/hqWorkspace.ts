@@ -99,12 +99,83 @@ export interface HQProposal {
 }
 export interface HQAboutStats {
   about: string;
-  total: number;
+  given: number;
   taken: number;
   declined: number;
-  expired: number;
-  pending: number;
-  accept_rate?: number;
+  moot: number;
+  open: number;
+  omissions?: number;
+  highHarmOmissions?: number;
+  harmPrevented?: number;
+  harmMissed?: number;
+  harmWeightedRate?: number;
+  takenRate?: number;
+  shortTakenRate?: number;
+  longTakenRate?: number;
+  hasRate?: boolean;
+  shouldThrottle?: boolean;
+  eligibleForL3?: boolean;
+  throttleRecovered?: boolean;
+  holdState?: string;
+  holdReason?: string;
+  userOverride?: '' | 'normal' | 'quiet';
+  userOverrideReason?: string;
+  effectiveMode?: 'normal' | 'throttled' | 'quiet' | 'l3_ready';
+}
+export type HQCalibrationOverrideMode = 'auto' | 'normal' | 'quiet';
+export interface HQCalibrationTally {
+  sinceSec?: number;
+  given: number;
+  taken: number;
+  declined: number;
+  moot: number;
+  open: number;
+  omissions?: number;
+}
+export interface HQCalibrationFeedbackItem {
+  id: string;
+  at: number;
+  what: string;
+  why?: string;
+  about?: string;
+  harmTier?: HQProposalHarmTier | string;
+  outcome?: 'taken' | 'declined' | 'moot' | 'omission' | string;
+  words?: string;
+  markedAt?: number;
+}
+export interface HQCalibrationCategoryOverride {
+  about: string;
+  mode: 'normal' | 'quiet';
+  updated_at: number;
+  reason?: string;
+}
+export interface HQCalibrationSnapshot {
+  window_days: number;
+  tally: HQCalibrationTally;
+  categories: HQAboutStats[];
+  recent_feedback: HQCalibrationFeedbackItem[];
+  overrides?: Record<string, HQCalibrationCategoryOverride>;
+  expired_stale?: number;
+}
+export interface HQCalibrationOverrideRequest {
+  about: string;
+  mode: HQCalibrationOverrideMode;
+  reason?: string;
+}
+export interface HQCalibrationOmissionRequest {
+  what: string;
+  why?: string;
+  about?: string;
+  harm?: HQProposalHarmTier;
+}
+export interface HQCalibrationOmissionResponse {
+  id: string;
+  snapshot: HQCalibrationSnapshot;
+}
+export interface HQOverviewDecisions {
+  blocking_count: number;
+  suggestions_count: number;
+  total_count: number;
 }
 export interface HQPresenceSnapshot {
   state?: string;
@@ -143,6 +214,7 @@ export interface HQWorkspaceOverview {
   following: HQOverviewItem[];
   on_hold?: HQOverviewItem[];
   proposals?: HQProposal[];
+  decisions?: HQOverviewDecisions;
   recent: {
     matter_id: string;
     kind: string;

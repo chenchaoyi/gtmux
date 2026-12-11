@@ -5,10 +5,26 @@ struct HQResourcesView: View {
     @ObservedObject var l10n: L10n
     @ObservedObject var store: HQResourceStore
     let page: HQResourcePage
+    var workspace: HQWorkspaceStore? = nil
     var onOverview: (() -> Void)?
     var onAskHQ: ((String) -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
+
     var body: some View {
+        if page == .knowledge {
+            HQKnowledgeCalibrationContainer(
+                l10n: l10n,
+                store: store,
+                navigation: store.knowledgeNavigation,
+                workspace: workspace,
+                onAskHQ: onAskHQ
+            )
+        } else {
+            standardPageBody
+        }
+    }
+
+    private var standardPageBody: some View {
         VStack(spacing: 0) {
             HStack {
                 Label(page.title(l10n), systemImage: page.symbol).font(HQTypography.title)
@@ -89,5 +105,91 @@ struct HQResourceEmpty: View {
                 .multilineTextAlignment(.center).padding(24)
             Spacer()
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Hosts the Knowledge Base and HQ Calibration segments under a single top segmented switcher.
+private struct HQKnowledgeCalibrationContainer: View {
+    @ObservedObject var l10n: L10n
+    @ObservedObject var store: HQResourceStore
+    @ObservedObject var navigation: HQKnowledgeNavigation
+    var workspace: HQWorkspaceStore?
+    var onAskHQ: ((String) -> Void)?
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Label(
+                    navigation.sectionTab == .calibration
+                        ? l10n.tr("HQ Calibration", "HQ 调教")
+                        : HQResourcePage.knowledge.title(l10n),
+                    systemImage: navigation.sectionTab == .calibration
+                        ? "slider.horizontal.3"
+                        : HQResourcePage.knowledge.symbol
+                )
+                .font(HQTypography.title)
+                Spacer(minLength: 8)
+                Picker("", selection: $navigation.sectionTab) {
+                    Text(l10n.tr("Knowledge", "知识库")).tag(KnowledgeSectionTab.knowledge)
+                    Text(l10n.tr("HQ Calibration", "HQ 调教")).tag(KnowledgeSectionTab.calibration)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 240)
+                .accessibilityIdentifier("hq-knowledge-section-picker")
+            }
+            .padding(16)
+            Divider()
+
+            if navigation.sectionTab == .calibration {
+                if let workspace {
+                    HQCalibrationView(l10n: l10n, store: workspace)
+                } else {
+                    HQCalibrationFallbackHost(l10n: l10n, resources: store)
+                }
+            } else {
+                if store.failedPages.contains(.knowledge) {
+                    HStack {
+                        Label(
+                            l10n.tr("Couldn’t refresh. Try again.", "读取失败，请重试。"),
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .font(HQTypography.body).foregroundStyle(Theme.Status.errored)
+                        Spacer()
+                        Button(l10n.tr("Retry", "重试")) { store.refresh() }
+                    }.padding(12)
+                }
+                if !store.loadedPages.contains(.knowledge),
+                   !store.failedPages.contains(.knowledge) || store.refreshingPages.contains(.knowledge)
+                {
+                    HQBrandLoading(label: l10n.tr(
+                        "Loading \(HQResourcePage.knowledge.title(l10n))…",
+                        "正在载入\(HQResourcePage.knowledge.title(l10n))…"
+                    ))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if store.failedPages.contains(.knowledge), !store.loadedPages.contains(.knowledge) {
+                    HQResourceEmpty(l10n.tr("Data unavailable", "暂无可读取的数据"), Theme.Palette.of(scheme))
+                } else {
+                    HQKnowledgeView(l10n: l10n, store: store, navigation: navigation, onAskHQ: onAskHQ)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Fallback store owner when HQResourcesView is hosted standalone without a parent workspace store.
+private struct HQCalibrationFallbackHost: View {
+    @ObservedObject var l10n: L10n
+    @StateObject private var fallbackStore: HQWorkspaceStore
+
+    init(l10n: L10n, resources: HQResourceStore) {
+        self.l10n = l10n
+        _fallbackStore = StateObject(wrappedValue: HQWorkspaceStore(resources: resources))
+    }
+
+    var body: some View {
+        HQCalibrationView(l10n: l10n, store: fallbackStore)
     }
 }

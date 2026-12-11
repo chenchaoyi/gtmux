@@ -135,11 +135,17 @@ func selfCheckSensor(now int64) {
 	if boardHint := boardSelfCheckHint(boardBytes, boardLines, boardOver, overCells, longestCell); boardHint != "" {
 		hints = append(hints, boardHint)
 	}
+	// Auto-expire standalone advices older than 7 days so obsolete one-off advice
+	// never lingers indefinitely in the calibration ledger.
+	_, _ = advice.ExpireStale(now, advice.DefaultAdviceTTLSec)
 	// Bounded daily silent spot-check rides only on due self-checks to break
 	// Selective Labels blindness on throttled categories and >=24h idle worker panes.
 	var adviceStats []advice.AboutStats
 	if liveAdvice, err := advice.List(); err == nil && len(liveAdvice) > 0 {
 		adviceStats = advice.StatsByAboutAt(liveAdvice, now, now-distillCalibrationWindow)
+		if overrides, err := advice.LoadOverrides(); err == nil && len(overrides) > 0 {
+			adviceStats = advice.ApplyOverrides(adviceStats, overrides)
+		}
 	}
 	if scHint := spotCheckSelfCheckHint(SelectSilentSpotChecks(adviceStats, radar.CachedAgents(), pane, now, SpotCheckDefaultBudget)); scHint != "" {
 		hints = append(hints, scHint)

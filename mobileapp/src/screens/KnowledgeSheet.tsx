@@ -51,6 +51,15 @@ import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {HoverPressable} from '../ui/HoverPressable';
 import {LoadingMark} from '../ui/LoadingMark';
 import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex, KnowledgeReviseRequest, KnowledgeReviseResult, KnowledgeRevisionRow} from '../api/client';
+import type {
+  HQCalibrationFeedbackItem,
+  HQCalibrationOmissionRequest,
+  HQCalibrationOmissionResponse,
+  HQCalibrationOverrideMode,
+  HQCalibrationOverrideRequest,
+  HQCalibrationSnapshot,
+} from '../api/hqWorkspace';
+import {HQCalibrationSection} from './HQCalibrationSection';
 import {KnowledgeEntryReader} from './KnowledgeEntryReader';
 import {useKnowledgeEntryRead} from './useKnowledgeEntryRead';
 import {BRAND, ERRORED_COLOR, MONO_FONT, Palette, StatusColor} from '../ui/theme';
@@ -189,6 +198,16 @@ export interface KnowledgeSheetProps {
   act: (a: KnowledgeAct) => Promise<{ok: true} | {ok: false; error: string}>;
   /** The shell hosting the sheet: 'regular' shows list | entry side by side. */
   layout?: SizeClass;
+  /** Optional initial segment when opening the sheet ('knowledge' | 'calibration'). */
+  initialTab?: 'knowledge' | 'calibration';
+  /** Monotonic timestamp token so repeated deep-links to a tab re-select it. */
+  initialTabAt?: number;
+  /** Fetch HQ calibration snapshot (GET /api/hq/calibration). */
+  loadCalibration?: (signal?: AbortSignal) => Promise<HQCalibrationSnapshot>;
+  /** Update per-category HQ proactivity override (POST /api/hq/calibration/override). */
+  onOverrideCalibration?: (req: HQCalibrationOverrideRequest) => Promise<HQCalibrationSnapshot>;
+  /** Report an HQ missed alert (POST /api/hq/calibration/omission). */
+  onReportOmission?: (req: HQCalibrationOmissionRequest) => Promise<HQCalibrationOmissionResponse>;
 }
 
 /** Two-column KnowledgeSheet fits at >= 680pt so iPad portrait pageSheets stay split comfortably. */
@@ -196,7 +215,7 @@ export function knowledgeSplitFits(layout: SizeClass, sheetWidth: number): boole
   return layout === 'regular' && (sheetWidth === 0 || sheetWidth >= 680);
 }
 
-export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRefreshIndex, loadEntry, searchEntries, onAskHQ, onCapture, onRevise, loadHistory, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope}: KnowledgeSheetProps) {
+export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRefreshIndex, loadEntry, searchEntries, onAskHQ, onCapture, onRevise, loadHistory, act, layout = 'compact', openAt, indexLoading = false, indexError = false, readScope, initialTab, initialTabAt, loadCalibration, onOverrideCalibration, onReportOmission}: KnowledgeSheetProps) {
   // The regular shell (D11): when the presented sheet itself is wide enough (>=680pt),
   // keep the list on the left and the open entry on the right; a narrower sheet
   // falls back to single-column navigation so the reading pane is never cramped.
@@ -205,6 +224,17 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   const split = knowledgeSplitFits(layout, sheetWidth);
   const t = (en: string, cn: string) => (zh ? cn : en);
   const [pane, setPane] = React.useState<Pane>({kind: 'index'});
+  const [activeTab, setActiveTab] = React.useState<'knowledge' | 'calibration'>(initialTab ?? 'knowledge');
+  const [calibration, setCalibration] = React.useState<HQCalibrationSnapshot | null>(null);
+  const [calibrationLoading, setCalibrationLoading] = React.useState(false);
+  const [calibrationError, setCalibrationError] = React.useState<string | null>(null);
+  const [calibrationBusyCategory, setCalibrationBusyCategory] = React.useState<string | null>(null);
+  const [calibrationSubmittingOmission, setCalibrationSubmittingOmission] = React.useState(false);
+  const [savingFeedbackId, setSavingFeedbackId] = React.useState<string | null>(null);
+  const [savedFeedbackIds, setSavedFeedbackIds] = React.useState<Set<string>>(new Set());
+  const calibrationSeq = React.useRef(0);
+  const calibrationAbort = React.useRef<AbortController | null>(null);
+  const showCalibrationTab = !!loadCalibration || initialTab === 'calibration';
   const {value: entry, loading, error: entryError, read: readEntry, clear: clearEntry} = useKnowledgeEntryRead(loadEntry, readScope, visible);
   const currentScope = React.useRef({scope: readScope, visible, entry: pane.kind === 'entry' ? pane.id : ''});
   currentScope.current = {scope: readScope, visible, entry: pane.kind === 'entry' ? pane.id : ''};
@@ -361,7 +391,17 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     clearEntry();
     revealedIdsRef.current.clear();
     setPending(null);
+    calibrationAbort.current?.abort();
+    calibrationAbort.current = null;
+    setCalibration(null);
+    setCalibrationLoading(false);
+    setCalibrationError(null);
+    setCalibrationBusyCategory(null);
+    setCalibrationSubmittingOmission(false);
+    setSavingFeedbackId(null);
+    setSavedFeedbackIds(new Set());
     if (!visible) return;
+    setActiveTab(initialTab ?? 'knowledge');
     setPane({kind: 'index'});
     setQuery('');
     setSortMode('recent');
@@ -375,7 +415,127 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     setCaptureError(null);
     setError(null);
     setDone(null);
-  }, [visible, readScope, clearEntry]);
+  }, [visible, readScope, clearEntry]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  React.useEffect(() => {
+    if (visible && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [visible, initialTab, initialTabAt]);
+
+  const fetchCalibration = React.useCallback(() => {
+    if (!loadCalibration) return;
+    calibrationAbort.current?.abort();
+    const controller = new AbortController();
+    calibrationAbort.current = controller;
+    const seq = ++calibrationSeq.current;
+    const scope = readScope;
+    setCalibrationLoading(true);
+    setCalibrationError(null);
+    loadCalibration(controller.signal)
+      .then(snap => {
+        if (controller.signal.aborted || calibrationSeq.current !== seq || currentScope.current.scope !== scope) return;
+        setCalibration(snap);
+        setCalibrationError(null);
+      })
+      .catch(err => {
+        if (controller.signal.aborted || calibrationSeq.current !== seq || currentScope.current.scope !== scope) return;
+        const raw = err instanceof Error ? err.message : undefined;
+        setCalibrationError(localizeKnowledgeError(raw, zh));
+      })
+      .finally(() => {
+        if (calibrationSeq.current === seq) setCalibrationLoading(false);
+      });
+  }, [loadCalibration, readScope, zh]);
+
+  React.useEffect(() => {
+    if (!visible || activeTab !== 'calibration' || !loadCalibration) return;
+    fetchCalibration();
+    return () => {
+      calibrationAbort.current?.abort();
+      calibrationAbort.current = null;
+    };
+  }, [visible, activeTab, loadCalibration, fetchCalibration]);
+
+  const handleCalibrationOverride = React.useCallback(
+    async (about: string, mode: HQCalibrationOverrideMode) => {
+      if (!onOverrideCalibration || calibrationBusyCategory) return;
+      const scope = readScope;
+      setCalibrationBusyCategory(about);
+      setCalibrationError(null);
+      try {
+        const nextSnap = await onOverrideCalibration({about, mode});
+        if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
+        setCalibration(nextSnap);
+        setDone(zh ? '已更新 HQ 主动度设置' : 'HQ calibration updated');
+      } catch (err) {
+        if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
+        setCalibrationError(localizeKnowledgeError(err instanceof Error ? err.message : undefined, zh));
+      } finally {
+        if (currentScope.current.scope === scope) setCalibrationBusyCategory(null);
+      }
+    },
+    [onOverrideCalibration, calibrationBusyCategory, readScope, zh],
+  );
+
+  const handleCalibrationOmission = React.useCallback(
+    async (req: HQCalibrationOmissionRequest) => {
+      if (!onReportOmission || calibrationSubmittingOmission) return;
+      const scope = readScope;
+      setCalibrationSubmittingOmission(true);
+      setCalibrationError(null);
+      try {
+        const res = await onReportOmission(req);
+        if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
+        setCalibration(res.snapshot);
+        setDone(zh ? '已记录 HQ 漏报反馈' : 'Omission recorded for HQ calibration');
+      } catch (err) {
+        if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
+        setCalibrationError(localizeKnowledgeError(err instanceof Error ? err.message : undefined, zh));
+        throw err;
+      } finally {
+        if (currentScope.current.scope === scope) setCalibrationSubmittingOmission(false);
+      }
+    },
+    [onReportOmission, calibrationSubmittingOmission, readScope, zh],
+  );
+
+  const handleSaveFeedbackToKB = React.useCallback(
+    async (item: HQCalibrationFeedbackItem) => {
+      if (!onCapture || savingFeedbackId) return;
+      const scope = readScope;
+      const category = (item.about || 'general').trim();
+      const prefix =
+        item.outcome === 'omission'
+          ? `HQ omission (${category}): ${item.what}`
+          : `HQ feedback (${category}, ${item.outcome || 'note'}): ${item.what}`;
+      const detail = (item.words || item.why || '').trim();
+      const lesson = detail ? `${prefix} — ${detail}` : prefix;
+      const topic = item.outcome === 'taken' ? 'best-practices' : 'corrections';
+      setSavingFeedbackId(item.id);
+      setCalibrationError(null);
+      try {
+        const res = await onCapture(topic, lesson);
+        if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
+        if (res.ok) {
+          setSavedFeedbackIds(prev => {
+            const next = new Set(prev);
+            next.add(item.id);
+            return next;
+          });
+          setDone(zh ? `已沉淀为规则（${topic}）` : `Saved to KB (${topic})`);
+        } else {
+          setCalibrationError(localizeKnowledgeError(res.error, zh));
+        }
+      } catch (err) {
+        if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
+        setCalibrationError(localizeKnowledgeError(err instanceof Error ? err.message : undefined, zh));
+      } finally {
+        if (currentScope.current.scope === scope) setSavingFeedbackId(null);
+      }
+    },
+    [onCapture, savingFeedbackId, readScope, zh],
+  );
 
   const entriesById = React.useMemo(() => new Map(view.entries.map(e => [e.id, e])), [view.entries]);
   const reloadEntry = React.useCallback(
@@ -404,7 +564,10 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   );
 
   React.useEffect(() => {
-    if (visible && openAt?.id) void openEntry(openAt.id);
+    if (visible && openAt?.id) {
+      setActiveTab('knowledge');
+      void openEntry(openAt.id);
+    }
   }, [openAt?.at, visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = React.useCallback(async () => {
@@ -765,6 +928,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     </View>
   );
 
+  const isCalibration = activeTab === 'calibration';
   const sheetBody = (
       <View
         testID="knowledge-root"
@@ -774,14 +938,14 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           if (w > 0 && Math.abs(w - sheetWidth) > 2) setSheetWidth(w);
         }}>
         <View style={[styles.head, {borderBottomColor: pal.divider}]}>
-          {showBack ? (
+          {!isCalibration && showBack ? (
             <TouchableOpacity accessibilityRole="button" testID="knowledge-back" accessibilityLabel={zh ? '返回' : 'Back'} onPress={goBack} hitSlop={hit}>
               <Text style={[styles.back, {color: pal.fg2}]}>‹</Text>
             </TouchableOpacity>
           ) : null}
           <View style={styles.headText}>
             <View style={styles.headTitleRow}>
-              {headerPane.kind === 'topic' && (
+              {!isCalibration && headerPane.kind === 'topic' && (
                 <SIcon
                   name={knowledgeTopicVisual(headerPane.name).icon}
                   size={17}
@@ -789,11 +953,17 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                 />
               )}
               <Text style={[styles.title, {color: pal.fg}]} numberOfLines={1}>
-                {headerPane.kind === 'topic' ? formatTopicDisplay(headerPane.name, zh) : t('Knowledge', '知识库')}
+                {isCalibration
+                  ? t('HQ Calibration', 'HQ 调教')
+                  : headerPane.kind === 'topic'
+                  ? formatTopicDisplay(headerPane.name, zh)
+                  : t('Knowledge', '知识库')}
               </Text>
             </View>
             <Text style={[styles.sub, {color: pal.fg3}]} numberOfLines={1}>
-              {indexLoading || indexError ? '' : headerPane.kind === 'index'
+              {isCalibration
+                ? t('Tune proactivity & feedback', '调教主动度与反馈校准')
+                : indexLoading || indexError ? '' : headerPane.kind === 'index'
                 ? zh
                   ? `${view.entries.length} 条 · ${view.topics.length} 个主题`
                   : `${view.entries.length} entr${view.entries.length === 1 ? 'y' : 'ies'} · ${view.topics.length} topic${view.topics.length === 1 ? '' : 's'}`
@@ -802,7 +972,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
                   : (entry ? formatTopicDisplay(entry.topic, zh) : '')}
             </Text>
           </View>
-          {onCapture && (
+          {!isCalibration && onCapture && (
             <TouchableOpacity
               testID="knowledge-capture-toggle"
               accessibilityRole="button"
@@ -823,10 +993,42 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           </TouchableOpacity>
         </View>
 
-        {captureBar}
+        {showCalibrationTab && (
+          <View
+            testID="knowledge-tab-bar"
+            style={[styles.tabBarWrap, {backgroundColor: pal.bg, borderBottomColor: pal.divider}]}
+          >
+            <View style={[styles.tabTrack, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+              <TouchableOpacity
+                testID="knowledge-tab-knowledge"
+                accessibilityRole="button"
+                accessibilityState={{selected: !isCalibration}}
+                onPress={() => setActiveTab('knowledge')}
+                style={[styles.tabBtn, !isCalibration && {backgroundColor: pal.fg}]}
+              >
+                <Text style={[styles.tabBtnText, {color: !isCalibration ? pal.bg : pal.fg2}]}>
+                  {t('Knowledge', '知识库')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="knowledge-tab-calibration"
+                accessibilityRole="button"
+                accessibilityState={{selected: isCalibration}}
+                onPress={() => setActiveTab('calibration')}
+                style={[styles.tabBtn, isCalibration && {backgroundColor: pal.fg}]}
+              >
+                <Text style={[styles.tabBtnText, {color: isCalibration ? pal.bg : pal.fg2}]}>
+                  {t('HQ Calibration', 'HQ 调教')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {!isCalibration && captureBar}
 
         {/* Single-column mode renders the search bar under the header; split mode places it inside listCol. */}
-        {!split && (pane.kind === 'index' || pane.kind === 'topic') && findBar}
+        {!isCalibration && !split && (pane.kind === 'index' || pane.kind === 'topic') && findBar}
 
         {done ? (
           <View style={[styles.toast, {backgroundColor: pal.surface, borderBottomColor: pal.divider}]}>
@@ -837,7 +1039,25 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           </View>
         ) : null}
 
-        {indexLoading || indexError ? <View testID="knowledge-load-state" style={styles.loadState}>
+        {isCalibration ? (
+          <HQCalibrationSection
+            snapshot={calibration}
+            loading={calibrationLoading}
+            error={calibrationError}
+            nowSecs={nowSecs}
+            pal={pal}
+            zh={zh}
+            wide={regular}
+            busyCategory={calibrationBusyCategory}
+            submittingOmission={calibrationSubmittingOmission}
+            savingFeedbackId={savingFeedbackId}
+            savedFeedbackIds={savedFeedbackIds}
+            onRefresh={loadCalibration ? fetchCalibration : undefined}
+            onOverride={handleCalibrationOverride}
+            onReportOmission={handleCalibrationOmission}
+            onSaveToKB={onCapture ? handleSaveFeedbackToKB : undefined}
+          />
+        ) : indexLoading || indexError ? <View testID="knowledge-load-state" style={styles.loadState}>
           {indexLoading && <LoadingMark color={pal.fg2} />}
           <Text accessibilityRole={indexError ? 'alert' : undefined} style={{color: pal.fg2}}>{indexLoading ? t('Loading knowledge base…', '正在加载知识库…') : t('Could not load knowledge base. Retrying…', '无法加载知识库，正在重试…')}</Text>
           {indexError && onRefreshIndex && (
@@ -1053,7 +1273,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
           )
         )}
 
-        {activePending ? (
+        {!isCalibration && activePending ? (
           <ActBar
             bottom={regular ? 0 : kbHeight}
             kind={activePending.kind}
@@ -1750,6 +1970,10 @@ const styles = StyleSheet.create({
   peek: {paddingLeft: 12},
   root: {flex: 1},
   head: {flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth},
+  tabBarWrap: {paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth},
+  tabTrack: {flexDirection: 'row', borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, padding: 3, gap: 4},
+  tabBtn: {flex: 1, minHeight: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12},
+  tabBtnText: {fontSize: 13.5, fontWeight: '600'},
   headText: {flex: 1},
   back: {fontSize: 28, fontWeight: '300', marginTop: -4},
   title: {fontSize: 17, fontWeight: '700'},

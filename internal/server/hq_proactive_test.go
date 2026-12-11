@@ -124,6 +124,70 @@ func TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup(t *testing.T) {
 	_ = respAct.Body.Close()
 }
 
+func TestUDC004CalibrationEndpoints(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	var gotOverride HQCalibrationOverrideRequest
+	var gotOmission HQCalibrationOmissionRequest
+	srv := New(Config{Token: "master-secret"}, Deps{
+		HQCalibration: func() ([]byte, error) {
+			return []byte(`{"window_days":30,"tally":{"given":4,"taken":3},"categories":[{"about":"hygiene","effectiveMode":"normal"}],"recent_feedback":[]}`), nil
+		},
+		HQCalibrationOverride: func(req HQCalibrationOverrideRequest) ([]byte, error) {
+			gotOverride = req
+			return []byte(`{"window_days":30,"categories":[{"about":"hygiene","userOverride":"quiet","effectiveMode":"quiet"}],"recent_feedback":[]}`), nil
+		},
+		HQCalibrationOmission: func(req HQCalibrationOmissionRequest) ([]byte, error) {
+			gotOmission = req
+			return []byte(`{"id":"a99","snapshot":{"window_days":30,"tally":{"omissions":1},"categories":[],"recent_feedback":[]}}`), nil
+		},
+	})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	// Owner GET /api/hq/calibration succeeds.
+	req, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/hq/calibration", nil)
+	req.Header.Set("Authorization", "Bearer master-secret")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/hq/calibration failed: resp=%v err=%v", resp, err)
+	}
+	_ = resp.Body.Close()
+
+	// Owner POST /api/hq/calibration/override validates and round-trips.
+	ovBody, _ := json.Marshal(HQCalibrationOverrideRequest{About: "hygiene", Mode: "quiet", Reason: "weekends only"})
+	reqOv, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/hq/calibration/override", bytes.NewReader(ovBody))
+	reqOv.Header.Set("Authorization", "Bearer master-secret")
+	respOv, err := http.DefaultClient.Do(reqOv)
+	if err != nil || respOv.StatusCode != http.StatusOK {
+		t.Fatalf("POST /api/hq/calibration/override failed: resp=%v err=%v", respOv, err)
+	}
+	_ = respOv.Body.Close()
+	if gotOverride.About != "hygiene" || gotOverride.Mode != "quiet" {
+		t.Fatalf("unexpected override payload: %+v", gotOverride)
+	}
+
+	// Owner POST /api/hq/calibration/omission validates and round-trips.
+	omBody, _ := json.Marshal(HQCalibrationOmissionRequest{What: "Missed disk 96% alert", About: "hygiene", Harm: "high", Why: "Disk filled during build"})
+	reqOm, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/hq/calibration/omission", bytes.NewReader(omBody))
+	reqOm.Header.Set("Authorization", "Bearer master-secret")
+	respOm, err := http.DefaultClient.Do(reqOm)
+	if err != nil || respOm.StatusCode != http.StatusOK {
+		t.Fatalf("POST /api/hq/calibration/omission failed: resp=%v err=%v", respOm, err)
+	}
+	_ = respOm.Body.Close()
+	if gotOmission.What != "Missed disk 96% alert" || gotOmission.Harm != "high" {
+		t.Fatalf("unexpected omission payload: %+v", gotOmission)
+	}
+
+	// Unauthenticated requests fail closed (401).
+	reqNoAuth, _ := http.NewRequest(http.MethodGet, ts.URL+"/api/hq/calibration", nil)
+	respNoAuth, err := http.DefaultClient.Do(reqNoAuth)
+	if err != nil || respNoAuth.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated GET /api/hq/calibration expected 401, got %v err=%v", respNoAuth, err)
+	}
+	_ = respNoAuth.Body.Close()
+}
+
 func TestPBT025_HQNotifyGateRateQuietAndDedupInvariants(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		ledger := HQNotifyLedger{DedupAt: map[string]int64{}}

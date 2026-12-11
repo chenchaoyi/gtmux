@@ -1,7 +1,8 @@
 # Proactive HQ（主动式个人管家）—— 总体架构与分阶段设计权威文档
 
-> **状态**：生效设计权威文档（Phase 1–5 已全部落地）
+> **状态**：生效设计权威文档（Phase 1–5 与统一决策调教模型已全部落地）
 > **英文原版**：[PROACTIVE-HQ.md](PROACTIVE-HQ.md)
+> **关联权威文档**：[UNIFIED-DECISIONS-AND-CALIBRATION.zh.md](UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)
 > **覆盖面**：终端 CLI、`gtmux serve` 传感器、`internal/hq`、`internal/knowledge`、`internal/advice`、`internal/hqsurface`、`internal/hqwake`、`internal/hqworkspace`、macOS 菜单栏、iPhone/iPad 与 Web。
 
 ---
@@ -86,7 +87,8 @@ flowchart TB
   - `KindPreference` 条目对 `role == "hq"` 直接可检索，默认不混入普通 worker 的派发回显（除非显式标记 `machine`/`repo` 受众）。
 - **`internal/advice` 采纳率反馈、双窗口防抖与漏报自恢复**：
   - `advice.StatsByAboutAt(live, now, since)`（及 `StatsByAbout`）按主题统计 `Given / Taken / Declined / Moot / Open / Omissions`、可预防伤害权重（`low=1`、`medium=3`、`high=10`）以及 7 天短窗与长窗采纳率。
-  - **采纳率熔断、双窗口防抖门控与漏报恢复**：普通类别有效样本 `>= 5` 且采纳率 `< 30%` 标记 `ShouldThrottle = true`（高影响类别需 `>= 8` 且 `< 20%` 才降频）；有效样本 `>= 5`、采纳率 `>= 85%` 且无近期漏报标记 `EligibleForL3 = true`（仅发起显式 `autonomy_upgrade` 提案，绝不静默升档）。当短长窗口方向不一致时输出 `HoldState = "hold"`（`short-long-disagree`）避免策略抖动；一旦记录核实漏报（`gtmux advice --omission`），自动解除降频（`ThrottleRecovered = true`）并阻断 L3 升档，打破 Selective Labels 永久失明。
+  - **采纳率熔断、双窗口防抖门控与漏报恢复**：普通类别有效样本 `>= 5` 且采纳率 `< 30%` 标记 `ShouldThrottle = true`（高影响类别需 `>= 8` 且 `< 20%` 才降频）；有效样本 `>= 5`、采纳率 `>= 85%` 且无近期漏报标记 `EligibleForL3 = true`（仅发起显式 `autonomy_upgrade` 提案，绝不静默升档）。当短长窗口方向不一致时输出 `HoldState = "hold"`（`short-long-disagree`）避免策略抖动；一旦记录核实漏报（`gtmux advice --omission` 或 `POST /api/hq/calibration/omission`），自动解除降频（`ThrottleRecovered = true`）并阻断 L3 升档，打破 Selective Labels 永久失明。
+  - **7 天过期建议自动清理与用户校准覆盖**：`advice.ExpireStale`（默认 7 天窗口，在到期自检、校准读取与 `gtmux advice --expire-stale` 时触发）会将过期的未决独立建议标为 `moot`，已过期提案也会同步回写关联 `advice_id` 为 `moot`。用户可通过 `gtmux hq calibration [status|override|omission]` 或 owner 专属 `/api/hq/calibration*` 接口查看近 30 天成绩单并覆盖任意类别主动度（`auto` / `normal` / `quiet`，保存在 `<HQHome>/calibration-overrides.json`）：`normal` 强制保持提醒、`quiet` 强制静音（`shouldThrottle = true`、`eligibleForL3 = false`）。详见 [UNIFIED-DECISIONS-AND-CALIBRATION.zh.md](UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)。
   - Phase 4 已扩展 `internal/mine`，从只挖负面纠错扩展至挖掘正向批准（`KindApproval`）、高频关注仓库热度（`TopProjects`），并在 `knowledge dream` 中完成同范围重叠与 >90 天未命中的偏好漂移时间覆盖。
 
 ### 支柱二：沉浸感知、节律调度与 HQ 动态总结推送
@@ -152,10 +154,11 @@ flowchart TB
 
 一旦触发礼让，`EnforceCommanderYield`（已通过 `gtmux send --l2` 与 `gtmux reap --l2` 接入运行时）会立即释放动作锁、**零副作用中止**，并追加写入 `gtmux:audit:yielded`（`yielded-to-user`）审计记录，绝不反过来打扰用户。
 
-#### 一等公民「主动提案卡片（Proposal）」（Phase 2 & 5）
-与阻塞式 `Needs Input` 彻底分离，在 CLI（`gtmux hq proposals`）、macOS、移动端与 Web 提供轻量提案托盘：
-- 字段：`id`、`category`（`neglect | momentum | hygiene | autonomy_upgrade`）、`project`、`matter_id`、`summary`、`why_now`、`evidence_refs`、`proposed_action`、`autonomy_level`、`reversibility`、`harm_tier`（`low | medium | high`，默认等效 `medium`；活跃提案按可预防伤害降序置顶）、`status`、`created_at`、`expires_at`、`decided_at`、`decision_reason`、`defer_until`、`advice_id`。
-- 四键闭环：**批准执行** / **延后提醒** / **忽略（可选原因）** / **以后同类自动做（仅限 ≤L2 可逆动作）**，结果自动回流 `advice.jsonl` 与 KB `preferences`。Web、移动端与 macOS 仅在 `harm_tier == "high"` 时克制展示「高影响 / High impact」标签。
+#### 一等公民「主动提案卡片」与阻塞优先决策层级（Phase 2、Phase 5 与统一模型）
+在 CLI（`gtmux hq proposals`）、macOS、移动端与 Web 上，用户决策统一遵循两层优先级结构（`Overview.decisions`：`blocking_count`、`suggestions_count`、`total_count`，详见 [UNIFIED-DECISIONS-AND-CALIBRATION.zh.md](UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)）：
+- **第一层——阻塞待决（`Needs Input` / `阻塞待决`）**在视觉与 DOM/无障碍顺序中**始终严格置于第二层——HQ 建议（`Proposals` / `HQ 建议`）之上**。
+- 提案字段：`id`、`category`（`neglect | momentum | hygiene | autonomy_upgrade`）、`project`、`matter_id`、`summary`、`why_now`、`evidence_refs`、`proposed_action`、`autonomy_level`、`reversibility`、`harm_tier`（`low | medium | high`，默认等效 `medium`；活跃提案按可预防伤害降序置顶）、`status`、`created_at`、`expires_at`、`decided_at`、`decision_reason`、`defer_until`、`advice_id`。
+- 四键闭环：**批准执行** / **延后提醒** / **忽略（支持内联可选短原因）** / **以后同类自动做（仅限 ≤L2 可逆动作）**，结果自动回流 `advice.jsonl`（并在「知识与调教 → HQ 调教」展示）与 KB `preferences`，超时过期的提案自动回写关联 `advice_id` 为 `moot`。Web、移动端与 macOS 仅在 `harm_tier == "high"` 时克制展示「高影响 / High impact」标签。
 
 ---
 
@@ -168,6 +171,7 @@ flowchart TB
 | **Phase 3：窗格外盲区雷达与条件驱动 Hold** | 默认开启的离线只读本地 `git` 卫生与双窗格同分支冲突探针（`gitwatch.go`，`git·hygiene`）；显式开启的 `gh` PR/CI 缓存探针（`prwatch.go`，`pr·watch`）；事件条件驱动 `GoalHold`（`on_pane_done`、`on_pr_ci`、`on_user_return`、`on_resource_ok` 与空闲零写盘 `EvaluateHoldTriggers`）；Playbook v82。 | **已落地** |
 | **Phase 4：隐式品味学习与信任自校准** | `internal/mine` 正向偏好（`KindApproval`）与项目热度（`TopProjects`）挖掘及待蒸馏路由（`best-practices/pref-mined-*`）；`advice.AboutStats.EligibleForL3`（有效样本 ≥5 且采纳率 ≥85%）与 `CalibrationSummary` 接入 `gtmux advice --tally [--json]` 及受零变化门控保护的 `distillSensor` 校准提示；`knowledge dream` 同范围重叠及 >90 天未命中偏好漂移检测；Playbook v83 与 `PBT-027`。 | **已落地** |
 | **Phase 5：SilentEvo 自演进校准** | 可预防伤害分级（`low=1`、`medium=3`、`high=10`）贯通 `advice`、按伤害权重优先排序的 `OpenProposals`（Web/Mobile/macOS 高影响提案显示「高影响」标签）与 `EvaluateHQNotifyGate` 小时末槽预留（`harm-budget-reserved`）；静默漏报审计（`gtmux advice --omission`）驱动被降频类别自动恢复（`ThrottleRecovered`）与短长双窗口防抖门控（`StatsByAboutAt`，高影响保守降频底线）；确定性 VoI 评估（`EvaluateVoI`）、按日有界静默抽检（`SelectSilentSpotChecks` 接入到期自检提示）与被动漏报检测（`DetectPassiveOmissions`）；Playbook v84 与 `PBT-030`。 | **已落地** |
+| **统一决策与调教校准** | Web/macOS/Mobile/iPad 全端一致的阻塞优先两层决策结构（`Overview.decisions`）与忽略内联短原因；7 天 `advice.ExpireStale` 自动过期与提案过期回写；`<HQHome>/calibration-overrides.json`（`auto`/`normal`/`quiet`）贯通 `StatsByAboutAt`、`distill`、`selfcheck`、`gtmux advice --tally`；`gtmux hq calibration [status\|override\|omission]` 与 owner 专属 `/api/hq/calibration*` 驱动全端「知识库 / HQ 调教」子视图；详见 [UNIFIED-DECISIONS-AND-CALIBRATION.zh.md](UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)。 | **已落地** |
 
 ### 核心验收指标
 - **建议/提案采纳率**：整体 **≥ 60%**；普通类别有效样本 ≥5 且低于 **30%** 时自动降权熔断（高影响类别需 ≥8 且 <20%，并支持核实漏报自动恢复）。

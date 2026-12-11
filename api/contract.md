@@ -1186,6 +1186,49 @@ Standing auto-allow (`always`) is strictly restricted to reversible `L1`/`L2` pr
 `approve` and `always` mark the linked advice `taken`; `dismiss` marks it `declined` and
 captures any `reason` under `corrections`. Returns `{"proposal":{...},"preference_id":"..."}`.
 
+### `GET /api/hq/calibration` — HQ judgment scorecard & overrides (OWNER only)
+
+Owner/master or full paired device only (access group `hq`; guests receive `403`, non-GET receives `405`).
+Reconciles expired proposals whose linked `advice_id` is still `open`, runs `advice.ExpireStale`
+(7-day default TTL), and returns the 30-day `CalibrationSnapshot` shared with
+`gtmux hq calibration status --json`.
+
+```
+200 {"window_days":30,"tally":{"given":12,"taken":8,"declined":2,"moot":1,"open":1,"omissions":1},"categories":[{"about":"hygiene","given":5,"taken":2,"declined":3,"moot":0,"open":0,"omissions":0,"harmWeightedRate":0.4,"takenRate":0.4,"hasRate":true,"shouldThrottle":false,"eligibleForL3":false,"throttleRecovered":false,"holdState":"hold","holdReason":"short-long-disagree","userOverride":"","userOverrideReason":"","effectiveMode":"normal"}],"recent_feedback":[{"id":"a12","at":1796347668,"what":"…","about":"hygiene","harmTier":"medium","outcome":"declined","words":"Only remind on weekends","markedAt":1796350000}],"overrides":{"hygiene":{"about":"hygiene","mode":"quiet","updated_at":1796350100,"reason":"No weekend reminders"}},"expired_stale":0}
+403 {"error":"forbidden"}
+405 {"error":"method not allowed"}
+```
+
+`categories` always includes the four canonical proactive categories (`neglect`, `momentum`,
+`hygiene`, `autonomy_upgrade`) alongside any observed or overridden categories. `effectiveMode`
+is one of `normal | throttled | quiet | l3_ready`. `recent_feedback` carries up to 20 newest
+`omission`, `declined`, or user-annotated `taken` entries. `overrides` and `expired_stale` are
+omitted when empty/zero.
+
+### `POST /api/hq/calibration/override` — set or clear a category proactivity override (OWNER only)
+
+Owner/master or full paired device only (access group `hq`; guests receive `403`, non-POST receives `405`).
+Accepts JSON (max 16 KiB): `{"about":"hygiene","mode":"auto|normal|quiet","reason":"optional note"}`.
+`about` is required; `mode` normalizes `"" | "auto" | "default"` (clears override),
+`"normal" | "active"` (forces active), or `"quiet" | "mute" | "muted"` (forces suppressed).
+Persists to `<HQHome>/calibration-overrides.json`, journals `gtmux:audit:hq-calibration`, and
+returns the refreshed `CalibrationSnapshot` (`200 OK`; `400` on invalid JSON/about/mode; `501` if unwired).
+
+### `POST /api/hq/calibration/omission` — report a missed HQ alert (OWNER only)
+
+Owner/master or full paired device only (access group `hq`; guests receive `403`, non-POST receives `405`).
+Accepts JSON (max 16 KiB): `{"what":"Missed disk >95% alert","about":"hygiene","harm":"high","why":"optional context"}`.
+`what` is required (`about` defaults to `"general"`, `harm` defaults to `"medium"` across `low | medium | high`).
+Records an atomic `omission` entry in `advice.jsonl`, journals `gtmux:audit:hq-calibration`, and returns:
+
+```
+200 {"id":"a15","snapshot":{...CalibrationSnapshot...}}
+400 {"error":"what is required"}
+403 {"error":"forbidden"}
+405 {"error":"method not allowed"}
+501 {"error":"calibration unavailable"}
+```
+
 ### `POST /api/hq/notify` — HQ-synthesized dynamic summary push (MASTER only)
 
 Accepts a master-token-authenticated dynamic summary push (`channel: "hq-highlight"`):
@@ -1845,7 +1888,7 @@ Owner/full-scope only; guest share links receive 403. Enables isolated native mo
 ### GET /api/hq/workspace
 
 Owner/master or full paired device only; guests receive 403. Read-only, `Cache-Control: no-store`.
-With no query, returns schema 1 with `schema`, `revision`, `matters` and `overview` from the stored projection shared with `gtmux hq workspace list --overview --json` (explicit matters plus the core's `needs_input`, `human_input`, `awaiting_hq`, `following`, `on_hold`, `recent`, and active `proposals` collections). Assessment bodies stay in selected detail. The remote overview does not scan the roster or historical transcript sources. `?matter=ID[&before=SEQ]` returns the same matter detail as `workspace show`, with at most 60 saved messages and its `message_earlier_available` / `earlier_before` cursor. A page replaces the previous page; clients need not retain unbounded history. Reads never drain delivery queues, acknowledge event watermarks, follow participants or write records. No global/activity/participant or mutation HTTP surface is added.
+With no query, returns schema 1 with `schema`, `revision`, `matters` and `overview` from the stored projection shared with `gtmux hq workspace list --overview --json` (explicit matters plus the core's `needs_input`, `human_input`, `awaiting_hq`, `following`, `on_hold`, `recent`, active `proposals`, and `decisions` collections). `overview.decisions` summarizes the unified two-tier Decisions inbox as `{"blocking_count": <int>, "suggestions_count": <int>, "total_count": <int>}`, where `blocking_count == len(human_input)`, `suggestions_count == len(proposals)`, and `total_count == blocking_count + suggestions_count`. Assessment bodies stay in selected detail. The remote overview does not scan the roster or historical transcript sources. `?matter=ID[&before=SEQ]` returns the same matter detail as `workspace show`, with at most 60 saved messages and its `message_earlier_available` / `earlier_before` cursor. A page replaces the previous page; clients need not retain unbounded history. Reads never drain delivery queues, acknowledge event watermarks, follow participants or write records. No global/activity/participant or mutation HTTP surface is added.
 
 Missing matter: 404; invalid scope/cursor: 400; unsupported method: 405; server without the adapter: 501. A client may retain its legacy HQ page on a list 404/501. Other failures are unread answers, not an empty workspace. Responses are limited to 8 MiB; failures do not expose local source paths. Identity remains agent + home + session; pane is only a display hint.
 

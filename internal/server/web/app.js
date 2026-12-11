@@ -5359,7 +5359,17 @@
       {id: 'insights', label: T('Insights', '会话洞察')},
     ];
     var activeTab = initialTab && tabs.some(function (tb) { return tb.id === initialTab; }) ? initialTab : 'matters';
-    var kbState = {query: '', topic: '', sort: 'recent', data: null};
+    var kbState = {query: '', topic: '', sort: 'recent', data: null, subtab: 'knowledge'};
+    var calState = {
+      data: null,
+      error: '',
+      notice: '',
+      busyAbout: '',
+      omissionSubmitting: false,
+      omissionError: '',
+      savingFeedbackIds: {},
+      savedFeedbackIds: {},
+    };
     var eventsState = {severity: '', acts: false};
     var machineState = {sortBy: 'rss', ascending: false, showIdle: false, copiedPid: null, data: null};
     var insightsState = {
@@ -5404,7 +5414,10 @@
       syncTabState();
       if (id === 'matters') loadList();
       else if (id === 'board') loadBoard();
-      else if (id === 'knowledge') loadKnowledge();
+      else if (id === 'knowledge') {
+        if (kbState.subtab === 'calibration') loadCalibration();
+        else loadKnowledge();
+      }
       else if (id === 'events') loadEvents();
       else if (id === 'machine') loadMachine();
       else if (id === 'insights') loadInsights(false);
@@ -5457,29 +5470,39 @@
       var proposals = proposalState.data.overview && Array.isArray(proposalState.data.overview.proposals)
         ? proposalState.data.overview.proposals
         : [];
+      var tray = null;
       if (proposals.length && window.GtmuxHQHub && typeof window.GtmuxHQHub.renderProposalsTray === 'function') {
-        var tray = window.GtmuxHQHub.renderProposalsTray(document, proposals, {
+        tray = window.GtmuxHQHub.renderProposalsTray(document, proposals, {
           zh: ZH,
           busyId: proposalState.busyId,
           error: proposalState.error,
           onAct: actOnProposal,
+          onOpenCalibration: function () {
+            kbState.subtab = 'calibration';
+            selectTab('knowledge');
+          },
         });
-        if (tray) sheet.body.appendChild(tray);
       }
       sheet.body.appendChild(window.GtmuxHQMatter.renderMatterList(document, proposalState.data, {
         zh: ZH,
+        afterBlocking: tray,
         onSelect: function (id) { loadMatter(id); },
       }));
     }
-    function actOnProposal(proposal, action) {
+    function actOnProposal(proposal, action, extra) {
       if (!proposal || !proposal.id || proposalState.busyId) return;
       proposalState.busyId = proposal.id;
       proposalState.error = '';
       renderMattersAndProposals();
+      var payload = {id: proposal.id, action: action};
+      var reason = extra && typeof extra === 'object'
+        ? String(extra.reason || '').trim()
+        : (typeof extra === 'string' ? extra.trim() : '');
+      if (reason) payload.reason = reason;
       return api('/api/hq/proposals/act', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({id: proposal.id, action: action}),
+        body: JSON.stringify(payload),
       }).then(function (res) {
         if (closed) return;
         if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return; }
@@ -5570,6 +5593,7 @@
           renderMarkdown: function (src) {
             return mdRender(src, {
               onWikilink: function (ref) {
+                kbState.subtab = 'knowledge';
                 kbState.query = ref;
                 selectTab('knowledge');
               },
@@ -5587,8 +5611,202 @@
         renderTabError(T('Unable to load situation board.', '暂时无法读取态势板。'), loadBoard);
       });
     }
+    function makeKnowledgeSubtabs() {
+      var bar = document.createElement('div');
+      bar.className = 'hq-kb-subtabs';
+      bar.setAttribute('role', 'tablist');
+      bar.setAttribute('aria-label', T('Knowledge and calibration views', '知识与调教视图'));
+      [
+        {id: 'knowledge', label: T('Knowledge Base', '知识库'), testid: 'hq-kb-subtab-knowledge'},
+        {id: 'calibration', label: T('HQ Calibration', 'HQ 调教'), testid: 'hq-kb-subtab-calibration'},
+      ].forEach(function (st) {
+        var on = kbState.subtab === st.id;
+        var btn = el('button', 'hq-kb-subtab' + (on ? ' is-active' : ''), st.label);
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', String(on));
+        btn.setAttribute('data-testid', st.testid);
+        btn.onclick = function () {
+          if (kbState.subtab === st.id) return;
+          kbState.subtab = st.id;
+          if (st.id === 'calibration') loadCalibration();
+          else loadKnowledge();
+        };
+        bar.appendChild(btn);
+      });
+      return bar;
+    }
+    function renderCalibration() {
+      if (closed || activeTab !== 'knowledge' || kbState.subtab !== 'calibration') return;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(makeKnowledgeSubtabs());
+      if (!calState.data || !window.GtmuxHQHub || typeof window.GtmuxHQHub.renderCalibrationPanel !== 'function') {
+        sheet.body.appendChild(el('p', 'hq-matters-empty', T('Calibration data unavailable.', '暂时无法读取 HQ 调教数据。')));
+        return;
+      }
+      sheet.body.appendChild(window.GtmuxHQHub.renderCalibrationPanel(document, calState.data, {
+        zh: ZH,
+        busyAbout: calState.busyAbout,
+        omissionSubmitting: calState.omissionSubmitting,
+        omissionError: calState.omissionError,
+        savingFeedbackIds: calState.savingFeedbackIds,
+        savedFeedbackIds: calState.savedFeedbackIds,
+        notice: calState.notice,
+        error: calState.error,
+        onRefresh: loadCalibration,
+        onOverride: updateCalibrationOverride,
+        onReportOmission: reportCalibrationOmission,
+        onSaveToKB: saveFeedbackToKB,
+      }));
+    }
+    function loadCalibration() {
+      var seq = ++requestSeq;
+      calState.error = '';
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(makeKnowledgeSubtabs());
+      sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading HQ calibration…', '正在加载 HQ 调教数据…')));
+      api('/api/hq/calibration').then(function (res) {
+        if (!alive(seq)) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (snap) {
+        if (!snap || !alive(seq)) return;
+        calState.data = snap;
+        calState.busyAbout = '';
+        calState.omissionSubmitting = false;
+        calState.omissionError = '';
+        renderCalibration();
+      }).catch(function () {
+        if (!alive(seq)) return;
+        sheet.body.innerHTML = '';
+        sheet.body.appendChild(makeKnowledgeSubtabs());
+        var box = el('div', 'hq-hub-error');
+        box.appendChild(el('p', 'hq-matters-empty', T('Unable to load HQ calibration.', '暂时无法读取 HQ 调教数据。')));
+        var retry = el('button', 'dialog-secondary', T('Retry', '重试'));
+        retry.type = 'button';
+        retry.onclick = loadCalibration;
+        box.appendChild(retry);
+        sheet.body.appendChild(box);
+      });
+    }
+    function updateCalibrationOverride(about, mode) {
+      if (!about || calState.busyAbout) return;
+      calState.busyAbout = about;
+      calState.error = '';
+      calState.notice = '';
+      renderCalibration();
+      api('/api/hq/calibration/override', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({about: about, mode: mode}),
+      }).then(function (res) {
+        if (closed) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (snap) {
+        if (!snap || closed) return;
+        calState.busyAbout = '';
+        calState.data = snap;
+        calState.notice = T('Updated category proactivity override.', '已更新分类主动度设置。');
+        renderCalibration();
+      }).catch(function () {
+        if (closed) return;
+        calState.busyAbout = '';
+        calState.error = T('Could not update category override. Please retry.', '更新分类设置失败，请重试。');
+        renderCalibration();
+      });
+    }
+    function reportCalibrationOmission(payload) {
+      if (!payload || !payload.what || calState.omissionSubmitting) return;
+      calState.omissionSubmitting = true;
+      calState.omissionError = '';
+      calState.error = '';
+      calState.notice = '';
+      renderCalibration();
+      api('/api/hq/calibration/omission', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          what: payload.what,
+          about: payload.about || '',
+          harm: payload.harm || 'medium',
+          why: payload.why || '',
+        }),
+      }).then(function (res) {
+        if (closed) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        if (!res.ok) throw new Error('status-' + res.status);
+        return res.json();
+      }).then(function (snap) {
+        if (!snap || closed) return;
+        calState.omissionSubmitting = false;
+        calState.omissionError = '';
+        calState.data = snap;
+        calState.notice = T('Recorded HQ omission for calibration.', '已记录漏报并更新校准状态。');
+        renderCalibration();
+      }).catch(function () {
+        if (closed) return;
+        calState.omissionSubmitting = false;
+        calState.omissionError = T('Could not record omission. Please retry.', '提交漏报失败，请重试。');
+        renderCalibration();
+      });
+    }
+    function saveFeedbackToKB(item) {
+      if (!item) return;
+      var fid = String(item.id || '');
+      if (fid && (calState.savingFeedbackIds[fid] || calState.savedFeedbackIds[fid])) return;
+      var parts = [];
+      if (item.about) parts.push('[' + item.about + ']');
+      if (item.what) parts.push(String(item.what).trim());
+      if (item.words) parts.push('— ' + String(item.words).trim());
+      var lesson = parts.join(' ').trim();
+      if (!lesson) return;
+      if (fid) calState.savingFeedbackIds[fid] = true;
+      calState.error = '';
+      calState.notice = '';
+      renderCalibration();
+      function postCapture(topic) {
+        return api('/api/hq/knowledge/capture', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({topic: topic, lesson: lesson}),
+        }).then(function (res) {
+          if (closed) return null;
+          if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+          return res.json().catch(function () { return {}; }).then(function (body) {
+            return {ok: res.ok, status: res.status, body: body};
+          });
+        });
+      }
+      postCapture('preferences').then(function (result) {
+        if (!result || closed) return null;
+        if (!result.ok && result.status === 400 && result.body && /unknown topic/i.test(String(result.body.error || ''))) {
+          return postCapture('best-practices');
+        }
+        return result;
+      }).then(function (result) {
+        if (!result || closed) return;
+        if (fid) delete calState.savingFeedbackIds[fid];
+        if (!result.ok) {
+          calState.error = (result.body && result.body.error) || T('Could not save feedback to Knowledge Base.', '保存到知识库失败，请重试。');
+          renderCalibration();
+          return;
+        }
+        if (fid) calState.savedFeedbackIds[fid] = true;
+        calState.notice = T('Saved to Knowledge Base inbox for HQ to organize.', '已保存到知识库待处理线索，HQ 将整理为长期规则。');
+        renderCalibration();
+      }).catch(function () {
+        if (closed) return;
+        if (fid) delete calState.savingFeedbackIds[fid];
+        calState.error = T('Could not save feedback to Knowledge Base.', '保存到知识库失败，请重试。');
+        renderCalibration();
+      });
+    }
     function renderKnowledgeList(data) {
       sheet.body.innerHTML = '';
+      sheet.body.appendChild(makeKnowledgeSubtabs());
       sheet.body.appendChild(window.GtmuxHQHub.renderKnowledgeIndex(document, data, {
         zh: ZH,
         query: kbState.query,
@@ -5605,6 +5823,7 @@
     function loadKnowledge() {
       var seq = ++requestSeq;
       sheet.body.innerHTML = '';
+      sheet.body.appendChild(makeKnowledgeSubtabs());
       sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading knowledge base…', '正在加载知识库…')));
       var params = [];
       if (kbState.query) params.push('q=' + encodeURIComponent(kbState.query));
@@ -5627,6 +5846,7 @@
     function loadKnowledgeEntry(id) {
       var seq = ++requestSeq;
       sheet.body.innerHTML = '';
+      sheet.body.appendChild(makeKnowledgeSubtabs());
       sheet.body.appendChild(el('p', 'hq-matters-empty', T('Loading entry…', '正在加载知识条目…')));
       api('/api/hq/knowledge/entry?id=' + encodeURIComponent(id)).then(function (res) {
         if (!alive(seq)) return null;
@@ -5636,6 +5856,7 @@
       }).then(function (entry) {
         if (!entry || !alive(seq)) return;
         sheet.body.innerHTML = '';
+        sheet.body.appendChild(makeKnowledgeSubtabs());
         sheet.body.appendChild(window.GtmuxHQHub.renderKnowledgeDetail(document, entry, {
           zh: ZH,
           renderMarkdown: mdRender,

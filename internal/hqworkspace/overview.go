@@ -8,16 +8,25 @@ import (
 // Overview is a bounded read projection of explicit workspace records, not an
 // inference about goals, progress or task completion from a transcript.
 type Overview struct {
-	GeneratedAt int64            `json:"generated_at"`
-	Since       int64            `json:"since"`
-	HumanInput  []OverviewItem   `json:"human_input"`
-	AwaitingHQ  []OverviewItem   `json:"awaiting_hq"`
-	NeedsInput  []OverviewItem   `json:"needs_input"`
-	Following   []OverviewItem   `json:"following"`
-	OnHold      []OverviewItem   `json:"on_hold,omitempty"`
-	Proposals   []Proposal       `json:"proposals,omitempty"`
-	Recent      []OverviewChange `json:"recent"`
-	RecentTotal int              `json:"recent_total"`
+	GeneratedAt int64             `json:"generated_at"`
+	Since       int64             `json:"since"`
+	HumanInput  []OverviewItem    `json:"human_input"`
+	AwaitingHQ  []OverviewItem    `json:"awaiting_hq"`
+	NeedsInput  []OverviewItem    `json:"needs_input"`
+	Following   []OverviewItem    `json:"following"`
+	OnHold      []OverviewItem    `json:"on_hold,omitempty"`
+	Proposals   []Proposal        `json:"proposals,omitempty"`
+	Decisions   OverviewDecisions `json:"decisions"`
+	Recent      []OverviewChange  `json:"recent"`
+	RecentTotal int               `json:"recent_total"`
+}
+
+// OverviewDecisions summarizes the unified two-tier user decision inbox
+// (Blocking items first, non-blocking HQ Suggestions second).
+type OverviewDecisions struct {
+	BlockingCount    int `json:"blocking_count"`
+	SuggestionsCount int `json:"suggestions_count"`
+	TotalCount       int `json:"total_count"`
 }
 
 type OverviewItem struct {
@@ -213,6 +222,11 @@ func buildOverview(d Database, now int64, live []LiveSession, liveKnown bool) Ov
 		}
 	}
 	out.Proposals = OpenProposals(d, now)
+	out.Decisions = OverviewDecisions{
+		BlockingCount:    len(out.HumanInput),
+		SuggestionsCount: len(out.Proposals),
+		TotalCount:       len(out.HumanInput) + len(out.Proposals),
+	}
 	return out
 }
 

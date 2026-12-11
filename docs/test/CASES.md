@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1831 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1832 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4523 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3002 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4526 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3006 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 176 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -617,6 +617,13 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HPT-001 | Source identity stays unchanged, unauthorized dispositions fail, and the target receipt retains the exact goal follow-up. Reassessment preserves user hold, unknown delivery and terminal state safeguards. |
 | HPT-002 | Eligible source rows become durable triage once, while wrong, suppressed and HQ rows create no triage. A uniquely matched Stop keeps the existing continuation path. |
 | HPT-003 | A one-time lost wake does not erase evidence or issue input. The exact CLI lease and handoff receipt point to durable, visible next responsibility with the worker untouched until separate authorization. Foreground handling and all synthetic terminal behavior are separately identified. |
+| UDC-001 | First call marks only the stale open advices as moot with auto-expiry words and leaves the recent open advice untouched; second call returns 0 expired. |
+| UDC-002 | normal forces ShouldThrottle=false and EffectiveMode=normal; quiet forces ShouldThrottle=true and EffectiveMode=quiet; canonical proactive categories always appear in CalibrationSnapshot; auto removes the override cleanly. |
+| UDC-003 | overview.Decisions.BlockingCount equals len(overview.HumanInput), SuggestionsCount equals len(overview.Proposals), and TotalCount equals their sum. |
+| UDC-004 | Guest requests are rejected (403); owner GET returns snapshot JSON; owner override and omission POSTs validate inputs, invoke handlers, and return updated snapshot JSON. |
+| UDC-005 | Blocking items appear before HQ Suggestions; dismissing with an optional reason forwards reason to onAct; Calibration panel displays category scorecard, 3-way Auto/Active/Quiet toggle, Report Omission form, and Save to KB action. |
+| UDC-006 | All calibration fields (tally, categories, effectiveMode, userOverride, recentFeedback) decode accurately and HQOverviewModel exposes blocking and suggestion counts cleanly. |
+| UDC-007 | Needs-input (Blocking) section precedes HQ Suggestions section; override toggle calls onOverride with target mode; omission submit calls onReportOmission; Save to KB calls onSaveToKB. |
 | HWW-004 | The draft is untouched. The first safe submission contains the relay once and excludes the incompatible waiting retry. The ordinary queue generation is unchanged and uses the original target, backoff and next attempt ID on the later window. Neither line is submitted again. |
 | HWW-001 | The draft receives no input. Each proved obsolete fresh wait produces a drop audit while live, unknown and legacy lines follow normal routing. The relay appears exactly once in the first batch and stays accepted. |
 | HWW-002 | A scoped known refusal uses its existing retry budget, an uncertain generation is not submitted again or discarded, and source evidence does not alter accepted receipts. |

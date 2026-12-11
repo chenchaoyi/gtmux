@@ -947,14 +947,19 @@ agent 跑在 `~/.config/gtmux/hq/` 下一个专属 tmux 会话里，第一次会
 `gtmux hq --help-all`。两种帮助均按终端宽度换行（40–80 列）；
 `gtmux --help --json` 保留完整的 HQ 参数目录。查看帮助不会启动 HQ 或修改档案。
 
-主动提案与 HQ 动态推送子命令示例（`gtmux hq proposals --help` / `gtmux hq notify --help`）：
+主动提案、校准调教与 HQ 动态推送子命令示例（`gtmux hq proposals --help` / `gtmux hq calibration --help` / `gtmux hq notify --help`）：
 
 ```sh
 gtmux hq proposals list [--all] [--json]
 gtmux hq proposals create --category hygiene --summary "清理已合并 worktree" --why-now "分支已合并 2 天" --action "gtmux reap wt-1" --level L2 --reversibility reversible --harm low [--project gtmux] [--matter m-1] [--evidence ref1,ref2] [--ttl-hours 168] --json
 gtmux hq proposals act --id prop-123 --action approve|defer|dismiss|always [--reason "…"] [--defer-hours 4] --json
+gtmux hq calibration [status] [--json]
+gtmux hq calibration override --about hygiene --mode auto|normal|quiet [--reason "…"] [--json]
+gtmux hq calibration omission --what "磁盘超过 95% 未告警" [--about hygiene] [--harm low|medium|high] [--why "…"] [--json]
 gtmux hq notify --title "PR #2130 CI 全绿" --body "全部检查已通过，可直接合入。" [--matter m-1|--proposal prop-123|--pane %5|--session sid|--home hid] [--urgency normal|high|critical] [--harm low|medium|high] [--away-only] [--port 8765] --json
 ```
+
+`gtmux hq calibration` 用于在终端查看和调节 HQ 的判断校准：`status`（默认子命令）会先同步过期提案、清理超过 7 天的过期待定建议，再输出近 30 天成绩单、各类别生效模式与用户覆盖；`override` 将分类覆盖（`auto` 恢复自动校准、`normal` 强制保持提醒、`quiet` 强制静音）写入 `<HQHome>/calibration-overrides.json`；`omission` 记录核实的漏报（`--harm low|medium|high`）并返回 `{id, snapshot}`。两个写操作均记录 `gtmux:audit:hq-calibration`。详见[统一 HQ 决策与调教模型](design/UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)。
 
 新建的专属 HQ 会话默认命名为 `Gtmux HQ`，已有会话及自定义名称保留。在“所有 pane”中，确认属于 HQ 的会话组和窗格显示 HQ 标记；旧默认名 `HQ`/`hq` 展示为 `Gtmux HQ`。识别仍依据 HQ 标记和雷达的角色判定，不按名称猜测。
 
@@ -1275,6 +1280,7 @@ gtmux advice --omission "<漏报了什么>" [--why "<详情>"] [--about "<类别
 gtmux advice <id> --taken | --declined [--words "<他的原话>"] | --moot | --omission
 gtmux advice [--open] [--limit N] [--json]        # 最新的在前
 gtmux advice --tally [--since 30d|12h|all] [--json]
+gtmux advice --expire-stale [--days 7] [--json]   # 将超过 N 天的过期待定建议标为 moot
 ```
 
 标结果是追加一条新记录，不是改原来那条，所以反悔这件事本身留得住：周一没采纳、周四采纳了，
@@ -1283,7 +1289,10 @@ gtmux advice --tally [--since 30d|12h|all] [--json]
 的裁决。`--harm low|medium|high` 标记可预防伤害权重（`1`/`3`/`10`，默认 `medium`）；
 `--omission` 记录核实后的静默漏报，使已被降频的类别自动恢复监测（`[已恢复监测]`）并阻断过早升档至 L3。
 
-`--tally` 输出按类别统计与双窗口防抖校准状态（`--json` 中含 `byAbout`）：`[降频建议]`
+`--expire-stale [--days 7]` 会原子地把超过 `N` 天（默认 `7` 天）仍处于 `open` 的独立建议标为
+`moot`（备注 `auto-expired after Nd`），重复执行幂等；HQ 到期自检与 `gtmux hq calibration` 也会自动执行该 7 天清理。
+
+`--tally` 输出按类别统计，自动叠加 `<HQHome>/calibration-overrides.json` 中的用户覆盖（标注 `用户静音` / `用户强制提醒`），并结合双窗口防抖校准状态（`--json` 中含 `byAbout`）：`[降频建议]`
 （有效样本 ≥5 且采纳率 <30%；高影响类别需 ≥8 且 <20%）、`[防抖保持:<原因>]`（7 天短窗与长窗方向冲突）、
 `[已恢复监测]`（近期核实漏报解除降频）与 `[可提议升档]`（有效样本 ≥5、采纳率 ≥85% 且无近期漏报，用于显式提议 L3 授权）。
 

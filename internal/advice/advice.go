@@ -517,26 +517,29 @@ const (
 // AboutStats summarizes advice acceptance, preventable harm weights, silent omissions,
 // and Dual-Window Hold Gate decisions for a single normalized `About` category.
 type AboutStats struct {
-	About             string  `json:"about"`
-	Given             int     `json:"given"`
-	Taken             int     `json:"taken"`
-	Declined          int     `json:"declined"`
-	Moot              int     `json:"moot"`
-	Open              int     `json:"open"`
-	Omissions         int     `json:"omissions,omitempty"`
-	HighHarmOmissions int     `json:"highHarmOmissions,omitempty"`
-	HarmPrevented     int     `json:"harmPrevented,omitempty"`
-	HarmMissed        int     `json:"harmMissed,omitempty"`
-	HarmWeightedRate  float64 `json:"harmWeightedRate,omitempty"`
-	TakenRate         float64 `json:"takenRate,omitempty"`
-	ShortTakenRate    float64 `json:"shortTakenRate,omitempty"`
-	LongTakenRate     float64 `json:"longTakenRate,omitempty"`
-	HasRate           bool    `json:"hasRate,omitempty"`
-	ShouldThrottle    bool    `json:"shouldThrottle,omitempty"`
-	EligibleForL3     bool    `json:"eligibleForL3,omitempty"`
-	ThrottleRecovered bool    `json:"throttleRecovered,omitempty"`
-	HoldState         string  `json:"holdState,omitempty"`
-	HoldReason        string  `json:"holdReason,omitempty"`
+	About              string  `json:"about"`
+	Given              int     `json:"given"`
+	Taken              int     `json:"taken"`
+	Declined           int     `json:"declined"`
+	Moot               int     `json:"moot"`
+	Open               int     `json:"open"`
+	Omissions          int     `json:"omissions,omitempty"`
+	HighHarmOmissions  int     `json:"highHarmOmissions,omitempty"`
+	HarmPrevented      int     `json:"harmPrevented,omitempty"`
+	HarmMissed         int     `json:"harmMissed,omitempty"`
+	HarmWeightedRate   float64 `json:"harmWeightedRate,omitempty"`
+	TakenRate          float64 `json:"takenRate,omitempty"`
+	ShortTakenRate     float64 `json:"shortTakenRate,omitempty"`
+	LongTakenRate      float64 `json:"longTakenRate,omitempty"`
+	HasRate            bool    `json:"hasRate,omitempty"`
+	ShouldThrottle     bool    `json:"shouldThrottle,omitempty"`
+	EligibleForL3      bool    `json:"eligibleForL3,omitempty"`
+	ThrottleRecovered  bool    `json:"throttleRecovered,omitempty"`
+	HoldState          string  `json:"holdState,omitempty"`
+	HoldReason         string  `json:"holdReason,omitempty"`
+	UserOverride       string  `json:"userOverride,omitempty"`
+	UserOverrideReason string  `json:"userOverrideReason,omitempty"`
+	EffectiveMode      string  `json:"effectiveMode,omitempty"`
 }
 
 // StatsByAbout aggregates advice acceptance grouped by normalized About (empty
@@ -719,23 +722,10 @@ func StatsByAboutAt(live []Advice, now, since int64) []AboutStats {
 			}
 		}
 
+		st.EffectiveMode = computeEffectiveMode(*st)
 		out = append(out, *st)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].ShouldThrottle != out[j].ShouldThrottle {
-			return out[i].ShouldThrottle
-		}
-		if out[i].ThrottleRecovered != out[j].ThrottleRecovered {
-			return out[i].ThrottleRecovered
-		}
-		if out[i].EligibleForL3 != out[j].EligibleForL3 {
-			return out[i].EligibleForL3
-		}
-		if out[i].Given != out[j].Given {
-			return out[i].Given > out[j].Given
-		}
-		return out[i].About < out[j].About
-	})
+	sortAboutStats(out)
 	return out
 }
 

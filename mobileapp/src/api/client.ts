@@ -2,6 +2,10 @@ import {sendFailureCode, type SendFailureCode} from './sendFailureCode';
 import {RestoreError, parseRestoreJob, parseRestoreSnapshot, type RestoreJob, type RestoreSnapshot} from './restore';
 import {withSendDeadline, type SendDelivery} from './sendDeadline';
 import type {
+  HQCalibrationOmissionRequest,
+  HQCalibrationOmissionResponse,
+  HQCalibrationOverrideRequest,
+  HQCalibrationSnapshot,
   HQWorkspace,
   HQMatterDetail,
   HQProposalActRequest,
@@ -1592,6 +1596,70 @@ export class GtmuxClient {
     const j = await unreadAnswer(r, 'hq/proposals/act') as HQProposalActResponse | null;
     if (!j || typeof j !== 'object' || !j.proposal) throw new Error('Invalid HQ proposal action response');
     return j;
+  }
+
+  private normalizeCalibrationSnapshot(raw: unknown): HQCalibrationSnapshot {
+    const obj = raw && typeof raw === 'object' ? (raw as Partial<HQCalibrationSnapshot>) : {};
+    const tally = obj.tally && typeof obj.tally === 'object' ? obj.tally : undefined;
+    return {
+      window_days: typeof obj.window_days === 'number' && obj.window_days > 0 ? obj.window_days : 30,
+      tally: {
+        ...(typeof tally?.sinceSec === 'number' ? {sinceSec: tally.sinceSec} : {}),
+        given: typeof tally?.given === 'number' ? tally.given : 0,
+        taken: typeof tally?.taken === 'number' ? tally.taken : 0,
+        declined: typeof tally?.declined === 'number' ? tally.declined : 0,
+        moot: typeof tally?.moot === 'number' ? tally.moot : 0,
+        open: typeof tally?.open === 'number' ? tally.open : 0,
+        ...(typeof tally?.omissions === 'number' ? {omissions: tally.omissions} : {}),
+      },
+      categories: Array.isArray(obj.categories) ? obj.categories : [],
+      recent_feedback: Array.isArray(obj.recent_feedback) ? obj.recent_feedback : [],
+      ...(obj.overrides && typeof obj.overrides === 'object' ? {overrides: obj.overrides} : {}),
+      ...(typeof obj.expired_stale === 'number' ? {expired_stale: obj.expired_stale} : {}),
+    };
+  }
+
+  async hqCalibration(signal?: AbortSignal): Promise<HQCalibrationSnapshot> {
+    const r = await tfetch(`${this.base}/api/hq/calibration`, {headers: this.h(), ...(signal ? {signal} : {})});
+    if (definitelyNone(r)) return this.normalizeCalibrationSnapshot(null);
+    const j = await unreadAnswer(r, 'hq/calibration');
+    return this.normalizeCalibrationSnapshot(j);
+  }
+
+  async hqCalibrationOverride(
+    req: HQCalibrationOverrideRequest,
+    signal?: AbortSignal,
+  ): Promise<HQCalibrationSnapshot> {
+    const r = await tfetch(`${this.base}/api/hq/calibration/override`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify(req),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) throw new ApiError(r.status, 'hq/calibration/override');
+    const j = await unreadAnswer(r, 'hq/calibration/override');
+    return this.normalizeCalibrationSnapshot(j);
+  }
+
+  async hqCalibrationOmission(
+    req: HQCalibrationOmissionRequest,
+    signal?: AbortSignal,
+  ): Promise<HQCalibrationOmissionResponse> {
+    const r = await tfetch(`${this.base}/api/hq/calibration/omission`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify(req),
+      ...(signal ? {signal} : {}),
+    });
+    if (!r.ok) throw new ApiError(r.status, 'hq/calibration/omission');
+    const j = await unreadAnswer(r, 'hq/calibration/omission') as Partial<HQCalibrationOmissionResponse> | null;
+    if (!j || typeof j !== 'object' || typeof j.id !== 'string') {
+      throw new Error('Invalid HQ calibration omission response');
+    }
+    return {
+      id: j.id,
+      snapshot: this.normalizeCalibrationSnapshot(j.snapshot),
+    };
   }
 
   // hqBoard: the supervisor's own situation board (GET /api/hq/board). A board that

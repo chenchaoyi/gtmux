@@ -19,6 +19,12 @@ final class HQWorkspaceStore: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var acting = false
     @Published private(set) var actingProposalId: String? = nil
+    @Published private(set) var calibration: HQCalibrationSnapshot?
+    @Published private(set) var calibrationLoading = false
+    @Published private(set) var calibrationError: String?
+    @Published private(set) var calibrationBusyAbout: String? = nil
+    @Published private(set) var calibrationOmissionSubmitting = false
+    @Published private(set) var calibrationSavedFeedbackIDs: Set<String> = []
     @Published private(set) var delivering = false
     @Published private(set) var refreshSerial = 0
     @Published private(set) var conversationRevealSerial = 0
@@ -431,6 +437,80 @@ final class HQWorkspaceStore: ObservableObject {
             actingProposalId = nil
             self.error = error.localizedDescription
         }
+    }
+
+    func loadCalibration() async {
+        guard !calibrationLoading else { return }
+        calibrationLoading = true
+        calibrationError = nil
+        let service = client
+        do {
+            let snap = try await service.fetchCalibration()
+            calibration = snap
+            calibrationLoading = false
+        } catch {
+            calibrationLoading = false
+            calibrationError = error.localizedDescription
+        }
+    }
+
+    func setCalibrationOverride(about: String, mode: String, reason: String? = nil) async {
+        guard calibrationBusyAbout == nil else { return }
+        calibrationBusyAbout = about
+        calibrationError = nil
+        let service = client
+        do {
+            let snap = try await service.setCalibrationOverride(about: about, mode: mode, reason: reason)
+            calibration = snap
+            calibrationBusyAbout = nil
+        } catch {
+            calibrationBusyAbout = nil
+            calibrationError = error.localizedDescription
+        }
+    }
+
+    @discardableResult
+    func reportCalibrationOmission(what: String, about: String, harm: String, why: String? = nil) async -> Bool {
+        let trimmedWhat = what.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedWhat.isEmpty, !calibrationOmissionSubmitting else { return false }
+        calibrationOmissionSubmitting = true
+        calibrationError = nil
+        let service = client
+        do {
+            let snap = try await service.reportCalibrationOmission(
+                what: trimmedWhat,
+                about: about.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "general" : about,
+                harm: harm.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "medium" : harm,
+                why: why
+            )
+            calibration = snap
+            calibrationOmissionSubmitting = false
+            return true
+        } catch {
+            calibrationOmissionSubmitting = false
+            calibrationError = error.localizedDescription
+            return false
+        }
+    }
+
+    @discardableResult
+    func captureFeedbackToKB(topic: String, lesson: String, feedbackID: String? = nil) async -> String? {
+        let cleanTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanLesson = lesson.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTopic.isEmpty, !cleanLesson.isEmpty else {
+            return L10n.shared.tr("Topic and lesson are required.", "需要主题与经验内容。")
+        }
+        let err: String? = await withCheckedContinuation { cont in
+            resources.perform(.capture(topic: cleanTopic, lesson: cleanLesson), reason: "", l10n: L10n.shared) { errorText in
+                cont.resume(returning: errorText)
+            }
+        }
+        if let err {
+            calibrationError = err
+        } else if let feedbackID {
+            calibrationSavedFeedbackIDs.insert(feedbackID)
+        }
+        return err
     }
 
     func perform(_ action: HQWorkspaceAction, onSuccess: (() -> Void)? = nil) {

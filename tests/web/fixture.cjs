@@ -239,6 +239,15 @@ async function start() {
               snapshot.overview = snapshot.overview || {};
               snapshot.overview.proposals = state.hqProposals.filter(item => item.status === 'pending');
             }
+            if (snapshot.overview) {
+              const blockingCount = Array.isArray(snapshot.overview.human_input) ? snapshot.overview.human_input.length : 0;
+              const suggestionsCount = Array.isArray(snapshot.overview.proposals) ? snapshot.overview.proposals.length : 0;
+              snapshot.overview.decisions = {
+                blocking_count: blockingCount,
+                suggestions_count: suggestionsCount,
+                total_count: blockingCount + suggestionsCount,
+              };
+            }
             return json(res,200,snapshot);
           }
           const detail=state.matters[matter];

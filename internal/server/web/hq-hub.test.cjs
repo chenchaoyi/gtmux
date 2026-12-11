@@ -1061,7 +1061,8 @@ test('PHP2-005 renderProposalsTray renders non-blocking proposals separately fro
   // Bilingual ZH rendering checks localized heading, category, and action labels.
   const zhTray = hqHub.renderProposalsTray(doc, [proposals[0]], { zh: true, nowSec: now });
   const zhText = allText(zhTray);
-  assert.match(zhText, /主动建议 \(1\)/);
+  assert.match(zhText, /HQ 建议 \(1\)/);
+  assert.match(zhText, /不阻塞执行 · HQ 主动建议/);
   assert.match(zhText, /环境清理/);
   assert.match(zhText, /批准/);
   assert.match(zhText, /稍后再说/);
@@ -1220,4 +1221,190 @@ test('PHP5-004 renderProposalsTray shows calm High impact badge only when harm_t
   const zhHarmPills = collect(zhTray).filter(n => n.attrs['data-proposal-harm'] === 'high');
   assert.equal(zhHarmPills.length, 1);
   assert.equal(allText(zhHarmPills[0]).trim(), '高影响');
+});
+
+test('UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls', () => {
+  const doc = fakeDoc();
+  const hqMatter = require('./hq-matter.js');
+  const now = 2_000_000;
+
+  // 1. Unified Decisions ordering: Blocking (needs-input) -> HQ Suggestions -> Following.
+  const acted = [];
+  let tuneOpened = 0;
+  const proposal = {
+    id: 'prop-cal-1',
+    category: 'hygiene',
+    summary: 'Prune stale test artifacts',
+    why_now: 'Disk usage increased by 4 GB.',
+    proposed_action: 'Remove old /tmp fixtures.',
+    autonomy_level: 'L2',
+    reversibility: 'reversible',
+    status: 'open',
+    created_at: now - 120,
+  };
+  const tray = hqHub.renderProposalsTray(doc, [proposal], {
+    zh: false,
+    nowSec: now,
+    onAct: (p, action, meta) => { acted.push({ id: p.id, action, reason: meta ? meta.reason : undefined }); },
+    onOpenCalibration: () => { tuneOpened++; },
+  });
+  assert.ok(tray);
+  assert.match(allText(tray), /HQ Suggestions \(1\)/);
+  assert.match(allText(tray), /Non-blocking · optional suggestions from HQ/);
+
+  const workspace = {
+    matters: [
+      {
+        id: 'm-block',
+        title: 'Approve prod deploy window',
+        state: 'needs-input',
+        user_input: { id: 'q-1', kind: 'decision', prompt: 'Ship at 18:00?', at: now - 60 },
+      },
+      {
+        id: 'm-follow',
+        title: 'Track CI flake fix',
+        state: 'open',
+        updated_at: now - 300,
+      },
+    ],
+  };
+  const unified = hqMatter.renderMatterList(doc, workspace, { zh: false, afterBlocking: tray });
+  const topChildren = unified.children;
+  const blockIdx = topChildren.findIndex(n => n.attrs['data-group'] === 'needs-input');
+  const sugIdx = topChildren.findIndex(n => n.attrs['data-testid'] === 'hq-proposals');
+  const followIdx = topChildren.findIndex(n => n.attrs['data-group'] === 'open');
+  assert.ok(blockIdx >= 0 && sugIdx >= 0 && followIdx >= 0);
+  assert.ok(blockIdx < sugIdx && sugIdx < followIdx, 'Blocking must precede HQ Suggestions, followed by Following');
+  assert.match(allText(topChildren[blockIdx]), /Needs your decision · Blocking \(1\)/);
+
+  // Tune HQ shortcut jumps straight to Calibration.
+  const tuneBtn = collect(tray).find(n => n.attrs['data-testid'] === 'hq-proposals-tune');
+  assert.ok(tuneBtn);
+  tuneBtn.onclick();
+  assert.equal(tuneOpened, 1);
+
+  // 2. Optional dismiss reason forwards cleanly on 1-click Dismiss.
+  const reasonInput = collect(tray).find(n => n.attrs['data-testid'] === 'hq-proposal-reason-prop-cal-1');
+  const dismissBtn = collect(tray).find(n => n.attrs['data-proposal-action'] === 'dismiss');
+  assert.ok(reasonInput && dismissBtn);
+  reasonInput.value = '  Keep build cache during active sprint  ';
+  dismissBtn.onclick();
+  assert.deepEqual(acted, [
+    { id: 'prop-cal-1', action: 'dismiss', reason: 'Keep build cache during active sprint' },
+  ]);
+
+  // Empty reason still submits cleanly with reason: ''.
+  const actedEmpty = [];
+  const trayEmpty = hqHub.renderProposalsTray(doc, [proposal], {
+    zh: false,
+    nowSec: now,
+    onAct: (p, action, meta) => { actedEmpty.push({ id: p.id, action, reason: meta ? meta.reason : undefined }); },
+  });
+  collect(trayEmpty).find(n => n.attrs['data-proposal-action'] === 'dismiss').onclick();
+  assert.deepEqual(actedEmpty, [{ id: 'prop-cal-1', action: 'dismiss', reason: '' }]);
+
+  // 3. HQ Calibration panel renders tally, scorecard, 3-way toggles, omission form, and Save to KB.
+  const overrides = [];
+  const omissions = [];
+  const saved = [];
+  const snapshot = {
+    window_days: 30,
+    tally: { given: 14, taken: 8, declined: 4, moot: 1, open: 0, omissions: 1 },
+    categories: [
+      { about: 'neglect', given: 6, taken: 1, declined: 5, omissions: 0, takenRate: 0.167, hasRate: true, shouldThrottle: true, effectiveMode: 'throttled', userOverride: '' },
+      { about: 'hygiene', given: 5, taken: 5, declined: 0, omissions: 0, takenRate: 1.0, hasRate: true, eligibleForL3: true, effectiveMode: 'l3_ready', userOverride: '' },
+      { about: 'momentum', given: 3, taken: 2, declined: 1, omissions: 1, takenRate: 0.667, hasRate: true, effectiveMode: 'quiet', userOverride: 'quiet' },
+      { about: 'autonomy_upgrade', given: 0, taken: 0, declined: 0, omissions: 0, effectiveMode: 'normal', userOverride: 'normal' },
+    ],
+    recent_feedback: [
+      {
+        id: 'adv-9',
+        at: now - 600,
+        markedAt: now - 300,
+        about: 'hygiene',
+        what: 'Prune stale test artifacts',
+        outcome: 'declined',
+        words: 'Keep build cache during active sprint',
+      },
+      {
+        id: 'adv-10',
+        at: now - 120,
+        markedAt: now - 120,
+        about: 'momentum',
+        harmTier: 'high',
+        what: 'Missed blocked release PR check',
+        outcome: 'omission',
+        words: 'Alert immediately when release CI fails',
+      },
+    ],
+  };
+
+  const panel = hqHub.renderCalibrationPanel(doc, snapshot, {
+    zh: false,
+    nowSec: now,
+    onOverride: (about, mode) => { overrides.push({ about, mode }); },
+    onReportOmission: payload => { omissions.push(payload); },
+    onSaveToKB: item => { saved.push(item.id); },
+  });
+  assert.equal(panel.attrs['data-testid'], 'hq-calibration-panel');
+  const pNodes = collect(panel);
+  const pText = allText(panel);
+  assert.match(pText, /Decisions/);
+  assert.match(pText, /Calibration/);
+  assert.match(pText, /Knowledge Base/);
+  assert.equal(allText(pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-kpi-given')), '14 Given');
+  assert.equal(allText(pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-kpi-taken')), '8 Taken');
+  assert.equal(allText(pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-kpi-declined')), '4 Declined');
+  assert.equal(allText(pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-kpi-omissions')), '1 Omissions');
+
+  // Effective mode badges render accurately for all 4 modes.
+  assert.equal(pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-mode-neglect').textContent, 'Throttled');
+  assert.equal(pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-mode-hygiene').textContent, 'L3 ready');
+  assert.equal(pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-mode-momentum').textContent, 'Quiet');
+  assert.equal(pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-mode-autonomy_upgrade').textContent, 'Normal');
+
+  // 3-way segmented control fires Active ('normal'), Quiet ('quiet'), and Auto ('auto').
+  pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-toggle-neglect-normal').onclick();
+  pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-toggle-hygiene-quiet').onclick();
+  pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-toggle-momentum-auto').onclick();
+  assert.deepEqual(overrides, [
+    { about: 'neglect', mode: 'normal' },
+    { about: 'hygiene', mode: 'quiet' },
+    { about: 'momentum', mode: 'auto' },
+  ]);
+
+  // Collapsible Report HQ Omission uses a >= 14px SVG chevron and submits validated payload.
+  const omDetails = pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-details');
+  assert.ok(omDetails && omDetails.tagName === 'DETAILS');
+  const omChevron = collect(omDetails).find(n => n.tagName === 'SVG' && n.attrs['class'] === 'hq-board-chevron');
+  assert.ok(omChevron && Number(omChevron.attrs.width) >= 14 && Number(omChevron.attrs.height) >= 14);
+  const omForm = pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-form');
+  const omWhat = pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-what');
+  const omAbout = pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-about');
+  const omHarm = pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-harm');
+  const omWhy = pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-why');
+  omForm.onsubmit({ preventDefault() {} });
+  assert.equal(omissions.length, 0, 'Blank omission must be rejected client-side');
+  omWhat.value = 'Silent CI red build on release branch';
+  omAbout.value = 'momentum';
+  omHarm.value = 'high';
+  omWhy.value = 'Blocked cut for 2 hours';
+  omForm.onsubmit({ preventDefault() {} });
+  assert.deepEqual(omissions, [
+    { what: 'Silent CI red build on release branch', about: 'momentum', harm: 'high', why: 'Blocked cut for 2 hours' },
+  ]);
+
+  // Recent feedback renders outcome badges, user words, and Save to KB callback.
+  assert.match(pText, /Keep build cache during active sprint/);
+  assert.match(pText, /Alert immediately when release CI fails/);
+  pNodes.find(n => n.attrs['data-testid'] === 'hq-cal-save-kb-adv-9').onclick();
+  assert.deepEqual(saved, ['adv-9']);
+
+  // ZH rendering verifies localized Calibration labels.
+  const zhPanel = hqHub.renderCalibrationPanel(doc, snapshot, { zh: true, nowSec: now, onSaveToKB: () => {} });
+  const zhPanelText = allText(zhPanel);
+  assert.match(zhPanelText, /HQ 调教/);
+  assert.match(zhPanelText, /报告 HQ 漏报/);
+  assert.match(zhPanelText, /沉淀为规则/);
+  assert.match(zhPanelText, /已降频/);
 });

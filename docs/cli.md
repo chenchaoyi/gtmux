@@ -904,6 +904,9 @@ gtmux hq workspace list --overview --json
 gtmux hq proposals list [--all] [--json]
 gtmux hq proposals create --category hygiene --summary "Reap merged worktree" --why-now "Branch merged 2d ago" --action "gtmux reap wt-1" --level L2 --reversibility reversible --harm low [--project gtmux] [--matter m-1] [--evidence ref1,ref2] [--ttl-hours 168] --json
 gtmux hq proposals act --id prop-123 --action approve|defer|dismiss|always [--reason "…"] [--defer-hours 4] --json
+gtmux hq calibration [status] [--json]
+gtmux hq calibration override --about hygiene --mode auto|normal|quiet [--reason "…"] [--json]
+gtmux hq calibration omission --what "Missed disk >95% alert" [--about hygiene] [--harm low|medium|high] [--why "…"] [--json]
 gtmux hq notify --title "CI green on PR #2130" --body "All 15 checks passed and the branch is ready to merge." [--matter m-1|--proposal prop-123|--pane %5|--session sid|--home hid] [--urgency normal|high|critical] [--harm low|medium|high] [--away-only] [--port 8765] --json
 gtmux hq workspace show global --json
 gtmux hq workspace show matter-id --json
@@ -914,6 +917,15 @@ JSON
 # In HQ, explicit worker membership:
 gtmux spawn --matter storage-check --agent codex --cwd /path/to/project --goal-file /path/to/task.txt --json
 ```
+
+`gtmux hq calibration` inspects and tunes HQ's judgment calibration without leaving the
+terminal: `status` (the default) reconciles expired proposals, expires standalone advices older
+than 7 days, and prints the 30-day scorecard, per-category `effectiveMode`, and user overrides;
+`override` persists a per-category proactivity mode (`auto` clears the override, `normal`
+forces active, `quiet` suppresses) in `<HQHome>/calibration-overrides.json`; `omission`
+records a verified missed alert (`--harm low|medium|high`) and returns `{id, snapshot}`.
+Both mutating verbs journal `gtmux:audit:hq-calibration`. See
+[Unified HQ Decisions & Calibration](design/UNIFIED-DECISIONS-AND-CALIBRATION.md).
 
 `act` operations: create, register, send, report, update, associate, unlink, move, interval,
 merge, split, cancel, retry, focus. Use stable request IDs and one JSON object on stdin.
@@ -1491,6 +1503,7 @@ gtmux advice --omission "<what was missed>" [--why "<detail>"] [--about "<cat>"]
 gtmux advice <id> --taken | --declined [--words "<their answer>"] | --moot | --omission
 gtmux advice [--open] [--limit N] [--json]        # newest first
 gtmux advice --tally [--since 30d|12h|all] [--json]
+gtmux advice --expire-stale [--days 7] [--json]   # mark open advice older than N days moot
 ```
 
 Recording an outcome is a second record, never an edit of the first, so a reversal keeps
@@ -1502,11 +1515,17 @@ behind it. `--harm low|medium|high` attaches preventable-harm weight (`1`/`3`/`1
 `medium`), and `--omission` logs a verified silent miss so a throttled category automatically
 recovers (`[recovered]`) and blocks premature L3 graduation.
 
-`--tally` computes per-category calibration (`byAbout` in `--json`) with Dual-Window Hold
-Gating (7-day short vs. long window): `[throttle]` (`<30%` over `>=5` decided; high-harm
-categories hold until `>=8` decided and `<20%`), `[hold:<reason>]` when short and long
-windows disagree, `[recovered]` after verified recent omissions, and `[L3-ready]` (`>=85%`
-over `>=5` decided with zero recent omissions, for an explicit `autonomy_upgrade` proposal).
+`--expire-stale [--days 7]` atomically marks open standalone advices older than `N` days
+(default `7`) as `moot` (`auto-expired after Nd`); re-running is idempotent, and due HQ
+self-checks plus `gtmux hq calibration` run the 7-day cleanup automatically.
+
+`--tally` computes per-category calibration (`byAbout` in `--json`) with user overrides from
+`<HQHome>/calibration-overrides.json` applied (`user:quiet` / `user:active`) alongside
+Dual-Window Hold Gating (7-day short vs. long window): `[throttle]` (`<30%` over `>=5`
+decided; high-harm categories hold until `>=8` decided and `<20%`), `[hold:<reason>]` when
+short and long windows disagree, `[recovered]` after verified recent omissions, and
+`[L3-ready]` (`>=85%` over `>=5` decided with zero recent omissions, for an explicit
+`autonomy_upgrade` proposal).
 
 Writing runs from HQ's home, by the same rule knowledge mutations use; reading works
 anywhere, so the tally is available wherever you are. You file nothing: this is

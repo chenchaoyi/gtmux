@@ -44,12 +44,13 @@ import (
 
 // Bump the version when the shipped entry or any runbook changes. History is
 // available in git; the fingerprint test covers both languages and every file.
-const hqPlaybookVersion = 85
+const hqPlaybookVersion = 86
 
 // playbookFingerprints files the charter text under the version that carries it, so an
 // edit that forgets to bump the number fails instead of shipping to nobody (see
 // playbook_version_test.go for why the floors above cannot catch that).
 var playbookFingerprints = map[int]string{
+	86: "817e9bb9d1ba7ad0",
 	85: "3e2c395e226e75d0",
 	84: "f4aa6b63a97efcc3",
 	83: "494b1214e57a1b1d",

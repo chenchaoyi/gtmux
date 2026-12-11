@@ -324,4 +324,188 @@ final class HQProposalsTests: XCTestCase {
         XCTAssertNil(unset.harmTier)
         XCTAssertFalse(unset.isHighHarm)
     }
+
+    func testUDC006CalibrationModelsAndDecisionsCounts() async throws {
+        let calibrationJSON = #"""
+        {
+          "window_days": 30,
+          "tally": {
+            "sinceSec": 1700000000,
+            "given": 12,
+            "taken": 7,
+            "declined": 3,
+            "moot": 1,
+            "open": 0,
+            "omissions": 1
+          },
+          "categories": [
+            {
+              "about": "hygiene",
+              "given": 6,
+              "taken": 1,
+              "declined": 5,
+              "moot": 0,
+              "open": 0,
+              "omissions": 0,
+              "highHarmOmissions": 0,
+              "harmPrevented": 1,
+              "harmMissed": 0,
+              "harmWeightedRate": 0.17,
+              "takenRate": 0.1667,
+              "hasRate": true,
+              "shouldThrottle": true,
+              "eligibleForL3": false,
+              "throttleRecovered": false,
+              "holdState": "change_throttle",
+              "holdReason": "user-override",
+              "userOverride": "quiet",
+              "userOverrideReason": "Too noisy for now",
+              "effectiveMode": "quiet"
+            },
+            {
+              "about": "neglect",
+              "given": 6,
+              "taken": 6,
+              "declined": 0,
+              "moot": 0,
+              "open": 0,
+              "omissions": 1,
+              "highHarmOmissions": 1,
+              "harmPrevented": 18,
+              "harmMissed": 10,
+              "harmWeightedRate": 0.64,
+              "takenRate": 1.0,
+              "hasRate": true,
+              "shouldThrottle": false,
+              "eligibleForL3": false,
+              "throttleRecovered": true,
+              "holdState": "recover_omission",
+              "holdReason": "high-harm-omission-guard",
+              "effectiveMode": "normal"
+            }
+          ],
+          "recent_feedback": [
+            {
+              "id": "adv-om-1",
+              "at": 1700000100,
+              "what": "Missed stalled release branch",
+              "why": "CI failed overnight",
+              "about": "neglect",
+              "harmTier": "high",
+              "outcome": "omission",
+              "words": "Always flag stalled releases",
+              "markedAt": 1700000200
+            }
+          ],
+          "expired_stale": 2
+        }
+        """#
+
+        // Verify decoding with both snake_case strategy (used by HQWorkspaceClient) and default JSONDecoder.
+        let snapSnake: HQCalibrationSnapshot = try decodeProposalJSON(calibrationJSON)
+        let snapDefault = try JSONDecoder().decode(HQCalibrationSnapshot.self, from: Data(calibrationJSON.utf8))
+        XCTAssertEqual(snapSnake, snapDefault)
+
+        XCTAssertEqual(snapSnake.windowDays, 30)
+        XCTAssertEqual(snapSnake.expiredStale, 2)
+        XCTAssertEqual(snapSnake.tally.given, 12)
+        XCTAssertEqual(snapSnake.tally.taken, 7)
+        XCTAssertEqual(snapSnake.tally.declined, 3)
+        XCTAssertEqual(snapSnake.tally.moot, 1)
+        XCTAssertEqual(snapSnake.tally.open, 0)
+        XCTAssertEqual(snapSnake.tally.omissions, 1)
+
+        XCTAssertEqual(snapSnake.categories.count, 2)
+        let hygiene = snapSnake.categories[0]
+        XCTAssertEqual(hygiene.about, "hygiene")
+        XCTAssertEqual(hygiene.effectiveMode, "quiet")
+        XCTAssertEqual(hygiene.userOverride, "quiet")
+        XCTAssertEqual(hygiene.userOverrideReason, "Too noisy for now")
+        XCTAssertEqual(hygiene.selectedOverrideMode, "quiet")
+        XCTAssertTrue(hygiene.hasRate)
+        XCTAssertTrue(hygiene.shouldThrottle)
+        XCTAssertEqual(hygiene.takenRate, 0.1667, accuracy: 0.0001)
+
+        let neglect = snapSnake.categories[1]
+        XCTAssertEqual(neglect.about, "neglect")
+        XCTAssertEqual(neglect.effectiveMode, "normal")
+        XCTAssertNil(neglect.userOverride)
+        XCTAssertEqual(neglect.selectedOverrideMode, "auto")
+        XCTAssertEqual(neglect.omissions, 1)
+        XCTAssertEqual(neglect.highHarmOmissions, 1)
+        XCTAssertEqual(neglect.harmPrevented, 18)
+        XCTAssertEqual(neglect.harmMissed, 10)
+        XCTAssertTrue(neglect.throttleRecovered)
+        XCTAssertEqual(neglect.holdState, "recover_omission")
+        XCTAssertEqual(neglect.holdReason, "high-harm-omission-guard")
+
+        XCTAssertEqual(snapSnake.recentFeedback.count, 1)
+        let fb = snapSnake.recentFeedback[0]
+        XCTAssertEqual(fb.id, "adv-om-1")
+        XCTAssertEqual(fb.at, 1_700_000_100)
+        XCTAssertEqual(fb.what, "Missed stalled release branch")
+        XCTAssertEqual(fb.why, "CI failed overnight")
+        XCTAssertEqual(fb.about, "neglect")
+        XCTAssertEqual(fb.harmTier, "high")
+        XCTAssertEqual(fb.outcome, "omission")
+        XCTAssertEqual(fb.words, "Always flag stalled releases")
+        XCTAssertEqual(fb.markedAt, 1_700_000_200)
+
+        // Verify omission wrapper decoding and CLI arguments via HQWorkspaceClient.
+        let omissionWrapperJSON = #"{"id":"adv-om-1","snapshot":\#(calibrationJSON)}"#
+        let wrapped: HQCalibrationOmissionResponse = try decodeProposalJSON(omissionWrapperJSON)
+        XCTAssertEqual(wrapped.id, "adv-om-1")
+        XCTAssertEqual(wrapped.snapshot, snapSnake)
+
+        var capturedArgs: [[String]] = []
+        let client = HQWorkspaceClient(execute: { args, _ in
+            capturedArgs.append(args)
+            if args.contains("omission") {
+                return (0, omissionWrapperJSON, "")
+            }
+            return (0, calibrationJSON, "")
+        })
+
+        let fetched = try await client.fetchCalibration()
+        let overridden = try await client.setCalibrationOverride(about: "hygiene", mode: "quiet", reason: "  less noise  ")
+        let reported = try await client.reportCalibrationOmission(
+            what: "Missed stalled release branch",
+            about: "neglect",
+            harm: "high",
+            why: "CI failed overnight"
+        )
+        XCTAssertEqual(fetched, snapSnake)
+        XCTAssertEqual(overridden, snapSnake)
+        XCTAssertEqual(reported, snapSnake)
+        XCTAssertEqual(capturedArgs[0], ["hq", "calibration", "status", "--json"])
+        XCTAssertEqual(capturedArgs[1], ["hq", "calibration", "override", "--about", "hygiene", "--mode", "quiet", "--reason", "less noise", "--json"])
+        XCTAssertEqual(capturedArgs[2], ["hq", "calibration", "omission", "--what", "Missed stalled release branch", "--about", "neglect", "--harm", "high", "--why", "CI failed overnight", "--json"])
+
+        // Verify HQOverviewModel Blocking + Suggestions counts: explicit server counts and fallback.
+        let explicitDecisionsJSON = #"{"schema":1,"revision":5,"matters":[],"conversations":[],"overview":{"generated_at":200,"since":100,"human_input":[{"matter_id":"m1"}],"needs_input":[{"matter_id":"m1"}],"following":[],"proposals":[{"id":"p1","category":"hygiene","summary":"Clean","why_now":"Old","proposed_action":"Prune","autonomy_level":"L2","reversibility":"reversible","status":"open","created_at":150},{"id":"p2","category":"neglect","summary":"Check PR","why_now":"Stale","proposed_action":"Review","autonomy_level":"L1","reversibility":"reversible","status":"open","created_at":160}],"decisions":{"blocking_count":2,"suggestions_count":3,"total_count":5},"recent":[],"recent_total":0}}"#
+        let explicitSnap: HQWorkspaceSnapshot = try decodeProposalJSON(explicitDecisionsJSON)
+        XCTAssertEqual(
+            HQOverviewModel.decisions(in: explicitSnap),
+            HQOverviewDecisions(blockingCount: 2, suggestionsCount: 3, totalCount: 5)
+        )
+
+        let fallbackHumanInputJSON = #"{"schema":1,"revision":4,"matters":[],"conversations":[],"overview":{"generated_at":200,"since":100,"human_input":[{"matter_id":"m1"}],"needs_input":[{"matter_id":"m1"}],"following":[],"proposals":[{"id":"p1","category":"hygiene","summary":"Clean","why_now":"Old","proposed_action":"Prune","autonomy_level":"L2","reversibility":"reversible","status":"open","created_at":150},{"id":"p2","category":"neglect","summary":"Check PR","why_now":"Stale","proposed_action":"Review","autonomy_level":"L1","reversibility":"reversible","status":"open","created_at":160}],"recent":[],"recent_total":0}}"#
+        let fallbackSnap: HQWorkspaceSnapshot = try decodeProposalJSON(fallbackHumanInputJSON)
+        XCTAssertNil(fallbackSnap.overview?.decisions)
+        XCTAssertEqual(
+            fallbackSnap.overview?.resolvedDecisions,
+            HQOverviewDecisions(blockingCount: 1, suggestionsCount: 2, totalCount: 3)
+        )
+        XCTAssertEqual(
+            HQOverviewModel.decisions(in: fallbackSnap),
+            HQOverviewDecisions(blockingCount: 1, suggestionsCount: 2, totalCount: 3)
+        )
+
+        // Legacy snapshot omitting both decisions and human_input still counts Blocking matters + Suggestions.
+        let legacyProposalsSnap: HQWorkspaceSnapshot = try decodeProposalJSON(snapshotWithProposalsJSON())
+        XCTAssertEqual(
+            HQOverviewModel.decisions(in: legacyProposalsSnap),
+            HQOverviewDecisions(blockingCount: 1, suggestionsCount: 2, totalCount: 3)
+        )
+    }
 }

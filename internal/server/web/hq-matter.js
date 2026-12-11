@@ -250,16 +250,18 @@
 
   function renderMatterList(doc, workspace, opts) {
     var zh = !!(opts && opts.zh);
+    var afterBlocking = opts && opts.afterBlocking ? opts.afterBlocking : null;
     var root = makeEl(doc, 'div', 'hq-matters-list');
     var matters = (workspace && Array.isArray(workspace.matters) ? workspace.matters : []).filter(function (m) {
       return !m.merged_into;
     });
     if (!matters.length) {
+      if (afterBlocking) root.appendChild(afterBlocking);
       root.appendChild(makeEl(doc, 'p', 'hq-matters-empty', t(zh, 'No HQ matters recorded yet.', '暂时还没有登记的 HQ 事项。')));
       return root;
     }
     var groups = [
-      { key: 'needs-input', label: t(zh, 'Needs your input', '待你处理'), collapsible: false, items: [] },
+      { key: 'needs-input', label: t(zh, 'Needs your decision · Blocking', '待你拍板 · 阻塞待决'), collapsible: false, items: [] },
       { key: 'open', label: t(zh, 'Following', '正在跟进'), collapsible: false, items: [] },
       { key: 'on-hold', label: t(zh, 'On hold', '等待与暂缓'), collapsible: true, items: [] },
       { key: 'ended', label: t(zh, 'Recently ended', '最近结束'), collapsible: false, items: [] },
@@ -271,11 +273,21 @@
       else if (m.state === 'open' || m.state === 'needs-input') groups[1].items.push(m);
       else groups[3].items.push(m);
     });
+    var insertedAfterBlocking = false;
     groups.forEach(function (g) {
+      if (g.key !== 'needs-input' && afterBlocking && !insertedAfterBlocking) {
+        root.appendChild(afterBlocking);
+        insertedAfterBlocking = true;
+      }
       if (!g.items.length) return;
+      var secCls = g.collapsible
+        ? 'hq-matters-group hq-matters-group-held'
+        : g.key === 'needs-input'
+        ? 'hq-matters-group hq-matters-group-blocking'
+        : 'hq-matters-group';
       var sec = g.collapsible
-        ? makeEl(doc, 'details', 'hq-matters-group hq-matters-group-held')
-        : makeEl(doc, 'section', 'hq-matters-group');
+        ? makeEl(doc, 'details', secCls)
+        : makeEl(doc, 'section', secCls);
       sec.setAttribute('data-group', g.key);
       if (g.collapsible) {
         sec.appendChild(makeEl(doc, 'summary', 'hq-matters-group-title hq-matters-group-summary', g.label + ' (' + g.items.length + ')'));
@@ -296,7 +308,14 @@
       });
       sec.appendChild(grid);
       root.appendChild(sec);
+      if (g.key === 'needs-input' && afterBlocking && !insertedAfterBlocking) {
+        root.appendChild(afterBlocking);
+        insertedAfterBlocking = true;
+      }
     });
+    if (afterBlocking && !insertedAfterBlocking) {
+      root.appendChild(afterBlocking);
+    }
     return root;
   }
 

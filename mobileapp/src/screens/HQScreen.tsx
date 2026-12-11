@@ -1339,6 +1339,8 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         nowSecs={now}
         pal={pal}
         zh={zh}
+        initialTab={openResource?.page === 'knowledge' ? openResource.tab : undefined}
+        initialTabAt={openResource?.page === 'knowledge' ? openResource.at : undefined}
         onClose={() => {setKnowledgeOpen(false); if (openResource?.page === 'knowledge') onResourceExit?.('overview');}}
         onRefreshIndex={demo ? undefined : () => {
           setDoorsFailed(p => ({...p, knowledge: false}));
@@ -1348,6 +1350,21 @@ export function HQConsoleView({agent: hq, prefill: prefillText, onBack, onShowSi
         readScope={client}
         loadEntry={(id, signal, opts) => client.hqKnowledgeEntry(id, signal, opts)}
         searchEntries={demo ? undefined : searchKnowledgeEntries}
+        loadCalibration={
+          typeof client.hqCalibration === 'function'
+            ? signal => client.hqCalibration(signal)
+            : undefined
+        }
+        onOverrideCalibration={
+          typeof client.hqCalibrationOverride === 'function'
+            ? req => client.hqCalibrationOverride(req)
+            : undefined
+        }
+        onReportOmission={
+          typeof client.hqCalibrationOmission === 'function'
+            ? req => client.hqCalibrationOmission(req)
+            : undefined
+        }
         onAskHQ={demo ? undefined : text => {
           setKnowledgeOpen(false);
           onResourceExit?.('console');

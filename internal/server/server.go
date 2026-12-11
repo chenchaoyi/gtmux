@@ -217,6 +217,11 @@ type Deps struct {
 	// HQProposals returns the marshaled proposals tray (open or all) + advice stats.
 	HQProposals   func(all bool) ([]byte, error)
 	HQProposalAct func(req HQProposalActRequest) ([]byte, error)
+	// HQCalibration returns the marshaled HQ calibration snapshot (tally, per-category
+	// stats with user overrides applied, and recent feedback items).
+	HQCalibration         func() ([]byte, error)
+	HQCalibrationOverride func(req HQCalibrationOverrideRequest) ([]byte, error)
+	HQCalibrationOmission func(req HQCalibrationOmissionRequest) ([]byte, error)
 	// HQNotifyContext returns (quietActive, presenceState) for gating POST /api/hq/notify.
 	HQNotifyContext func(now int64) (quietActive bool, presence string)
 	// HQNotifyVoI evaluates deterministic Value-of-Information (h_i = L(let go) - L(act))
@@ -478,19 +483,22 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/insights/kb", s.auth(http.HandlerFunc(s.handleInsightsKB)))
 	mux.Handle("/api/resource", s.auth(http.HandlerFunc(s.handleResource)))
 	mux.Handle("/api/hq/workspace", s.auth(http.HandlerFunc(s.handleHQWorkspace)))
-	mux.Handle("/api/hq/proposals", s.auth(http.HandlerFunc(s.handleHQProposals)))                // owner: non-blocking HQ proposals tray
-	mux.Handle("/api/hq/proposals/act", s.auth(http.HandlerFunc(s.handleHQProposalAct)))          // owner: 1-tap proposal disposition
-	mux.Handle("/api/hq/notify", s.auth(http.HandlerFunc(s.handleHQNotify)))                      // master-only: gated HQ dynamic summary push
-	mux.Handle("/api/hq/board", s.auth(http.HandlerFunc(s.handleHQBoard)))                        // owner: the supervisor's situation board
-	mux.Handle("/api/hq/events", s.auth(http.HandlerFunc(s.handleHQEvents)))                      // owner: severity-floored event ledger
-	mux.Handle("/api/hq/knowledge", s.auth(http.HandlerFunc(s.handleHQKnowledge)))                // owner: the knowledge index
-	mux.Handle("/api/hq/knowledge/entry", s.auth(http.HandlerFunc(s.handleHQKnowledgeEntry)))     // owner: one entry, with its body
-	mux.Handle("/api/hq/knowledge/health", s.auth(http.HandlerFunc(s.handleHQKnowledgeHealth)))   // owner: carrier sync, budgets, lint, vault
-	mux.Handle("/api/hq/knowledge/capture", s.auth(http.HandlerFunc(s.handleHQKnowledgeCapture))) // owner: queue captured note
-	mux.Handle("/api/hq/knowledge/revise", s.auth(http.HandlerFunc(s.handleHQKnowledgeRevise)))   // owner: CAS in-place edit
-	mux.Handle("/api/hq/knowledge/history", s.auth(http.HandlerFunc(s.handleHQKnowledgeHistory))) // owner: read-only revision history
-	mux.Handle("/api/hq/knowledge/act", s.auth(http.HandlerFunc(s.handleHQKnowledgeAct)))         // owner: governance actions
-	mux.Handle("/api/hq/memory", s.auth(http.HandlerFunc(s.handleHQMemory)))                      // owner: the whole memory, as one archive
+	mux.Handle("/api/hq/proposals", s.auth(http.HandlerFunc(s.handleHQProposals)))                      // owner: non-blocking HQ proposals tray
+	mux.Handle("/api/hq/proposals/act", s.auth(http.HandlerFunc(s.handleHQProposalAct)))                // owner: 1-tap proposal disposition
+	mux.Handle("/api/hq/calibration", s.auth(http.HandlerFunc(s.handleHQCalibration)))                  // owner: HQ judgment scorecard & user overrides
+	mux.Handle("/api/hq/calibration/override", s.auth(http.HandlerFunc(s.handleHQCalibrationOverride))) // owner: set/clear category proactivity override
+	mux.Handle("/api/hq/calibration/omission", s.auth(http.HandlerFunc(s.handleHQCalibrationOmission))) // owner: report missed HQ alert (omission)
+	mux.Handle("/api/hq/notify", s.auth(http.HandlerFunc(s.handleHQNotify)))                            // master-only: gated HQ dynamic summary push
+	mux.Handle("/api/hq/board", s.auth(http.HandlerFunc(s.handleHQBoard)))                              // owner: the supervisor's situation board
+	mux.Handle("/api/hq/events", s.auth(http.HandlerFunc(s.handleHQEvents)))                            // owner: severity-floored event ledger
+	mux.Handle("/api/hq/knowledge", s.auth(http.HandlerFunc(s.handleHQKnowledge)))                      // owner: the knowledge index
+	mux.Handle("/api/hq/knowledge/entry", s.auth(http.HandlerFunc(s.handleHQKnowledgeEntry)))           // owner: one entry, with its body
+	mux.Handle("/api/hq/knowledge/health", s.auth(http.HandlerFunc(s.handleHQKnowledgeHealth)))         // owner: carrier sync, budgets, lint, vault
+	mux.Handle("/api/hq/knowledge/capture", s.auth(http.HandlerFunc(s.handleHQKnowledgeCapture)))       // owner: queue captured note
+	mux.Handle("/api/hq/knowledge/revise", s.auth(http.HandlerFunc(s.handleHQKnowledgeRevise)))         // owner: CAS in-place edit
+	mux.Handle("/api/hq/knowledge/history", s.auth(http.HandlerFunc(s.handleHQKnowledgeHistory)))       // owner: read-only revision history
+	mux.Handle("/api/hq/knowledge/act", s.auth(http.HandlerFunc(s.handleHQKnowledgeAct)))               // owner: governance actions
+	mux.Handle("/api/hq/memory", s.auth(http.HandlerFunc(s.handleHQMemory)))                            // owner: the whole memory, as one archive
 	mux.Handle("/api/pane", s.auth(http.HandlerFunc(s.handlePane)))
 	mux.Handle("/api/pane/commands", s.auth(http.HandlerFunc(s.handlePaneCommands)))
 	mux.Handle("/api/attach", s.auth(http.HandlerFunc(s.handleAttach))) // WS: raw PTY attach, scope-gated

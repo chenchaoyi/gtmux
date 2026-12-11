@@ -180,11 +180,11 @@ the available record provenance.
 
 ## HQ overview
 
-HQ opens a matter overview on current servers: **Needs input**, **Following**, and changes from the last 24 hours. Open a matter to read its assessment, participants and saved updates. Participant links open only the same live agent/home/session; a historical pane number never selects a new occupant. **Ask HQ** prepares a message for review in the existing console. It does not send it.
+HQ opens a unified overview on current servers: **Decisions** (**Blocking** items always listed above non-blocking **HQ Suggestions**, with 1-tap Approve/Defer/Dismiss + optional short reason/Always allow), **Following**, and changes from the last 24 hours. Open a matter to read its assessment, participants and saved updates. Participant links open only the same live agent/home/session; a historical pane number never selects a new occupant. **Ask HQ** prepares a message for review in the existing console. It does not send it.
 
 Each overview group shows visible / total matters. **Show N more** reveals the remaining cards; **Show less** restores the preview. The same grouped controls work on iPhone and iPad.
 
-**Talk to HQ** opens the conversation and its composer, Trace and Diff tools. Board, knowledge and usage lead the overview with readable summaries; closing a resource returns to the overview that opened it. Older servers keep the previous HQ page. Refresh failures retain the last overview with a retry; revoked access clears private content. Delivery receipts describe delivery, not task completion.
+**Talk to HQ** opens the conversation and its composer, Trace and Diff tools. Board, knowledge and usage lead the overview with readable summaries; closing a resource returns to the overview that opened it. Inside **Knowledge**, a segmented toggle switches between **Knowledge** and **HQ Calibration**, letting owners inspect HQ's 30-day judgment scorecard, override per-category proactivity (**Auto / Active / Quiet**), report missed alerts (**Omission**), and save recent feedback into the Knowledge Base in one tap. Older servers keep the previous HQ page. Refresh failures retain the last overview with a retry; revoked access clears private content. Delivery receipts describe delivery, not task completion.
 
 HQ matters appear as individual briefing cards with their current state, latest recorded preview or labelled current assessment, and update time. Resource summaries use the same paired connection and models as their readers; failed refreshes mark retained readings. Trace uses the session name as its heading; selecting a call shows its complete recorded input with wrapping and exact copy.
 
