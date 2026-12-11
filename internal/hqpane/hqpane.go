@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"testing"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -93,6 +94,21 @@ func invalidateResolveScope() {
 	resolveScopeHome = ""
 	resolveScopePane = ""
 	resolveScopeMu.Unlock()
+}
+
+// SetListerForTest overrides the pane lister during tests and returns a cleanup
+// function that restores the previous lister and clears any cached resolution.
+func SetListerForTest(fn func() []string) func() {
+	if !testing.Testing() {
+		return func() {}
+	}
+	prev := lister
+	lister = fn
+	invalidateResolveScope()
+	return func() {
+		lister = prev
+		invalidateResolveScope()
+	}
 }
 
 // Find returns the pane id of a live supervisor pane ("" when none).

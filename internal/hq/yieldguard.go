@@ -102,6 +102,9 @@ var (
 		return dispatch.Reach(dispatchbridge.DispatchIO(paneID))
 	}
 	yieldAgentDriverKeyFn = radar.AgentDriverKey
+	yieldListClientsFn    = func() (string, error) {
+		return tmux.Run("list-clients", "-F", "#{pane_id}\t#{session_name}\t#{client_activity}")
+	}
 )
 
 // EnforceCommanderYield executes the complete pre-flight Yield-to-Commander protocol
@@ -228,7 +231,12 @@ func GatherYieldSnapshot(paneID, sessionName string, observedSeq int64) YieldSna
 		applyPaneReachToSnapshot(&snap, reason, ok, hasAgentComposer)
 	}
 	if paneID != "" || sessionName != "" {
-		if raw, err := tmux.Run("list-clients", "-F", "#{pane_id}\t#{session_name}\t#{client_activity}"); err == nil {
+		if raw, err := yieldListClientsFn(); err != nil {
+			// Fail closed: when tmux client focus cannot be inspected, treat the
+			// target as actively focused so L2 actions yield safely.
+			snap.UserFocused = true
+			snap.FocusIdleSec = 0
+		} else {
 			focused, minIdle := parseFocusedClientIdle(raw, paneID, sessionName, time.Now().Unix())
 			if focused {
 				snap.UserFocused = true

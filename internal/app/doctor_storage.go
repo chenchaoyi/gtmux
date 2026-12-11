@@ -49,14 +49,14 @@ func measureStateStorage(root string) storageFootprint {
 			return nil
 		}
 		group := state.StorageStoreName(rel)
-		switch group {
-		case "releases", "appstore":
+		switch {
+		case group == "releases" || group == "appstore":
 			f.releases += info.Size()
-		case "hq-snapshots":
+		case group == "hq-snapshots":
 			f.backups += info.Size()
-		case "reports", "reviews", "verification":
+		case group == "reports" || group == "reviews" || group == "verification":
 			f.reports += info.Size()
-		case "active", "waiting", "finished", "bg", "native", "resume", "logs", "cache", "events", "mine", "usage", "notify", "uploads", "artifacts", "locks", "codex-frontends", "codex-processes", "events.jsonl", "events.1.jsonl", "events.seq":
+		case state.IsKnownRuntimeStore(group):
 			f.working += info.Size()
 			groups[group] += info.Size()
 		default:

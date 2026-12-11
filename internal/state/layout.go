@@ -979,7 +979,8 @@ func FormatLayoutStore(store StorageLayoutStore) string {
 
 // StorageStoreName returns the logical name for a relative path in either layout.
 func StorageStoreName(rel string) string {
-	parts := strings.Split(filepath.ToSlash(rel), "/")
+	slash := filepath.ToSlash(rel)
+	parts := strings.Split(slash, "/")
 	if len(parts) >= 3 && parts[0] == layoutDir && groupedStores[parts[2]] == parts[1] {
 		return parts[2]
 	}
@@ -987,9 +988,48 @@ func StorageStoreName(rel string) string {
 		return parts[2]
 	}
 	for n := len(parts); n > 0; n-- {
-		if key, ok := purposeStoreNames[strings.Join(parts[:n], "/")]; ok {
+		prefix := strings.Join(parts[:n], "/")
+		if key, ok := purposeStoreNames[prefix]; ok {
 			return key
 		}
+		if _, ok := workflowStores[prefix]; ok {
+			return prefix
+		}
+	}
+	if (len(parts) >= 2 && parts[0] == "hq" && parts[1] == "wake") ||
+		(len(parts) >= 3 && parts[0] == workflowLayoutDir && parts[1] == "hq" && parts[2] == "wake") {
+		return "hq/wake"
 	}
 	return parts[0]
+}
+
+var extraRuntimeStores = map[string]bool{
+	"action-leases":         true,
+	"cache":                 true,
+	"codex-processes":       true,
+	"events":                true,
+	"gitwatch":              true,
+	"horizon":               true,
+	"hq-notify-ledger.json": true,
+	"hq/wake":               true,
+	"locks":                 true,
+	"notify-icon.png":       true,
+	"presence.json":         true,
+	"prwatch":               true,
+	"spinwatch":             true,
+}
+
+// IsKnownRuntimeStore reports whether storeName belongs to gtmux's official
+// runtime state (excluding backups, releases, and verification report archives).
+func IsKnownRuntimeStore(storeName string) bool {
+	if group, ok := groupedStores[storeName]; ok {
+		return group != "backups"
+	}
+	if _, ok := workflowStores[storeName]; ok {
+		return true
+	}
+	if _, ok := purposeRootStores[storeName]; ok {
+		return true
+	}
+	return extraRuntimeStores[storeName]
 }

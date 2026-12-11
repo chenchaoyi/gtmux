@@ -545,3 +545,42 @@ test("POST /provision fails closed with 503 when REG_SECRET is unset or empty an
   const ok = await worker.fetch(f.request(false), f.env);
   assert.equal(ok.status, 200);
 });
+
+test("GET /direct/authfile and /direct/users require strict Bearer prefix", async () => {
+  const store = new Map<string, string>([
+    ["registry:v1", JSON.stringify({ accounts: {} })],
+  ]);
+  const kv = {
+    get: async (k: string) => store.get(k) ?? null,
+    put: async (k: string, v: string) => { store.set(k, v); },
+    delete: async (k: string) => { store.delete(k); },
+  };
+  const env = {
+    DIRECT_CODES: kv,
+    DIRECT_URL: "https://la.example.dev",
+    DIRECT_SYNC_TOKEN: "sync-secret-123",
+  } as unknown as Env;
+
+  for (const path of ["/direct/authfile", "/direct/users"]) {
+    // Raw token without "Bearer " prefix must be rejected with 401.
+    const raw = await worker.fetch(new Request(`https://api.example.dev${path}`, {
+      headers: { Authorization: "sync-secret-123" },
+    }), env);
+    assert.equal(raw.status, 401, `${path} accepted raw non-Bearer token`);
+
+    // Lowercase "bearer " prefix or missing header must also be rejected with 401.
+    const lower = await worker.fetch(new Request(`https://api.example.dev${path}`, {
+      headers: { Authorization: "bearer sync-secret-123" },
+    }), env);
+    assert.equal(lower.status, 401, `${path} accepted lowercase bearer prefix`);
+
+    const missing = await worker.fetch(new Request(`https://api.example.dev${path}`), env);
+    assert.equal(missing.status, 401, `${path} accepted missing Authorization header`);
+
+    // Exact "Bearer <token>" succeeds.
+    const ok = await worker.fetch(new Request(`https://api.example.dev${path}`, {
+      headers: { Authorization: "Bearer sync-secret-123" },
+    }), env);
+    assert.equal(ok.status, 200, `${path} rejected valid Bearer token`);
+  }
+});

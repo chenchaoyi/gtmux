@@ -122,9 +122,28 @@ func wakeBusy(x io, pane string) bool {
 	return x.busy != nil && x.busy(pane)
 }
 
+// legacyTargetState distinguishes a proven target identity mismatch from a
+// transient empty tmux probe or momentary busy/copy-mode state.
+func legacyTargetState(x io, pane, target string) (ready bool, provenMismatch bool) {
+	if !validWakeTarget(target) {
+		return false, true
+	}
+	actual := wakeIdentity(x, pane)
+	if actual != "" && actual != target {
+		return false, true
+	}
+	if actual != target {
+		return false, false
+	}
+	if wakeBusy(x, pane) || (x.inMode != nil && x.inMode(pane)) {
+		return false, false
+	}
+	return true, false
+}
+
 func readyLegacyTarget(x io, pane, target string) bool {
-	return validWakeTarget(target) && wakeIdentity(x, pane) == target &&
-		!wakeBusy(x, pane) && (x.inMode == nil || !x.inMode(pane))
+	ready, _ := legacyTargetState(x, pane, target)
+	return ready
 }
 
 func attemptLegacyWake(x io, pane, payload, id string, claims []string) {
@@ -214,24 +233,39 @@ func deliverPayload(x io, pane string, r attemptRecord) outcome {
 
 // waitExactWakeDraft polls boundedly after Paste for the TUI to render the exact
 // wake batch into its composer, then verifies a second agreeing frame before Enter.
+// A transient empty tmux probe waits for remaining polls to settle, while a proven
+// different target identity aborts immediately.
 func waitExactWakeDraft(x io, pane, target, payload string, maxPolls int) bool {
 	capture := legacyCaptureColor(x)
 	if maxPolls < 1 {
 		maxPolls = 1
 	}
 	for poll := 0; poll < maxPolls; poll++ {
-		if !readyLegacyTarget(x, pane, target) {
+		ready, mismatch := legacyTargetState(x, pane, target)
+		if mismatch {
 			return false
 		}
-		draft, structured := dispatch.DraftOfColored(capture(pane))
-		if structured && dispatch.DraftIsExactly(draft, payload) {
-			x.sleep()
-			if !readyLegacyTarget(x, pane, target) {
-				return false
+		if ready {
+			draft, structured := dispatch.DraftOfColored(capture(pane))
+			if structured && dispatch.DraftIsExactly(draft, payload) {
+				x.sleep()
+				ready2, mismatch2 := legacyTargetState(x, pane, target)
+				if mismatch2 {
+					return false
+				}
+				if ready2 {
+					draft2, structured2 := dispatch.DraftOfColored(capture(pane))
+					if structured2 && dispatch.DraftIsExactly(draft2, payload) {
+						ready3, mismatch3 := legacyTargetState(x, pane, target)
+						if mismatch3 {
+							return false
+						}
+						if ready3 {
+							return true
+						}
+					}
+				}
 			}
-			draft2, structured2 := dispatch.DraftOfColored(capture(pane))
-			return structured2 && dispatch.DraftIsExactly(draft2, payload) &&
-				readyLegacyTarget(x, pane, target)
 		}
 		if poll+1 < maxPolls {
 			x.sleep()
@@ -249,14 +283,17 @@ func waitAckConfirmed(x io, pane, target, payload, id string, since int64, maxPo
 	}
 	capture := legacyCaptureColor(x)
 	for poll := 0; poll < maxPolls; poll++ {
-		if wakeIdentity(x, pane) != target {
+		actual := wakeIdentity(x, pane)
+		if actual != "" && actual != target {
 			return false
 		}
-		if ackConfirmed(x, pane, id, since) {
-			return true
-		}
-		if draft, structured := dispatch.DraftOfColored(capture(pane)); structured && dispatch.DraftIsExactly(draft, payload) {
-			return false
+		if actual == target {
+			if ackConfirmed(x, pane, id, since) {
+				return true
+			}
+			if draft, structured := dispatch.DraftOfColored(capture(pane)); structured && dispatch.DraftIsExactly(draft, payload) {
+				return false
+			}
 		}
 		if poll+1 < maxPolls {
 			x.sleep()
@@ -308,13 +345,17 @@ func exactWakeDraftPresent(x io, pane, target, payload string) bool {
 }
 
 func holdLegacyWake(x io, r attemptRecord, claims []string) {
+	outcome := diag.Failed
+	if validWakeTarget(r.Target) && r.RescueAttempts < legacyRescueMaxAttempts {
+		outcome = diag.Refused
+	}
 	for _, claim := range claims {
 		base := claimBase(claim)
 		if err := parkNativeClaimAt(claim, base+legacyUncertainSuffix); err != nil {
 			diag.ReportStoreFailure("hq-wake-attempt", err)
 			recordIssue(issueRecoveryUnsafe, x.nowNano())
 		}
-		wakeStage("act.wake.outcome.unknown", base, r.ID, diag.Failed, "terminal-ack-missing")
+		wakeStage("act.wake.outcome.unknown", base, r.ID, outcome, "terminal-ack-missing")
 	}
 	recordIssue(issueUnknownLegacyInput, x.nowNano())
 	writeFailCount(readFailCount() + 1)
@@ -568,6 +609,10 @@ func rescueStrandedLegacyAttempts(x io, pane string) {
 		x.sleep()
 		if waitAckConfirmed(x, pane, r.Target, r.Payload, r.ID, r.Since, ackSettlePolls) {
 			settleMembers(r, p, members)
+		} else if r.RescueAttempts >= legacyRescueMaxAttempts {
+			for _, m := range members {
+				wakeStage("act.wake.outcome.unknown", strings.TrimSuffix(m, legacyUncertainSuffix), r.ID, diag.Failed, "rescue-exhausted")
+			}
 		}
 		return
 	}

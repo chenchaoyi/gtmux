@@ -22,6 +22,12 @@ import (
 // and closes the stream; Ctrl-] is the escape hatch for a stuck link.
 const detachKey = 0x1D
 
+var (
+	attachClientPingInterval = 20 * time.Second
+	attachClientPongWait     = 45 * time.Second
+	attachClientWriteWait    = 10 * time.Second
+)
+
 // wsURL rewrites an http(s) base into a ws(s) /api/attach URL for a pane id. It carries
 // the local terminal's $TERM so the remote tmux client can honor it (the server uses it
 // only if the remote has terminfo for it, else a safe fallback).
@@ -76,29 +82,94 @@ func RunAttach(base, token, paneID string, readOnly, predict bool) error {
 	restore := func() { _ = term.Restore(fd, oldState) }
 	defer restore()
 
-	// gorilla/websocket forbids concurrent writes, and TWO goroutines send frames: the
-	// input pump and the SIGWINCH resizer. Unserialized, a resize landing mid-keystroke
-	// panics the session ("concurrent write to websocket connection") — observed in
-	// testing. Every frame goes through sendFrame.
+	err = runAttachSession(conn, os.Stdin, os.Stdout, readOnly, predict, true)
+	restore()
+	// Best-effort clean close so the server tears the tmux client down promptly.
+	_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""), time.Now().Add(time.Second))
+	return err
+}
+
+func runAttachSession(conn *websocket.Conn, in io.Reader, out io.Writer, readOnly, predict, watchSignals bool) error {
+	pingInterval := attachClientPingInterval
+	pongWait := attachClientPongWait
+	writeWait := attachClientWriteWait
+
+	// gorilla/websocket forbids concurrent writes, and multiple goroutines send frames:
+	// the input pump, the SIGWINCH resizer, and the ping keepalive ticker. Every frame
+	// write is serialized by wsMu.
 	var wsMu sync.Mutex
 	sendFrame := func(b []byte) error {
 		wsMu.Lock()
 		defer wsMu.Unlock()
+		_ = conn.SetWriteDeadline(time.Now().Add(writeWait))
 		return conn.WriteMessage(websocket.BinaryMessage, b)
 	}
 
-	// Tell the server our current size, then keep it in step on SIGWINCH.
-	sendSize(sendFrame)
-	winch := make(chan os.Signal, 1)
-	signal.Notify(winch, syscall.SIGWINCH)
-	defer signal.Stop(winch)
-	go func() {
-		for range winch {
-			sendSize(sendFrame)
+	refreshReadDeadline := func() {
+		if pongWait > 0 {
+			_ = conn.SetReadDeadline(time.Now().Add(pongWait))
 		}
-	}()
+	}
+	refreshReadDeadline()
+	conn.SetPongHandler(func(string) error {
+		refreshReadDeadline()
+		return nil
+	})
+	conn.SetPingHandler(func(appData string) error {
+		refreshReadDeadline()
+		wsMu.Lock()
+		defer wsMu.Unlock()
+		_ = conn.SetWriteDeadline(time.Now().Add(writeWait))
+		return conn.WriteMessage(websocket.PongMessage, []byte(appData))
+	})
 
-	done := make(chan error, 2)
+	stop := make(chan struct{})
+	defer close(stop)
+
+	if watchSignals {
+		// Tell the server our current size, then keep it in step on SIGWINCH.
+		sendSize(sendFrame)
+		winch := make(chan os.Signal, 1)
+		signal.Notify(winch, syscall.SIGWINCH)
+		defer signal.Stop(winch)
+		go func() {
+			for {
+				select {
+				case <-stop:
+					return
+				case <-winch:
+					sendSize(sendFrame)
+				}
+			}
+		}()
+	}
+
+	done := make(chan error, 3)
+
+	// Client-side WebSocket keepalive: promptly detect silently dropped tunnels so
+	// the terminal restores cleanly instead of hanging indefinitely.
+	if pingInterval > 0 {
+		go func() {
+			t := time.NewTicker(pingInterval)
+			defer t.Stop()
+			for {
+				select {
+				case <-stop:
+					return
+				case <-t.C:
+					wsMu.Lock()
+					_ = conn.SetWriteDeadline(time.Now().Add(writeWait))
+					werr := conn.WriteMessage(websocket.PingMessage, nil)
+					wsMu.Unlock()
+					if werr != nil {
+						done <- werr
+						return
+					}
+				}
+			}
+		}()
+	}
+
 	// Predictive local echo (attach-predictive-echo). Disabled unless --predict, in which
 	// case it draws unconfirmed keystrokes and erases them before authoritative output.
 	// BOTH goroutines write to the terminal now (input draws predictions, output writes
@@ -110,19 +181,26 @@ func RunAttach(base, token, paneID string, readOnly, predict bool) error {
 			return nil
 		}
 		outMu.Lock()
-		_, err := os.Stdout.Write(b)
+		_, err := out.Write(b)
 		outMu.Unlock()
 		return err
 	}
 
-	// OUTPUT → stdout (raw). Ends when the pane detaches/exits (WS close).
+	// OUTPUT → stdout (raw). Ends when the pane detaches/exits (WS close) or deadline expires.
 	go func() {
 		for {
 			mt, data, err := conn.ReadMessage()
 			if err != nil {
-				done <- nil // clean end (server closed / detached)
+				if websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway) {
+					done <- nil
+				} else if ne, ok := err.(interface{ Timeout() bool }); ok && ne.Timeout() {
+					done <- fmt.Errorf("remote connection timed out: %w", err)
+				} else {
+					done <- nil // clean end (server closed / detached)
+				}
 				return
 			}
+			refreshReadDeadline()
 			if mt != websocket.BinaryMessage {
 				continue
 			}
@@ -135,7 +213,7 @@ func RunAttach(base, token, paneID string, readOnly, predict bool) error {
 				// The server screen is authoritative: erase any outstanding predictions
 				// FIRST, then write the real bytes onto the clean line.
 				outMu.Lock()
-				_, werr := os.Stdout.Write(append(pred.OnOutput(), payload...))
+				_, werr := out.Write(append(pred.OnOutput(), payload...))
 				outMu.Unlock()
 				if werr != nil {
 					done <- werr
@@ -152,43 +230,41 @@ func RunAttach(base, token, paneID string, readOnly, predict bool) error {
 	}()
 
 	// stdin → INPUT. A read-only attach never sends. Ctrl-] force-detaches locally.
-	go func() {
-		buf := make([]byte, 4096)
-		for {
-			n, err := os.Stdin.Read(buf)
-			if n > 0 {
-				if i := indexByte(buf[:n], detachKey); i >= 0 {
-					done <- nil // local detach
+	if in != nil {
+		go func() {
+			buf := make([]byte, 4096)
+			for {
+				n, err := in.Read(buf)
+				if n > 0 {
+					if i := indexByte(buf[:n], detachKey); i >= 0 {
+						done <- nil // local detach
+						return
+					}
+					if !readOnly {
+						if werr := sendFrame(Encode(OpInput, buf[:n])); werr != nil {
+							done <- werr
+							return
+						}
+						// The raw key is already on its way — prediction only paints locally.
+						if werr := writeOut(pred.OnInput(buf[:n])); werr != nil {
+							done <- werr
+							return
+						}
+					}
+				}
+				if err != nil {
+					if err != io.EOF {
+						done <- err
+					} else {
+						done <- nil
+					}
 					return
 				}
-				if !readOnly {
-					if werr := sendFrame(Encode(OpInput, buf[:n])); werr != nil {
-						done <- werr
-						return
-					}
-					// The raw key is already on its way — prediction only paints locally.
-					if werr := writeOut(pred.OnInput(buf[:n])); werr != nil {
-						done <- werr
-						return
-					}
-				}
 			}
-			if err != nil {
-				if err != io.EOF {
-					done <- err
-				} else {
-					done <- nil
-				}
-				return
-			}
-		}
-	}()
+		}()
+	}
 
-	err = <-done
-	restore()
-	// Best-effort clean close so the server tears the tmux client down promptly.
-	_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""), time.Now().Add(time.Second))
-	return err
+	return <-done
 }
 
 // sendSize sends the current terminal size as a RESIZE frame (best-effort). It takes the

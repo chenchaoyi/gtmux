@@ -4,15 +4,111 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
 	"unicode"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
+	"golang.org/x/sys/unix"
 )
+
+var (
+	remotesMu                sync.Mutex
+	allowInsecureAltsForTest atomic.Bool
+)
+
+// AllowInsecureAltsForTest permits http:// and loopback remote alternate URLs
+// within unit tests that mock remote hosts with httptest.NewServer.
+func AllowInsecureAltsForTest() func() {
+	if !testing.Testing() {
+		return func() {}
+	}
+	prev := allowInsecureAltsForTest.Swap(true)
+	return func() { allowInsecureAltsForTest.Store(prev) }
+}
+
+// ValidRemoteAltURL validates a remote server alternate URL before saving or
+// probing. It requires an https:// URL with a non-empty, non-loopback host,
+// rejecting http://, localhost, 127.0.0.1, ::1, and other loopback/unspecified IPs.
+func ValidRemoteAltURL(raw string) (string, bool) {
+	clean := normalizeRemoteKey(raw)
+	if clean == "" {
+		return "", false
+	}
+	u, err := url.Parse(clean)
+	if err != nil || u.Host == "" || u.User != nil {
+		return "", false
+	}
+	if allowInsecureAltsForTest.Load() && testing.Testing() {
+		if strings.EqualFold(u.Scheme, "http") || strings.EqualFold(u.Scheme, "https") {
+			return clean, true
+		}
+		return "", false
+	}
+	if !strings.EqualFold(u.Scheme, "https") {
+		return "", false
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return "", false
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if ip.IsLoopback() || ip.IsUnspecified() {
+			return "", false
+		}
+	}
+	return clean, true
+}
+
+// FilterRemoteAlts returns a deduplicated slice containing only valid remote alternate URLs.
+func FilterRemoteAlts(alts []string) []string {
+	if len(alts) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(alts))
+	out := make([]string, 0, len(alts))
+	for _, raw := range alts {
+		clean, ok := ValidRemoteAltURL(raw)
+		if !ok {
+			continue
+		}
+		if _, dup := seen[clean]; dup {
+			continue
+		}
+		seen[clean] = struct{}{}
+		out = append(out, clean)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func withRemotesLock(fn func() error) error {
+	remotesMu.Lock()
+	defer remotesMu.Unlock()
+	p := remotesPath()
+	if err := state.MkdirAll(filepath.Dir(p), state.PrivateDir); err != nil {
+		return err
+	}
+	lockFile, err := state.OpenPrivateLock(p + ".lock")
+	if err != nil {
+		return err
+	}
+	defer lockFile.Close()
+	if err := unix.Flock(int(lockFile.Fd()), unix.LOCK_EX); err != nil {
+		return err
+	}
+	defer unix.Flock(int(lockFile.Fd()), unix.LOCK_UN)
+	return fn()
+}
 
 // remotes.json persists the OWNER device tokens this machine's terminal earned by
 // redeeming pair codes (pair-share-model S2): {"<base-url>": "<device-token>"}.
@@ -92,7 +188,6 @@ func SaveRemoteToken(base, token string) error {
 // SaveRemote persists a paired remote host (0600), assigning a deterministic unique ID
 // when creating a new record and preserving existing metadata when fields are blank.
 func SaveRemote(base, token, name string, alts []string) (RemoteEntry, error) {
-	m := loadRemotes()
 	key := normalizeRemoteKey(base)
 	if key == "" {
 		return RemoteEntry{}, fmt.Errorf("missing remote URL")
@@ -100,26 +195,33 @@ func SaveRemote(base, token, name string, alts []string) (RemoteEntry, error) {
 	if strings.TrimSpace(token) == "" {
 		return RemoteEntry{}, fmt.Errorf("missing remote token")
 	}
-	r := m[key]
-	r.Token = token
-	if n := strings.TrimSpace(name); n != "" {
-		r.Name = n
-	}
-	if len(alts) > 0 {
-		r.Alts = alts
-	}
-	if r.ID == "" {
-		used := usedRemoteIDs(m, key)
-		r.ID = deriveRemoteID(r.Name, key, used)
-	}
-	if r.Name == "" {
-		r.Name = fallbackRemoteName(key)
-	}
-	m[key] = r
-	if err := saveRemotes(m); err != nil {
-		return RemoteEntry{}, err
-	}
-	return RemoteEntry{ID: r.ID, Name: r.Name, URL: key, Alts: append([]string(nil), r.Alts...)}, nil
+	filteredAlts := FilterRemoteAlts(alts)
+	var out RemoteEntry
+	err := withRemotesLock(func() error {
+		m := loadRemotes()
+		r := m[key]
+		r.Token = token
+		if n := strings.TrimSpace(name); n != "" {
+			r.Name = n
+		}
+		if len(filteredAlts) > 0 {
+			r.Alts = filteredAlts
+		}
+		if r.ID == "" {
+			used := usedRemoteIDs(m, key)
+			r.ID = deriveRemoteID(r.Name, key, used)
+		}
+		if r.Name == "" {
+			r.Name = fallbackRemoteName(key)
+		}
+		m[key] = r
+		if err := saveRemotes(m); err != nil {
+			return err
+		}
+		out = RemoteEntry{ID: r.ID, Name: r.Name, URL: key, Alts: append([]string(nil), r.Alts...)}
+		return nil
+	})
+	return out, err
 }
 
 // ListRemotes returns every saved remote host without exposing bearer tokens.
@@ -129,15 +231,13 @@ func ListRemotes() []RemoteEntry {
 	return entries
 }
 
-// FindRemote looks up a saved remote by stable ID (case-insensitive) or normalized URL
-// and returns its safe metadata plus its owner bearer token.
-func FindRemote(idOrURL string) (RemoteEntry, string, bool) {
+func findRemoteIn(m map[string]Remote, idOrURL string) (RemoteEntry, string, bool) {
 	needle := strings.TrimSpace(idOrURL)
 	if needle == "" {
 		return RemoteEntry{}, "", false
 	}
 	normURL := normalizeRemoteKey(needle)
-	entries, tokens := resolveAllRemotes(loadRemotes())
+	entries, tokens := resolveAllRemotes(m)
 	for _, e := range entries {
 		if strings.EqualFold(e.ID, needle) || normalizeRemoteKey(e.URL) == normURL {
 			return e, tokens[e.URL], true
@@ -146,41 +246,57 @@ func FindRemote(idOrURL string) (RemoteEntry, string, bool) {
 	return RemoteEntry{}, "", false
 }
 
+// FindRemote looks up a saved remote by stable ID (case-insensitive) or normalized URL
+// and returns its safe metadata plus its owner bearer token.
+func FindRemote(idOrURL string) (RemoteEntry, string, bool) {
+	return findRemoteIn(loadRemotes(), idOrURL)
+}
+
 // RenameRemote updates the human-readable display name for a saved remote server.
 func RenameRemote(idOrURL, newName string) (RemoteEntry, error) {
 	name := strings.TrimSpace(newName)
 	if name == "" {
 		return RemoteEntry{}, fmt.Errorf("name is required")
 	}
-	e, _, ok := FindRemote(idOrURL)
-	if !ok {
-		return RemoteEntry{}, fmt.Errorf("remote %q not found", idOrURL)
-	}
-	m := loadRemotes()
-	key := normalizeRemoteKey(e.URL)
-	r := m[key]
-	r.ID = e.ID
-	r.Name = name
-	m[key] = r
-	if err := saveRemotes(m); err != nil {
-		return RemoteEntry{}, err
-	}
-	e.Name = name
-	return e, nil
+	var out RemoteEntry
+	err := withRemotesLock(func() error {
+		m := loadRemotes()
+		e, _, ok := findRemoteIn(m, idOrURL)
+		if !ok {
+			return fmt.Errorf("remote %q not found", idOrURL)
+		}
+		key := normalizeRemoteKey(e.URL)
+		r := m[key]
+		r.ID = e.ID
+		r.Name = name
+		m[key] = r
+		if err := saveRemotes(m); err != nil {
+			return err
+		}
+		e.Name = name
+		out = e
+		return nil
+	})
+	return out, err
 }
 
 // RemoveRemote deletes a saved remote server by ID or normalized URL.
 func RemoveRemote(idOrURL string) (bool, error) {
-	e, _, ok := FindRemote(idOrURL)
-	if !ok {
-		return false, nil
-	}
-	m := loadRemotes()
-	delete(m, normalizeRemoteKey(e.URL))
-	if err := saveRemotes(m); err != nil {
-		return false, err
-	}
-	return true, nil
+	removed := false
+	err := withRemotesLock(func() error {
+		m := loadRemotes()
+		e, _, ok := findRemoteIn(m, idOrURL)
+		if !ok {
+			return nil
+		}
+		delete(m, normalizeRemoteKey(e.URL))
+		if err := saveRemotes(m); err != nil {
+			return err
+		}
+		removed = true
+		return nil
+	})
+	return removed, err
 }
 
 func resolveAllRemotes(m map[string]Remote) ([]RemoteEntry, map[string]string) {
@@ -317,30 +433,38 @@ func slugifyRemote(raw string) string {
 // SaveRemoteAddresses records where else this host answers. Nothing else changes: the
 // token stays exactly as it was.
 func SaveRemoteAddresses(base string, alts []string) error {
-	m := loadRemotes()
-	key := normalizeRemoteKey(base)
-	r, ok := m[key]
-	if !ok {
-		return nil // a host this terminal has no pairing with has nothing to remember
-	}
-	r.Alts = alts
-	m[key] = r
-	return saveRemotes(m)
+	filtered := FilterRemoteAlts(alts)
+	return withRemotesLock(func() error {
+		m := loadRemotes()
+		key := normalizeRemoteKey(base)
+		r, ok := m[key]
+		if !ok {
+			return nil // a host this terminal has no pairing with has nothing to remember
+		}
+		r.Alts = filtered
+		m[key] = r
+		return saveRemotes(m)
+	})
 }
 
 // MoveRemote records that a host now answers at another address: the record moves with
 // its token, so the next `gtmux attach <new host>` needs no pairing, and the old key is
 // dropped rather than left to look live.
 func MoveRemote(from, to string) error {
-	m := loadRemotes()
 	fromKey, toKey := normalizeRemoteKey(from), normalizeRemoteKey(to)
-	r, ok := m[fromKey]
-	if !ok || fromKey == toKey {
+	if fromKey == toKey {
 		return nil
 	}
-	delete(m, fromKey)
-	m[toKey] = r
-	return saveRemotes(m)
+	return withRemotesLock(func() error {
+		m := loadRemotes()
+		r, ok := m[fromKey]
+		if !ok {
+			return nil
+		}
+		delete(m, fromKey)
+		m[toKey] = r
+		return saveRemotes(m)
+	})
 }
 
 // normalizeRemoteKey keys entries by the normalized base URL so `gtmux attach host`
@@ -356,8 +480,10 @@ func normalizeRemoteKey(base string) string {
 // Trying another address is safe by construction: a Mac's reverse port is unique across
 // the whole fleet, so nothing but that Mac is ever behind it, on any Direct server.
 func FindMoved(ctx context.Context, base, token string) string {
-	for _, alt := range LoadRemote(base).Alts {
-		if alt == "" || normalizeRemoteKey(alt) == normalizeRemoteKey(base) {
+	baseKey := normalizeRemoteKey(base)
+	for _, rawAlt := range LoadRemote(base).Alts {
+		alt, ok := ValidRemoteAltURL(rawAlt)
+		if !ok || alt == baseKey {
 			continue
 		}
 		probe := NewClient(alt, token)

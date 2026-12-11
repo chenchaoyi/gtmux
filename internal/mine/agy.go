@@ -27,14 +27,12 @@ type agyMineRec struct {
 func readAgy(path string, start int64, o readOpts) (readResult, int64, error) {
 	// .../brain/<conversation-id>/.system_generated/logs/transcript.jsonl
 	session := filepath.Base(filepath.Dir(filepath.Dir(filepath.Dir(path))))
-	n := 0
 	return readLog(path, start, o, func(string) bool { return false }, func(line string, c *convo) {
 		c.meta(session, "")
 		var r agyMineRec
 		if json.Unmarshal([]byte(line), &r) != nil {
 			return
 		}
-		n++
 		switch r.Type {
 		case "USER_INPUT":
 			if r.Source != "" && r.Source != "USER_EXPLICIT" {
@@ -49,8 +47,8 @@ func readAgy(path string, start int64, o readOpts) (readResult, int64, error) {
 				ts = parsed.Unix()
 			}
 			id := strconv.Itoa(r.StepIndex)
-			if r.StepIndex == 0 && n > 1 {
-				id = strconv.Itoa(n)
+			if r.StepIndex == 0 {
+				id = strconv.FormatInt(c.sourceOffset, 10)
 			}
 			c.human(text, ts, id)
 		case "PLANNER_RESPONSE":

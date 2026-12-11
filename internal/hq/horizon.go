@@ -151,5 +151,9 @@ func horizonBriefSweep(now time.Time, gather func() []radar.Pane) {
 // countUnreadSinceWatermark returns the unconsumed non-HQ event count without advancing
 // HQ's consumption watermark (read-only check for the zero-change gate).
 func countUnreadSinceWatermark(hqPane string) int {
-	return unreadScan(hqwake.Consumed(), hqPane).N
+	wm := hqwake.Consumed()
+	if wm == hqwake.WatermarkUnset {
+		return 0
+	}
+	return unreadScan(wm, hqPane).N
 }

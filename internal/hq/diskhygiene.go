@@ -9,6 +9,7 @@ package hq
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"net"
@@ -108,6 +109,8 @@ func diskHygieneSweep(now int64) {
 			return !strings.HasPrefix(file, "seen-")
 		})
 	}
+	// Prune expired, unheld L2 action-lease metadata files under action-leases/.
+	pruneStaleActionLeases(nowT)
 	// 4) dead Codex frontend socket dirs, retired frontend receipts, and stale orphan
 	// per-session usage counter files whose backing native transcripts no longer exist.
 	pruneCodexFrontendSockets(nowT)
@@ -116,6 +119,51 @@ func diskHygieneSweep(now int64) {
 	// 5) privacy and the log store: other processes write under the roots with their own
 	// umask (the HQ agent writes its board), so modes are re-narrowed every sweep.
 	Housekeep()
+}
+
+// pruneStaleActionLeases removes expired, unheld JSON metadata files under
+// action-leases/ without unlinking flock files that concurrent processes may open.
+func pruneStaleActionLeases(now time.Time) {
+	dir := actionLeaseDir()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	nowUnix := now.Unix()
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || entry.Type()&os.ModeSymlink != 0 || !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		key := strings.TrimSuffix(name, ".json")
+		if key == "" {
+			continue
+		}
+		metaPath := filepath.Join(dir, name)
+		fi, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		expired := false
+		if b, err := os.ReadFile(metaPath); err == nil {
+			var meta actionLeaseMeta
+			if json.Unmarshal(b, &meta) == nil && meta.ExpiresAt > 0 {
+				if nowUnix < meta.ExpiresAt {
+					continue
+				}
+				expired = true
+			}
+		}
+		if !expired && now.Sub(fi.ModTime()) <= markerMaxAge {
+			continue
+		}
+		probe, err := state.TryLeaseIn(dir, key)
+		if err != nil {
+			continue // lease is currently held or unreadable; leave metadata intact
+		}
+		_ = os.Remove(metaPath)
+		_ = probe.Close()
+	}
 }
 
 // pruneCodexFrontendSockets reaps orphaned client-* socket directories under

@@ -2,13 +2,13 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1835 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1849 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4557 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3033 | [L2.csv](cases/L2.csv) |
-| L3 · Runtime integration | 176 | [L3.csv](cases/L3.csv) |
+| L1 · Unit / pure logic | 4558 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3054 | [L2.csv](cases/L2.csv) |
+| L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
 | G · Qualification guards | 539 | [G.csv](cases/G.csv) |
@@ -1086,6 +1086,17 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PSP-003 | Idle Antigravity composer frames return structured=true with draft="" and Reach returns ok=true, while unstyled user drafts, pasted wake payloads, and plain-text copies of the placeholder string still return non-empty drafts and ReachDraft. |
 | PDS-001 | Backoff climbs smoothly from 30s to 6h instead of looping every 5m, and hydrated preferredUrl is attempted first before dead primary URL. |
 | PDS-002 | ApiWatch keeps 60s initial quiet window then doubles up to 64m while accumulating repeats, and suspended timeout logs as suspended info (problem=false) instead of Request timed out warn. |
+| R1H-001 | UnregisterByDevice delegates to forget without pre-deleting activityTokens so an Event='end' Live Activity push is delivered to the revoked device's activity token, while Push-to-Start skips unattributed tokens and emits zero start pushes for them. |
+| R1H-002 | Embedded Report.Friction[i].Project, FrictionReasons, Report.Projects[i].Project, AvailableProjs, FilterProject, pack.Project, and ReviewReport.Project contain zero raw secrets, Report.Friction[i].SourcePath is cleared to empty string, and RedactedHits counts all newly masked fields. |
+| R1H-003 | serveAuditedStream matches /api/events by suffix so proxied SSE retains Flusher and records live_open/live_close (and attach_open/attach_close for attach); all four /api/insights* handlers set Cache-Control: no-store and return JSON 405 on disallowed methods; POST /api/insights/review accepts empty EOF body as defaults, returns 400 on malformed JSON, and returns 413 on oversized >32 KiB bodies. |
+| R1H-004 | Concurrent mutations preserve all non-removed remotes without lost updates or corrupt JSON; >2 MiB upstream JSON responses fail cleanly without unbounded allocation; only https:// non-loopback Alts are saved or probed while http://, localhost, 127.0.0.1, and ::1 are rejected; existing loopback failover tests remain explicitly scoped via test-only opt-in. |
+| R1H-005 | Leading-dash TERM strings are rejected by sanitizeTerm and infocmp uses '--'; ValidToken returns false for expired tokens; artifact entries() succeeds with 512 artifact pairs plus dotfiles/temp files while still rejecting >MaxFiles*2 artifact files; attach client exits promptly on read deadline timeout and sends periodic pings; remote-clients.json and usage counter files are written atomically with 0600 permissions. |
+| R1H-006 | Transient empty identity on poll 0 does not abort waitExactWakeDraft immediately so subsequent polls settle and submit, whereas a proven different target aborts immediately; drain performs bounded hqpane resolution via CacheScope; initial .legacy-uncertain parking with rescue budget remaining logs at warn level (refused) while exhausted rescue logs at error level (diag.Failed). |
+| R1H-007 | ImportVaultKey refuses keys that mismatch .vault.pub or fail to decrypt existing BodyEnc entries without overwriting keystore; storeVaultIdentity removes stale .vault.key after OS store succeeds; ensureVaultRecipient fails closed in all three hazard conditions without generating a replacement key; EncryptSensitiveLedger scrubs plaintext from retired sensitive records as well as live ones. |
+| R1H-008 | Invalid proposal creation fails via ValidateProposalInput with zero advice records created; acting on an expired proposal persists ProposalStatusExpired to disk despite returning ErrProposalExpired, and hqProposalActWithFeedback marks the linked advice Moot. |
+| R1H-009 | workflowStores and official runtime stores classify under working runtime storage (0 unclassified); stale unheld action-leases metadata is pruned while live leases survive; GatherYieldSnapshot fails closed (UserFocused=true, FocusIdleSec=0) on list-clients error; rotate_pending waits between Paste and Enter; countUnreadSinceWatermark returns 0 when watermark is unset; holdwatch fires on p.Errored=true; incremental readAgy emits distinct byte-offset IDs when StepIndex==0. |
+| PBT-032 | (a) ExpireStale marks open advices iff a.At <= now-ttlSec, never mutates already-closed or fresher advices, and a second immediate pass expires 0 items (idempotence); (b) calibration overrides obey strict precedence (quiet -> ShouldThrottle=true, EligibleForL3=false, ThrottleRecovered=false, EffectiveMode=quiet; normal -> ShouldThrottle=false, EligibleForL3=false, ThrottleRecovered=false, EffectiveMode=normal; auto -> preserves computed SilentEvo flags) with strict mutual exclusion among ShouldThrottle/EligibleForL3/ThrottleRecovered; (c) Overview.Decisions always conserves BlockingCount == exact count of unanswered needs-input matters, SuggestionsCount == len(OpenProposals(db, now)), and TotalCount == BlockingCount + SuggestionsCount. |
+| R1H-010 | directAuthfile rejects tokens lacking the exact 'Bearer ' prefix with 401; entry.ts rejects missing/malformed Bearer headers on /direct/{authfile,users} and malformed code/deviceId on /direct/{redeem,move} at the stateless edge with zero DIRECT_REGISTRY DO invocations; relay-worker responds 200 with empty body to HEAD /health and rejects non-integer iOS badge values with 400 while allowing valid integer badges. |
 | PWR-001 | One production collection per producer tick, no extra REST collections within freshness; explicit next producer bypasses TTL; clone ownership preserved; failure/oversize never turns stale bytes into success; scopes never cross |
 | PWR-002 | Frame probes within one pass share exact text; each pane is captured at most once, no frame survives into next gather; new approval becomes waiting without invented done; unrelated non-Codex states retained |
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |

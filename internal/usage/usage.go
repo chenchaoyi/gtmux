@@ -230,5 +230,5 @@ func saveCounter(agent, sessionID string, c counter) {
 		return
 	}
 	b, _ := json.Marshal(c)
-	_ = state.WriteFile(counterPath(agent, sessionID), b, 0o644)
+	_ = state.WritePrivateFile(counterPath(agent, sessionID), b)
 }

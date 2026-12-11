@@ -310,15 +310,6 @@ func (p *PushManager) UnregisterByDevice(deviceID string) int {
 	if deviceID == "" {
 		return 0
 	}
-	p.mu.Lock()
-	for tok, dev := range p.activityDev {
-		if dev == deviceID {
-			delete(p.activityTokens, tok)
-			delete(p.activityAt, tok)
-			delete(p.activityDev, tok)
-		}
-	}
-	p.mu.Unlock()
 	return p.forget(deviceID, false, false)
 }
 
@@ -661,6 +652,9 @@ func (p *PushManager) pushLiveActivityWithPriority(t Tally, priority int, allowS
 		}
 		seenStart := map[string]bool{}
 		for _, d := range p.tokens {
+			if !d.attributed() {
+				continue
+			}
 			if d.ActivityStartToken == "" || seenStart[d.ActivityStartToken] {
 				continue
 			}

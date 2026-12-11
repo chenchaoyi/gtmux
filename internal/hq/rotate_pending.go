@@ -90,7 +90,19 @@ var (
 	rotationLockBudget   = rotationLockRetryBudget
 	rotationLockInterval = rotationLockRetryInterval
 	rotationLockSleep    = time.Sleep
+	rotationPasteSettle  = 150 * time.Millisecond
+	rotationPasteSleep   = time.Sleep
 )
+
+func settleRotationPaste(io dispatch.IO) {
+	if io.Sleep != nil {
+		io.Sleep()
+		return
+	}
+	if rotationPasteSettle > 0 && rotationPasteSleep != nil {
+		rotationPasteSleep(rotationPasteSettle)
+	}
+}
 
 // Use the existing guarded HQ startup channel, after releasing the shared input
 // lock. This is the rotation's handoff, not an invented user task or a second /new.
@@ -584,6 +596,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 				return
 			}
 			if err := io.Paste(hqBriefingPrompt()); err == nil {
+				settleRotationPaste(io)
 				_ = io.Enter()
 			}
 			return
@@ -647,6 +660,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 		failRotation(r, "could not paste reset command; inspect HQ input box", now.Unix())
 		return
 	}
+	settleRotationPaste(io)
 	if err := io.Enter(); err != nil {
 		failRotation(r, "could not submit reset command; inspect HQ input box", now.Unix())
 		return

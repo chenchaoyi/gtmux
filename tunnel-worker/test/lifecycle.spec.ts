@@ -390,3 +390,56 @@ it("entry strips stale content-length and content-encoding headers when forwardi
   const liveBody = await liveEmpty.json() as { servers: unknown[] };
   expect(Array.isArray(liveBody.servers)).toBe(true);
 });
+
+it("entry rejects missing/malformed Bearer on direct GETs and invalid code/deviceId on direct POSTs before hitting DIRECT_REGISTRY DO", async () => {
+  let doCalls = 0;
+  const instrumentedEnv = {
+    ...bindings,
+    DIRECT_REGISTRY: {
+      getByName: () => ({
+        fetch: async () => {
+          doCalls++;
+          return Response.json({ ok: true });
+        },
+      }),
+    },
+  } as unknown as CoordinatedEnv;
+
+  // Missing, raw, or empty Bearer headers on /direct/authfile and /direct/users must fail at the edge.
+  for (const path of ["/direct/authfile", "/direct/users"]) {
+    for (const auth of [undefined, "", "test-sync-token", "Bearer ", "bearer test-sync-token"]) {
+      const headers: Record<string, string> = {};
+      if (auth !== undefined) headers.Authorization = auth;
+      const res = await entry.fetch(new Request(`https://control${path}`, { headers }), instrumentedEnv);
+      expect(res.status).toBe(401);
+    }
+  }
+
+  // Malformed code or deviceId on /direct/redeem must fail at the edge without touching DO.
+  const badCodeRedeem = await entry.fetch(new Request("https://control/direct/redeem", {
+    method: "POST",
+    body: JSON.stringify({ code: "bad!", deviceId: "direct-device-0001" }),
+  }), instrumentedEnv);
+  expect(badCodeRedeem.status).toBe(403);
+
+  const badDevRedeem = await entry.fetch(new Request("https://control/direct/redeem", {
+    method: "POST",
+    body: JSON.stringify({ code: "gtd-0123456789abcdef", deviceId: "short" }),
+  }), instrumentedEnv);
+  expect(badDevRedeem.status).toBe(400);
+
+  // Malformed deviceId or missing server on /direct/move must fail at the edge without touching DO.
+  const badDevMove = await entry.fetch(new Request("https://control/direct/move", {
+    method: "POST",
+    body: JSON.stringify({ deviceId: "bad", secret: "u:p", server: "sh" }),
+  }), instrumentedEnv);
+  expect(badDevMove.status).toBe(400);
+
+  const missingServerMove = await entry.fetch(new Request("https://control/direct/move", {
+    method: "POST",
+    body: JSON.stringify({ deviceId: "direct-device-0001", secret: "u:p" }),
+  }), instrumentedEnv);
+  expect(missingServerMove.status).toBe(400);
+
+  expect(doCalls).toBe(0);
+});

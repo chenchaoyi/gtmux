@@ -62,8 +62,10 @@ export interface Registry {
   accounts: Record<string, Account>; // deviceId → its account
 }
 
-const DEVICE_ID = /^[a-zA-Z0-9_-]{16,128}$/;
-const CODE = /^[A-Za-z0-9-]{8,64}$/;
+export const DIRECT_DEVICE_ID_RE = /^[a-zA-Z0-9_-]{16,128}$/;
+export const DIRECT_CODE_RE = /^[A-Za-z0-9-]{8,64}$/;
+const DEVICE_ID = DIRECT_DEVICE_ID_RE;
+const CODE = DIRECT_CODE_RE;
 
 let crcTable: Uint32Array | null = null;
 

@@ -91,7 +91,16 @@ export function resetRelayRateLimit(): void {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    if (req.method === 'GET' && url.pathname === '/health') return json({ok: true});
+    if (url.pathname === '/health') {
+      if (req.method === 'HEAD') {
+        return new Response(null, {status: 200, headers: {'content-type': 'application/json'}});
+      }
+      if (req.method === 'GET') return json({ok: true});
+      return new Response(JSON.stringify({error: 'method not allowed'}), {
+        status: 405,
+        headers: {'content-type': 'application/json', allow: 'GET, HEAD'},
+      });
+    }
     if (url.pathname !== '/' && url.pathname !== '/push') return json({error: 'not found'}, 404);
     if (req.method !== 'POST') return json({error: 'method not allowed'}, 405);
     if (!env.RELAY_TOKEN) return json({error: 'relay unavailable'}, 503);
@@ -121,6 +130,9 @@ export default {
     if (!APNS_TOKEN_RE.test(intent.token)) return json({error: 'bad token'}, 400);
     if (intent.options !== undefined && intent.options !== null && (typeof intent.options !== 'number' || !Number.isInteger(intent.options))) {
       return json({error: 'bad options'}, 400);
+    }
+    if (intent.badge !== undefined && intent.badge !== null && (typeof intent.badge !== 'number' || !Number.isInteger(intent.badge))) {
+      return json({error: 'bad badge'}, 400);
     }
     if (intent.liveActivity) {
       if (intent.attributes !== undefined && intent.attributes !== null && (typeof intent.attributes !== 'object' || Array.isArray(intent.attributes))) {

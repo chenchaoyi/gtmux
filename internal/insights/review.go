@@ -98,7 +98,8 @@ func GenerateReview(dir string, idx Index, opts ReviewOptions) (ReviewReport, er
 	if rev.ID == "" {
 		rev.ID = reviewID(rev.GeneratedAt, rev.Days, rev.Agent, rev.Project)
 	}
-	// Guarantee final redaction pass across all emitted prose.
+	// Guarantee final redaction pass across all emitted prose and project labels.
+	rev.Project, _ = RedactText(rev.Project)
 	rev.Headline, _ = RedactText(rev.Headline)
 	for i := range rev.Strengths {
 		rev.Strengths[i].Title, _ = RedactText(rev.Strengths[i].Title)

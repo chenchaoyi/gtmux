@@ -121,6 +121,20 @@ func TestPush_RevokingADeviceDropsItsActivityToken(t *testing.T) {
 	if acts, _ := f.pm.ActivityStatus(); acts["o-act"] != (ActivityInfo{}) {
 		t.Fatalf("the revoked device's activity token is still held: %+v", acts)
 	}
+	// Revoking sends a one-shot Live Activity "end" dismissal to the revoked device.
+	waitSent(3)
+	var sawEnd bool
+	for _, i := range f.relay.intents()[2:] {
+		if i.Token == "o-act" {
+			if i.Event != "end" {
+				t.Fatalf("revoked device received unexpected non-end activity event: %+v", i)
+			}
+			sawEnd = true
+		}
+	}
+	if !sawEnd {
+		t.Fatalf("revoking device did not send Live Activity end dismissal: %+v", f.relay.intents())
+	}
 	before := len(f.relay.intents())
 	f.pm.PushLiveActivity(Tally{Waiting: 2, WaitingTitle: "SYNTH-2"})
 	waitSent(before + 1)

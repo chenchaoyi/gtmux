@@ -281,7 +281,7 @@ func (s *Server) serveAuditedStream(next http.Handler, w http.ResponseWriter, r 
 	response := &accessResponse{ResponseWriter: w}
 	var wrapped http.ResponseWriter = response
 	operation := "live_open"
-	if r.URL.Path == "/api/events" {
+	if strings.HasSuffix(r.URL.Path, "/api/events") {
 		if f, ok := w.(http.Flusher); ok {
 			wrapped = accessFlusher{response, f}
 		}

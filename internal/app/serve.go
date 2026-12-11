@@ -1045,7 +1045,7 @@ func writeRemoteClients(clients []server.ClientInfo) {
 	if err != nil {
 		return
 	}
-	_ = state.WriteFile(state.RemoteClientsPath(), b, 0o644)
+	_ = state.WritePrivateFile(state.RemoteClientsPath(), b)
 }
 
 // maxTranscriptTurns is the FIRST bound on the chat-history payload — how many turns

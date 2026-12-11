@@ -35,8 +35,16 @@ func EvaluateHoldTriggerPredicate(h hqworkspace.GoalHold, env HoldTriggerEnv) (b
 		}
 		for _, p := range env.Agents {
 			if p.PaneID == target || p.Loc == target {
-				if p.Status == "idle" || p.Status == "done" || p.Status == "errored" {
-					return true, fmt.Sprintf("pane %s reached status %s", target, p.Status)
+				if p.Errored || p.Status == "idle" || p.Status == "done" || p.Status == "errored" {
+					status := p.Status
+					if p.Errored && status != "errored" {
+						if status == "" {
+							status = "errored"
+						} else {
+							status = "errored (" + status + ")"
+						}
+					}
+					return true, fmt.Sprintf("pane %s reached status %s", target, status)
 				}
 				return false, ""
 			}

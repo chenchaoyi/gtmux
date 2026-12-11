@@ -5,10 +5,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
 )
+
+// maxRemoteJSONBytes bounds upstream JSON response decoding so a malicious or
+// broken remote server cannot exhaust client memory.
+const maxRemoteJSONBytes int64 = 2 << 20
 
 // Agent is the subset of `gtmux agents --json` the attach client needs to pick a pane.
 type Agent struct {
@@ -113,7 +118,7 @@ func (c *Client) getJSON(ctx context.Context, path string, out any) error {
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("GET %s: HTTP %d", path, resp.StatusCode)
 	}
-	return json.NewDecoder(resp.Body).Decode(out)
+	return json.NewDecoder(io.LimitReader(resp.Body, maxRemoteJSONBytes)).Decode(out)
 }
 
 // EnrollResult holds the owner token and optional display name returned by POST /api/enroll.
@@ -145,7 +150,7 @@ func RedeemEnrollCodeFull(ctx context.Context, base, code, name string) (EnrollR
 		Token      string `json:"token"`
 		ServerName string `json:"serverName"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil || out.Token == "" {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxRemoteJSONBytes)).Decode(&out); err != nil || out.Token == "" {
 		return EnrollResult{}, fmt.Errorf("enroll: bad response")
 	}
 	return EnrollResult{Token: out.Token, ServerName: strings.TrimSpace(out.ServerName)}, nil

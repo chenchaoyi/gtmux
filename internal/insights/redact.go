@@ -170,7 +170,8 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 	rep := BuildReport(idx, 0, qopts)
 
 	totalHits := 0
-	// Sanitize tool error samples inside the embedded report snapshot as well.
+	// Sanitize tool error samples, friction metadata, and project identifiers inside
+	// the embedded report snapshot as well.
 	for i := range rep.Tools {
 		if rep.Tools[i].TopError != "" {
 			clean, h := RedactText(rep.Tools[i].TopError)
@@ -178,6 +179,38 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 			totalHits += h
 		}
 	}
+	for i := range rep.Friction {
+		if rep.Friction[i].Project != "" {
+			clean, h := RedactText(rep.Friction[i].Project)
+			rep.Friction[i].Project = clean
+			totalHits += h
+		}
+		for j := range rep.Friction[i].FrictionReasons {
+			clean, h := RedactText(rep.Friction[i].FrictionReasons[j])
+			rep.Friction[i].FrictionReasons[j] = clean
+			totalHits += h
+		}
+		rep.Friction[i].SourcePath = ""
+	}
+	for i := range rep.Projects {
+		if rep.Projects[i].Project != "" {
+			clean, h := RedactText(rep.Projects[i].Project)
+			rep.Projects[i].Project = clean
+			totalHits += h
+		}
+	}
+	for i := range rep.AvailableProjs {
+		clean, h := RedactText(rep.AvailableProjs[i])
+		rep.AvailableProjs[i] = clean
+		totalHits += h
+	}
+	if rep.FilterProject != "" {
+		clean, h := RedactText(rep.FilterProject)
+		rep.FilterProject = clean
+		totalHits += h
+	}
+	packProject, ph := RedactText(opts.Project)
+	totalHits += ph
 
 	cutoff := windowCutoff(now, days)
 
@@ -296,7 +329,7 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 		GeneratedAt:  now.Unix(),
 		Days:         days,
 		Agent:        opts.Agent,
-		Project:      opts.Project,
+		Project:      packProject,
 		RedactedHits: totalHits,
 		Report:       rep,
 		Samples:      samples,
