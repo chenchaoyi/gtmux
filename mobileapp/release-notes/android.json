@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.256",
+    "en": [
+      "Smoother HQ Calibration & Insights across Mobile, Web, and macOS: fixed background refetch loops in Mobile Calibration and Insights, fixed Web omission refresh and narrow-screen layout, added review-level \"Discuss with HQ\" on Mobile, unified Auto / Active / Quiet labels, and added clear notices when preserving existing drafts.",
+      "More accurate Session Insights & HQ wake filtering: excluded Codex boilerplate instructions and gtmux system/coordination messages from human prompt statistics while preserving human prompts sent from the Screenshot Editor and CLI, plus localized friction reason labels on Mobile."
+    ],
+    "zh": [
+      "全端 HQ 调教与洞察体验大幅提速与加固（移动端 / Web / macOS）：消除移动端校准与洞察的重复轮询刷新，修复 Web 提交漏报后视图清空与手机窄屏溢出，移动端洞察新增总结级「和 HQ 讨论」入口，统一「自动 / 保持提醒 / 静音」文案并保护已有未发送草稿。",
+      "会话洞察（Session Insights）与系统唤醒过滤更精准：将 Codex 模板指令与 gtmux 系统/协作信封从人类提问统计中干净剥离，保留截图编辑器与 CLI 的真实人类消息，并补齐移动端摩擦原因中文展示。"
+    ]
+  },
+  {
     "version": "1.0.255",
     "en": [
       "Unified HQ Decisions & Calibration across Mobile, Web, and CLI: Blocking decisions always surface above non-blocking HQ Suggestions, dismissing a suggestion lets you leave an optional note, stale advice expires cleanly after 7 days, and the new HQ Calibration view inside Knowledge lets you tune each category (Auto / Active / Quiet), report missed alerts, and save recurring feedback to HQ Knowledge in one tap.",
