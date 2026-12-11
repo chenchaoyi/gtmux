@@ -1,0 +1,91 @@
+{
+  "id": "r1-mobile-android-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent self-review (not independent human approval)",
+    "date": "2026-12-11",
+    "decision": "Approve R1 Mobile & Android hardening test design (RMH-001 through RMH-007) before test implementation",
+    "notes": "Covers P1 Demo Mode Session Insights filter & coaching parity, P1 Android FCM hq-highlight policy/module forwarding, P1 InsightsSheet stale coaching review & cross-client/404 isolation, P1 KnowledgeSheet iPhone Calibration & Android ActBar keyboard handling, P1 bottom safe-area inset ownership across Composer/HQScreen/DetailScreen/KnowledgeEntryReader, P1 encrypted Vault KB actsFor land fallback, and P2 Android Back navigation, demoClient receipt key unification, Composer edge-case leaks, UI-CRAFT.md SVG chevrons & symmetric divider padding, and DetailScreen timer cleanup."
+  },
+  "cases": [
+    {
+      "id": "RMH-001",
+      "layer": "L1",
+      "description": "Demo Mode HQConsoleView passes client and onDiscussWithHQ to InsightsSheet so demo Insights filtering, Coaching Review generation, and Save to KB work end-to-end, while static report-only InsightsSheet disables timeframe and agent filter controls so tapping them never blanks the sheet",
+      "setup": "HQConsoleView rendered in demo=true mode with makeDemoClient(), plus standalone InsightsSheet rendered with initialReport only and no client/onLoad/controlled report.",
+      "action": "Open Insights from demo HQConsoleView, switch timeframes (7d/All) and agents, generate a Coaching Review, and save a recommendation; separately tap timeframe and agent filter controls on a static initialReport-only InsightsSheet.",
+      "expected": "Demo HQConsoleView passes client and onDiscussWithHQ into InsightsSheet, demo Insights switches timeframes/agents and generates/saves Coaching Review without blanking; static report-only InsightsSheet disables filter pills/chips and preserves the displayed report instead of blanking to 'No session activity yet'.",
+      "planned_files": [
+        "mobileapp/src/reliability/R1MobileAndroidHardening.test.tsx"
+      ]
+    },
+    {
+      "id": "RMH-002",
+      "layer": "L1",
+      "description": "Android FCM PushNotificationsPolicy accepts Proactive HQ (hq-highlight / hq:*) payloads with hq:overview target fallback, dedicated HQ channel and brand accent routing, zero-badge isolation, and PushNotificationsModule persists and emits kind to JS",
+      "setup": "JUnit unit tests in PushNotificationsPolicyTest.kt covering hq-highlight payloads, target keys, channel/accent routing, and zero-badge cancellation; plus source-contract assertion on PushNotificationsModule.kt for tapPayload and consume().",
+      "action": "Invoke PushNotificationsPolicy.isAcceptedPayload, targetKey, channelForKind, accentColorForKind, and shouldCancelOnZeroBadge for hq-highlight and hq:* targets, and inspect PushNotificationsModule.kt tapPayload/consume/channel wiring.",
+      "expected": "hq-highlight is accepted for hq:* panes, blank pane (resolving targetKey to hq:overview), %pane, and sessionId while rejecting invalid non-empty panes; hq-highlight routes to CHANNEL_HQ with 0xFF06B6D4 accent and is not cancelled on badge=0; PushNotificationsModule writes kind into tapPayload and forwards kind in consume().",
+      "planned_files": [
+        "mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt",
+        "mobileapp/src/reliability/R1MobileAndroidHardening.test.tsx"
+      ]
+    },
+    {
+      "id": "RMH-003",
+      "layer": "L1",
+      "description": "InsightsSheet clears generatedReview on timeframe or agent filter changes, aborts in-flight report/review fetches and resets state on client switch or close, clears loadedReport on 404/501/503, guards handleSaveRecommendation against cross-client completion, and HQConsoleView resets insightsReport/insightsUnsupported on client switch",
+      "setup": "InsightsSheet with mocked clientA and clientB supporting insights, generateInsightsReview, and saveInsightsRecommendationToKB, plus HQConsoleView switching between clientA and clientB.",
+      "action": "Generate a 30d review then switch to 7d or another agent; trigger 404 on a subsequent load; start review/save on clientA then switch to clientB or close the sheet before promises settle; switch client on HQConsoleView.",
+      "expected": "Switching days or agent immediately clears generatedReview and aborts in-flight review requests; 404/501/503 sets loadedReport to null so the unsupported state renders; closing aborts reviewAbortRef; client switch aborts both controllers, resets report/review/saved/error/agent state, ignores late clientA save responses, and resets HQConsoleView insightsReport/insightsUnsupported.",
+      "planned_files": [
+        "mobileapp/src/reliability/R1MobileAndroidHardening.test.tsx"
+      ]
+    },
+    {
+      "id": "RMH-004",
+      "layer": "L1",
+      "description": "KnowledgeSheet compact phone keyboard handling restricts ActBar manual kbHeight offset to iOS and passes kbHeight bottomInset into HQCalibrationSection on compact iOS while avoiding Android adjustResize double padding",
+      "setup": "KnowledgeSheet rendered in compact mode on Platform.OS='ios' and Platform.OS='android' with mocked Keyboard.addListener firing keyboardWillShow/keyboardDidShow (height 300).",
+      "action": "Open an entry action bar (ActBar) on Android and iOS while keyboard height is 300; switch to Calibration tab on compact iOS and Android while keyboard height is 300.",
+      "expected": "ActBar receives bottom=300 on compact iOS and bottom=0 on Android; HQCalibrationSection ScrollView contentContainerStyle receives paddingBottom=340 (40 + 300) on compact iOS and paddingBottom=40 on Android.",
+      "planned_files": [
+        "mobileapp/src/reliability/R1MobileAndroidHardening.test.tsx"
+      ]
+    },
+    {
+      "id": "RMH-005",
+      "layer": "L1",
+      "description": "Bottom safe-area insets are owned once across Composer, HQConsoleView, DetailView native-read-only bar, and KnowledgeEntryReader footer",
+      "setup": "useSafeAreaInsets returning bottom=34; Composer with keyboard show/hide listeners, HQConsoleView in compact and regular layouts, DetailView with a native session, and KnowledgeEntryReader inside KnowledgeSheet.",
+      "action": "Toggle Composer composing state and fire keyboard show/hide events; inspect HQConsoleView SafeAreaView edges, DetailView native-read-only style, and KnowledgeEntryReader footer style.",
+      "expected": "Composer keeps paddingBottom=34 while composing with keyboard hidden and collapses to 8 only while keyboardVisible is true; HQConsoleView SafeAreaView edges omit 'bottom' in both compact and regular layouts; DetailView native-read-only bar applies paddingBottom=34 (Math.max(10, insets.bottom)); KnowledgeEntryReader footer does not re-apply insets.bottom.",
+      "planned_files": [
+        "mobileapp/src/reliability/R1MobileAndroidHardening.test.tsx"
+      ]
+    },
+    {
+      "id": "RMH-006",
+      "layer": "L1",
+      "description": "knowledgeModel.actsFor gates carry on !(e.sensitive || e.encrypted) and returns land, withdraw, and retire for encrypted or sensitive vault entries with hq, machine, or repo audience",
+      "setup": "Pending KnowledgeEntry fixtures for hq, machine, and repo audiences with plaintext vs sensitive=true vs encrypted=true flags.",
+      "action": "Call actsFor(entry) for each combination.",
+      "expected": "Plaintext hq/machine/repo entries return carry, withdraw, retire; sensitive or encrypted hq/machine/repo entries never offer carry and instead return land, withdraw, retire.",
+      "planned_files": [
+        "mobileapp/src/reliability/R1MobileAndroidHardening.test.tsx"
+      ]
+    },
+    {
+      "id": "RMH-007",
+      "layer": "L1",
+      "description": "P2 hardening covers KnowledgeSheet Modal onRequestClose unwind order, HQWorkspaceView Android BackHandler from console to overview, demoClient unified sendResult/sendStatus receipt keys, Composer edge-case leak fixes and fullCompose staged chip bar, UI-CRAFT.md SVG chevrons and symmetric divider padding, and DetailScreen pickMode/bumpPane timer cleanup on unmount",
+      "setup": "KnowledgeSheet with pending action/capture bar/entry pane; HQWorkspaceView on Android in console page; makeDemoClient(); Composer with prefill/staged command/attachments/fullCompose; SectionList, CommandPaletteSheet, ChatView, Composer, KnowledgeSheet, HQHumanInputCard; DetailView with fake timers.",
+      "action": "Invoke KnowledgeSheet Modal onRequestClose step-by-step; trigger Android BackHandler on HQWorkspaceView console; call demoClient.sendResult then sendStatus; blur Composer during prefill, switch draftKey with staged command, remove failed attachment, and inspect fullCompose staged chips; inspect interactive fold controls and fcBar/findWrap styles; switch DetailView mode / send then unmount before timers fire.",
+      "expected": "KnowledgeSheet onRequestClose unwinds activePending -> captureOpen -> goBack() -> onClose(); HQWorkspaceView Android BackHandler returns console to overview; demoClient.sendStatus confirms receipts stored by sendResult using ${id}\\0${sendId}; Composer clears pendingSelection on cancelFocusTimers/blur, clears selectedCommand on draftKey change, clears sendError on removeAttachment, and shows staged command/skills/attachments chips in fullCompose; all six UI-CRAFT fold controls render SVG icons (>=14px) with zero bare Unicode triangles/carets and fcBar/findWrap use symmetric paddingVertical:10; DetailView clears pickMode and bumpPane timeouts on unmount.",
+      "planned_files": [
+        "mobileapp/src/reliability/R1MobileAndroidHardening.test.tsx"
+      ]
+    }
+  ],
+  "seal": "74588df48110004ccfae7850f98523b4db8f742a3661896c844ed29d64db355b"
+}
