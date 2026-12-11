@@ -97,8 +97,10 @@ func CheckCommanderYield(req YieldRequest, snap YieldSnapshot) YieldVerdict {
 }
 
 var (
-	acquireActionLeaseFn  = AcquireActionLease
-	yieldReachFn          = func(paneID string) (dispatch.ReachReason, bool) { return dispatch.Reach(dispatchbridge.DispatchIO(paneID)) }
+	acquireActionLeaseFn = AcquireActionLease
+	yieldReachFn         = func(paneID string) (dispatch.ReachReason, bool) {
+		return dispatch.Reach(dispatchbridge.DispatchIO(paneID))
+	}
 	yieldAgentDriverKeyFn = radar.AgentDriverKey
 )
 

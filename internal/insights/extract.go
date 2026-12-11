@@ -23,14 +23,14 @@ const (
 )
 
 var (
-	skillPathRe     = regexp.MustCompile(`skills/([a-zA-Z0-9._-]+)/SKILL\.md`)
-	slashCmdRe      = regexp.MustCompile(`^/([a-zA-Z][a-zA-Z0-9:_-]{2,48})(?:\s|$)`)
-	dollarSkillRe   = regexp.MustCompile(`(?:^|\s)\$([a-z][a-z0-9]*(?:[-:][a-z0-9_-]+)+)(?:\s|$)`)
-	fencedCodeRe    = regexp.MustCompile("(?s)```.*?```")
-	inlineCodeRe    = regexp.MustCompile("`[^`\\n]+`")
-	imagePathRe = regexp.MustCompile(`(?i)\.(png|jpe?g|webp|gif)\b`)
-	filePathRe  = regexp.MustCompile(`(?:^|[\s(\["'` + "`" + `])(?:[a-zA-Z0-9_.-]+/)+[a-zA-Z0-9_.-]+\.[a-zA-Z0-9]{1,8}\b`)
-	exitCodeRe  = regexp.MustCompile(`(?i)(?:exit(?:ed)?(?:\s+with)?(?:\s+code|\s+status)?[:=\s]+|Process exited with code\s+)([1-9][0-9]*)`)
+	skillPathRe   = regexp.MustCompile(`skills/([a-zA-Z0-9._-]+)/SKILL\.md`)
+	slashCmdRe    = regexp.MustCompile(`^/([a-zA-Z][a-zA-Z0-9:_-]{2,48})(?:\s|$)`)
+	dollarSkillRe = regexp.MustCompile(`(?:^|\s)\$([a-z][a-z0-9]*(?:[-:][a-z0-9_-]+)+)(?:\s|$)`)
+	fencedCodeRe  = regexp.MustCompile("(?s)```.*?```")
+	inlineCodeRe  = regexp.MustCompile("`[^`\\n]+`")
+	imagePathRe   = regexp.MustCompile(`(?i)\.(png|jpe?g|webp|gif)\b`)
+	filePathRe    = regexp.MustCompile(`(?:^|[\s(\["'` + "`" + `])(?:[a-zA-Z0-9_.-]+/)+[a-zA-Z0-9_.-]+\.[a-zA-Z0-9]{1,8}\b`)
+	exitCodeRe    = regexp.MustCompile(`(?i)(?:exit(?:ed)?(?:\s+with)?(?:\s+code|\s+status)?[:=\s]+|Process exited with code\s+)([1-9][0-9]*)`)
 
 	// Built-in probe/control slash commands that are not user workflow skills.
 	nonSkillSlash = map[string]bool{
