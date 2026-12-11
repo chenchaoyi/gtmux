@@ -1,0 +1,65 @@
+{
+  "id": "hq-prefill-prompt-and-cursor-ux",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-11",
+    "decision": "Standardize all HQ discussion/reply/refine prefill prompts across macOS, Web, and Mobile/iPad into a structured Markdown blockquote-context + blank-line + human-prompt-cue format, and fix composer cursor-to-end, scroll-to-bottom, focus restoration, and sheet-dismiss focus timing across all three surfaces.",
+    "notes": "Fixes user-reported defect where clicking 'Discuss with HQ' prefilled a wall of unseparated prose with the caret pinned at offset 0."
+  },
+  "cases": [
+    {
+      "id": "HPX-001",
+      "layer": "L2",
+      "description": "macOS MultilineMessageField moves caret to end and scrolls to bottom on programmatic prefill, and HQPromptBuilder formats blockquote context + blank line + prompt cue cleanly",
+      "setup": "Mount MultilineMessageField with empty draft and apply a multi-line structured prefill via HQPromptBuilder across EN and ZH (Insights review, Insights recommendation, Board decision, Knowledge refine).",
+      "action": "Update binding from empty/short draft to structured prefill and inspect NSTextView.selectedRange() and generated prompt structure.",
+      "expected": "Caret location equals (text as NSString).length (not 0), context lines are prefixed with '> ', separated by a blank line from the user prompt cue, and trailing cursor lands ready for immediate typing.",
+      "planned_files": [
+        "macapp/Sources/GtmuxBar/ScreenshotMessageField.swift",
+        "macapp/Sources/GtmuxBar/HQWorkspaceComposer.swift",
+        "macapp/Sources/GtmuxBar/HQPromptBuilder.swift",
+        "macapp/Tests/GtmuxBarTests/HQPrefillPromptTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQChoiceWindowTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift"
+      ]
+    },
+    {
+      "id": "HPX-002",
+      "layer": "L2",
+      "description": "Web HQ prefill helpers produce structured blockquote-context + prompt-cue format and composer prefill places selection at end, scrolls to bottom, expands compact composer, and prevents dialog close focus theft",
+      "setup": "Create synthetic DOM fixtures for Insights, Situation Board, Knowledge, and Matters prefill builders plus a dialog + textarea composer.",
+      "action": "Invoke structured prefill builders and simulate prefillHQComposer with selection/scroll tracking and dialog restoreFocus guard.",
+      "expected": "All Web HQ discussion prefills separate quoted context ('> ') from user prompt cue with a blank line; textarea selectionStart and selectionEnd equal value.length; scrollTop moves to scrollHeight; dialog restoreFocus is disabled before closing.",
+      "planned_files": [
+        "internal/server/web/hq-hub.js",
+        "internal/server/web/hq-insights.js",
+        "internal/server/web/hq-matter.js",
+        "internal/server/web/app.js",
+        "internal/server/web/hq-hub.test.cjs",
+        "internal/server/web/hq-insights.test.cjs"
+      ]
+    },
+    {
+      "id": "HPX-003",
+      "layer": "L2",
+      "description": "Mobile/iPad hqPrompt builders format structured blockquote-context + prompt-cue consistently, and Composer moves selection to end on prefill while preserving repeat prefill triggers",
+      "setup": "Invoke Mobile hqPrompt builders across Insights, Board, Knowledge, Matters, and Radar, and render Composer with a prefill object {text, at}.",
+      "action": "Inspect formatted prompts and simulate prefill delivery and repeat identical-text prefill with a newer timestamp.",
+      "expected": "Prompts separate '> ' context lines from user cue with a blank line in EN/ZH; Composer requests selection at (text.length, text.length) and focuses cleanly even after sheet dismissal; repeat prefills with updated timestamp re-trigger cleanly.",
+      "planned_files": [
+        "mobileapp/src/ui/hqPrompt.ts",
+        "mobileapp/src/ui/Composer.tsx",
+        "mobileapp/src/ui/hqPrompt.test.ts",
+        "mobileapp/src/screens/HQHumanInputCard.test.tsx",
+        "mobileapp/src/screens/HQScreen.ux-parity.test.tsx",
+        "mobileapp/src/screens/HQWorkspaceView.test.tsx",
+        "mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx",
+        "mobileapp/src/screens/boardSections.test.ts"
+      ]
+    }
+  ],
+  "seal": "dda4a580ef364057783985ba3627cab697a7dff05f64e6be66d5bb7832bc0c37"
+}
