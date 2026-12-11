@@ -37273,7 +37273,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
-      "sha256": "2c641b971da81bdb1cdd2bfc72dc11a60f1b28298aba4752a6219da758f76387",
+      "sha256": "bbbde4b425b4dd1a2c4ab3fb7539aa0399ea82b782f69cea9921a8ba99fe6097",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37527,7 +37527,7 @@
         },
         {
           "id": "LEG-5b0dd115039f",
-          "line": 1060,
+          "line": 1066,
           "kind": "XCTest",
           "name": "testReadingComponentsFitAndRenderInBothLanguagesAndAppearances",
           "dynamic": false,
@@ -37535,7 +37535,7 @@
         },
         {
           "id": "LEG-9478db2c2659",
-          "line": 1127,
+          "line": 1133,
           "kind": "XCTest",
           "name": "testToolbarGeometrySurvivesSidebarAndRefreshChanges",
           "dynamic": false,
@@ -37543,7 +37543,7 @@
         },
         {
           "id": "LEG-f5da34290e14",
-          "line": 1214,
+          "line": 1220,
           "kind": "XCTest",
           "name": "testSidebarChildrenAreIndentedAndStillSelectAndCollapse",
           "dynamic": false,
@@ -37551,7 +37551,7 @@
         },
         {
           "id": "LEG-0d184e37cc21",
-          "line": 1247,
+          "line": 1253,
           "kind": "XCTest",
           "name": "testHumanChoiceUsesTheNativeButtonAndPreservesUserDraftsWithoutSending",
           "dynamic": false,
@@ -37559,7 +37559,7 @@
         },
         {
           "id": "MAP-768dc3043a1a",
-          "line": 945,
+          "line": 951,
           "kind": "reviewed-selector",
           "name": "testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader",
           "dynamic": false,
@@ -37568,7 +37568,7 @@
         },
         {
           "id": "MAP-3526a8bcfd4f",
-          "line": 1015,
+          "line": 1021,
           "kind": "reviewed-selector",
           "name": "testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner",
           "dynamic": false,

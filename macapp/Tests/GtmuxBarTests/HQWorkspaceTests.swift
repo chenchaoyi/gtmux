@@ -924,10 +924,15 @@ extension HQWorkspaceTests {
             try await Task.sleep(nanoseconds: 5_000_000)
         }
         XCTAssertGreaterThan(revealsStarted, previousStarts, "The cancellation must exercise an active entry request")
+        // Flush iteration 0's initial scroll before cancelling so a queued layout pass
+        // does not commit scrollTo("tail") after the user scrolls back to history.
+        host.layoutSubtreeIfNeeded()
         NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: scroller)
         try XCTUnwrap(navigation).scrollTo("message-0", anchor: .top)
+        host.layoutSubtreeIfNeeded()
         for _ in 0..<100 {
             if !tailIsVisible, entrySettled { break }
+            host.layoutSubtreeIfNeeded()
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         XCTAssertFalse(tailIsVisible, "A live scroll cannot be undone by the entry stabilizer")
@@ -936,6 +941,7 @@ extension HQWorkspaceTests {
         store.select(.conversation); try await settled(store)
         for _ in 0..<100 {
             if tailIsVisible, entrySettled { break }
+            host.layoutSubtreeIfNeeded()
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         XCTAssertTrue(tailIsVisible, "Clicking the selected conversation again must reveal the latest record")
