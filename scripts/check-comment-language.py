@@ -14,8 +14,8 @@ import os, re, subprocess, sys
 
 CJK = re.compile(r'[一-鿿]')
 QUOTED = re.compile(r'[「」“”"『』`]')
-EXTS = {'.go': 'c', '.swift': 'c', '.ts': 'c', '.tsx': 'c', '.js': 'c', '.mjs': 'c', '.rb': 'h', '.sh': 'h', '.py': 'h'}
-SKIP = ('docs/', 'openspec/', 'README', 'mobileapp/src/releaseNotes.ts', 'internal/hq/playbook_zh.go',
+EXTS = {'.go': 'c', '.swift': 'c', '.kt': 'c', '.java': 'c', '.ts': 'c', '.tsx': 'c', '.js': 'c', '.mjs': 'c', '.cjs': 'c', '.rb': 'h', '.sh': 'h', '.py': 'h'}
+SKIP = ('docs/', 'openspec/', 'README', 'mobileapp/src/releaseNotes.ts',
         'mobileapp/node_modules', 'mobileapp/ios/Pods', 'scripts/check-comment-language.py')
 
 

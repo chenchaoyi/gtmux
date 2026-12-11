@@ -54,3 +54,6 @@ NIGHT-SELFTEST-*.md
 
 # This exact public verification key is intentionally distributed.
 !/internal/releasefeed/public.pem
+
+# Local agent/developer git worktrees created under the repo root
+/.worktrees/

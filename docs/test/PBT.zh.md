@@ -34,9 +34,9 @@
 
 ---
 
-## 3. 面向业务可读的全量属性目录（`PBT-001`–`PBT-030`）
+## 3. 面向业务可读的全量属性目录（`PBT-001`–`PBT-031`）
 
-全部 31 项 PBT 目录条目（`PBT-001`–`PBT-030`，其中 `PBT-024` 分为 macOS 与 Workers 两套）按 **7 个业务域**组织，方便直接从业务视角核对 `gtmux` 的质量底线。
+全部 32 项 PBT 目录条目（`PBT-001`–`PBT-031`，其中 `PBT-024` 分为 macOS 与 Workers 两套）按 **7 个业务域**组织，方便直接从业务视角核对 `gtmux` 的质量底线。
 
 ### 业务域 1 · 终端控制、草稿防覆盖与会话恢复
 
@@ -86,6 +86,7 @@
 | **PBT-014** | L1 · `internal/usage/pbt_test.go` | **电脑休眠唤醒或日志分段写入绝不会导致 Token 用量重复统计或漏算。** 无论怎么切片增量扫描，各日用量总和与从头全量重算完全一致。 | 任意字节切块增量 `updateDaily`（含半截行与 >8 天休眠跨日跳变），各日 `In`/`Out` 累加结果与从 0 字节单次全量扫描比特级相等。 |
 | **PBT-016** | L2 · `internal/state/pbt_test.go` | **后台帧/CPU 缓存既不与磁盘状态漂移，也不在空闲轮询时疯狂读写磁盘。** 外部改文件或删文件时保持同步，3 秒节流窗内静默轮询零磁盘 IO。 | `rapid.StateMachine`：(a) 带缓存的 `PaneFrameWorking`/`PaneCPUWorking` 与纯参考模型 100% 等价；(b) 3s 节流窗内未变更轮询 0 磁盘读写；(c) 突变立即落盘（#2108）。 |
 | **PBT-017** | L1 · `internal/transcript/pbt_test.go` | **会话标题/报错既不显示过时缓存，也不反复重读 256 KiB 日志尾部拉高 CPU。** 文件改写、追加、截断后带缓存读与直读完全一致，未变更重读 0 缓存穿透。 | `rapid.StateMachine`：(a) `AgySessionTitle`/`agyLastMessageError`/`lastMessageTimeInFile`/`codexLastTurnEventIn` 带缓存读与直读一致；(b) 未变更重读 `PerfFileReadMisses` 增量为 0（#2108）。 |
+| **PBT-031** | L1 · `internal/insights/pbt_test.go` | **会话洞察增量扫描绝不重复计数、漏算或产生越界比率。** 按任意切分点增量同步的结果与冷启动全量重建完全一致，所有命中率/纠偏率/高摩擦率严格落在 `[0, 1]` 区间内。 | (a) 任意字节切分增量 `Sync` 与全新冷重建在会话数、Prompt 数、轮次、Token、纠偏与高摩擦计数上完全相等；(b) `cache_hit_rate`、`correction_rate`、`high_friction_rate` 及各分桶比率恒有限且位于 `[0, 1]`。 |
 
 ### 业务域 6 · 手机、Web 与 macOS 端渲染与历史完整性
 
@@ -131,7 +132,7 @@
 | `cd mobileapp && npm run check` | 在 `jest --ci` 中运行全部 Mobile/Web `fast-check` 属性（默认 `numRuns: 100`） | 每次 Mobile/Web PR |
 | `cd tunnel-worker && npm test` | 在 Cloudflare Vitest 运行时中执行 `tunnel-worker/test/pbt.spec.ts` | 每次 Tunnel Worker PR |
 | `cd relay-worker && npm test` | 通过 Node test runner 执行 `relay-worker/test/pbt.spec.ts` | 每次 Relay Worker PR |
-| `cd macapp && swift test --filter UsageTimelinePBTTests` | 运行 macOS 用量/时间线/聊天 PBT 套件 | 每次 macOS PR |
+| `cd macapp && swift test --filter "UsageTimelinePBTTests|ScreenshotPBTTests"` | 运行 macOS 用量/时间线/聊天与模块化截图 PBT 套件 | 每次 macOS PR |
 | `make test-pbt` | 本地快速跑全量 Go + Mobile + Worker PBT 套件 | 修改不变量后快速自检 |
 | `make test-pbt-deep` | 加长预算（`-rapid.checks=2000`、`go test -fuzz=... -fuzztime=15s`、`FAST_CHECK_NUM_RUNS=500`，含 Worker PBT 套件） | 发版前 / 深度探索压测 |
 
