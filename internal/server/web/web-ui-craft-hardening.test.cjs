@@ -968,3 +968,35 @@ test('WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mo
   assert.match(cssSource, /\.server-switch-item:focus-visible\s*\{/);
   assert.match(cssSource, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.kb-ws-scope-card/);
 });
+
+test('SUH-002 Web UI Craft hardening: mobile bar wrap, single-row composer flex basis, symmetric mobile dialog-head padding, SVG summary disclosures, and prefill preserved-draft notice', () => {
+  // 1. Mobile #bar .bar-inner wraps and shrinks cleanly under 600px without overflowing 390px in EN/ZH.
+  assert.match(
+    cssSource,
+    /@media\s*\(max-width:\s*600px\)\s*\{[^}]*#bar\s+\.bar-inner\s*\{[^}]*flex-wrap:\s*wrap;[^}]*row-gap:\s*6px;[^}]*padding:\s*8px\s+12px;[^}]*min-width:\s*0;/,
+    'mobile #bar .bar-inner must wrap with symmetric 8px 12px padding and min-width: 0'
+  );
+  assert.match(cssSource, /#bar\s+\.conn\s*\{\s*flex:\s*0\s+1\s+auto;/, 'mobile #bar .conn must be allowed to shrink');
+
+  // 2. Narrow touch composer keeps +, /, textarea, expand, and Send on one row at 390px.
+  const cxInput = cssSource.match(/\.cx-input\s*\{([^}]+)\}/);
+  assert.ok(cxInput && /flex:\s*1\s+1\s+0\b/.test(cxInput[1]) && /min-width:\s*110px\b/.test(cxInput[1]), '.cx-input must use flex: 1 1 0; min-width: 110px');
+
+  // 3. Mobile .dialog-head uses symmetric vertical padding (UI-CRAFT §1).
+  assert.doesNotMatch(cssSource, /\.dialog-head\s*\{\s*padding-top:\s*22px;\s*\}/, 'mobile .dialog-head must not use asymmetric padding-top: 22px');
+  assert.match(cssSource, /@media\s*\(max-width:\s*600px\)\s*\{[\s\S]*?\.dialog-head\s*\{\s*padding:\s*20px\s+20px;\s*\}/);
+
+  // 4. UI-CRAFT §2 SVG disclosure rules on .hq-kb-candidates-summary and .hq-matters-group-summary.
+  for (const sel of ['hq-kb-candidates-summary', 'hq-matters-group-summary']) {
+    const rule = cssSource.match(new RegExp('\\.' + sel + '\\s*\\{([^}]+)\\}'));
+    assert.ok(rule && /list-style:\s*none/.test(rule[1]), `.${sel} must hide native disclosure marker`);
+    assert.match(cssSource, new RegExp('\\.' + sel + '::-webkit-details-marker\\s*\\{\\s*display:\\s*none;\\s*\\}'));
+    assert.match(cssSource, new RegExp('\\[open\\]\\s*>\\s*\\.' + sel + '\\s+\\.hq-board-chevron\\s*\\{[^}]*transform:\\s*rotate\\(90deg\\)'));
+    assert.match(cssSource, new RegExp('@media\\s*\\(prefers-reduced-motion:\\s*reduce\\)\\s*\\{[^}]*\\.' + sel + '\\s+\\.hq-board-chevron\\s*\\{\\s*transition:\\s*none;\\s*\\}'));
+  }
+
+  // 5. No invalid legacy 'preferences' capture topic and prefill preserved-draft notice strings are wired.
+  assert.doesNotMatch(appSource, /postCapture\(['"]preferences['"]\)/, 'Save to KB must not post invalid preferences topic');
+  assert.match(appSource, /Kept your existing draft in the composer\./);
+  assert.match(appSource, /已保留输入框中的原有草稿。/);
+});

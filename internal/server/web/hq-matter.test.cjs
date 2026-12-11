@@ -292,3 +292,29 @@ test('CHO-002 Web hq-matter classifies external-held open matter with active exe
   assert.match(allText(heldSec), /Vendor reply wait/);
   assert.match(allText(heldSec), /Deferred migration/);
 });
+
+test('SUH-002 Web renderMatterList collapsible On hold summary renders 14px SVG chevron', () => {
+  const doc = fakeDoc();
+  const workspace = {
+    matters: [
+      {
+        id: 'paused-1',
+        title: 'Deferred migration',
+        state: 'open',
+        updated_at: 120,
+        revision: 1,
+        participants: [],
+        responsibility: { hold: { kind: 'paused', condition: 'Paused by user' } },
+      },
+    ],
+  };
+  for (const [zh, expected] of [[false, /On hold \(1\)/], [true, /等待与暂缓 \(1\)/]]) {
+    const tree = hqMatter.renderMatterList(doc, workspace, { zh });
+    const summary = collect(tree).find(n => n.tagName === 'SUMMARY' && String(n.className).includes('hq-matters-group-summary'));
+    assert.ok(summary, 'expected collapsible .hq-matters-group-summary');
+    const chev = collect(summary).find(n => n.tagName === 'SVG' && n.attrs['class'] === 'hq-board-chevron');
+    assert.ok(chev && Number(chev.attrs.width) >= 14 && Number(chev.attrs.height) >= 14, 'matters group summary must render >= 14px SVG chevron');
+    assert.equal(chev.attrs['aria-hidden'], 'true');
+    assert.match(allText(summary), expected);
+  }
+});

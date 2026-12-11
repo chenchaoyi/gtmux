@@ -20,12 +20,24 @@ private final class ProposalFakeClient: HQWorkspaceServing, @unchecked Sendable 
     private let lock = NSLock()
     private var _snapshot: HQWorkspaceSnapshot
     private var _recorded: [RecordedAction] = []
+    private var _calibrationSnapshot: HQCalibrationSnapshot?
+    private var _calibrationFetchCount = 0
     var failActionError: Error?
+    var failCalibrationError: Error?
     var gate: DispatchSemaphore?
     var entered: DispatchSemaphore?
 
-    init(snapshot: HQWorkspaceSnapshot) {
+    init(snapshot: HQWorkspaceSnapshot, calibration: HQCalibrationSnapshot? = nil) {
         self._snapshot = snapshot
+        self._calibrationSnapshot = calibration
+    }
+
+    var calibrationFetchCount: Int {
+        lock.withLock { _calibrationFetchCount }
+    }
+
+    func setCalibration(_ snap: HQCalibrationSnapshot?) {
+        lock.withLock { _calibrationSnapshot = snap }
     }
 
     var recorded: [RecordedAction] {
@@ -81,6 +93,22 @@ private final class ProposalFakeClient: HQWorkspaceServing, @unchecked Sendable 
                 _snapshot.revision += 1
             }
         }
+    }
+
+    func fetchCalibration() async throws -> HQCalibrationSnapshot {
+        let (snap, err) = lock.withLock { () -> (HQCalibrationSnapshot?, Error?) in
+            _calibrationFetchCount += 1
+            return (_calibrationSnapshot, failCalibrationError)
+        }
+        if let err { throw err }
+        if let snap { return snap }
+        return HQCalibrationSnapshot(
+            windowDays: 30,
+            tally: HQCalibrationTally(sinceSec: 0, given: 0, taken: 0, declined: 0, moot: 0, open: 0, omissions: 0),
+            categories: [],
+            recentFeedback: [],
+            expiredStale: 0
+        )
     }
 }
 
@@ -507,5 +535,165 @@ final class HQProposalsTests: XCTestCase {
             HQOverviewModel.decisions(in: legacyProposalsSnap),
             HQOverviewDecisions(blockingCount: 1, suggestionsCount: 2, totalCount: 3)
         )
+    }
+
+    func testSUH004_ActOnProposalRefreshesCachedCalibrationAndToolbarRefreshTargetsCalibration() async throws {
+        let snap: HQWorkspaceSnapshot = try decodeProposalJSON(snapshotWithProposalsJSON())
+        let calInitial = HQCalibrationSnapshot(
+            windowDays: 30,
+            tally: HQCalibrationTally(sinceSec: 1_700_000_000, given: 4, taken: 2, declined: 1, moot: 0, open: 1, omissions: 0),
+            categories: [],
+            recentFeedback: [],
+            expiredStale: 0
+        )
+        let calUpdated = HQCalibrationSnapshot(
+            windowDays: 30,
+            tally: HQCalibrationTally(sinceSec: 1_700_000_000, given: 4, taken: 3, declined: 1, moot: 0, open: 0, omissions: 0),
+            categories: [],
+            recentFeedback: [],
+            expiredStale: 0
+        )
+        var capturedKB: [(String, String)] = []
+        let captureLock = NSLock()
+        let fake = ProposalFakeClient(snapshot: snap, calibration: calInitial)
+        let resources = HQResourceStore(
+            read: { _ in nil },
+            captureKBCLI: { topic, lesson in
+                captureLock.withLock { capturedKB.append((topic, lesson)) }
+                return nil
+            }
+        )
+        let store = HQWorkspaceStore(client: fake, resources: resources)
+        store.refresh()
+        try await HQChoiceTestSupport.waitUntil { !store.loading }
+
+        await store.loadCalibration()
+        XCTAssertEqual(store.calibration?.tally.taken, 2)
+        XCTAssertEqual(fake.calibrationFetchCount, 1)
+
+        // Acting on a proposal while calibration is cached triggers a background refresh without nil-ing calibration.
+        fake.setCalibration(calUpdated)
+        await store.actOnProposal(id: "prop-l2", action: "approve", reason: nil)
+        XCTAssertNotNil(store.calibration, "Cached calibration must not be cleared during background refresh")
+        try await HQChoiceTestSupport.waitUntil {
+            fake.calibrationFetchCount >= 2 && store.calibration?.tally.taken == 3
+        }
+        XCTAssertEqual(store.calibration?.tally.taken, 3)
+
+        // Toolbar refreshCurrent() reloads calibration when on Knowledge -> HQ Calibration subtab.
+        store.select(.resource(.knowledge))
+        store.resources.knowledgeNavigation.sectionTab = .calibration
+        let beforeToolbarRefresh = fake.calibrationFetchCount
+        store.refreshCurrent()
+        try await HQChoiceTestSupport.waitUntil { fake.calibrationFetchCount > beforeToolbarRefresh }
+
+        // Validation error sets calibrationError; subsequent valid capture clears it and tracks multiple feedback IDs.
+        let validationErr = await store.captureFeedbackToKB(topic: "   ", lesson: "lesson", feedbackID: "fb-invalid")
+        XCTAssertNotNil(validationErr)
+        XCTAssertEqual(store.calibrationError, validationErr)
+
+        let err1 = await store.captureFeedbackToKB(topic: "corrections", lesson: "First rule", feedbackID: "fb-1")
+        let err2 = await store.captureFeedbackToKB(topic: "best-practices", lesson: "Second rule", feedbackID: "fb-2")
+        XCTAssertNil(err1)
+        XCTAssertNil(err2)
+        XCTAssertNil(store.calibrationError)
+        XCTAssertEqual(store.calibrationSavedFeedbackIDs, Set(["fb-1", "fb-2"]))
+        store.stop()
+    }
+
+    func testSUH004_SidebarKnowledgeClickResetsCalibrationTabAndCalibrationCopyPolish() async throws {
+        NativeUIProbe.prepareAccessibility()
+        let snap: HQWorkspaceSnapshot = try decodeProposalJSON(snapshotWithProposalsJSON())
+        let fake = ProposalFakeClient(snapshot: snap)
+        let store = HQWorkspaceStore(client: fake, resources: HQResourceStore(read: { _ in nil }))
+        store.refresh()
+        try await HQChoiceTestSupport.waitUntil { !store.loading }
+
+        // Put Knowledge navigation on Calibration subtab, then click Knowledge in the sidebar.
+        store.resources.knowledgeNavigation.sectionTab = .calibration
+        store.select(.resource(.knowledge))
+        let host = NSHostingView(rootView: HQWorkspaceSidebar(l10n: .shared, store: store))
+        let window = NSWindow(
+            contentRect: NSRect(x: 100, y: 100, width: 280, height: 680),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.close(); store.stop() }
+
+        try await Task.sleep(nanoseconds: 100_000_000)
+        host.layoutSubtreeIfNeeded()
+        let kbRow = try XCTUnwrap(NativeUIProbe.find("hq-sidebar-resource-knowledge", in: host))
+        XCTAssertTrue(kbRow.accessibilityPerformPress())
+        XCTAssertEqual(store.selection, .resource(.knowledge))
+        XCTAssertEqual(
+            store.resources.knowledgeNavigation.sectionTab,
+            .knowledge,
+            "Clicking Knowledge in the sidebar must reset sticky Calibration subtab back to Knowledge"
+        )
+
+        // Pluralization helper in EN and ZH.
+        let prevLang = L10n.shared.mode
+        defer { L10n.shared.mode = prevLang }
+        L10n.shared.mode = .en
+        XCTAssertEqual(HQCalibrationView.omissionCountText(1, l10n: .shared), "· 1 omission")
+        XCTAssertEqual(HQCalibrationView.omissionCountText(3, l10n: .shared), "· 3 omissions")
+        L10n.shared.mode = .zh
+        XCTAssertEqual(HQCalibrationView.omissionCountText(2, l10n: .shared), "· 漏报 2")
+
+        // Board decision copy text omits #0 prefix when unnumbered.
+        XCTAssertEqual(HQBoardView.decisionCopyText(number: 0, headline: "Ship fix"), "Ship fix")
+        XCTAssertEqual(HQBoardView.decisionCopyText(number: 4, headline: "Ship fix"), "#4 Ship fix")
+    }
+
+    func testSUH004_HiddenProposalNoteIsNotSubmittedOnAction() async throws {
+        NativeUIProbe.prepareAccessibility()
+        let snap: HQWorkspaceSnapshot = try decodeProposalJSON(snapshotWithProposalsJSON())
+        let fake = ProposalFakeClient(snapshot: snap)
+        let store = HQWorkspaceStore(client: fake, resources: HQResourceStore(read: { _ in nil }))
+        store.refresh()
+        try await HQChoiceTestSupport.waitUntil { !store.loading }
+
+        let host = NSHostingView(
+            rootView: HQWorkspaceOverview(l10n: .shared, store: store)
+                .font(HQTypography.body)
+        )
+        let window = NSWindow(
+            contentRect: NSRect(x: 100, y: 100, width: 820, height: 860),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.close(); store.stop() }
+
+        try await Task.sleep(nanoseconds: 120_000_000)
+        host.layoutSubtreeIfNeeded()
+
+        // Reveal the note field, enter text, then hide it again before dismissing.
+        let toggle = try XCTUnwrap(NativeUIProbe.find("hq-proposal-note-toggle-prop-l2", in: host))
+        XCTAssertTrue(toggle.accessibilityPerformPress())
+        try await Task.sleep(nanoseconds: 80_000_000)
+        host.layoutSubtreeIfNeeded()
+
+        let textFields = NativeUIProbe.views(NSTextField.self, in: host).filter { $0.isEditable }
+        let noteField = try XCTUnwrap(textFields.first, "Proposal note text field should mount when toggled open")
+        noteField.stringValue = "Secret note that was hidden"
+        NotificationCenter.default.post(name: NSControl.textDidChangeNotification, object: noteField)
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        // Hide the note field again.
+        XCTAssertTrue(toggle.accessibilityPerformPress())
+        try await Task.sleep(nanoseconds: 80_000_000)
+        host.layoutSubtreeIfNeeded()
+
+        // Dismiss proposal and assert the hidden note was NOT attached.
+        let dismiss = try XCTUnwrap(NativeUIProbe.find("hq-proposal-dismiss-prop-l2", in: host))
+        XCTAssertTrue(dismiss.accessibilityPerformPress())
+        try await HQChoiceTestSupport.waitUntil { !fake.recorded.isEmpty }
+        XCTAssertEqual(fake.recorded.first?.id, "prop-l2")
+        XCTAssertEqual(fake.recorded.first?.action, "dismiss")
+        XCTAssertNil(fake.recorded.first?.reason, "A hidden proposal note must never be submitted")
     }
 }

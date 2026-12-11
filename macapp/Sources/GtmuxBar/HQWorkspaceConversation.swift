@@ -99,6 +99,9 @@ struct HQWorkspaceConversationView: View {
     var scrollObserver: ((ScrollViewProxy, Bool, Bool) -> Void)? = nil
     @State private var atTail = true
     @State private var tailObserved = false
+    @State private var followedTail = false
+    @State private var lastObservedViewportSize: CGSize = .zero
+    @State private var resizeReanchorTask: Task<Void, Never>? = nil
     @State private var positioning = true
     @StateObject private var scrollIntent = HQConversationScrollIntent()
     @State private var newContent = false
@@ -156,6 +159,7 @@ struct HQWorkspaceConversationView: View {
                                             value: geometry.frame(in: .named("workspaceScroll")).maxY)
                                     })
                         }.padding(18)
+                            .background(HQEnclosingScrollViewBinder { scrollIntent.bind(scrollView: $0) })
                     }.modifier(HQConversationInitialAnchor())
                         .coordinateSpace(name: "workspaceScroll")
                         .task(id: store.conversationRevealSerial) {
@@ -165,7 +169,7 @@ struct HQWorkspaceConversationView: View {
                             let selection = store.selection
                             let scrollIntent = self.scrollIntent
                             let intent = scrollIntent.generation
-                            scrollObserver?(proxy, atTail, false)
+                            scrollObserver?(proxy, tailObserved && atTail, false)
                             let revealed = await HQConversationTailReveal.run(
                                 isCurrent: { selection == store.selection && intent == scrollIntent.generation },
                                 reveal: { proxy.scrollTo("tail", anchor: .bottom) },
@@ -173,17 +177,59 @@ struct HQWorkspaceConversationView: View {
                             guard !Task.isCancelled else { return }
                             positioning = false
                             if !revealed { newContent = !(tailObserved && atTail) }
-                            scrollObserver?(proxy, atTail, true)
+                            scrollObserver?(proxy, tailObserved && atTail, true)
                         }
                         .onChange(of: store.selection) { _, _ in
+                            resizeReanchorTask?.cancel()
+                            resizeReanchorTask = nil
                             atTail = true
+                            tailObserved = false
+                            followedTail = false
                             newContent = false
+                        }
+                        .onChange(of: scrollIntent.generation) { _, _ in
+                            resizeReanchorTask?.cancel()
+                            resizeReanchorTask = nil
+                            followedTail = false
+                        }
+                        .onDisappear {
+                            resizeReanchorTask?.cancel()
+                            resizeReanchorTask = nil
+                        }
+                        .onChange(of: bounds.size) { old, new in
+                            guard old != new else { return }
+                            let shouldReanchor = (atTail && tailObserved) || followedTail
+                            lastObservedViewportSize = new
+                            guard shouldReanchor else { return }
+                            proxy.scrollTo("tail", anchor: .bottom)
+                            guard !positioning else { return }
+                            resizeReanchorTask?.cancel()
+                            let selection = store.selection
+                            let scrollIntent = self.scrollIntent
+                            let intent = scrollIntent.generation
+                            resizeReanchorTask = Task { @MainActor in
+                                // Re-anchor after SwiftUI/AppKit finishes laying out wrapped rows for the new bounds.
+                                for _ in 0..<2 {
+                                    try? await Task.sleep(nanoseconds: 35_000_000)
+                                    guard !Task.isCancelled, selection == store.selection, intent == scrollIntent.generation else { return }
+                                    if !(tailObserved && atTail) {
+                                        proxy.scrollTo("tail", anchor: .bottom)
+                                    }
+                                }
+                            }
                         }
                         .onPreferenceChange(HQTailPreference.self) { y in
                             tailObserved = y < .greatestFiniteMagnitude
-                            atTail = y <= bounds.size.height + 36
-                            if atTail { newContent = false }
-                            scrollObserver?(proxy, atTail, !positioning)
+                            atTail = tailObserved && y >= 0 && y <= bounds.size.height + 36
+                            if atTail {
+                                newContent = false
+                                followedTail = true
+                                lastObservedViewportSize = bounds.size
+                            } else if lastObservedViewportSize == bounds.size || lastObservedViewportSize == .zero {
+                                followedTail = false
+                                lastObservedViewportSize = bounds.size
+                            }
+                            scrollObserver?(proxy, tailObserved && atTail, !positioning)
                         }
                         .onChange(of: store.cachedConversationChangeTokens) { old, new in
                             guard old != new else { return }

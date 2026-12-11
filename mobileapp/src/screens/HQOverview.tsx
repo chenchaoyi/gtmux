@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
   canAlwaysAllowProposal,
@@ -49,7 +49,7 @@ export function HQOverview({
     proposal: HQProposal,
     action: HQProposalAction,
     reason?: string,
-  ) => void | Promise<void>;
+  ) => void | boolean | Promise<void | boolean>;
   onOpenCalibration?: () => void;
   busyProposalId?: string | null;
   proposalError?: string | null;
@@ -62,6 +62,29 @@ export function HQOverview({
     () => (Array.isArray(data.overview.proposals) ? data.overview.proposals : []),
     [data.overview.proposals],
   );
+  // Prune stale dismiss reason drafts when proposals are removed or refreshed away.
+  useEffect(() => {
+    const liveIds = new Set(proposals.map(p => p.id));
+    setDismissReasons(prev => {
+      const keys = Object.keys(prev);
+      if (keys.every(k => liveIds.has(k))) return prev;
+      const next: Record<string, string> = {};
+      for (const k of keys) {
+        if (liveIds.has(k)) next[k] = prev[k];
+      }
+      return next;
+    });
+    setReasonOpenIds(prev => {
+      if (prev.size === 0) return prev;
+      let changed = false;
+      const next = new Set<string>();
+      for (const id of prev) {
+        if (liveIds.has(id)) next.add(id);
+        else changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [proposals]);
   const matters = useMemo(
     () => new Map(data.matters.filter(m => !m.merged_into).map(m => [m.id, m])),
     [data.matters],
@@ -132,12 +155,16 @@ export function HQOverview({
       next.has(proposalId) ? next.delete(proposalId) : next.add(proposalId);
       return next;
     });
-  const handleDismissProposal = (proposal: HQProposal) => {
+  const handleDismissProposal = async (proposal: HQProposal) => {
+    if (!onProposalAct || busyProposalId) return;
     const trimmedReason = (dismissReasons[proposal.id] ?? '').trim();
-    if (trimmedReason) {
-      onProposalAct?.(proposal, 'dismiss', trimmedReason);
-    } else {
-      onProposalAct?.(proposal, 'dismiss');
+    try {
+      const result = trimmedReason
+        ? await onProposalAct(proposal, 'dismiss', trimmedReason)
+        : await onProposalAct(proposal, 'dismiss');
+      if (result === false) return;
+    } catch {
+      return;
     }
     setDismissReasons(prev => {
       if (!(proposal.id in prev)) return prev;
@@ -228,7 +255,7 @@ export function HQOverview({
   return (
     <>
       {renderGroup(blockingGroup)}
-      {proposals.length > 0 && (
+      {proposals.length > 0 ? (
         <View testID="hq-proposals-section" style={styles.proposalsSection}>
           <View style={s.sectionHead}>
             <View style={styles.proposalTitleRow}>
@@ -402,7 +429,9 @@ export function HQOverview({
                       testID={`hq-proposal-act-${proposal.id}-dismiss`}
                       accessibilityRole="button"
                       disabled={busy}
-                      onPress={() => handleDismissProposal(proposal)}
+                      onPress={() => {
+                        void handleDismissProposal(proposal);
+                      }}
                       style={[
                         styles.proposalBtn,
                         {backgroundColor: pal.bg, borderColor: pal.divider},
@@ -455,12 +484,34 @@ export function HQOverview({
             })}
           </View>
         </View>
-      )}
-      {wide && <View style={s.sectionHead}>
-        <Text accessibilityRole="header" style={[s.sectionTitle, {color: pal.fg}]}>
-          {t('Current matters', '当前事项')}
-        </Text>
-      </View>}
+      ) : onOpenCalibration ? (
+        <View
+          testID="hq-proposals-tune-bar"
+          style={[
+            styles.tuneEmptyBar,
+            {backgroundColor: pal.surface, borderColor: pal.divider},
+          ]}
+        >
+          <View style={styles.tuneEmptyText}>
+            <Text style={[styles.tuneEmptyTitle, {color: pal.fg}]}>
+              {t('HQ Suggestions', 'HQ 建议')}
+            </Text>
+            <Text style={[styles.tuneEmptySub, {color: pal.fg2}]}>
+              {t('All clear · adjust proactivity anytime', '暂无待处理建议 · 可随时调教主动度')}
+            </Text>
+          </View>
+          <TouchableOpacity
+            testID="hq-open-calibration"
+            accessibilityRole="button"
+            onPress={onOpenCalibration}
+            style={styles.tuneLink}
+          >
+            <Text style={[styles.tuneLinkText, {color: BRAND}]}>
+              {t('Tune HQ', '调教 HQ')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
       {ongoingGroups.map(renderGroup)}
       {onHoldAll.length > 0 && (
         <View key="on-hold">
@@ -559,12 +610,26 @@ const styles = StyleSheet.create({
   tuneLink: {
     minHeight: 44,
     paddingHorizontal: 8,
-    marginTop: 6,
     justifyContent: 'center',
     alignItems: 'center',
   },
   tuneLinkText: { fontSize: 13, fontWeight: '600' },
-  proposalsSubtitle: { fontSize: 12, lineHeight: 16, marginTop: -6, marginBottom: 10 },
+  tuneEmptyBar: {
+    marginTop: 14,
+    marginBottom: 4,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  tuneEmptyText: { flex: 1, minWidth: 0, gap: 2 },
+  tuneEmptyTitle: { fontSize: 14, fontWeight: '600' },
+  tuneEmptySub: { fontSize: 12, lineHeight: 16 },
+  proposalsSubtitle: { fontSize: 12, lineHeight: 16, marginTop: 0, marginBottom: 10 },
   proposalError: { fontSize: 12, lineHeight: 16, marginBottom: 8 },
   proposalCard: {
     borderRadius: 12,

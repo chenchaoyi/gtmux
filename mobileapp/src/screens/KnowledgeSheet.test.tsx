@@ -3,7 +3,8 @@ import {FlatList, Linking, Modal, Text} from 'react-native';
 import {AnchoredMenu} from '../ui/AnchoredMenu';
 import renderer, {act} from 'react-test-renderer';
 import {KnowledgeSheet} from './KnowledgeSheet';
-import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex} from '../api/client';
+import {ApiError, GtmuxClient, KnowledgeAct, KnowledgeEntry, KnowledgeIndex} from '../api/client';
+import type {HQCalibrationSnapshot} from '../api/hqWorkspace';
 import {paletteFor} from '../ui/theme';
 import {PROMOTION_STALE_SECS} from './knowledgeModel';
 
@@ -405,4 +406,293 @@ test('search results render through a virtualized FlatList with expected entry r
   expect(lists.length).toBeGreaterThanOrEqual(1);
   expect(t.root.findByProps({testID: 'knowledge-entry-list'})).toBeTruthy();
   expect(t.root.findByProps({testID: 'knowledge-entry-pitfalls/x'})).toBeTruthy();
+});
+
+test('SUH-006 calibration load does not abort or refetch across parent re-renders with unstable callbacks and surfaces 404/401/403 cleanly', async () => {
+  const snap: HQCalibrationSnapshot = {
+    window_days: 30,
+    tally: {given: 4, taken: 3, declined: 1, moot: 0, open: 0, omissions: 0},
+    categories: [
+      {
+        about: 'neglect',
+        given: 4,
+        taken: 3,
+        declined: 1,
+        moot: 0,
+        open: 0,
+        takenRate: 0.75,
+        hasRate: true,
+        effectiveMode: 'normal',
+      },
+    ],
+    recent_feedback: [],
+  };
+  let resolveLoad!: (value: HQCalibrationSnapshot) => void;
+  let capturedSignal: AbortSignal | undefined;
+  const rawLoad = jest.fn((signal?: AbortSignal) => {
+    capturedSignal = signal;
+    return new Promise<HQCalibrationSnapshot>(resolve => {
+      resolveLoad = resolve;
+    });
+  });
+
+  const idx = index();
+  const scope = {};
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <KnowledgeSheet
+        visible
+        index={idx}
+        nowSecs={NOW}
+        pal={paletteFor('dark')}
+        zh={false}
+        initialTab="calibration"
+        initialTabAt={1}
+        readScope={scope}
+        onClose={() => {}}
+        loadEntry={async () => null}
+        loadCalibration={signal => rawLoad(signal)}
+        act={async () => ({ok: true})}
+      />,
+    );
+  });
+  mounted.push(tree);
+  expect(rawLoad).toHaveBeenCalledTimes(1);
+  expect(capturedSignal?.aborted).toBe(false);
+
+  // Re-render parent multiple times with fresh inline loadCalibration closures.
+  for (let i = 0; i < 3; i++) {
+    act(() => {
+      tree.update(
+        <KnowledgeSheet
+          visible
+          index={idx}
+          nowSecs={NOW + i + 1}
+          pal={paletteFor('dark')}
+          zh={false}
+          initialTab="calibration"
+          initialTabAt={1}
+          readScope={scope}
+          onClose={() => {}}
+          loadEntry={async () => null}
+          loadCalibration={signal => rawLoad(signal)}
+          act={async () => ({ok: true})}
+        />,
+      );
+    });
+  }
+  expect(rawLoad).toHaveBeenCalledTimes(1);
+  expect(capturedSignal?.aborted).toBe(false);
+
+  await act(async () => {
+    resolveLoad(snap);
+    await Promise.resolve();
+  });
+  expect(tree.root.findByProps({testID: 'hq-calibration-summary'})).toBeTruthy();
+
+  // Verify GtmuxClient.hqCalibration throws ApiError on 404/401/403 instead of fake empty snapshot.
+  const origFetch = global.fetch;
+  try {
+    const client = new GtmuxClient('https://example.invalid', 'tok');
+    for (const status of [404, 401, 403]) {
+      (global as {fetch: unknown}).fetch = jest.fn(async () => ({
+        ok: false,
+        status,
+        headers: new Headers(),
+        json: async () => ({}),
+      }));
+      await expect(client.hqCalibration()).rejects.toMatchObject({
+        name: 'ApiError',
+        status,
+      });
+    }
+  } finally {
+    global.fetch = origFetch;
+  }
+
+  // 404 renders calm localized unsupported state card instead of fake 0/0/0/0 summary.
+  let unsupportedTree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    unsupportedTree = renderer.create(
+      <KnowledgeSheet
+        visible
+        index={idx}
+        nowSecs={NOW}
+        pal={paletteFor('dark')}
+        zh={true}
+        initialTab="calibration"
+        initialTabAt={2}
+        onClose={() => {}}
+        loadEntry={async () => null}
+        loadCalibration={async () => {
+          throw new ApiError(404, 'hq/calibration');
+        }}
+        act={async () => ({ok: true})}
+      />,
+    );
+    await Promise.resolve();
+  });
+  mounted.push(unsupportedTree);
+  expect(unsupportedTree.root.findByProps({testID: 'hq-calibration-unsupported'})).toBeTruthy();
+  expect(unsupportedTree.root.findAllByProps({testID: 'hq-calibration-summary'})).toHaveLength(0);
+  const unsupText = strings(unsupportedTree.root as unknown as Node).join(' ');
+  expect(unsupText).toContain('当前服务器暂不支持 HQ 调教');
+  expect(unsupText).not.toContain('HTTP 404');
+
+  // 403 renders owner-required auth state card without fake summary.
+  let authTree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    authTree = renderer.create(
+      <KnowledgeSheet
+        visible
+        index={idx}
+        nowSecs={NOW}
+        pal={paletteFor('light')}
+        zh={false}
+        initialTab="calibration"
+        initialTabAt={3}
+        onClose={() => {}}
+        loadEntry={async () => null}
+        loadCalibration={async () => {
+          throw new ApiError(403, 'hq/calibration');
+        }}
+        act={async () => ({ok: true})}
+      />,
+    );
+    await Promise.resolve();
+  });
+  mounted.push(authTree);
+  expect(authTree.root.findByProps({testID: 'hq-calibration-auth-error'})).toBeTruthy();
+  expect(authTree.root.findAllByProps({testID: 'hq-calibration-summary'})).toHaveLength(0);
+  expect(strings(authTree.root as unknown as Node).join(' ')).toContain('Owner access required');
+});
+
+test('SUH-008 KnowledgeSheet ignores stale openAt on reopen, respects wide={split} on narrow Split View, and localizes Save-to-KB toast', async () => {
+  const idx = index({
+    entries: [
+      entry({id: 'pitfalls/x', body: 'deep linked body'}),
+      entry({id: 'workflows/y', topic: 'workflows', title: 'tag then verify'}),
+    ],
+  });
+  const snap: HQCalibrationSnapshot = {
+    window_days: 30,
+    tally: {given: 2, taken: 1, declined: 1, moot: 0, open: 0, omissions: 0},
+    categories: [
+      {
+        about: 'neglect',
+        given: 1,
+        taken: 1,
+        declined: 0,
+        moot: 0,
+        open: 0,
+        effectiveMode: 'normal',
+      },
+      {
+        about: 'hygiene',
+        given: 1,
+        taken: 0,
+        declined: 1,
+        moot: 0,
+        open: 0,
+        effectiveMode: 'normal',
+      },
+    ],
+    recent_feedback: [
+      {
+        id: 'fb-1',
+        at: NOW - 60,
+        what: 'Clean temp folder',
+        about: 'hygiene',
+        outcome: 'declined',
+        words: 'Keep logs',
+      },
+    ],
+  };
+
+  let tree!: renderer.ReactTestRenderer;
+  const staleOpenAt = {id: 'pitfalls/x', at: 500};
+  await act(async () => {
+    tree = renderer.create(
+      <KnowledgeSheet
+        visible
+        layout="regular"
+        index={idx}
+        nowSecs={NOW}
+        pal={paletteFor('light')}
+        zh={true}
+        openAt={staleOpenAt}
+        onClose={() => {}}
+        loadEntry={async id => idx.entries.find(e => e.id === id) ?? null}
+        loadCalibration={async () => snap}
+        onCapture={async () => ({ok: true})}
+        act={async () => ({ok: true})}
+      />,
+    );
+    await Promise.resolve();
+  });
+  mounted.push(tree);
+  expect(strings(tree.root as unknown as Node).join(' ')).toContain('deep linked body');
+
+  // Close and reopen with the same stale openAt prop: must stay at index, not jump back.
+  act(() => {
+    tree.update(
+      <KnowledgeSheet
+        visible={false}
+        layout="regular"
+        index={idx}
+        nowSecs={NOW}
+        pal={paletteFor('light')}
+        zh={true}
+        openAt={staleOpenAt}
+        onClose={() => {}}
+        loadEntry={async id => idx.entries.find(e => e.id === id) ?? null}
+        loadCalibration={async () => snap}
+        onCapture={async () => ({ok: true})}
+        act={async () => ({ok: true})}
+      />,
+    );
+  });
+  await act(async () => {
+    tree.update(
+      <KnowledgeSheet
+        visible={true}
+        layout="regular"
+        index={idx}
+        nowSecs={NOW}
+        pal={paletteFor('light')}
+        zh={true}
+        openAt={staleOpenAt}
+        onClose={() => {}}
+        loadEntry={async id => idx.entries.find(e => e.id === id) ?? null}
+        loadCalibration={async () => snap}
+        onCapture={async () => ({ok: true})}
+        act={async () => ({ok: true})}
+      />,
+    );
+    await Promise.resolve();
+  });
+  expect(strings(tree.root as unknown as Node).join(' ')).not.toContain('deep linked body');
+
+  // Measure narrow iPad Split View width (< 680pt) and open Calibration tab: wide must be false.
+  act(() => {
+    tree.root
+      .findByProps({testID: 'knowledge-root'})
+      .props.onLayout({nativeEvent: {layout: {width: 520}}});
+  });
+  await act(async () => {
+    tree.root.findByProps({testID: 'knowledge-tab-calibration'}).props.onPress();
+    await Promise.resolve();
+  });
+  const catCard = tree.root.findByProps({testID: 'hq-calibration-cat-neglect'});
+  const flatStyle = [catCard.props.style].flat(Infinity).filter(Boolean);
+  expect(flatStyle.some((s: {width?: string}) => s.width === '48.8%')).toBe(false);
+
+  // Save to KB toast uses localized topic display instead of raw English slug.
+  await act(async () => {
+    await tree.root.findByProps({testID: 'hq-calibration-save-kb-fb-1'}).props.onPress();
+  });
+  const toastText = strings(tree.root as unknown as Node).join(' ');
+  expect(toastText).toContain('已沉淀为规则（纠正记录）');
+  expect(toastText).not.toContain('（corrections）');
 });

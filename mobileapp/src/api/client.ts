@@ -1621,7 +1621,7 @@ export class GtmuxClient {
 
   async hqCalibration(signal?: AbortSignal): Promise<HQCalibrationSnapshot> {
     const r = await tfetch(`${this.base}/api/hq/calibration`, {headers: this.h(), ...(signal ? {signal} : {})});
-    if (definitelyNone(r)) return this.normalizeCalibrationSnapshot(null);
+    if (!r.ok) throw new ApiError(r.status, 'hq/calibration');
     const j = await unreadAnswer(r, 'hq/calibration');
     return this.normalizeCalibrationSnapshot(j);
   }

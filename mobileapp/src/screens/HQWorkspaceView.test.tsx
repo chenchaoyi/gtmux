@@ -208,7 +208,8 @@ test('wide overviews flow current matters together while expansion remains rever
       )[0]
       .props.onLayout({ nativeEvent: { layout: { width: 1000 } } }),
   );
-  expect(text()).toContain('Current matters');
+  expect(text()).toContain('Following');
+  expect(text()).not.toContain('Current matters');
   expect(text()).not.toContain('Extra matter 4');
   expect(text()).toContain('Showing 1 of 7 · Following');
   await press('Show 6 more');
@@ -467,4 +468,67 @@ test('closing a resource returns to its originating overview; composing from it 
   expect(text()).toContain('HQ console fixture');
   expect(consoleRender.mock.calls.at(-1)?.[0].openResource).toBeUndefined();
   expect(consoleRender.mock.calls.at(-1)?.[0].onResourceExit).toBeUndefined();
+});
+
+test('SUH-007 & SUH-008 iPad SplitShell navigationIdentity rotation does not clobber simultaneous incoming prefill or resource, and repeated prefill nonces trigger cleanly', async () => {
+  mockWindowWidth = 1024;
+  const hq1 = { ...hq, session_id: 'hq-sess-1' };
+  const hq2 = { ...hq, session_id: 'hq-sess-2' };
+  const hq3 = { ...hq, session_id: 'hq-sess-3' };
+
+  await act(async () => {
+    tree = renderer.create(
+      <HQWorkspaceView agent={hq1} layout="regular" renderConsole={consoleRender} />,
+    );
+  });
+  expect(consoleRender).not.toHaveBeenCalled();
+
+  // Rotate navigationIdentity in the SAME commit as an incoming prefill hand-off.
+  await act(async () => {
+    tree.update(
+      <HQWorkspaceView
+        agent={hq2}
+        layout="regular"
+        prefill={{ text: '> **[Pane · %5]**\n\nMy question: ', at: 500 }}
+        renderConsole={consoleRender}
+      />,
+    );
+  });
+  expect(consoleRender).toHaveBeenCalled();
+  const afterPrefill = consoleRender.mock.calls.at(-1)?.[0];
+  expect(afterPrefill.prefill).toEqual({
+    text: '> **[Pane · %5]**\n\nMy question: ',
+    at: 500,
+  });
+
+  // Repeat identical prefill text with a newer nonce `at`.
+  await act(async () => {
+    tree.update(
+      <HQWorkspaceView
+        agent={hq2}
+        layout="regular"
+        prefill={{ text: '> **[Pane · %5]**\n\nMy question: ', at: 501 }}
+        renderConsole={consoleRender}
+      />,
+    );
+  });
+  expect(consoleRender.mock.calls.at(-1)?.[0].prefill).toEqual({
+    text: '> **[Pane · %5]**\n\nMy question: ',
+    at: 501,
+  });
+
+  // Rotate navigationIdentity in the SAME commit as an incoming openResource (Calibration).
+  const calReq = { page: 'knowledge' as const, tab: 'calibration' as const, at: 600 };
+  await act(async () => {
+    tree.update(
+      <HQWorkspaceView
+        agent={hq3}
+        layout="regular"
+        openResource={calReq}
+        renderConsole={consoleRender}
+      />,
+    );
+  });
+  const afterResource = consoleRender.mock.calls.at(-1)?.[0];
+  expect(afterResource.openResource).toEqual(calReq);
 });

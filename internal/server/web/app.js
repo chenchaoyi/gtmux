@@ -3412,12 +3412,32 @@
       action.onclick = function () { if (savedPhrases) editPhrase(null); else { var oldHistory = context.history, oldRecent = context.recent; context.history = Object.create(null); context.recent = []; saveCompose(context, true); draw(); action.textContent = T('Undo clear', '撤销清空'); action.onclick = function () { context.history = oldHistory; context.recent = oldRecent; saveCompose(context, true); sheet.close(); }; } }; sheet.foot.appendChild(action); draw();
     }
 
+    function showNotice(message, durationMs) {
+      sync();
+      if (!draft || !message) return;
+      var context = data, recipient = target, d = draft;
+      var text = String(message);
+      d.info = text;
+      clearTimeout(d.infoTimer);
+      changed(d, context);
+      update();
+      var ms = typeof durationMs === 'number' && durationMs > 0 ? durationMs : 5000;
+      d.infoTimer = setTimeout(function () {
+        if (context.revoked) return;
+        if (d.info === text) {
+          d.info = '';
+          changed(d, context);
+          if (recipient === target && context === data) sync();
+        }
+      }, ms);
+    }
+
     sync();
     var disposed = false;
     composerSyncHooks.push(function () { if (disposed) return false; sync(); return true; });
     function inputDeviceChanged() { compact = !!inputMedia.matches; if (!compact) expanded = true; update(); grow(); }
     if (inputMedia) { if (inputMedia.addEventListener) inputMedia.addEventListener('change', inputDeviceChanged); else inputMedia.addListener(inputDeviceChanged); }
-    return {keys: terminalKeyboard, dispose: function () { disposed = true; if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.unconfirmed = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
+    return {keys: terminalKeyboard, dispose: function () { disposed = true; if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, showNotice: showNotice, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.unconfirmed = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
   }
 
   // openAgent enters the pane view for an agent; the selected tab (terminal mirror
@@ -5107,15 +5127,20 @@
     if (!hq || !paneCanInput(hq.pane_id)) return false;
     openAgent(hq, 'chat');
     if (paneComposer && paneComposer.el) {
+      var preservedExisting = false;
       if (window.GtmuxHQHub && typeof window.GtmuxHQHub.applyComposerPrefill === 'function') {
-        window.GtmuxHQHub.applyComposerPrefill(paneComposer, text);
+        var prefillResult = window.GtmuxHQHub.applyComposerPrefill(paneComposer, text);
+        preservedExisting = !!(prefillResult && prefillResult.preservedExisting);
       } else {
         if (typeof paneComposer.focus === 'function') paneComposer.focus();
         var ta = paneComposer.input || paneComposer.el.querySelector('textarea');
         if (ta) {
-          if (!ta.value || !ta.value.trim()) {
+          var hasExisting = !!(ta.value && ta.value.trim());
+          if (!hasExisting) {
             ta.value = text;
             ta.dispatchEvent(new Event('input', {bubbles: true}));
+          } else if (text != null && String(text).trim()) {
+            preservedExisting = true;
           }
           var placeCaretAtEnd = function () {
             if (ta.isConnected === false) return;
@@ -5128,6 +5153,19 @@
           placeCaretAtEnd();
           if (typeof requestAnimationFrame === 'function') requestAnimationFrame(placeCaretAtEnd);
           setTimeout(placeCaretAtEnd, 0);
+        }
+      }
+      if (preservedExisting) {
+        var noticeText = T('Kept your existing draft in the composer.', '已保留输入框中的原有草稿。');
+        if (typeof paneComposer.showNotice === 'function') {
+          paneComposer.showNotice(noticeText);
+        } else {
+          var noteEl = paneComposer.el.querySelector('.cx-note');
+          if (noteEl) {
+            noteEl.textContent = noticeText;
+            noteEl.className = 'cx-note info';
+            noteEl.hidden = false;
+          }
         }
       }
     }
@@ -5382,6 +5420,7 @@
       busyAbout: '',
       omissionSubmitting: false,
       omissionError: '',
+      omissionDraft: {what: '', about: '', harm: 'medium', why: ''},
       savingFeedbackIds: {},
       savedFeedbackIds: {},
     };
@@ -5465,8 +5504,9 @@
     sheet.el.insertBefore(tablist, sheet.body);
     syncTabState();
 
-    function renderTabError(msg, retryFn) {
+    function renderTabError(msg, retryFn, leadingEl) {
       sheet.body.innerHTML = '';
+      if (leadingEl) sheet.body.appendChild(leadingEl);
       var box = el('div', 'hq-hub-error');
       box.appendChild(el('p', 'hq-matters-empty', msg));
       if (typeof retryFn === 'function') {
@@ -5667,12 +5707,14 @@
         busyAbout: calState.busyAbout,
         omissionSubmitting: calState.omissionSubmitting,
         omissionError: calState.omissionError,
+        omissionDraft: calState.omissionDraft,
         savingFeedbackIds: calState.savingFeedbackIds,
         savedFeedbackIds: calState.savedFeedbackIds,
         notice: calState.notice,
         error: calState.error,
         onRefresh: loadCalibration,
         onOverride: updateCalibrationOverride,
+        onOmissionDraftChange: function (draft) { calState.omissionDraft = draft; },
         onReportOmission: reportCalibrationOmission,
         onSaveToKB: saveFeedbackToKB,
       }));
@@ -5738,6 +5780,12 @@
     }
     function reportCalibrationOmission(payload) {
       if (!payload || !payload.what || calState.omissionSubmitting) return;
+      calState.omissionDraft = {
+        what: payload.what || '',
+        about: payload.about || '',
+        harm: payload.harm || 'medium',
+        why: payload.why || '',
+      };
       calState.omissionSubmitting = true;
       calState.omissionError = '';
       calState.error = '';
@@ -5761,7 +5809,8 @@
         if (!snap || closed) return;
         calState.omissionSubmitting = false;
         calState.omissionError = '';
-        calState.data = snap;
+        calState.omissionDraft = {what: '', about: '', harm: 'medium', why: ''};
+        calState.data = (snap && snap.snapshot && typeof snap.snapshot === 'object') ? snap.snapshot : snap;
         calState.notice = T('Recorded HQ omission for calibration.', '已记录漏报并更新校准状态。');
         renderCalibration();
       }).catch(function () {
@@ -5778,32 +5827,25 @@
       var parts = [];
       if (item.about) parts.push('[' + item.about + ']');
       if (item.what) parts.push(String(item.what).trim());
-      if (item.words) parts.push('— ' + String(item.words).trim());
+      var feedbackNote = String(item.words || item.why || '').trim();
+      if (feedbackNote) parts.push('— ' + feedbackNote);
       var lesson = parts.join(' ').trim();
       if (!lesson) return;
       if (fid) calState.savingFeedbackIds[fid] = true;
       calState.error = '';
       calState.notice = '';
       renderCalibration();
-      function postCapture(topic) {
-        return api('/api/hq/knowledge/capture', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({topic: topic, lesson: lesson}),
-        }).then(function (res) {
-          if (closed) return null;
-          if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
-          return res.json().catch(function () { return {}; }).then(function (body) {
-            return {ok: res.ok, status: res.status, body: body};
-          });
+      var topic = String(item.outcome || '').toLowerCase() === 'taken' ? 'best-practices' : 'corrections';
+      api('/api/hq/knowledge/capture', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({topic: topic, lesson: lesson}),
+      }).then(function (res) {
+        if (closed) return null;
+        if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
+        return res.json().catch(function () { return {}; }).then(function (body) {
+          return {ok: res.ok, status: res.status, body: body};
         });
-      }
-      postCapture('preferences').then(function (result) {
-        if (!result || closed) return null;
-        if (!result.ok && result.status === 400 && result.body && /unknown topic/i.test(String(result.body.error || ''))) {
-          return postCapture('best-practices');
-        }
-        return result;
       }).then(function (result) {
         if (!result || closed) return;
         if (fid) delete calState.savingFeedbackIds[fid];
@@ -5858,7 +5900,7 @@
         renderKnowledgeList(data);
       }).catch(function () {
         if (!alive(seq)) return;
-        renderTabError(T('Unable to load knowledge base.', '暂时无法读取知识库。'), loadKnowledge);
+        renderTabError(T('Unable to load knowledge base.', '暂时无法读取知识库。'), loadKnowledge, makeKnowledgeSubtabs());
       });
     }
     function loadKnowledgeEntry(id) {
@@ -5882,7 +5924,7 @@
         }));
       }).catch(function () {
         if (!alive(seq)) return;
-        renderTabError(T('Unable to load this entry.', '暂时无法读取该知识条目。'), function () { loadKnowledgeEntry(id); });
+        renderTabError(T('Unable to load this entry.', '暂时无法读取该知识条目。'), function () { loadKnowledgeEntry(id); }, makeKnowledgeSubtabs());
       });
     }
     function loadEvents() {

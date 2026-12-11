@@ -75,6 +75,20 @@ enum ScreenshotFocusPolicy {
         case none
     }
 
+    /// Filters out status-bar and other system-chrome windows so menubar icons do not
+    /// masquerade as open Gtmux user windows during selection activation checks.
+    static func isUserAppWindow(
+        level: NSWindow.Level,
+        className: String,
+        isVisible: Bool,
+        isMiniaturized: Bool
+    ) -> Bool {
+        guard isVisible, !isMiniaturized else { return false }
+        if level.rawValue >= NSWindow.Level.statusBar.rawValue { return false }
+        if className.contains("StatusBar") { return false }
+        return true
+    }
+
     static func selectionActivation(
         wasAppActive: Bool,
         hasOtherVisibleGtmuxWindows: Bool,
@@ -243,7 +257,13 @@ final class SelectionSession: SelectionViewDelegate {
 
         let overlayRefs = Set(windows.map { ObjectIdentifier($0) })
         let hasOtherVisibleWindows = NSApp.windows.contains { w in
-            !overlayRefs.contains(ObjectIdentifier(w)) && w.isVisible && !w.isMiniaturized
+            !overlayRefs.contains(ObjectIdentifier(w))
+                && ScreenshotFocusPolicy.isUserAppWindow(
+                    level: w.level,
+                    className: NSStringFromClass(type(of: w)),
+                    isVisible: w.isVisible,
+                    isMiniaturized: w.isMiniaturized
+                )
         }
 
         // Order overlays front and assign key/firstResponder BEFORE any activation decision so
@@ -335,8 +355,8 @@ final class SelectionSession: SelectionViewDelegate {
             forName: NSWindow.didBecomeKeyNotification,
             object: nil,
             queue: .main
-        ) { note in
-            guard let w = note.object as? NSWindow else { return }
+        ) { [weak self] note in
+            guard let self, let w = note.object as? NSWindow else { return }
             if !self.windows.contains(where: { $0 === w }) {
                 keepOverlayKey()
             }
@@ -1089,9 +1109,12 @@ final class SelectionView: NSView {
             return true
         case 49 where !hasSystemModifier: // Space
             if isDraggingArea {
-                panningSpaceHeld = true
-                panLastPointer = pointer
+                if !event.isARepeat {
+                    panningSpaceHeld = true
+                    panLastPointer = pointer
+                }
             } else if dragStart == nil {
+                guard !event.isARepeat else { return true }
                 // Keep Space toggling windowMode for explicit window lock & backward-compat tests.
                 session?.mode(!windowMode)
             }
@@ -1115,17 +1138,21 @@ final class SelectionView: NSView {
             let ch = event.charactersIgnoringModifiers?.lowercased() ?? ""
             let nonLatinOrEmpty = ch.isEmpty || !ch.allSatisfy(\.isASCII)
             if (ch == "s" || (nonLatinOrEmpty && event.keyCode == 1)) && !isDraggingArea {
+                guard !event.isARepeat else { return true }
                 let next: CaptureOverlayMode = captureMode == .scroll ? .auto : .scroll
                 session?.setCaptureMode(next)
                 return true
             } else if (ch == "d" || (nonLatinOrEmpty && event.keyCode == 2)) && !isDraggingArea {
+                guard !event.isARepeat else { return true }
                 session?.cycleSelfTimer()
                 return true
             } else if (ch == "a" || (nonLatinOrEmpty && event.keyCode == 0)) && !isDraggingArea {
+                guard !event.isARepeat else { return true }
                 let next: CaptureOverlayMode = captureMode == .areaOnly ? .auto : .areaOnly
                 session?.setCaptureMode(next)
                 return true
             } else if (ch == "c" || (nonLatinOrEmpty && event.keyCode == 8)) && !isDraggingArea {
+                guard !event.isARepeat else { return true }
                 copyCurrentColor()
                 return true
             }

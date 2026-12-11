@@ -100,11 +100,12 @@ final class ScreenshotScrollSession {
         display: FrozenDisplay,
         localRect: CGRect,
         output: URL,
+        scroller: AutoScroller? = nil,
         completion: @escaping (CaptureOutcome) -> Void
     ) {
         let globalQuartz = localRect.offsetBy(dx: display.bounds.minX, dy: display.bounds.minY)
         self.engine = ScrollingCaptureEngine(pointWidth: localRect.width, scale: display.scale)
-        self.scroller = AutoScroller(areaQuartz: globalQuartz)
+        self.scroller = scroller ?? AutoScroller(areaQuartz: globalQuartz)
         self.state = ScreenshotScrollState()
         self.output = output
         self.completion = completion
@@ -197,11 +198,17 @@ final class ScreenshotScrollSession {
                 // If Accessibility is granted, begin smooth auto-scroll automatically after the first frame settles.
                 if self.state.accessibilityGranted {
                     try? await Task.sleep(nanoseconds: 180_000_000)
-                    if !self.finished { self.toggleAutoScroll() }
+                    self.startDeferredAutoScrollIfActive()
                 }
             } catch {
                 self.finish(.failed(error.localizedDescription))
             }
+        }
+    }
+
+    func startDeferredAutoScrollIfActive() {
+        if !finished, !stopping {
+            toggleAutoScroll()
         }
     }
 
@@ -255,7 +262,7 @@ final class ScreenshotScrollSession {
         }
     }
 
-    private func cancelCapture() {
+    func cancelCapture() {
         guard !finished, !stopping else { return }
         stopping = true
         scroller.stop(reason: nil)
@@ -266,16 +273,18 @@ final class ScreenshotScrollSession {
         }
     }
 
-    private func finish(_ outcome: CaptureOutcome) {
+    func finish(_ outcome: CaptureOutcome) {
         guard !finished else { return }
         finished = true
         stopping = true
+        scroller.stop(reason: nil)
         tearDownWindows()
         Self.current = nil
         completion(outcome)
     }
 
-    private func tearDownWindows() {
+    func tearDownWindows() {
+        scroller.stop(reason: nil)
         barSizeCancellable?.cancel()
         barSizeCancellable = nil
         if let localKeyMonitor {

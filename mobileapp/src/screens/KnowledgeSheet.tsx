@@ -51,7 +51,7 @@ import {
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {HoverPressable} from '../ui/HoverPressable';
 import {LoadingMark} from '../ui/LoadingMark';
-import {KnowledgeAct, KnowledgeEntry, KnowledgeIndex, KnowledgeReviseRequest, KnowledgeReviseResult, KnowledgeRevisionRow} from '../api/client';
+import {ApiError, KnowledgeAct, KnowledgeEntry, KnowledgeIndex, KnowledgeReviseRequest, KnowledgeReviseResult, KnowledgeRevisionRow} from '../api/client';
 import type {
   HQCalibrationFeedbackItem,
   HQCalibrationOmissionRequest,
@@ -60,7 +60,7 @@ import type {
   HQCalibrationOverrideRequest,
   HQCalibrationSnapshot,
 } from '../api/hqWorkspace';
-import {HQCalibrationSection} from './HQCalibrationSection';
+import {HQCalibrationSection, type HQCalibrationErrorKind} from './HQCalibrationSection';
 import {KnowledgeEntryReader} from './KnowledgeEntryReader';
 import {useKnowledgeEntryRead} from './useKnowledgeEntryRead';
 import {BRAND, ERRORED_COLOR, MONO_FONT, Palette, StatusColor} from '../ui/theme';
@@ -101,6 +101,11 @@ function localizeKnowledgeError(raw: string | undefined, zh: boolean): string {
       ? '条目内容已变化，请重新打开核对后再试。'
       : 'This entry changed since you opened it. Reopen it and try again.';
   }
+  if (/HTTP (404|501|503)\b/i.test(msg)) {
+    return zh
+      ? '当前主机版本暂不支持此功能，请升级 gtmux 后重试。'
+      : 'This feature is not supported on the connected host version. Upgrade gtmux and try again.';
+  }
   if (/no live entry|not found/i.test(msg)) {
     return zh ? '未找到对应的有效条目，可能已被归档。' : msg;
   }
@@ -109,15 +114,66 @@ function localizeKnowledgeError(raw: string | undefined, zh: boolean): string {
       ? '无法连接服务器，请检查连接后重试。'
       : 'Could not reach the server. Check the connection and try again.';
   }
-  if (/401|403|unauthorized|forbidden/i.test(msg)) {
+  if (/HTTP 401\b|unauthorized/i.test(msg)) {
+    return zh
+      ? '配对凭据已失效，请前往「设置」重新配对。'
+      : 'Pairing is no longer accepted. Pair again in Settings.';
+  }
+  if (/401|403|forbidden/i.test(msg)) {
     return zh
       ? '当前设备没有权限执行此操作。'
       : 'This device is not authorized to perform this action.';
+  }
+  if (/HTTP 5\d\d\b|^hq\/calibration\b/i.test(msg)) {
+    return zh
+      ? '服务器未能完成这次操作，请稍后重试。'
+      : 'Could not complete this calibration request. Please try again.';
   }
   if (zh && /^[\x20-\x7e]+$/.test(msg)) {
     return '服务器未能完成这次操作，请刷新后重试。';
   }
   return msg;
+}
+
+function classifyCalibrationError(
+  err: unknown,
+  zh: boolean,
+): {kind: HQCalibrationErrorKind; message: string} {
+  const raw = err instanceof Error ? err.message : undefined;
+  const status = err instanceof ApiError ? err.status : undefined;
+  if (
+    status === 404 ||
+    status === 501 ||
+    status === 503 ||
+    (raw && /HTTP (404|501|503)\b/i.test(raw))
+  ) {
+    return {
+      kind: 'unsupported',
+      message: zh
+        ? '当前主机版本暂不支持 HQ 调教接口（需要 gtmux v1.0.255 及以上），请升级主机端。'
+        : 'HQ Calibration is unavailable on this host version (requires gtmux v1.0.255 or later). Upgrade gtmux on the host.',
+    };
+  }
+  if (status === 401 || (raw && /HTTP 401\b|unauthorized/i.test(raw))) {
+    return {
+      kind: 'unauthorized',
+      message: zh
+        ? '配对凭据已失效，请前往「设置」重新配对后再使用 HQ 调教。'
+        : 'Pairing is no longer accepted. Pair again in Settings to access HQ Calibration.',
+    };
+  }
+  if (status === 403 || (raw && /HTTP 403\b|forbidden/i.test(raw))) {
+    return {
+      kind: 'forbidden',
+      message: zh
+        ? 'HQ 调教仅对所有者设备开放。'
+        : 'HQ Calibration requires an owner connection.',
+    };
+  }
+  return {
+    kind: 'error',
+    message: localizeKnowledgeError(raw, zh),
+  };
 }
 
 function TopicPill({topic, pal, zh, pillTestID}: {topic: string; pal: Palette; zh: boolean; pillTestID?: string}) {
@@ -229,13 +285,21 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   const [calibration, setCalibration] = React.useState<HQCalibrationSnapshot | null>(null);
   const [calibrationLoading, setCalibrationLoading] = React.useState(false);
   const [calibrationError, setCalibrationError] = React.useState<string | null>(null);
+  const [calibrationErrorKind, setCalibrationErrorKind] = React.useState<HQCalibrationErrorKind | null>(null);
   const [calibrationBusyCategory, setCalibrationBusyCategory] = React.useState<string | null>(null);
   const [calibrationSubmittingOmission, setCalibrationSubmittingOmission] = React.useState(false);
   const [savingFeedbackId, setSavingFeedbackId] = React.useState<string | null>(null);
   const [savedFeedbackIds, setSavedFeedbackIds] = React.useState<Set<string>>(new Set());
   const calibrationSeq = React.useRef(0);
   const calibrationAbort = React.useRef<AbortController | null>(null);
-  const showCalibrationTab = !!loadCalibration || initialTab === 'calibration';
+  const loadCalibrationRef = React.useRef(loadCalibration);
+  loadCalibrationRef.current = loadCalibration;
+  const zhRef = React.useRef(zh);
+  zhRef.current = zh;
+  const hasLoadCalibration = !!loadCalibration;
+  const lastHandledOpenAtRef = React.useRef<number | undefined>(undefined);
+  const lastInitialTabAtRef = React.useRef<number | undefined>(undefined);
+  const showCalibrationTab = hasLoadCalibration || initialTab === 'calibration';
   const {value: entry, loading, error: entryError, read: readEntry, clear: clearEntry} = useKnowledgeEntryRead(loadEntry, readScope, visible);
   const currentScope = React.useRef({scope: readScope, visible, entry: pane.kind === 'entry' ? pane.id : ''});
   currentScope.current = {scope: readScope, visible, entry: pane.kind === 'entry' ? pane.id : ''};
@@ -397,12 +461,19 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     setCalibration(null);
     setCalibrationLoading(false);
     setCalibrationError(null);
+    setCalibrationErrorKind(null);
     setCalibrationBusyCategory(null);
     setCalibrationSubmittingOmission(false);
     setSavingFeedbackId(null);
     setSavedFeedbackIds(new Set());
     if (!visible) return;
-    setActiveTab(initialTab ?? 'knowledge');
+    const useInitialTab =
+      !!initialTab &&
+      (initialTabAt === undefined || lastInitialTabAtRef.current !== initialTabAt);
+    if (useInitialTab && initialTabAt !== undefined) {
+      lastInitialTabAtRef.current = initialTabAt;
+    }
+    setActiveTab(useInitialTab ? initialTab : 'knowledge');
     setPane({kind: 'index'});
     setQuery('');
     setSortMode('recent');
@@ -419,13 +490,34 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   }, [visible, readScope, clearEntry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   React.useEffect(() => {
-    if (visible && initialTab) {
-      setActiveTab(initialTab);
+    if (!visible || !initialTab) return;
+    if (initialTabAt !== undefined && lastInitialTabAtRef.current === initialTabAt) return;
+    if (initialTabAt !== undefined) {
+      lastInitialTabAtRef.current = initialTabAt;
     }
+    setActiveTab(initialTab);
   }, [visible, initialTab, initialTabAt]);
 
+  const applyCalibrationSnapshot = React.useCallback((snap: HQCalibrationSnapshot) => {
+    setCalibration(snap);
+    setCalibrationError(null);
+    setCalibrationErrorKind(null);
+    const liveFeedbackIds = new Set((snap.recent_feedback ?? []).map(item => item.id));
+    setSavedFeedbackIds(prev => {
+      if (prev.size === 0) return prev;
+      let changed = false;
+      const next = new Set<string>();
+      for (const id of prev) {
+        if (liveFeedbackIds.has(id)) next.add(id);
+        else changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, []);
+
   const fetchCalibration = React.useCallback(() => {
-    if (!loadCalibration) return;
+    const loader = loadCalibrationRef.current;
+    if (!loader) return;
     calibrationAbort.current?.abort();
     const controller = new AbortController();
     calibrationAbort.current = controller;
@@ -433,30 +525,31 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     const scope = readScope;
     setCalibrationLoading(true);
     setCalibrationError(null);
-    loadCalibration(controller.signal)
+    setCalibrationErrorKind(null);
+    loader(controller.signal)
       .then(snap => {
         if (controller.signal.aborted || calibrationSeq.current !== seq || currentScope.current.scope !== scope) return;
-        setCalibration(snap);
-        setCalibrationError(null);
+        applyCalibrationSnapshot(snap);
       })
       .catch(err => {
         if (controller.signal.aborted || calibrationSeq.current !== seq || currentScope.current.scope !== scope) return;
-        const raw = err instanceof Error ? err.message : undefined;
-        setCalibrationError(localizeKnowledgeError(raw, zh));
+        const classified = classifyCalibrationError(err, zhRef.current);
+        setCalibrationErrorKind(classified.kind);
+        setCalibrationError(classified.message);
       })
       .finally(() => {
         if (calibrationSeq.current === seq) setCalibrationLoading(false);
       });
-  }, [loadCalibration, readScope, zh]);
+  }, [applyCalibrationSnapshot, readScope]);
 
   React.useEffect(() => {
-    if (!visible || activeTab !== 'calibration' || !loadCalibration) return;
+    if (!visible || activeTab !== 'calibration' || !hasLoadCalibration) return;
     fetchCalibration();
     return () => {
       calibrationAbort.current?.abort();
       calibrationAbort.current = null;
     };
-  }, [visible, activeTab, loadCalibration, fetchCalibration]);
+  }, [visible, activeTab, hasLoadCalibration, fetchCalibration]);
 
   const handleCalibrationOverride = React.useCallback(
     async (about: string, mode: HQCalibrationOverrideMode) => {
@@ -467,16 +560,20 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       try {
         const nextSnap = await onOverrideCalibration({about, mode});
         if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
-        setCalibration(nextSnap);
+        applyCalibrationSnapshot(nextSnap);
         setDone(zh ? '已更新 HQ 主动度设置' : 'HQ calibration updated');
       } catch (err) {
         if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
-        setCalibrationError(localizeKnowledgeError(err instanceof Error ? err.message : undefined, zh));
+        const classified = classifyCalibrationError(err, zh);
+        if (classified.kind !== 'error') {
+          setCalibrationErrorKind(classified.kind);
+        }
+        setCalibrationError(classified.message);
       } finally {
         if (currentScope.current.scope === scope) setCalibrationBusyCategory(null);
       }
     },
-    [onOverrideCalibration, calibrationBusyCategory, readScope, zh],
+    [applyCalibrationSnapshot, onOverrideCalibration, calibrationBusyCategory, readScope, zh],
   );
 
   const handleCalibrationOmission = React.useCallback(
@@ -488,17 +585,21 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       try {
         const res = await onReportOmission(req);
         if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
-        setCalibration(res.snapshot);
+        applyCalibrationSnapshot(res.snapshot);
         setDone(zh ? '已记录 HQ 漏报反馈' : 'Omission recorded for HQ calibration');
       } catch (err) {
         if (!currentScope.current.visible || currentScope.current.scope !== scope) return;
-        setCalibrationError(localizeKnowledgeError(err instanceof Error ? err.message : undefined, zh));
+        const classified = classifyCalibrationError(err, zh);
+        if (classified.kind !== 'error') {
+          setCalibrationErrorKind(classified.kind);
+        }
+        setCalibrationError(classified.message);
         throw err;
       } finally {
         if (currentScope.current.scope === scope) setCalibrationSubmittingOmission(false);
       }
     },
-    [onReportOmission, calibrationSubmittingOmission, readScope, zh],
+    [applyCalibrationSnapshot, onReportOmission, calibrationSubmittingOmission, readScope, zh],
   );
 
   const handleSaveFeedbackToKB = React.useCallback(
@@ -513,6 +614,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
       const detail = (item.words || item.why || '').trim();
       const lesson = detail ? `${prefix} — ${detail}` : prefix;
       const topic = item.outcome === 'taken' ? 'best-practices' : 'corrections';
+      const topicLabel = formatTopicDisplay(topic, zh);
       setSavingFeedbackId(item.id);
       setCalibrationError(null);
       try {
@@ -524,7 +626,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
             next.add(item.id);
             return next;
           });
-          setDone(zh ? `已沉淀为规则（${topic}）` : `Saved to KB (${topic})`);
+          setDone(zh ? `已沉淀为规则（${topicLabel}）` : `Saved to KB (${topicLabel})`);
         } else {
           setCalibrationError(localizeKnowledgeError(res.error, zh));
         }
@@ -565,11 +667,12 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   );
 
   React.useEffect(() => {
-    if (visible && openAt?.id) {
-      setActiveTab('knowledge');
-      void openEntry(openAt.id);
-    }
-  }, [openAt?.at, visible]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!visible || !openAt?.id) return;
+    if (lastHandledOpenAtRef.current === openAt.at) return;
+    lastHandledOpenAtRef.current = openAt.at;
+    setActiveTab('knowledge');
+    void openEntry(openAt.id);
+  }, [openAt?.at, openAt?.id, visible, openEntry]);
 
   const submit = React.useCallback(async () => {
     if (!pending || pending.scope !== readScope || submitting.current
@@ -1045,15 +1148,16 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
             snapshot={calibration}
             loading={calibrationLoading}
             error={calibrationError}
+            errorKind={calibrationErrorKind}
             nowSecs={nowSecs}
             pal={pal}
             zh={zh}
-            wide={regular}
+            wide={split}
             busyCategory={calibrationBusyCategory}
             submittingOmission={calibrationSubmittingOmission}
             savingFeedbackId={savingFeedbackId}
             savedFeedbackIds={savedFeedbackIds}
-            onRefresh={loadCalibration ? fetchCalibration : undefined}
+            onRefresh={hasLoadCalibration ? fetchCalibration : undefined}
             onOverride={handleCalibrationOverride}
             onReportOmission={handleCalibrationOmission}
             onSaveToKB={onCapture ? handleSaveFeedbackToKB : undefined}

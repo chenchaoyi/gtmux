@@ -32,7 +32,10 @@ import {
 import {useModalEscape} from '../keys/useModalEscape';
 import {darkCodeBackground} from '../ui/codeReading';
 import {DisclosureChevron} from '../ui/DisclosureChevron';
-import {buildInsightsRecommendationPrompt} from '../ui/hqPrompt';
+import {
+  buildInsightsRecommendationPrompt,
+  buildInsightsReviewPrompt,
+} from '../ui/hqPrompt';
 import {ReloadIcon} from '../ui/Icons';
 import {SizeClass} from '../ui/layout';
 import {LoadingMark} from '../ui/LoadingMark';
@@ -178,25 +181,41 @@ function recommendationKindLabel(kind: string, zh: boolean): string {
   }
 }
 
+function reviewScopeLabel(review: InsightsReviewReport, zh: boolean): string {
+  return review.days === 0
+    ? zh
+      ? '全部时间'
+      : 'all time'
+    : zh
+    ? `近 ${review.days} 天`
+    : `last ${review.days}d`;
+}
+
 function buildCoachingDiscussPrompt(
   rec: InsightsReviewRecommendation,
   review: InsightsReviewReport,
   zh: boolean,
 ): string {
-  const scope =
-    review.days === 0
-      ? zh
-        ? '全部时间'
-        : 'all time'
-      : zh
-      ? `近 ${review.days} 天`
-      : `last ${review.days}d`;
   return buildInsightsRecommendationPrompt({
-    scope,
+    scope: reviewScopeLabel(review, zh),
     topic: rec.topic,
     title: rec.title,
     lesson: rec.lesson,
     evidence: rec.evidence,
+    zh,
+  });
+}
+
+function buildReviewDiscussPrompt(
+  review: InsightsReviewReport,
+  zh: boolean,
+): string {
+  return buildInsightsReviewPrompt({
+    scope: reviewScopeLabel(review, zh),
+    reviewID: review.id,
+    headline: review.headline,
+    friction: review.improvements.slice(0, 3).map(item => item.title),
+    actions: review.recommendations.slice(0, 3).map(item => item.title),
     zh,
   });
 }
@@ -750,6 +769,7 @@ function CoachingReviewSection({
   kbError,
   onGenerate,
   onSaveRec,
+  onDiscussReview,
   onDiscussRec,
   pal,
   dark,
@@ -766,6 +786,7 @@ function CoachingReviewSection({
   kbError: string | null;
   onGenerate: () => void;
   onSaveRec: (rec: InsightsReviewRecommendation) => void;
+  onDiscussReview?: () => void;
   onDiscussRec?: (rec: InsightsReviewRecommendation) => void;
   pal: Palette;
   dark: boolean;
@@ -821,34 +842,56 @@ function CoachingReviewSection({
           </View>
         </View>
 
-        <TouchableOpacity
-          testID="insights-generate-review"
-          accessibilityRole="button"
-          accessibilityLabel={generateLabel}
-          accessibilityState={{busy: generating, disabled: generateDisabled}}
-          disabled={generateDisabled}
-          onPress={onGenerate}
-          hitSlop={hit}
-          style={[
-            styles.generateBtn,
-            dark ? styles.generateBtnDark : styles.generateBtnLight,
-            generateDisabled && styles.dimmed,
-          ]}>
-          {generating && (
-            <LoadingMark
-              testID="insights-review-loading"
-              size={14}
-              color={dark ? '#67E8F9' : '#0E7490'}
-            />
+        <View style={styles.coachingHeadActions}>
+          {review && onDiscussReview && (
+            <TouchableOpacity
+              testID="insights-review-discuss"
+              accessibilityRole="button"
+              accessibilityLabel={t('Discuss with HQ', '和 HQ 讨论')}
+              onPress={onDiscussReview}
+              hitSlop={hit}
+              style={[
+                styles.generateBtn,
+                dark ? styles.generateBtnDark : styles.generateBtnLight,
+              ]}>
+              <Text
+                style={[
+                  styles.generateBtnText,
+                  dark ? styles.accentTextDark : styles.accentTextLight,
+                ]}>
+                {t('Discuss with HQ', '和 HQ 讨论')}
+              </Text>
+            </TouchableOpacity>
           )}
-          <Text
+          <TouchableOpacity
+            testID="insights-generate-review"
+            accessibilityRole="button"
+            accessibilityLabel={generateLabel}
+            accessibilityState={{busy: generating, disabled: generateDisabled}}
+            disabled={generateDisabled}
+            onPress={onGenerate}
+            hitSlop={hit}
             style={[
-              styles.generateBtnText,
-              dark ? styles.accentTextDark : styles.accentTextLight,
+              styles.generateBtn,
+              dark ? styles.generateBtnDark : styles.generateBtnLight,
+              generateDisabled && styles.dimmed,
             ]}>
-            {generateLabel}
-          </Text>
-        </TouchableOpacity>
+            {generating && (
+              <LoadingMark
+                testID="insights-review-loading"
+                size={14}
+                color={dark ? '#67E8F9' : '#0E7490'}
+              />
+            )}
+            <Text
+              style={[
+                styles.generateBtnText,
+                dark ? styles.accentTextDark : styles.accentTextLight,
+              ]}>
+              {generateLabel}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {!!reviewError && (
@@ -1274,26 +1317,40 @@ export function InsightsSheet({
     [loader, zh],
   );
 
-  // Trigger initial fetch when opened if we have a loader and no controlled report.
+  const runLoadRef = useRef(runLoad);
+  runLoadRef.current = runLoad;
+  const loadedReportRef = useRef(loadedReport);
+  loadedReportRef.current = loadedReport;
+  const initialReportRef = useRef(initialReport);
+  initialReportRef.current = initialReport;
+  const controlledWithoutLoader = controlledReport !== undefined && !onLoad;
+  const hasLoader = !!loader;
+
+  // Single clean fetch owner keyed on (visible, days, selectedAgent, hasLoader, client).
+  // Ref-stabilized so resolving loadedReport never triggers a refetch loop and filter
+  // switches fetch exactly once per query tuple without aborting themselves.
   useEffect(() => {
-    if (!visible) return;
-    if (controlledReport !== undefined && !onLoad) return;
-    if (!loader) return;
-    if (days === 30 && !selectedAgent && initialReport && loadedReport === undefined) {
+    if (!visible) {
+      abortRef.current?.abort();
       return;
     }
-    runLoad({days, ...(selectedAgent ? {agent: selectedAgent} : {})}, false);
-  }, [
-    visible,
-    days,
-    selectedAgent,
-    loader,
-    controlledReport,
-    onLoad,
-    initialReport,
-    loadedReport,
-    runLoad,
-  ]);
+    if (controlledWithoutLoader || !hasLoader) return;
+    if (
+      days === 30 &&
+      !selectedAgent &&
+      initialReportRef.current &&
+      loadedReportRef.current === undefined
+    ) {
+      return;
+    }
+    void runLoadRef.current(
+      {days, ...(selectedAgent ? {agent: selectedAgent} : {})},
+      false,
+    );
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [visible, days, selectedAgent, hasLoader, client, controlledWithoutLoader]);
 
   const effectiveReport =
     controlledReport !== undefined
@@ -1309,17 +1366,13 @@ export function InsightsSheet({
   const isUnsupported = controlledUnsupported || loadUnsupported;
 
   const handleSelectDays = (nextDays: number) => {
+    if (nextDays === days) return;
     setDays(nextDays);
-    if (loader) {
-      runLoad({days: nextDays, ...(selectedAgent ? {agent: selectedAgent} : {})}, false);
-    }
   };
 
   const handleSelectAgent = (nextAgent: string) => {
+    if (nextAgent === selectedAgent) return;
     setSelectedAgent(nextAgent);
-    if (loader) {
-      runLoad({days, ...(nextAgent ? {agent: nextAgent} : {})}, false);
-    }
   };
 
   const handleRefresh = () => {
@@ -1439,6 +1492,11 @@ export function InsightsSheet({
     },
     [kbSaver, activeReview, savedRecMap, savingRecId, zh],
   );
+
+  const handleDiscussReview = useCallback(() => {
+    if (!onDiscussWithHQ || !activeReview) return;
+    onDiscussWithHQ(buildReviewDiscussPrompt(activeReview, zh));
+  }, [onDiscussWithHQ, activeReview, zh]);
 
   const handleDiscussRecommendation = useCallback(
     (rec: InsightsReviewRecommendation) => {
@@ -1799,6 +1857,7 @@ export function InsightsSheet({
                   onSaveRec={rec => {
                     handleSaveRecommendation(rec);
                   }}
+                  onDiscussReview={onDiscussWithHQ ? handleDiscussReview : undefined}
                   onDiscussRec={onDiscussWithHQ ? handleDiscussRecommendation : undefined}
                   pal={pal}
                   dark={dark}
@@ -2068,6 +2127,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   coachingTitleWrap: {flex: 1, minWidth: 0, gap: 4},
+  coachingHeadActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
   coachingBadgeRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

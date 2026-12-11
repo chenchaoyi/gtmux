@@ -610,4 +610,92 @@ describe('INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)', () => 
     expect(updated.latest_review?.recommendations[0].saved_to_kb).toBe(true);
     demo.dispose();
   });
+
+  test('SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ', async () => {
+    const signals: Array<AbortSignal | undefined> = [];
+    const onLoad = jest.fn(async (q: {days?: number; agent?: string}, signal?: AbortSignal) => {
+      signals.push(signal);
+      return makeFixtureReport({
+        days: q.days ?? 30,
+        latest_review: makeFixtureReview({days: q.days ?? 30}),
+      });
+    });
+    const onDiscussWithHQ = jest.fn();
+
+    let tree!: renderer.ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(
+        <InsightsSheet
+          visible
+          layout="regular"
+          onLoad={onLoad}
+          onDiscussWithHQ={onDiscussWithHQ}
+          pal={paletteFor('dark')}
+          zh={false}
+          onClose={() => {}}
+        />,
+      );
+      await Promise.resolve();
+    });
+
+    // Opening without initialReport must fetch exactly once (never loop infinitely).
+    expect(onLoad).toHaveBeenCalledTimes(1);
+    expect(onLoad).toHaveBeenCalledWith({days: 30}, expect.anything());
+    expect(signals[0]?.aborted).toBe(false);
+
+    // Switching timeframe fetches once without self-aborting double fetch.
+    await act(async () => {
+      tree.root.findByProps({testID: 'insights-window-7'}).props.onPress();
+      await Promise.resolve();
+    });
+    expect(onLoad).toHaveBeenCalledTimes(2);
+    expect(onLoad).toHaveBeenLastCalledWith({days: 7}, expect.anything());
+    expect(signals[1]?.aborted).toBe(false);
+
+    // Switching agent fetches once without self-aborting double fetch.
+    await act(async () => {
+      tree.root.findByProps({testID: 'insights-agent-codex'}).props.onPress();
+      await Promise.resolve();
+    });
+    expect(onLoad).toHaveBeenCalledTimes(3);
+    expect(onLoad).toHaveBeenLastCalledWith({days: 7, agent: 'codex'}, expect.anything());
+    expect(signals[2]?.aborted).toBe(false);
+
+    // Review-level Discuss with HQ button sends canonical blockquote review prompt.
+    const reviewDiscussBtn = tree.root.findByProps({testID: 'insights-review-discuss'});
+    expect(reviewDiscussBtn).toBeTruthy();
+    act(() => {
+      reviewDiscussBtn.props.onPress();
+    });
+    expect(onDiscussWithHQ).toHaveBeenCalledTimes(1);
+    const enPrompt = onDiscussWithHQ.mock.calls[0][0] as string;
+    expect(enPrompt).toContain('> **[Session Insights · Coaching Review]** (rev-test-1 · last 7d)');
+    expect(enPrompt).toContain('> File-grounded prompts cut rework to 6.3%');
+    expect(enPrompt).toContain('> Key friction: Break exec_command retry loops early');
+    expect(enPrompt.endsWith('\n\nMy thoughts / question: ')).toBe(true);
+
+    // Localized Chinese review-level Discuss with HQ prompt.
+    act(() => {
+      tree.update(
+        <InsightsSheet
+          visible
+          layout="regular"
+          onLoad={onLoad}
+          onDiscussWithHQ={onDiscussWithHQ}
+          pal={paletteFor('light')}
+          zh={true}
+          onClose={() => {}}
+        />,
+      );
+    });
+    act(() => {
+      tree.root.findByProps({testID: 'insights-review-discuss'}).props.onPress();
+    });
+    const zhPrompt = onDiscussWithHQ.mock.calls[1][0] as string;
+    expect(zhPrompt).toContain('> **【会话洞察 · 深度复盘】**（rev-test-1 · 近 7 天）');
+    expect(zhPrompt).toContain('> 主要摩擦：Break exec_command retry loops early');
+    expect(zhPrompt.endsWith('\n\n我的想法 / 问题：')).toBe(true);
+
+    act(() => tree.unmount());
+  });
 });

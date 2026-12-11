@@ -93,6 +93,9 @@ struct HQWorkspaceSidebar: View {
     }
     private func navigationRow(_ title: String, symbol: String, selection: HQWorkspaceSelection) -> some View {
         Button {
+            if selection == .resource(.knowledge) {
+                store.resources.knowledgeNavigation.sectionTab = .knowledge
+            }
             store.select(selection)
         } label: {
             Label(title, systemImage: symbol).font(HQTypography.navigation)

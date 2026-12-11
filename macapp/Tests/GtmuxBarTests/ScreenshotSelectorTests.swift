@@ -439,6 +439,72 @@ final class ScreenshotSelectorTests: XCTestCase {
         XCTAssertTrue(bar.becomesKeyOnlyIfNeeded)
     }
 
+    func testSUH005_StatusBarWindowsExcludedFromUserAppWindowCheckAndKeyRepeatsIgnored() throws {
+        // 1. Status-bar and system-chrome windows must not count as visible user Gtmux windows.
+        XCTAssertTrue(
+            ScreenshotFocusPolicy.isUserAppWindow(
+                level: .normal, className: "NSWindow", isVisible: true, isMiniaturized: false
+            )
+        )
+        XCTAssertFalse(
+            ScreenshotFocusPolicy.isUserAppWindow(
+                level: .normal, className: "NSWindow", isVisible: false, isMiniaturized: false
+            )
+        )
+        XCTAssertFalse(
+            ScreenshotFocusPolicy.isUserAppWindow(
+                level: .normal, className: "NSWindow", isVisible: true, isMiniaturized: true
+            )
+        )
+        XCTAssertFalse(
+            ScreenshotFocusPolicy.isUserAppWindow(
+                level: .statusBar, className: "NSStatusBarWindow", isVisible: true, isMiniaturized: false
+            )
+        )
+        XCTAssertFalse(
+            ScreenshotFocusPolicy.isUserAppWindow(
+                level: .popUpMenu, className: "NSPanel", isVisible: true, isMiniaturized: false
+            )
+        )
+        XCTAssertFalse(
+            ScreenshotFocusPolicy.isUserAppWindow(
+                level: .normal, className: "NSStatusBarWindow", isVisible: true, isMiniaturized: false
+            )
+        )
+
+        // 2. Repeated keyDown events on mode toggle keys (S/D/A/Space) are consumed without re-toggling.
+        let target = WindowInfo(id: 51, bounds: CGRect(x: 0, y: 0, width: 800, height: 500), layer: 0, pid: 101, title: "Editor")
+        let (v, w, rec) = try overlay(windows: [target])
+        let pb = NSPasteboard.withUniqueName()
+        defer { pb.releaseGlobally() }
+        v.copyColorPasteboard = pb
+        v.mouseMoved(with: mouse(.mouseMoved, CGPoint(x: 100, y: 80), in: w))
+
+        func repeatKey(_ code: UInt16, _ chars: String) -> NSEvent {
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: w.windowNumber, context: nil, characters: chars,
+                charactersIgnoringModifiers: chars, isARepeat: true, keyCode: code
+            )!
+        }
+
+        XCTAssertTrue(v.handleOverlayKeyDown(key(1, "s", in: w)))
+        XCTAssertTrue(v.handleOverlayKeyDown(repeatKey(1, "s")))
+        XCTAssertEqual(rec.captureModes, [.scroll], "Repeated S keyDown must not bounce capture mode back")
+
+        XCTAssertTrue(v.handleOverlayKeyDown(key(2, "d", in: w)))
+        XCTAssertTrue(v.handleOverlayKeyDown(repeatKey(2, "d")))
+        XCTAssertEqual(rec.timerCycles, 1, "Repeated D keyDown must not cycle self-timer again")
+
+        XCTAssertTrue(v.handleOverlayKeyDown(key(0, "a", in: w)))
+        XCTAssertTrue(v.handleOverlayKeyDown(repeatKey(0, "a")))
+        XCTAssertEqual(rec.captureModes, [.scroll, .areaOnly], "Repeated A keyDown must not toggle areaOnly back")
+
+        XCTAssertTrue(v.handleOverlayKeyDown(key(49, " ", in: w)))
+        XCTAssertTrue(v.handleOverlayKeyDown(repeatKey(49, " ")))
+        XCTAssertEqual(rec.modes, [true], "Repeated Space keyDown must not toggle window mode back")
+    }
+
     // MARK: helpers
 
     /// Red, blue over green, yellow: four quadrants, top-left origin as a screen reads.

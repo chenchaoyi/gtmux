@@ -664,6 +664,10 @@ struct HQBoardView: View {
         .accessibilityIdentifier("hq-board-zone-decisions")
     }
 
+    static func decisionCopyText(number: Int, headline: String) -> String {
+        number > 0 ? "#\(number) \(headline)" : headline
+    }
+
     @ViewBuilder
     private func decisionCard(_ item: BoardDecision, p: Theme.Palette) -> some View {
         let replyPrompt = HQPromptBuilder.boardDecisionReply(
@@ -717,7 +721,7 @@ struct HQBoardView: View {
 
                 Button {
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString("#\(item.number) \(item.headline)", forType: .string)
+                    NSPasteboard.general.setString(Self.decisionCopyText(number: item.number, headline: item.headline), forType: .string)
                     copiedDecisionID = item.id
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         if copiedDecisionID == item.id { copiedDecisionID = nil }

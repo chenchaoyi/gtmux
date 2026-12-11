@@ -137,7 +137,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       setOpts: o => { lastOpts = o; },
       fetchRemotes, switchServer, api, activeRemoteID: () => ACTIVE_REMOTE_ID, setToken: t => { token = t; },
       wbKey, composeNamespace, serverLabel, updateIdentity, renderSettingsRemotes, setShareOwner: () => { SHARE.known = true; SHARE.all = true; },
-      openHQMatters, clampHQHubGeometry,
+      openHQMatters, clampHQHubGeometry, prefillHQComposer, setPaneComposer: c => { paneComposer = c; },
       setPaneShown: () => { document.getElementById('pane').hidden = false; document.getElementById('chat').hidden = true; }};
     globalThis.__written = [];
     writePane = function (t) { globalThis.__written.push(t); };
@@ -3832,4 +3832,180 @@ test('SWK-003 Web renders gtmux system wake turns as muted system-wake-row witho
   assert.equal(isSystemWakePrompt('[CONTROL gtmux:self-rotate] ctx 80%', null), true);
   assert.equal(isSystemWakePrompt('[gtmux workspace message m1; matter auth]\nCheck PR', null), false);
   assert.equal(isSystemWakePrompt('我睡觉了，你跟进整体工作', null), false);
+});
+
+test('SUH-001 Web app unwraps omission snapshot, preserves omissionDraft on failure, routes Save to KB directly to best-practices/corrections with why fallback, and keeps KB subtabs on load error', async () => {
+  const hqHub = require('./hq-hub.js');
+  const flush = () => new Promise(resolve => setImmediate(resolve)).then(() => new Promise(resolve => setImmediate(resolve)));
+  const h = harness({ok: true}, 'en-US');
+  h.api.setShareOwner();
+  h.api.setToken('owner-tok');
+  h.context.window.innerWidth = 1280;
+  h.context.window.innerHeight = 900;
+  h.context.window.addEventListener = () => {};
+  h.context.window.removeEventListener = () => {};
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = tag => {
+    const node = origCreate(tag);
+    const listeners = {};
+    node.addEventListener = (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); };
+    node.dispatch = (ev, payload) => { (listeners[ev] || []).slice().forEach(fn => fn(payload)); };
+    if (tag === 'dialog') {
+      node.show = () => { node.open = true; };
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; node.dispatch('close', {}); };
+    }
+    return node;
+  };
+  h.context.window.GtmuxHQHub = hqHub;
+
+  let failKBList = true;
+  let failKBEntry = true;
+  let failOmission = true;
+  const capturePosts = [];
+  const baseSnap = {
+    tally: { given: 4, taken: 2, declined: 1, moot: 0, open: 0, omissions: 1 },
+    categories: [
+      { about: 'neglect', given: 4, taken: 2, declined: 1, omissions: 1, takenRate: 0.667, hasRate: true, effectiveMode: 'normal', userOverride: '' },
+    ],
+    recent_feedback: [
+      { id: 'fb-declined', about: 'neglect', what: 'Warned during active work', why: 'Too noisy during sprint', outcome: 'declined', markedAt: 1760000000 },
+      { id: 'fb-taken', about: 'hygiene', what: 'Flagged dirty worktree', words: 'Great catch', outcome: 'taken', markedAt: 1760000010 },
+    ],
+  };
+  const updatedSnap = {
+    tally: { given: 4, taken: 2, declined: 1, moot: 0, open: 0, omissions: 2 },
+    categories: [
+      { about: 'neglect', given: 4, taken: 2, declined: 1, omissions: 2, takenRate: 0.667, hasRate: true, effectiveMode: 'normal', userOverride: '' },
+    ],
+    recent_feedback: [
+      { id: 'om-2', about: 'neglect', what: 'Missed failed nightly build', why: 'Needed morning alert', outcome: 'omission', harmTier: 'high', markedAt: 1760000100 },
+      ...baseSnap.recent_feedback,
+    ],
+  };
+
+  h.context.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.includes('/api/hq/knowledge/entry')) {
+      if (failKBEntry) return { ok: false, status: 500, json: async () => ({ error: 'boom' }) };
+      return { ok: true, status: 200, json: async () => ({ id: 'pitfalls/a', title: 'A', body: 'Body' }) };
+    }
+    if (u.includes('/api/hq/knowledge/capture')) {
+      const parsed = JSON.parse(init && init.body ? init.body : '{}');
+      capturePosts.push(parsed);
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    if (u.includes('/api/hq/knowledge')) {
+      if (failKBList) return { ok: false, status: 500, json: async () => ({ error: 'boom' }) };
+      return { ok: true, status: 200, json: async () => ({ entries: [{ id: 'pitfalls/a', topic: 'pitfalls', title: 'A', at: 1760000000 }], topics: [{ name: 'pitfalls', count: 1 }] }) };
+    }
+    if (u.includes('/api/hq/calibration/omission')) {
+      if (failOmission) return { ok: false, status: 500, json: async () => ({ error: 'save failed' }) };
+      return { ok: true, status: 200, json: async () => ({ id: 'om-2', snapshot: updatedSnap }) };
+    }
+    if (u.includes('/api/hq/calibration')) {
+      return { ok: true, status: 200, json: async () => baseSnap };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+
+  const findByTestId = (node, id) => {
+    if (!node) return null;
+    if (node.getAttribute && node.getAttribute('data-testid') === id) return node;
+    for (const ch of (node.children || [])) {
+      const hit = findByTestId(ch, id);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const openDialogs = () => bodyNode.children.filter(n => !n.removed && n.open);
+
+  // 1. KB list load failure preserves Knowledge Base | HQ Calibration subtabs.
+  h.api.openHQMatters(null, 'knowledge');
+  await flush();
+  const dlg = openDialogs()[0];
+  assert.ok(findByTestId(dlg, 'hq-kb-subtab-knowledge'), 'KB list error must retain Knowledge Base subtab');
+  assert.ok(findByTestId(dlg, 'hq-kb-subtab-calibration'), 'KB list error must retain HQ Calibration subtab');
+
+  // 2. KB entry load failure also preserves Knowledge Base | HQ Calibration subtabs.
+  failKBList = false;
+  const retryBtn = allNodes(dlg).find(n => n.className === 'dialog-secondary' && n.textContent === 'Retry');
+  assert.ok(retryBtn);
+  retryBtn.onclick();
+  await flush();
+  const kbRow = allNodes(dlg).find(n => n.className === 'hq-kb-row');
+  assert.ok(kbRow);
+  kbRow.onclick();
+  await flush();
+  assert.ok(findByTestId(dlg, 'hq-kb-subtab-knowledge'), 'KB entry error must retain Knowledge Base subtab');
+  assert.ok(findByTestId(dlg, 'hq-kb-subtab-calibration'), 'KB entry error must retain HQ Calibration subtab');
+
+  // 3. Switch to Calibration subtab, fail omission submit -> draft values survive re-render.
+  findByTestId(dlg, 'hq-kb-subtab-calibration').onclick();
+  await flush();
+  const omWhat1 = findByTestId(dlg, 'hq-cal-omission-what');
+  const omAbout1 = findByTestId(dlg, 'hq-cal-omission-about');
+  const omHarm1 = findByTestId(dlg, 'hq-cal-omission-harm');
+  const omWhy1 = findByTestId(dlg, 'hq-cal-omission-why');
+  omWhat1.value = 'Missed failed nightly build';
+  omAbout1.value = 'neglect';
+  omHarm1.value = 'high';
+  omWhy1.value = 'Needed morning alert';
+  findByTestId(dlg, 'hq-cal-omission-form').onsubmit({ preventDefault() {} });
+  await flush();
+
+  assert.equal(findByTestId(dlg, 'hq-cal-omission-what').value, 'Missed failed nightly build', 'omission what draft must survive failure');
+  assert.equal(findByTestId(dlg, 'hq-cal-omission-about').value, 'neglect', 'omission about draft must survive failure');
+  assert.equal(findByTestId(dlg, 'hq-cal-omission-harm').value, 'high', 'omission harm draft must survive failure');
+  assert.equal(findByTestId(dlg, 'hq-cal-omission-why').value, 'Needed morning alert', 'omission why draft must survive failure');
+  assert.equal(findByTestId(dlg, 'hq-cal-omission-error').hidden, false);
+
+  // 4. Succeeding omission POST unwraps { id, snapshot } without blanking KPIs and clears draft.
+  failOmission = false;
+  findByTestId(dlg, 'hq-cal-omission-form').onsubmit({ preventDefault() {} });
+  await flush();
+  assert.match(textOf(findByTestId(dlg, 'hq-cal-kpi-omissions')), /2/);
+  assert.ok(findByTestId(dlg, 'hq-cal-fb-om-2'), 'unwrapped snapshot must render new omission feedback row');
+  assert.equal(findByTestId(dlg, 'hq-cal-omission-what').value, '', 'omission draft must clear after success');
+  assert.equal(findByTestId(dlg, 'hq-cal-omission-why').value, '', 'omission why draft must clear after success');
+
+  // 5. Save to KB posts direct topic ('corrections' / 'best-practices') with zero 'preferences' request and why fallback.
+  findByTestId(dlg, 'hq-cal-save-kb-fb-declined').onclick();
+  await flush();
+  findByTestId(dlg, 'hq-cal-save-kb-fb-taken').onclick();
+  await flush();
+  assert.equal(capturePosts.length, 2, 'must post exactly once per item without invalid preferences retry');
+  assert.equal(capturePosts[0].topic, 'corrections');
+  assert.match(capturePosts[0].lesson, /Too noisy during sprint/);
+  assert.equal(capturePosts[1].topic, 'best-practices');
+  assert.match(capturePosts[1].lesson, /Great catch/);
+  assert.equal(capturePosts.some(p => p.topic === 'preferences'), false);
+  dlg.close();
+
+  // 6. prefillHQComposer shows localized non-blocking notice when preserving an existing unsent draft.
+  for (const [lang, expectedNotice] of [
+    ['en-US', 'Kept your existing draft in the composer.'],
+    ['zh-CN', '已保留输入框中的原有草稿。'],
+  ]) {
+    const ph = harness({ok: true}, lang);
+    ph.api.setShareOwner();
+    ph.api.share().input = true;
+    ph.api.share().panes = ['%9'];
+    ph.context.window.GtmuxHQHub = hqHub;
+    ph.api.setAgents([{ pane_id: '%9', agent: 'codex', role: 'supervisor', status: 'idle' }]);
+    const ta = { value: 'Unsent draft text', isConnected: true, focus() {}, setSelectionRange() {}, dispatchEvent() {} };
+    const notices = [];
+    ph.api.setPaneComposer({
+      el: { querySelector: sel => (sel === 'textarea' ? ta : null) },
+      input: ta,
+      focus() {},
+      showNotice(msg) { notices.push(msg); },
+    });
+    const ok = ph.api.prefillHQComposer('New HQ prompt');
+    assert.equal(ok, true);
+    assert.equal(ta.value, 'Unsent draft text');
+    assert.deepEqual(notices, [expectedNotice]);
+  }
 });

@@ -4,7 +4,6 @@ import SwiftUI
 struct HQWorkspaceEmptyMatters: View {
     @ObservedObject var l10n: L10n
     @ObservedObject var store: HQWorkspaceStore
-    @State private var occupiedDraft = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -14,7 +13,7 @@ struct HQWorkspaceEmptyMatters: View {
                 "已有工作需经 HQ 核对后整理为事项。"))
                 .font(HQTypography.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Button(l10n.tr("Review existing work…", "整理已有工作…")) {
-                occupiedDraft = !store.prepareExistingWorkReview(
+                store.prepareExistingWorkReview(
                     body: l10n.tr(
                         "Review current work and organize goals that still need follow-up as matters. Include their sources, progress and unresolved questions. Do not execute existing tasks again; flag anything whose ownership is unclear.",
                         "请核对当前工作，将仍需跟进的目标整理为事项，注明来源、进展和待解决的问题。已有任务不要重新执行；归属不明确的先说明。"))
@@ -23,12 +22,5 @@ struct HQWorkspaceEmptyMatters: View {
                 store.select(.resource(.board))
             }
         }.padding(8)
-            .alert(l10n.tr("Unsent message", "有未发送的内容"), isPresented: $occupiedDraft) {
-                Button(l10n.tr("OK", "好"), role: .cancel) {}
-            } message: {
-                Text(l10n.tr(
-                    "Your draft is preserved. Send or clear it before preparing the review request.",
-                    "已保留原有内容。请先发送或清空，再整理已有工作。"))
-            }
     }
 }
