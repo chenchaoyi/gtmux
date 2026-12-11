@@ -20,6 +20,8 @@
 // in them is a guess. So the file order stands, and the first section — the pinned one —
 // is what opens.
 
+import {buildBoardDecisionReplyPrompt} from '../ui/hqPrompt';
+
 export interface BoardSection {
   /** The heading text, without its `#` marks. Empty for content before the first one. */
   title: string;
@@ -270,7 +272,7 @@ export function askHead(text: string, max = 60): string {
   return plain.slice(0, max - 1).trimEnd() + '…';
 }
 
-/** askQuote is the line a reply to HQ opens with, so HQ knows which item is being decided. */
+/** askQuote is the structured prompt a reply to HQ opens with, so HQ knows which item is being decided. */
 export function askQuote(item: AskItem, zh: boolean): string {
-  return zh ? `态势板「还等你定的」第 ${item.n} 条（${item.head}）：` : `Board "Still waiting on you" #${item.n} (${item.head}): `;
+  return buildBoardDecisionReplyPrompt({number: item.n, headline: item.head, zh});
 }

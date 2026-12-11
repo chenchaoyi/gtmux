@@ -527,7 +527,8 @@ test('INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB tran
 
   const zhDiscuss = collect(zhCoaching).find(n => n.attrs['data-ins-action'] === 'discuss-hq');
   zhDiscuss.onclick();
-  assert.match(discussCalls[1].promptText, /会话洞察复盘/);
+  assert.match(discussCalls[1].promptText, /^> \*\*【会话洞察 · 建议】\*\*（近 30 天 · @workflows）/);
+  assert.match(discussCalls[1].promptText, /\n\n我的想法 \/ 问题：$/);
   assert.doesNotMatch(discussCalls[1].promptText, /Supervisor|中控/);
 });
 

@@ -18,7 +18,7 @@ struct HQWorkspaceComposer: View {
                         help: l10n.tr("Return for a new line; ⌘Return to send", "回车换行，⌘回车发送"),
                         canSend: { store.canSend }, onSend: { store.send() },
                         focusKey: "\(store.selection.scope ?? "new-task")/\(store.composerFocusSerial)", fontSize: HQTypography.Role.body.size)
-                }.frame(height: 76).background(
+                }.frame(height: store.draft.contains("\n") ? 112 : 76).background(
                     Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8)
                 )
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.12)))

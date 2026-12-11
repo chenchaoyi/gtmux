@@ -38,6 +38,7 @@ import {OfflineBanner} from '../ui/OfflineBanner';
 import {SectionList} from '../ui/SectionList';
 import {SessionFollowSheet} from '../ui/SessionFollowSheet';
 import {RowSheet} from '../ui/RowSheet';
+import {askHQPromptForPane} from '../ui/rowSheetModel';
 import {RadarSummary} from '../ui/RadarSummary';
 import {SettingsIcon} from '../ui/SettingsIcon';
 import {BRAND, StatusColor, counts} from '../ui/theme';
@@ -431,7 +432,7 @@ export function RadarPanel({
           } else if (act.kind === 'stop') {
             client.send(a.pane_id, {key: 'Escape'}).catch(() => {});
           } else if (act.kind === 'ask-hq') {
-            if (hq) select({kind: 'hq', agent: hq, prefill: `${a.pane_id} `});
+            if (hq) select({kind: 'hq', agent: hq, prefill: askHQPromptForPane(a.pane_id, lang)});
           } else {
             select({kind: 'pane', agent: a});
           }

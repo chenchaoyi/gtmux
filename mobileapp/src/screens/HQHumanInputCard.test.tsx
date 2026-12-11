@@ -30,7 +30,13 @@ test('current question is visible, choices only prepare a reply and impact is di
   expect(reply).not.toHaveBeenCalled();
   const buttons = tree.root.findAllByType(TouchableOpacity);
   act(() => buttons[1].props.onPress());
-  expect(reply).toHaveBeenCalledWith('Keep the sample?\nKeep');
+  expect(reply).toHaveBeenCalledWith(
+    '> **[Matter · Human Input]**\n> Keep the sample?\n\nMy reply: Keep',
+  );
+  act(() => buttons[3].props.onPress());
+  expect(reply).toHaveBeenLastCalledWith(
+    '> **[Matter · Human Input]**\n> Keep the sample?\n\nMy reply: ',
+  );
   expect(JSON.stringify(tree.toJSON())).not.toContain('1 MiB');
   act(() => buttons[0].props.onPress());
   expect(JSON.stringify(tree.toJSON())).toContain('1 MiB');

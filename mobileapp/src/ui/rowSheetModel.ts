@@ -10,6 +10,7 @@
 
 import {Agent, primary, secondary, nativeEvidenceLabel} from '../api/types';
 import {Lang, statusLabel} from '../i18n';
+import {buildPaneAskPrompt} from './hqPrompt';
 
 // The actions are what you can DO to a session from the list, ordered by how often you
 // would want to. The first set this sheet shipped with was ranked the other way round:
@@ -66,6 +67,11 @@ export function humanSince(since: number | undefined, nowSecs: number, lang: Lan
   if (s < 3600) return zh ? `${Math.floor(s / 60)} 分钟` : `${Math.floor(s / 60)}m`;
   if (s < 86400) return zh ? `${Math.floor(s / 3600)} 小时` : `${Math.floor(s / 3600)}h`;
   return zh ? `${Math.floor(s / 86400)} 天` : `${Math.floor(s / 86400)}d`;
+}
+
+/** Structured HQ prefill prompt when asking HQ about a radar pane. */
+export function askHQPromptForPane(paneId: string, lang: Lang): string {
+  return buildPaneAskPrompt({paneID: paneId, zh: lang === 'zh'});
 }
 
 export function buildRowSheet(a: Agent, lang: Lang, nowSecs: number): RowSheetModel {

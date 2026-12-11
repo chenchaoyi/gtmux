@@ -32,6 +32,7 @@ import {
 import {useModalEscape} from '../keys/useModalEscape';
 import {darkCodeBackground} from '../ui/codeReading';
 import {DisclosureChevron} from '../ui/DisclosureChevron';
+import {buildInsightsRecommendationPrompt} from '../ui/hqPrompt';
 import {ReloadIcon} from '../ui/Icons';
 import {SizeClass} from '../ui/layout';
 import {LoadingMark} from '../ui/LoadingMark';
@@ -190,11 +191,14 @@ function buildCoachingDiscussPrompt(
       : zh
       ? `近 ${review.days} 天`
       : `last ${review.days}d`;
-  const ev = rec.evidence ? (zh ? ` 依据：${rec.evidence}。` : ` Evidence: ${rec.evidence}.`) : '';
-  if (zh) {
-    return `帮我结合 ${scope} 会话复盘评估这条建议（${rec.topic}）：「${rec.title}」。建议规则：${rec.lesson}${ev} 应该采纳、调整，还是写入规则？`;
-  }
-  return `Let's review this ${scope} Session Insights recommendation (${rec.topic}): "${rec.title}". Proposed lesson: ${rec.lesson}${ev} Should we adopt or refine it?`;
+  return buildInsightsRecommendationPrompt({
+    scope,
+    topic: rec.topic,
+    title: rec.title,
+    lesson: rec.lesson,
+    evidence: rec.evidence,
+    zh,
+  });
 }
 
 function formatSessionAge(ts: number, zh: boolean): string {

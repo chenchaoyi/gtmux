@@ -34,6 +34,7 @@ import {
   type StandingRuleScope,
 } from './knowledgePresentation';
 import {SIcon} from '../ui/SettingsIcons';
+import {buildKnowledgeWriteupPrompt} from '../ui/hqPrompt';
 import {
   FlatList,
   Keyboard,
@@ -1599,9 +1600,10 @@ function CandidatesCard({
               accessibilityRole="button"
               onPress={() =>
                 onAskHQ(
-                  zh
-                    ? `请整理知识库中待处理的 ${view.candidates.pending} 条候选笔记（gtmux capture --list）。`
-                    : `Please review and write up the ${view.candidates.pending} pending captured notes in the knowledge base (gtmux capture --list).`,
+                  buildKnowledgeWriteupPrompt({
+                    pendingCount: view.candidates.pending,
+                    zh,
+                  }),
                 )
               }
               style={[styles.candAction, {borderColor: BRAND}]}

@@ -17,6 +17,7 @@ import { createReadTask, startReadPolling } from '../state/readTask';
 import { nativeDocumentPreview } from '../documents/nativePreview';
 import { DocumentError, documentErrorMessage } from '../documents/references';
 import { MarkdownView } from '../ui/MarkdownView';
+import { buildMatterAskPrompt } from '../ui/hqPrompt';
 import { BRAND, ERRORED_COLOR, StatusColor, Palette } from '../ui/theme';
 import { MODAL_ORIENTATIONS } from '../ui/modalOrientations';
 import { useModalEscape } from '../keys/useModalEscape';
@@ -492,10 +493,10 @@ export function HQMatterSheet({
                   accessibilityRole="button"
                   onPress={() =>
                     onTalk(
-                      t(
-                        `About “${detail.matter.title}”: `,
-                        `关于「${detail.matter.title}」：`,
-                      ),
+                      buildMatterAskPrompt({
+                        title: detail.matter.title,
+                        zh,
+                      }),
                     )
                   }
                   style={s.more}

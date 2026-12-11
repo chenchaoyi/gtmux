@@ -565,14 +565,138 @@
     return '';
   }
 
+  function buildHQStructuredPrompt(header, lines, prompt) {
+    var quoteLines = [];
+    function pushLines(raw) {
+      if (raw == null) return;
+      String(raw).split(/\r?\n/).forEach(function (part) {
+        var trimmed = part.trim();
+        if (trimmed) quoteLines.push('> ' + trimmed);
+      });
+    }
+    pushLines(header);
+    if (Array.isArray(lines)) {
+      lines.forEach(pushLines);
+    } else if (lines != null && lines !== '') {
+      pushLines(lines);
+    }
+    var body = prompt == null ? '' : String(prompt);
+    if (!quoteLines.length) return body;
+    return quoteLines.join('\n') + '\n\n' + body;
+  }
+
+  function applyComposerPrefill(composer, text, opts) {
+    if (!composer) return false;
+    var ta = composer.input || (composer.el && typeof composer.el.querySelector === 'function' ? composer.el.querySelector('textarea') : null);
+    if (typeof composer.focus === 'function') {
+      composer.focus();
+    } else if (ta && typeof ta.focus === 'function') {
+      ta.focus();
+    }
+    if (!ta) return false;
+    if ((!ta.value || !String(ta.value).trim()) && text != null) {
+      ta.value = String(text);
+      if (typeof ta.dispatchEvent === 'function') {
+        try {
+          var ev = typeof Event === 'function' ? new Event('input', {bubbles: true}) : {type: 'input', bubbles: true};
+          ta.dispatchEvent(ev);
+        } catch (e) {}
+      }
+    }
+    function placeCaretAtEnd() {
+      if (ta.isConnected === false) return;
+      if (typeof composer.focus === 'function') {
+        composer.focus();
+      } else if (typeof ta.focus === 'function') {
+        ta.focus();
+      }
+      var end = (ta.value || '').length;
+      if (typeof ta.setSelectionRange === 'function') {
+        try { ta.setSelectionRange(end, end); } catch (e) {}
+      } else {
+        ta.selectionStart = end;
+        ta.selectionEnd = end;
+      }
+      if (typeof ta.scrollHeight === 'number') {
+        ta.scrollTop = ta.scrollHeight;
+      }
+    }
+    placeCaretAtEnd();
+    var raf = (opts && typeof opts.raf === 'function')
+      ? opts.raf
+      : (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
+    var defer = (opts && typeof opts.defer === 'function')
+      ? opts.defer
+      : (typeof setTimeout === 'function' ? setTimeout : null);
+    if (raf) raf(placeCaretAtEnd);
+    if (defer) defer(placeCaretAtEnd, 0);
+    return true;
+  }
+
+  function boardRefreshPrompt(zh) {
+    if (zh) {
+      return buildHQStructuredPrompt(
+        '**【态势板】**notes/board.md',
+        [],
+        '请根据当前实况刷新并整理态势板，补齐未入板窗格并核实待定事项。'
+      );
+    }
+    return buildHQStructuredPrompt(
+      '**[Situation Board]** notes/board.md',
+      [],
+      'Please reconcile and refresh the situation board against live panes and pending decisions.'
+    );
+  }
+
+  function boardDecisionHeader(decision, zh) {
+    var num = decision && decision.number != null ? decision.number : '';
+    var headline = String((decision && decision.headline) || '').trim();
+    if (zh) return '**【态势板 · 待定 #' + num + '】**' + headline;
+    return '**[Situation Board · Decision #' + num + ']**' + (headline ? ' ' + headline : '');
+  }
+
+  function boardDecisionReplyPrompt(decision, zh) {
+    return buildHQStructuredPrompt(boardDecisionHeader(decision, zh), [], zh ? '我的回复：' : 'My reply: ');
+  }
+
+  function boardDecisionAcceptPrompt(decision, zh) {
+    return buildHQStructuredPrompt(
+      boardDecisionHeader(decision, zh),
+      [],
+      zh ? '同意，按你的建议推进。' : 'Agreed — please proceed with your recommendation.'
+    );
+  }
+
   function knowledgeRefinePrompt(entryID, title, zh) {
     var cleanTitle = String(title || '').trim();
     if (zh) {
-      return '请精炼整理知识条目 ' + entryID + (cleanTitle ? '（' + cleanTitle + '）' : '') +
-        '：改为两段式结构——顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多保留 3 条代表性记录）；若该条目已随版本修复或不再适用，请直接建议退休并说明原因。';
+      return buildHQStructuredPrompt(
+        '**【知识库 · ' + entryID + '】**' + cleanTitle,
+        [],
+        '请精炼整理该条目：顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多 3 条）；若已过时请直接建议退休并说明原因。'
+      );
     }
-    return 'Please refine knowledge entry ' + entryID + (cleanTitle ? ' (' + cleanTitle + ')' : '') +
-      " into two parts: top 2–3 concise core rules, with remaining incident logs and citations consolidated under '## Evidence & history' (at most 3 representative entries). If it is already obsolete or fixed in a newer version, recommend retiring it with a brief reason.";
+    return buildHQStructuredPrompt(
+      '**[Knowledge · ' + entryID + ']**' + (cleanTitle ? ' ' + cleanTitle : ''),
+      [],
+      'Please refine this entry into two parts: top 2–3 concise core rules, with remaining logs/citations under "## Evidence & history" (at most 3). If obsolete, recommend retiring it with a brief reason.'
+    );
+  }
+
+  function knowledgeWriteUpPrompt(count, zh) {
+    var n = Math.max(0, Number(count) || 0);
+    if (zh) {
+      return buildHQStructuredPrompt(
+        '**【知识库 · 待提炼线索】**共 ' + n + ' 条',
+        [],
+        '请整理这些待提炼线索并写入知识库。'
+      );
+    }
+    return buildHQStructuredPrompt(
+      '**[Knowledge · Pending Notes]** ' + n + ' captured notes',
+      [],
+      'Please review and write up the pending captured notes into the knowledge base.'
+    );
   }
 
   function makeHubIcon(doc, kind, size) {
@@ -799,9 +923,7 @@
         recBtn.type = 'button';
         recBtn.setAttribute('data-testid', 'hq-board-reconcile');
         recBtn.onclick = function () {
-          opts.onPrefillHQ(zh
-            ? '请根据当前实况刷新并整理态势板（notes/board.md），补齐未入板窗格并核实待定事项。'
-            : 'Please reconcile and refresh the situation board (notes/board.md) against live panes and pending decisions.');
+          opts.onPrefillHQ(boardRefreshPrompt(zh));
         };
         left.appendChild(recBtn);
       }
@@ -1115,9 +1237,7 @@
               acc.type = 'button';
               acc.setAttribute('data-testid', 'hq-board-decision-accept-' + d.number);
               acc.onclick = function () {
-                opts.onPrefillHQ(zh
-                  ? '关于态势板 #' + d.number + '：同意，按你的建议推进。'
-                  : 'Regarding board #' + d.number + ': agreed, proceed with your recommendation.');
+                opts.onPrefillHQ(boardDecisionAcceptPrompt(d, zh));
               };
               actions.appendChild(acc);
             }
@@ -1125,7 +1245,7 @@
             rep.type = 'button';
             rep.setAttribute('data-testid', 'hq-board-decision-reply-' + d.number);
             rep.onclick = function () {
-              opts.onPrefillHQ(zh ? '关于态势板 #' + d.number + '：' : 'Regarding board #' + d.number + ': ');
+              opts.onPrefillHQ(boardDecisionReplyPrompt(d, zh));
             };
             actions.appendChild(rep);
             card.appendChild(actions);
@@ -3524,7 +3644,13 @@
     resolveKnowledgeBody: resolveKnowledgeBody,
     splitKnowledgeReading: splitKnowledgeReading,
     defaultKnowledgeReason: defaultKnowledgeReason,
+    buildHQStructuredPrompt: buildHQStructuredPrompt,
+    applyComposerPrefill: applyComposerPrefill,
+    boardRefreshPrompt: boardRefreshPrompt,
+    boardDecisionReplyPrompt: boardDecisionReplyPrompt,
+    boardDecisionAcceptPrompt: boardDecisionAcceptPrompt,
     knowledgeRefinePrompt: knowledgeRefinePrompt,
+    knowledgeWriteUpPrompt: knowledgeWriteUpPrompt,
     sortKnowledgeEntries: sortKnowledgeEntries,
     proposalCategoryLabel: proposalCategoryLabel,
     canAlwaysAllowProposal: canAlwaysAllowProposal,

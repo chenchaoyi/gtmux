@@ -1149,10 +1149,14 @@ extension HQWorkspaceTests {
         try await Task.sleep(nanoseconds: 100_000_000); host.layoutSubtreeIfNeeded()
         let keep = try XCTUnwrap(NativeUIProbe.find("hq-human-choice-0", in: host))
         let remove = try XCTUnwrap(NativeUIProbe.find("hq-human-choice-1", in: host))
+        let expectedKeep = HQPromptBuilder.humanInputReply(
+            prompt: "Keep the sample?", choice: "Keep", lang: L10n.shared.lang)
+        let expectedRemove = HQPromptBuilder.humanInputReply(
+            prompt: "Keep the sample?", choice: "Remove", lang: L10n.shared.lang)
         XCTAssertTrue(keep.accessibilityPerformPress())
-        XCTAssertEqual(store.draft, "Keep the sample?\nKeep")
+        XCTAssertEqual(store.draft, expectedKeep)
         XCTAssertTrue(remove.accessibilityPerformPress())
-        XCTAssertEqual(store.draft, "Keep the sample?\nRemove", "A second selection replaces only the untouched prepared reply")
+        XCTAssertEqual(store.draft, expectedRemove, "A second selection replaces only the untouched prepared reply")
         store.draft = "User-edited notes"
         XCTAssertTrue(keep.accessibilityPerformPress())
         XCTAssertEqual(store.draft, "User-edited notes")

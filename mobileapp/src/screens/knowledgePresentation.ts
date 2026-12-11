@@ -1,4 +1,5 @@
 import {KnowledgeEntry} from '../api/client';
+import {buildKnowledgeRefinePrompt} from '../ui/hqPrompt';
 import type {IconName} from '../ui/SettingsIcons';
 import type {Palette} from '../ui/theme';
 
@@ -213,9 +214,5 @@ export function defaultKnowledgeReason(
 }
 
 export function knowledgeRefinePrompt(entryID: string, title: string, zh: boolean): string {
-  const cleanTitle = title.trim();
-  if (zh) {
-    return `请精炼整理知识条目 ${entryID}${cleanTitle ? `（${cleanTitle}）` : ''}：改为两段式结构——顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多保留 3 条代表性记录）；若该条目已随版本修复或不再适用，请直接建议退休并说明原因。`;
-  }
-  return `Please refine knowledge entry ${entryID}${cleanTitle ? ` (${cleanTitle})` : ''} into two parts: top 2–3 concise core rules, with remaining incident logs and citations consolidated under '## Evidence & history' (at most 3 representative entries). If it is already obsolete or fixed in a newer version, recommend retiring it with a brief reason.`;
+  return buildKnowledgeRefinePrompt({entryID, title, zh});
 }

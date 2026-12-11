@@ -21,6 +21,7 @@ import {Agent} from '../api/types';
 import {useModalEscape} from '../keys/useModalEscape';
 import {darkCodeBackground} from '../ui/codeReading';
 import {DisclosureChevron} from '../ui/DisclosureChevron';
+import {buildBoardRefreshPrompt} from '../ui/hqPrompt';
 import {CheckIcon, ReloadIcon, SearchIcon} from '../ui/Icons';
 import {READING_WIDTH} from '../ui/layout';
 import {LoadingMark} from '../ui/LoadingMark';
@@ -427,10 +428,7 @@ export function BoardSheet({
   );
   const showReconcileUrgent = Boolean(structured && (structured.freshness.stale || hasDrift));
 
-  const reconcilePrompt = t(
-    'Please reconcile the situation board against the current live fleet and update any stale or missing panes.',
-    '请核对当前在线窗格与态势板，更新过期或未入板的状态。',
-  );
+  const reconcilePrompt = buildBoardRefreshPrompt(zh);
 
   // On iOS pageSheet modals, the system already insets the top edge; Android modals are
   // full-screen and need top safe-area padding so the header clears the status bar.

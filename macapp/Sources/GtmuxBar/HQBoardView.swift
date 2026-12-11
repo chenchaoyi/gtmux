@@ -666,7 +666,11 @@ struct HQBoardView: View {
 
     @ViewBuilder
     private func decisionCard(_ item: BoardDecision, p: Theme.Palette) -> some View {
-        let replyPrompt = "#\(item.number) \(item.headline)\n"
+        let replyPrompt = HQPromptBuilder.boardDecisionReply(
+            number: item.number,
+            headline: item.headline,
+            lang: l10n.lang
+        )
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 if item.number > 0 {

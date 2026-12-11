@@ -45,6 +45,7 @@ final class HQWorkspaceStore: ObservableObject {
     private var visible = false
     private var generation = 0
     private var preparedHumanDrafts: [HQWorkspaceSelection: String] = [:]
+    private var preparedHumanChoices: [HQWorkspaceSelection: String] = [:]
     private var replyTargets: [HQWorkspaceSelection: String] = [:]
     private var drafts: [HQWorkspaceSelection: String] = [:]
     private var oldMessages: [HQWorkspaceMessage] = []
@@ -324,13 +325,18 @@ final class HQWorkspaceStore: ObservableObject {
             error = L10n.shared.tr("This question has changed. Reload it before replying.", "问题已更新，请重新读取后答复。")
             return
         }
-        let response = question.prompt + "\n" + choice
+        let response = HQPromptBuilder.humanInputReply(
+            prompt: question.prompt,
+            choice: choice,
+            lang: L10n.shared.lang
+        )
         guard draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft == preparedHumanDrafts[selection] else {
             error = L10n.shared.tr("Keep or send your current draft before choosing a reply.", "请先处理当前草稿，再选择答复。")
             return
         }
         draft = response
         preparedHumanDrafts[selection] = response
+        preparedHumanChoices[selection] = choice
         replyTargets[selection] = question.id
         composerFocusSerial &+= 1
     }
@@ -338,8 +344,7 @@ final class HQWorkspaceStore: ObservableObject {
     var preparedHumanChoice: String? {
         guard let question = currentMatter?.userInput, replyTargets[selection] == question.id,
               draft == preparedHumanDrafts[selection] else { return nil }
-        let prefix = question.prompt + "\n"
-        return draft.hasPrefix(prefix) ? String(draft.dropFirst(prefix.count)) : nil
+        return preparedHumanChoices[selection]
     }
 
     /// Sends a dedicated scoped status-check request to HQ without touching the user's unsent draft.
@@ -384,6 +389,7 @@ final class HQWorkspaceStore: ObservableObject {
             self.drafts[origin] = ""
             self.replyTargets.removeValue(forKey: origin)
             self.preparedHumanDrafts.removeValue(forKey: origin)
+            self.preparedHumanChoices.removeValue(forKey: origin)
             self.retrySubmission = nil
             if self.selection == origin {
                 self.draft = ""

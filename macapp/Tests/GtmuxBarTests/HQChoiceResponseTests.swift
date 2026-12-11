@@ -11,8 +11,10 @@ import XCTest
         defer { store.stop() }
         let question = try XCTUnwrap(store.currentMatter?.userInput)
         let serial = store.composerFocusSerial
+        let expectedDone = HQPromptBuilder.humanInputReply(
+            prompt: question.prompt, choice: "Done", lang: L10n.shared.lang)
         store.prepareHumanReply(question, choice: "Done")
-        XCTAssertEqual(store.draft, question.prompt + "\nDone")
+        XCTAssertEqual(store.draft, expectedDone)
         XCTAssertEqual(store.preparedHumanChoice, "Done")
         XCTAssertEqual(store.composerFocusSerial, serial + 1)
         XCTAssertTrue(fake.actions.isEmpty)
@@ -56,7 +58,10 @@ import XCTest
         try await HQChoiceTestSupport.waitUntil { !store.sourcesLoading }
         XCTAssertEqual(store.snapshot?.revision, 2)
         XCTAssertEqual(store.currentMatter?.userInput?.answerId, "saved-reply")
-        XCTAssertEqual(store.draft, question.prompt + "\nDone")
+        XCTAssertEqual(
+            store.draft,
+            HQPromptBuilder.humanInputReply(prompt: question.prompt, choice: "Done", lang: L10n.shared.lang)
+        )
         XCTAssertTrue(fake.actions.isEmpty)
     }
     func testSourceTimeoutDoesNotBecomeTheQuestionOrDraftError() async throws {

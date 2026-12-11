@@ -812,50 +812,27 @@ struct HQInsightsView: View {
         l10n: L10n
     ) -> String {
         if let rec = recommendation {
-            var lines = [
-                l10n.tr(
-                    "Let's discuss this Session Insights coaching recommendation (\(review.id)):",
-                    "请帮我一起讨论这条会话洞察复盘建议（\(review.id)）："
-                ),
-                "- \(rec.title) [@\(rec.topic)]",
-                "- \(rec.lesson)",
-            ]
-            if !rec.evidence.isEmpty {
-                lines.append(l10n.tr("- Evidence: \(rec.evidence)", "- 依据：\(rec.evidence)"))
-            }
-            lines.append(
-                l10n.tr(
-                    "How should we apply or refine this rule in our workflow?",
-                    "请评估这条建议是否值得落地到工作流或 HQ 知识库，并给出具体执行步骤。"
-                )
+            return HQPromptBuilder.insightsRecommendation(
+                reviewID: review.id,
+                topic: rec.topic,
+                title: rec.title,
+                lesson: rec.lesson,
+                evidence: rec.evidence,
+                lang: l10n.lang
             )
-            return lines.joined(separator: "\n")
         }
 
-        var lines: [String] = [
-            l10n.tr(
-                "Let's review my latest Session Insights Coaching Review (\(review.id), \(review.days == 0 ? "all time" : "last \(review.days)d")):",
-                "请和我一起复盘最新的会话洞察深度复盘（\(review.id)，\(review.days == 0 ? "全部时间" : "近 \(review.days) 天")）："
-            ),
-        ]
-        if !review.headline.isEmpty {
-            lines.append(review.headline)
-        }
-        if !review.improvements.isEmpty {
-            let topIssues = review.improvements.prefix(2).map(\.title).joined(separator: "; ")
-            lines.append(l10n.tr("Key friction: \(topIssues)", "主要摩擦：\(topIssues)"))
-        }
-        if !review.recommendations.isEmpty {
-            let topRecs = review.recommendations.prefix(2).map(\.title).joined(separator: "; ")
-            lines.append(l10n.tr("Suggested actions: \(topRecs)", "可执行建议：\(topRecs)"))
-        }
-        lines.append(
-            l10n.tr(
-                "Which 1-2 workflow changes should we prioritize first?",
-                "建议优先落地哪 1-2 项改进，以及哪些规则值得沉淀进 HQ 知识库？"
-            )
+        let daysLabel = review.days == 0
+            ? l10n.tr("all time", "全部时间")
+            : l10n.tr("last \(review.days)d", "近 \(review.days) 天")
+        return HQPromptBuilder.insightsReview(
+            reviewID: review.id,
+            daysLabel: daysLabel,
+            headline: review.headline,
+            friction: Array(review.improvements.prefix(2).map(\.title)),
+            actions: Array(review.recommendations.prefix(2).map(\.title)),
+            lang: l10n.lang
         )
-        return lines.joined(separator: "\n")
     }
 
     // MARK: - Activity Heatmap & Agent Share

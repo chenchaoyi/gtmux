@@ -5107,13 +5107,28 @@
     if (!hq || !paneCanInput(hq.pane_id)) return false;
     openAgent(hq, 'chat');
     if (paneComposer && paneComposer.el) {
-      var ta = paneComposer.el.querySelector('textarea');
-      if (ta) {
-        if (!ta.value || !ta.value.trim()) {
-          ta.value = text;
-          ta.dispatchEvent(new Event('input', {bubbles: true}));
+      if (window.GtmuxHQHub && typeof window.GtmuxHQHub.applyComposerPrefill === 'function') {
+        window.GtmuxHQHub.applyComposerPrefill(paneComposer, text);
+      } else {
+        if (typeof paneComposer.focus === 'function') paneComposer.focus();
+        var ta = paneComposer.input || paneComposer.el.querySelector('textarea');
+        if (ta) {
+          if (!ta.value || !ta.value.trim()) {
+            ta.value = text;
+            ta.dispatchEvent(new Event('input', {bubbles: true}));
+          }
+          var placeCaretAtEnd = function () {
+            if (ta.isConnected === false) return;
+            if (typeof paneComposer.focus === 'function') paneComposer.focus();
+            else ta.focus();
+            var end = ta.value.length;
+            if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(end, end);
+            ta.scrollTop = ta.scrollHeight;
+          };
+          placeCaretAtEnd();
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(placeCaretAtEnd);
+          setTimeout(placeCaretAtEnd, 0);
         }
-        ta.focus();
       }
     }
     return true;
@@ -5556,6 +5571,7 @@
           canPrefill: canPrefill,
           onBack: loadList,
           onPrefill: function (text) {
+            sheet.restoreFocus = false;
             sheet.el.close();
             prefillHQComposer(text);
           },
@@ -5568,6 +5584,7 @@
     function focusHQHubPane(pane) {
       if (!pane) return;
       var target = byId(lastAgents, pane) || {pane_id: pane, source: 'tmux'};
+      sheet.restoreFocus = false;
       sheet.el.close();
       if (WB.on && isWide()) {
         var tile = addTile(target);
@@ -5601,6 +5618,7 @@
           },
           onFocusPane: focusHQHubPane,
           onPrefillHQ: function (promptText) {
+            sheet.restoreFocus = false;
             sheet.el.close();
             prefillHQComposer(promptText);
           },
@@ -6047,6 +6065,7 @@
         onGenerateReview: generateInsightsReview,
         onSaveKB: saveInsightsRecommendation,
         onDiscussHQ: function (promptText) {
+          sheet.restoreFocus = false;
           sheet.el.close();
           if (!prefillHQComposer(promptText)) {
             var hqList = lastAgents.filter(isHQPane);
@@ -6562,12 +6581,20 @@
             : (entry.title || '');
           var prompt = window.GtmuxHQHub && typeof window.GtmuxHQHub.knowledgeRefinePrompt === 'function'
             ? window.GtmuxHQHub.knowledgeRefinePrompt(entry.id, titleText, ZH)
-            : (ZH ? '请精炼整理知识条目 ' + entry.id + '：' : 'Please refine knowledge entry ' + entry.id + ': ');
+            : (ZH
+              ? '> **【知识库 · ' + entry.id + '】**' + titleText + '\n\n请精炼整理该条目：顶部保留 2–3 条简明核心规则，其余历史排查经过与出处归并到「## 证据与历史」（最多 3 条）；若已过时请直接建议退休并说明原因。'
+              : '> **[Knowledge · ' + entry.id + ']**' + (titleText ? ' ' + titleText : '') + '\n\nPlease refine this entry into two parts: top 2–3 concise core rules, with remaining logs/citations under "## Evidence & history" (at most 3). If obsolete, recommend retiring it with a brief reason.');
           prefillHQComposer(prompt);
         },
         onAskHQWriteUp: function (cands) {
           closeKnowledgeWorkspace();
-          prefillHQComposer(ZH ? '请整理待提炼线索（共 ' + cands.length + ' 条）并写入知识库。' : 'Please review and write up the ' + cands.length + ' pending captured notes into the knowledge base.');
+          var n = Array.isArray(cands) ? cands.length : 0;
+          var prompt = window.GtmuxHQHub && typeof window.GtmuxHQHub.knowledgeWriteUpPrompt === 'function'
+            ? window.GtmuxHQHub.knowledgeWriteUpPrompt(n, ZH)
+            : (ZH
+              ? '> **【知识库 · 待提炼线索】**共 ' + n + ' 条\n\n请整理这些待提炼线索并写入知识库。'
+              : '> **[Knowledge · Pending Notes]** ' + n + ' captured notes\n\nPlease review and write up the pending captured notes into the knowledge base.');
+          prefillHQComposer(prompt);
         },
         onStartAction: function (op, entry) {
           var isSens = !!(entry && (entry.sensitive || entry.encrypted));

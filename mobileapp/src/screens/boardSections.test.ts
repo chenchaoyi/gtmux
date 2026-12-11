@@ -171,8 +171,11 @@ describe('askItems', () => {
   });
   it('quotes an item back to HQ by number and head, in the reader’s language', () => {
     const [first] = askItems(body);
-    expect(askQuote(first, true)).toBe('态势板「还等你定的」第 1 条（折中还是纯指路 —— 我建议折中。devcli generate-skills 只把描述搬进 skill，）：');
-    expect(askQuote(first, false).startsWith('Board "Still waiting on you" #1 (')).toBe(true);
+    expect(askQuote(first, true)).toBe(
+      '> **【态势板 · 待定 #1】**折中还是纯指路 —— 我建议折中。devcli generate-skills 只把描述搬进 skill，\n\n我的回复：',
+    );
+    expect(askQuote(first, false).startsWith('> **[Situation Board · Decision #1]** ')).toBe(true);
+    expect(askQuote(first, false).endsWith('\n\nMy reply: ')).toBe(true);
     expect(askHead('a'.repeat(80)).endsWith('…')).toBe(true);
   });
   it('passes over prose and fences, and an empty section has no items', () => {
@@ -191,7 +194,7 @@ describe('HQ startup runbook examples', () => {
       groups: ['Quick decisions', 'Actions only you can take'],
       head: 'Retry the import? I suggest waiting.',
       detail: 'The input is still being checked.',
-      quote: 'Board "Still waiting on you" #2 (Retry the import? I suggest waiting.): ',
+      quote: '> **[Situation Board · Decision #2]** Retry the import? I suggest waiting.\n\nMy reply: ',
     },
     {
       lang: 'zh',
@@ -199,7 +202,7 @@ describe('HQ startup runbook examples', () => {
       groups: ['一句话就能定的', '要你动手的'],
       head: '现在重试导入吗？我建议先等。',
       detail: '正在核对输入。',
-      quote: '态势板「还等你定的」第 2 条（现在重试导入吗？我建议先等。）：',
+      quote: '> **【态势板 · 待定 #2】**现在重试导入吗？我建议先等。\n\n我的回复：',
     },
   ])('reads the shipped $lang legacy board example', ({lang, heading, groups, head, detail, quote}) => {
     const runbook = resolve(__dirname, '../../../internal/hq/playbook', lang, 'startup.md');

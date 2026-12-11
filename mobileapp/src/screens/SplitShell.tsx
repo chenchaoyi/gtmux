@@ -179,11 +179,14 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
     );
   } else if (selection?.kind === 'hq') {
     hasMainHeader = true;
+    const hqPrefill = selection.prefill
+      ? {text: selection.prefill, at: selectionRevision || 1}
+      : undefined;
     main = (
       <HQView
         key="hq"
         agent={selection.agent}
-        prefill={selection.prefill}
+        prefill={hqPrefill}
         openResource={selection.openResource}
         layout={regular ? 'regular' : 'compact'}
         showInspector={hqInspectorFits(width, effectiveHidden)}

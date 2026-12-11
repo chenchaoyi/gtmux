@@ -46,18 +46,48 @@ struct MultilineMessageField: NSViewRepresentable {
         guard let note = scroll.documentView as? MessageTextView else { return }
         note.isEditable = isEnabled
         note.isSelectable = isEnabled
+        let focusKeyChanged = focusKey != nil && context.coordinator.focusKey != focusKey
+        if focusKeyChanged {
+            context.coordinator.focusKey = focusKey
+            note.focusPending = true
+        }
         // Do not replace text during composition or ordinary cursor movement.
         if note.string != text && !note.hasMarkedText() {
+            let oldLen = (note.string as NSString).length
+            let newLen = (text as NSString).length
             let selection = note.selectedRange()
             note.string = text
-            note.setSelectedRange(NSRange(location: min(selection.location, (text as NSString).length), length: 0))
+            let moveToEnd =
+                oldLen == 0
+                || (selection.location == 0 && newLen > oldLen)
+                || selection.location >= oldLen
+                || focusKeyChanged
+            let targetLocation = moveToEnd ? newLen : min(selection.location, newLen)
+            let targetRange = NSRange(location: targetLocation, length: 0)
+            note.setSelectedRange(targetRange)
+            if moveToEnd {
+                note.moveCaretToEndOnFocus = true
+                note.scrollCaretToVisible(targetRange)
+                DispatchQueue.main.async { [weak note] in
+                    guard let note, !note.hasMarkedText() else { return }
+                    let end = (note.string as NSString).length
+                    if note.selectedRange().location == end {
+                        note.scrollCaretToVisible(NSRange(location: end, length: 0))
+                    }
+                }
+            }
+        } else if focusKeyChanged, !note.string.isEmpty, !note.hasMarkedText() {
+            // Re-focusing a prefilled composer whose caret sits at 0 moves it to the end.
+            if note.selectedRange().location == 0 {
+                let endRange = NSRange(location: (note.string as NSString).length, length: 0)
+                note.setSelectedRange(endRange)
+                note.moveCaretToEndOnFocus = true
+                note.scrollCaretToVisible(endRange)
+            }
         }
         if note.font?.pointSize != fontSize { note.font = .systemFont(ofSize: fontSize) }
         note.canSend = canSend
         note.onSend = onSend
-        if let focusKey, context.coordinator.focusKey != focusKey {
-            context.coordinator.focusKey = focusKey; note.focusPending = true
-        }
         if isEnabled && note.focusPending {
             DispatchQueue.main.async { note.focusIfNeeded() }
         }
@@ -79,9 +109,32 @@ struct MultilineMessageField: NSViewRepresentable {
 
 class MessageTextView: NSTextView {
     var focusPending = false
+    var moveCaretToEndOnFocus = false
     override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); focusIfNeeded() }
+    func scrollCaretToVisible(_ range: NSRange) {
+        if let container = textContainer {
+            layoutManager?.ensureLayout(for: container)
+        }
+        scrollRangeToVisible(range)
+    }
     func focusIfNeeded() {
-        if isEditable, focusPending, let window, window.makeFirstResponder(self) { focusPending = false }
+        if isEditable, focusPending, let window, window.makeFirstResponder(self) {
+            focusPending = false
+            let shouldMoveToEnd = moveCaretToEndOnFocus || (!string.isEmpty && selectedRange().location == 0)
+            moveCaretToEndOnFocus = false
+            if shouldMoveToEnd && !hasMarkedText() {
+                let endRange = NSRange(location: (string as NSString).length, length: 0)
+                setSelectedRange(endRange)
+                scrollCaretToVisible(endRange)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, !self.hasMarkedText() else { return }
+                    let latestEnd = (self.string as NSString).length
+                    if self.selectedRange().location == latestEnd {
+                        self.scrollCaretToVisible(NSRange(location: latestEnd, length: 0))
+                    }
+                }
+            }
+        }
     }
     var canSend: () -> Bool = { false }
     var onSend: () -> Void = {}
