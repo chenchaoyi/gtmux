@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.256',
+    en: [
+      '- Smoother HQ Calibration & Insights across iPhone, iPad, Web, and macOS: fixed background refetch loops in Mobile Calibration and Insights, fixed Web omission submission refresh and mobile header layout, added review-level "Discuss with HQ" on Mobile, unified Auto / Active / Quiet labels across all surfaces, and protected existing drafts with a clear notice when prefilling HQ messages.',
+      '- More accurate Session Insights & HQ wake filtering: excluded Codex boilerplate instructions and gtmux system/coordination messages from human prompt statistics so prompt counts, turn averages, and skill usage stay accurate, while preserving human prompts sent from the macOS Screenshot Editor and CLI.',
+      '- Rock-solid macOS HQ workspace, scrolling screenshots & proactive HQ: resizing the HQ conversation window now keeps tail followers anchored at the latest message, scrolling capture cleans up cleanly on early cancellation with smoother sticky-footer stitching, and proactive HQ checks respect Away status, user-muted categories, and agent-only branch hygiene.',
+    ],
+    zh: [
+      '- 全端 HQ 调教与洞察体验大幅提速与加固（iPhone / iPad / Web / macOS）：消除移动端校准与洞察的重复轮询刷新，修复 Web 提交漏报后视图清空与手机窄屏顶栏溢出，移动端洞察新增总结级「和 HQ 讨论」入口，统一全端「自动 / 保持提醒 / 静音」文案，并在已有未发送草稿时给出清晰的保留提示。',
+      '- 会话洞察（Session Insights）与系统唤醒过滤更精准：将 Codex 模板指令与 gtmux 系统/协作信封从人类提问统计中干净剥离，消除过夜唤醒对提问轮次的虚高影响，同时完整保留通过 macOS 截图编辑器与 CLI 发送的真实人类消息。',
+      '- macOS 对话窗口、滚动长截图与主动式 HQ 更稳健：调整 HQ 对话窗口高度时自动保持尾端跟随最新消息，滚动截图提前取消不再残留采集流并优化底部固定栏拼接，主动式 HQ 更准确尊重离开状态、用户静音偏好与并发防冲突门禁。',
+    ],
+  },
+  {
     version: '1.0.255',
     en: [
       '- Unified HQ Decisions & Calibration across macOS, iPhone, iPad, Web, and CLI: Blocking decisions always surface above non-blocking HQ Suggestions, dismissing a suggestion lets you leave an optional note, stale advice expires cleanly after 7 days, and the new HQ Calibration view inside Knowledge lets you tune each category (Auto / Active / Quiet), report missed alerts, and save recurring feedback to HQ Knowledge in one tap.',
