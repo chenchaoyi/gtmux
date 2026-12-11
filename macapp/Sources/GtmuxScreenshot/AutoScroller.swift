@@ -291,7 +291,7 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
     }
 
     func startStreamForTesting(
-        prepare: () throws -> ScrollStreamBox,
+        prepare: () async throws -> ScrollStreamBox,
         onProgress: @escaping (ScrollCaptureProgress) -> Void = { _ in },
         onStopped: @escaping (Error?) -> Void = { _ in }
     ) async throws {
@@ -308,9 +308,9 @@ public final class ScrollingCaptureEngine: NSObject, SCStreamOutput, SCStreamDel
         stateLock.withLock { stream != nil }
     }
 
-    private func startPreparedStream(prepare: () throws -> ScrollStreamBox) async throws {
+    private func startPreparedStream(prepare: () async throws -> ScrollStreamBox) async throws {
         do {
-            let box = try prepare()
+            let box = try await prepare()
             let shouldStart: Bool = stateLock.withLock {
                 guard !self.cancelled else {
                     self.active = false

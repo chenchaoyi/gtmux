@@ -6859,7 +6859,8 @@
     "cases": [
       "MC-HQ-CHOICE",
       "MC-HQ-WINDOW",
-      "MC-HQ-READ"
+      "MC-HQ-READ",
+      "R2H-001"
     ],
     "selectors": [
       "class ChoiceFixture",
@@ -7051,7 +7052,8 @@
       "PHP2-005",
       "PHP5-004",
       "UDC-006",
-      "SUH-004"
+      "SUH-004",
+      "R2H-001"
     ],
     "selectors": [
       "testProposalDecodingWithAndWithoutProposalsField",
@@ -7137,7 +7139,8 @@
       "MSH-003",
       "MSH-004",
       "SUH-005",
-      "R3H-003"
+      "R3H-003",
+      "R2H-001"
     ],
     "selectors": [
       "testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions",
@@ -7425,7 +7428,8 @@
       "SCW-004",
       "SMR-004",
       "MACS-002",
-      "MSH-003"
+      "MSH-003",
+      "R2H-001"
     ],
     "selectors": [
       "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",

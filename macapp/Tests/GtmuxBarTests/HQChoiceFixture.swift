@@ -34,12 +34,12 @@ final class ChoiceFixture: HQWorkspaceServing, @unchecked Sendable {
     func snapshot() throws -> HQWorkspaceSnapshot {
         var old = try summary()
         old.sourcesIncluded = true
-        gate?.wait()
+        _ = gate?.wait(timeout: .now() + 5)
         if failSources { throw HQWorkspaceError.timeout }
         return old
     }
     func detail(_ scope: String, before: UInt64?, earlier: Int) throws -> HQWorkspaceDetail {
-        detailGate?.wait()
+        _ = detailGate?.wait(timeout: .now() + 5)
         var result: HQWorkspaceDetail = choiceDecode(
             #"{"schema":1,"messages":[],"turns":[],"earlier_available":false,"changes":[],"events":[],"warnings":[]}"#
         )

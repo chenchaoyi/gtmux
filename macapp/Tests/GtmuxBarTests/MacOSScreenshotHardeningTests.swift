@@ -416,6 +416,40 @@ final class MacOSScreenshotHardeningTests: XCTestCase {
         XCTAssertFalse(scroller2.isRunning, "auto-scroll must never start after mid-startup cancellation")
     }
 
+    // Order-independent async one-shot latch that avoids lost wakeups and never blocks
+    // a Swift Concurrency cooperative thread on DispatchSemaphore.wait().
+    private final class AsyncSignal: @unchecked Sendable {
+        private let lock = NSLock()
+        private var signaled = false
+        private var waiters: [CheckedContinuation<Void, Never>] = []
+
+        func signal() {
+            let pending: [CheckedContinuation<Void, Never>] = lock.withLock {
+                if signaled { return [] }
+                signaled = true
+                let copy = waiters
+                waiters.removeAll()
+                return copy
+            }
+            for cont in pending {
+                cont.resume()
+            }
+        }
+
+        func wait() async {
+            await withCheckedContinuation { cont in
+                let alreadySignaled: Bool = lock.withLock {
+                    if signaled { return true }
+                    waiters.append(cont)
+                    return false
+                }
+                if alreadySignaled {
+                    cont.resume()
+                }
+            }
+        }
+    }
+
     func testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream() async throws {
         // 1. Cancel before stream assignment prevents startCapture() from ever running.
         let engine1 = ScrollingCaptureEngine(pointWidth: 320, scale: 2, maxHeight: 2000)
@@ -426,13 +460,9 @@ final class MacOSScreenshotHardeningTests: XCTestCase {
                 startCapture: { startCount1 += 1 },
                 stopCapture: { stopCount1 += 1 }
             )
-            // Simulate concurrent cancel() arriving before stream assignment completes.
-            let sema = DispatchSemaphore(value: 0)
-            Task.detached {
-                await engine1.cancel()
-                sema.signal()
-            }
-            sema.wait()
+            // Simulate concurrent cancel() arriving before stream assignment completes
+            // without blocking a cooperative thread.
+            await engine1.cancel()
             return box
         })
         XCTAssertEqual(startCount1, 0, "startCapture must not be invoked when engine was cancelled before assignment")
@@ -444,18 +474,15 @@ final class MacOSScreenshotHardeningTests: XCTestCase {
         let lock = NSLock()
         var stopCallsAfterStart = 0
         var startFinished = false
-        var startEnteredCont: CheckedContinuation<Void, Never>?
-        var releaseStartCont: CheckedContinuation<Void, Never>?
+        let startEntered = AsyncSignal()
+        let releaseStart = AsyncSignal()
 
         let startTask = Task {
             try await engine2.startStreamForTesting(prepare: {
                 ScrollStreamBox(
                     startCapture: {
-                        startEnteredCont?.resume()
-                        startEnteredCont = nil
-                        await withCheckedContinuation { cont in
-                            releaseStartCont = cont
-                        }
+                        startEntered.signal()
+                        await releaseStart.wait()
                         lock.withLock { startFinished = true }
                     },
                     stopCapture: {
@@ -469,12 +496,9 @@ final class MacOSScreenshotHardeningTests: XCTestCase {
             })
         }
 
-        await withCheckedContinuation { cont in
-            startEnteredCont = cont
-        }
+        await startEntered.wait()
         await engine2.cancel()
-        releaseStartCont?.resume()
-        releaseStartCont = nil
+        releaseStart.signal()
         try await startTask.value
 
         XCTAssertEqual(lock.withLock { stopCallsAfterStart }, 1, "stream cancelled mid-startCapture must be stopped once startCapture completes")

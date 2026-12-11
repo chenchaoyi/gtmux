@@ -80,7 +80,7 @@ private final class ProposalFakeClient: HQWorkspaceServing, @unchecked Sendable 
         if let gate {
             await withCheckedContinuation { cont in
                 DispatchQueue.global(qos: .userInitiated).async {
-                    gate.wait()
+                    _ = gate.wait(timeout: .now() + 5)
                     cont.resume()
                 }
             }
