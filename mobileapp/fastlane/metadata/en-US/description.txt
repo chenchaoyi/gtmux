@@ -6,13 +6,13 @@ Sessions and replies
 • Use function keys and modifier combinations when a session needs keyboard input. Input access is controlled separately from viewing.
 
 HQ and knowledge
-Follow ongoing matters, decisions and recent results in HQ. Open the situation board to search and jump directly to panes, or check host CPU, memory and load. Talk to HQ and send files from the same view. HQ can dispatch work within your authorization and keep project context, reusable standing rules and feedback in a searchable, editable local knowledge base.
+Follow ongoing matters, decisions, suggestions and recent results in HQ. Open the situation board to search and jump directly to panes, or check host CPU, memory and load. Talk to HQ and send files from the same view. HQ can dispatch work within your authorization, keep project context, reusable standing rules and feedback in a searchable, editable local knowledge base, and let you tune reminder categories in HQ Calibration.
 
 Trace, files and previews
 Review a session by conversation turn, tool call and recorded context. Search the records, inspect individual calls and read code with syntax highlighting. Open local files from conversations, including formatted Markdown, HTML reports, PDFs and images, or preview local web servers running on your host. HTML interaction requires your permission for each file.
 
-Usage and notifications
-Check the limits, reset times and usage records available from supported agents. Add usage widgets to the iPhone or iPad Home Screen or Lock Screen. Receive notifications when your attention is needed or a task finishes, and follow session state through Live Activities.
+Usage, insights and notifications
+Check the limits, reset times and usage records available from supported agents, and review Session Insights across prompt effectiveness, skills and tool reliability. Add usage widgets to the iPhone or iPad Home Screen or Lock Screen. Receive notifications when your attention is needed or a task finishes, and follow session state through Live Activities.
 
 Connections
 Pair with multiple servers, import servers already paired on your host, or open a limited session-sharing link. Sharing can be revoked, and terminal input must be enabled separately. iPad supports a sidebar layout and hardware keyboard shortcuts. English and Simplified Chinese are included.
