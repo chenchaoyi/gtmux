@@ -1,0 +1,113 @@
+{
+  "id": "selftest-v255-ui-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity self-test audit owner",
+    "date": "2026-12-11",
+    "decision": "Fix all Round 1 P0-P3 Web, macOS (including CI flake), and Mobile/iPad bugs, mobile viewport/UI-CRAFT defects, request storms, draft/caret races, and EN/ZH terminology parity.",
+    "notes": "Cross-surface hardening PR paired with selftest-v255-core-ci."
+  },
+  "cases": [
+    {
+      "id": "SUH-001",
+      "layer": "L2",
+      "description": "Web HQ Calibration unwraps {id, snapshot} on omission submit, preserves omissionDraft on failure, posts valid best-practices/corrections topics on Save to KB, falls back to item.why, keeps subtabs on KB error, shows non-blocking draft-preserved notice, and aligns ZH Active toggle label",
+      "setup": "Create synthetic DOM and fetch fixtures in hq-hub.test.cjs and app.test.cjs covering omission success/failure, Save to KB for taken/declined/omission items, KB error rendering, and prefill into occupied composer.",
+      "action": "Invoke reportCalibrationOmission, saveFeedbackToKB, renderCalibrationPanel, and applyComposerPrefill.",
+      "expected": "Omission success unwraps .snapshot and updates tally/categories/recent_feedback; failure preserves typed what/why draft; Save to KB sends best-practices for taken and corrections for declined/omission without calling invalid preferences topic; occupied prefill preserves existing draft and reports preservedExisting; ZH normal label reads \u4fdd\u6301\u63d0\u9192.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs",
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "SUH-002",
+      "layer": "L2",
+      "description": "Web mobile viewport and UI-CRAFT fixes prevent 390px horizontal overflow in #bar .bar-inner, keep touch composer Send on one row, use 14px SVG chevrons on details summaries, and balance mobile .dialog-head vertical padding",
+      "setup": "Inspect style.css rules and render KB candidates and Matters group summaries in DOM unit tests.",
+      "action": "Check mobile media query rules for #bar .bar-inner, .cx-input, and .dialog-head, and inspect rendered <summary> elements in hq-hub.js and hq-matter.js.",
+      "expected": "Mobile header wraps/clamps within 390px; .cx-input uses flex: 1 1 0; .hq-kb-candidates-summary and .hq-matters-group-summary render 14px SVG chevrons instead of bare browser markers; mobile .dialog-head has symmetric vertical padding.",
+      "planned_files": [
+        "internal/server/web/web-ui-craft-hardening.test.cjs",
+        "internal/server/web/hq-matter.test.cjs",
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "SUH-003",
+      "layer": "L2",
+      "description": "macOS HQ conversation re-anchors to tail on viewport resize when already following tail, scopes scroll-intent notifications to its own NSScrollView, stabilizes HQWorkspaceTests resize timing, and shows an occupied-draft banner",
+      "setup": "Mount HQWorkspaceConversationView in HQWorkspaceTests with a 50-message conversation resized during and after tail reveal, and prepare a prefill while .conversation holds an unsent draft.",
+      "action": "Shrink the window during/after reveal, post scroll notification from a sibling NSScrollView, and invoke prepareExistingWorkReview with an existing draft.",
+      "expected": "Conversation stays anchored at tail across viewport shrink; sibling scroll notifications do not cancel reveal; occupied draft sets store notice banner and copies prompt to pasteboard cleanly.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQConversationScrollIntentTests.swift"
+      ]
+    },
+    {
+      "id": "SUH-004",
+      "layer": "L2",
+      "description": "macOS HQ Calibration refreshes after proposal actions and toolbar refresh, resets subtab on sidebar Knowledge click, prevents multi-row Save-to-KB races, drops hidden proposal notes, avoids stale caret-end jumps, and aligns ZH toggle copy",
+      "setup": "Construct HQWorkspaceStore, HQCalibrationView, HQProposalRow, and MultilineMessageField fixtures in swift test.",
+      "action": "Act on a proposal, toggle Hide note, trigger concurrent feedback saves, refresh while on Calibration, and update MultilineMessageField while already focused.",
+      "expected": "Calibration reloads after actOnProposal and refreshCurrent(); hidden proposal notes are not forwarded; concurrent saves track IDs independently; stale moveCaretToEndOnFocus does not jump caret from middle; ZH Active label reads \u4fdd\u6301\u63d0\u9192.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQPrefillPromptTests.swift"
+      ]
+    },
+    {
+      "id": "SUH-005",
+      "layer": "L2",
+      "description": "macOS screenshot hardening guards 180ms auto-scroll against early stop, excludes NSStatusBarWindow from hasOtherVisibleWindows, avoids retain cycle in keyWindowObserver, and ignores key-repeat on mode toggles",
+      "setup": "Unit-test ScreenshotFocusPolicy/hasOtherVisibleWindows window filtering, ScreenshotScrollSession early cancel, and key-repeat shortcut handling.",
+      "action": "Evaluate visible window filter with status-bar window only, cancel scroll session before 180ms, and send repeat S/D/A key events.",
+      "expected": "Status-bar window alone does not count as another visible app window; cancelling before 180ms never starts AutoScroller; key-repeat events do not oscillate modes.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift",
+        "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift"
+      ]
+    },
+    {
+      "id": "SUH-006",
+      "layer": "L2",
+      "description": "Mobile eliminates HQ Calibration 3s abort/refetch storm and Insights infinite refetch loop, adds Review-level Discuss with HQ in InsightsSheet, and handles Calibration 404/401/403 cleanly",
+      "setup": "Render KnowledgeSheet (Calibration tab) across parent re-renders with stable/unstable callbacks, render InsightsSheet with mock client, and simulate 404/403 responses from client.hqCalibration().",
+      "action": "Re-render parent while calibration request is in flight, open InsightsSheet and tap Review-level Discuss with HQ, and test 404/403 responses.",
+      "expected": "Calibration loads once without abort storm; Insights fetches once per (days, agent) query instead of looping; Review-level Discuss with HQ calls onDiscussWithHQ with buildInsightsReviewPrompt; 404/403 renders localized unsupported/auth state instead of fake 0/0/0/0 empty snapshot.",
+      "planned_files": [
+        "mobileapp/src/screens/KnowledgeSheet.test.tsx",
+        "mobileapp/src/screens/InsightsSheet.test.tsx",
+        "mobileapp/src/ui/hqPrompt.test.ts"
+      ]
+    },
+    {
+      "id": "SUH-007",
+      "layer": "L2",
+      "description": "Mobile Composer preserves pending end-caret across intermediate 0,0 commits, cancels focus timers on blur/panel open, protects non-empty unsent drafts on prefill, places end-caret in fullCompose, and passes prefill nonces in WorkspaceContext",
+      "setup": "Render Composer with prefill prop, simulate native onSelectionChange({0,0}), blur/modal opens, existing draft text, and repeated identical prefill text.",
+      "action": "Apply prefill into empty and non-empty composers, open fullCompose modal, and blur before focus timers fire.",
+      "expected": "End-caret survives intermediate 0,0 commit; cancelled timers never steal focus after blur/modal open; non-empty draft is preserved with notice instead of silently overwritten; repeated identical prefill triggers cleanly via nonce.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.prefill.test.tsx",
+        "mobileapp/src/screens/HQWorkspaceView.test.tsx",
+        "mobileapp/src/state/WorkspaceContext.test.tsx"
+      ]
+    },
+    {
+      "id": "SUH-008",
+      "layer": "L2",
+      "description": "Mobile HQOverview, KnowledgeSheet, and iPad HQWorkspaceView preserve dismiss reasons on error/busy, expose Tune HQ with zero proposals, avoid iPad rotation clobber and duplicate headers, fix wide={split} and stale knowledgeOpenAt, and align ZH toggle copy",
+      "setup": "Render HQOverview (0 proposals, failed/busy dismiss), HQWorkspaceView on iPad SplitShell across navigationIdentity rotation, and KnowledgeSheet open/close cycles.",
+      "action": "Attempt dismiss with failing/busy handler, check Tune HQ button when proposals=[], rotate HQ session identity on iPad, and reopen KnowledgeSheet after deep link.",
+      "expected": "Typed dismiss reason survives error/busy; Tune HQ remains reachable at 0 proposals; iPad rotation does not clobber active page/prefill/resource; reopened KnowledgeSheet does not jump back to stale knowledgeOpenAt; ZH Active toggle reads \u4fdd\u6301\u63d0\u9192.",
+      "planned_files": [
+        "mobileapp/src/screens/HQOverview.proposals.test.tsx",
+        "mobileapp/src/screens/HQWorkspaceView.test.tsx",
+        "mobileapp/src/screens/KnowledgeSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "99109962594210d6bb578bacf7f20ade43ee6c298da3947437bd1d7382cd4689"
+}
