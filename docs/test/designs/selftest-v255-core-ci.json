@@ -1,0 +1,72 @@
+{
+  "id": "selftest-v255-core-ci",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity self-test audit owner",
+    "date": "2026-12-11",
+    "decision": "Harden v1.0.255 Go Core, Calibration overrides & spot-check isolation, Overview blocking count, HTTP JSON error & Cache-Control contracts, CLI help/gate/parsing, and Android release-metadata delivery preflight.",
+    "notes": "Addresses all verified Round 1 P0-P3 Go Core, HTTP API, CLI, and Android CI delivery defects."
+  },
+  "cases": [
+    {
+      "id": "SCV-001",
+      "layer": "L1",
+      "description": "ApplyOverrides clears stale SilentEvo state and isolates user-muted categories from spot-checks and auto-throttled reports; MarkIfOpen prevents TOCTOU overwrite; ExpireStale skips missing ledger without lock creation; SetOverride refuses silent wipe on corrupt overrides file",
+      "setup": "Create isolated HQ home fixtures covering user quiet/normal overrides on auto-throttled and L3-ready categories, concurrent/already-marked advices, missing advice.jsonl, and malformed calibration-overrides.json.",
+      "action": "Run ApplyOverrides, SelectSilentSpotChecks, CalibrationSummaryExtended, advice.MarkIfOpen, advice.ExpireStale, and advice.SetOverride.",
+      "expected": "User-muted categories are excluded from SelectSilentSpotChecks and CalibrationSummaryExtended.Throttled; user-normal overrides clear EligibleForL3/ThrottleRecovered and set HoldReason=user-override; MarkIfOpen only marks open advices; ExpireStale creates no .advice.lock when advice.jsonl is absent; SetOverride returns an error instead of silently wiping malformed calibration-overrides.json.",
+      "planned_files": [
+        "internal/advice/overrides_test.go",
+        "internal/hq/silentevo_test.go",
+        "internal/app/hq_calibration_cli_test.go"
+      ]
+    },
+    {
+      "id": "SCV-002",
+      "layer": "L1",
+      "description": "Workspace Overview decisions.blocking_count and total_count count all open blocking human-input matters beyond the 3-item preview cap",
+      "setup": "Create a workspace database with 5 open needs-input matters awaiting user answers and 2 open proposals.",
+      "action": "Build Overview via hqworkspace.BuildOverview.",
+      "expected": "overview.HumanInput previews at most 3 items while overview.Decisions.BlockingCount equals 5, SuggestionsCount equals 2, and TotalCount equals 7.",
+      "planned_files": [
+        "internal/hqworkspace/proposals_test.go"
+      ]
+    },
+    {
+      "id": "SCV-003",
+      "layer": "L2",
+      "description": "HTTP /api/hq/proposals*, /api/hq/calibration*, and /api/hq/notify return JSON error envelopes, set Cache-Control: no-store, enforce guest 403, reject invalid inputs (400), and return 500 on storage errors",
+      "setup": "Start HTTP server test harness with owner, master, and guest tokens plus wired calibration/proposal/notify handlers (including simulated storage error).",
+      "action": "Exercise GET/POST/wrong-method/guest/invalid-body/oversized-body/storage-error paths across all proactive HQ endpoints.",
+      "expected": "Every response sets Cache-Control: no-store; every error returns application/json {\"error\":\"...\"} with the right HTTP status (400/403/405/500/501).",
+      "planned_files": [
+        "internal/server/hq_proactive_test.go",
+        "tests/contracts/http-contract.json"
+      ]
+    },
+    {
+      "id": "SCV-004",
+      "layer": "L2",
+      "description": "CLI help catalogs include calibration and --expire-stale/--days; advice --expire-stale enforces HQ-home gate and accepts --days=/--limit=; hq calibration rejects extra positional args and normalizes printed override modes",
+      "setup": "Run CLI helpers and subcommands against isolated temporary HOME directories (both inside and outside HQ home).",
+      "action": "Invoke hq.HelpFlags(), helpdata lookup, CmdAdvice(--expire-stale, --days=, --limit=), and CmdHQCalibration(status/override/omission with extra args and aliases).",
+      "expected": "Help catalogs expose calibration and --expire-stale/--days; --expire-stale outside HQ home fails with gate error; --days=3 parses cleanly; extra positional args return non-zero without duplicate Go flag stderr spam; override prints canonical normalized about -> mode.",
+      "planned_files": [
+        "internal/hq/help_test.go",
+        "internal/app/hq_calibration_cli_test.go"
+      ]
+    },
+    {
+      "id": "SCV-005",
+      "layer": "L2",
+      "description": "Android delivery preflight accepts exact-commit passing Android jobs and walks back across verified non-Android-impacting commits (including release-metadata-only version stamps) while failing closed on unverified Android changes",
+      "setup": "Build unit tests in delivery_source_test.py with mock git history, scripts/ci.py classifications, push CI runs, and Android job results.",
+      "action": "Call resolve_android_ci_source for exact-commit pass, release-metadata-only stamp over passing ancestor, multi-hop non-Android commits over passing ancestor, and Android-touching commit missing Android jobs.",
+      "expected": "Exact-commit pass succeeds without walking; verified release-metadata-only and non-Android commits resolve to the passing ancestor; any unverified Android-touching commit or failed CI raises DeliveryError.",
+      "planned_files": [
+        "mobileapp/scripts/delivery_source_test.py"
+      ]
+    }
+  ],
+  "seal": "b6c0bfa3b7e05a6fd3b19238b41d773c46d29a8618969053b887742332440bc4"
+}
