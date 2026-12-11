@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.255',
+    en: [
+      '- Unified HQ Decisions & Calibration across macOS, iPhone, iPad, Web, and CLI: Blocking decisions always surface above non-blocking HQ Suggestions, dismissing a suggestion lets you leave an optional note, stale advice expires cleanly after 7 days, and the new HQ Calibration view inside Knowledge lets you tune each category (Auto / Active / Quiet), report missed alerts, and save recurring feedback to HQ Knowledge in one tap.',
+      '- Sharper "Discuss with HQ" prompts & cursor handoff across macOS, iPhone, iPad, and Web: prefilled discussions now separate quoted context cleanly from your own prompt cue, place the cursor automatically at the end, scroll to the bottom, and preserve focus cleanly when closing sheets or dialogs.',
+      '- More reliable macOS scrolling screenshots: improved scroll stitching accuracy and isolated S-key focus so scrolling capture stays steady without grabbing menu-bar window focus.',
+    ],
+    zh: [
+      '- 全端统一「待你拍板」与「HQ 调教」（macOS / iPhone / iPad / Web / CLI）：阻塞待决事项始终置顶于非阻塞 HQ 建议之上，忽略建议时支持顺手填写简短原因，过期独立建议默认 7 天自动归档；知识库内新增「HQ 调教」视图，可直接按类别切换自动/积极提醒/静音、报告 HQ 漏报并将高频反馈一键沉淀至知识库。',
+      '- 全端「与 HQ 讨论」预填格式与光标体验升级（macOS / iPhone / iPad / Web）：所有讨论与回复入口统一采用引用块上下文加空行分隔你的输入提示，自动将光标置尾并滚到底部，同时修复弹窗关闭抢焦点与触控端输入框折叠问题。',
+      '- macOS 滚动长截图更稳健：强化滚动拼接算法并隔离 S 键快捷键焦点，避免触发滚动截图时干扰菜单栏窗口焦点。',
+    ],
+  },
+  {
     version: '1.0.254',
     en: [
       '- Session Insights & Coaching Review across macOS, iPhone, iPad, Web, and CLI: explore prompt effectiveness, cache reuse, top skills, tool reliability, and late-night patterns from your session history, generate optional redacted coaching reviews, and save actionable takeaways to HQ Knowledge in one tap.',
