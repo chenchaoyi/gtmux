@@ -49,6 +49,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/driver"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqinput"
+	"github.com/chenchaoyi/gtmux/internal/hqpane"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -317,6 +318,7 @@ func drain(x io, pane string) {
 	if pane == "" || (!hasPending() && !hasConfirmedLegacyAttempt(x, pane)) {
 		return // cheap gate: skip the capture/sleep when nothing is queued
 	}
+	defer hqpane.CacheScope()()
 	if !agentUp(x, pane) {
 		return // held until the agent holds the pane (agentUp)
 	}

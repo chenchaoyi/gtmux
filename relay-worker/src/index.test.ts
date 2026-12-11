@@ -463,3 +463,49 @@ test('relay returns 503 when APNS config is incomplete, keys JWT cache by creden
     resetRelayRateLimit();
   }
 });
+
+test('relay handles HEAD /health and rejects non-integer iOS badge values with 400', async () => {
+  resetRelayRateLimit();
+  const validHex = '0123456789abcdef0123456789abcdef';
+  const oldFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response('', {status: 200});
+  };
+  const env: Env = {
+    RELAY_TOKEN: 'secret-token',
+    APNS_KEY: 'unused',
+    APNS_KEY_ID: 'K',
+    APNS_TEAM_ID: 'T',
+    APNS_TOPIC: TOPIC,
+    APNS_ENV: 'production',
+  };
+  try {
+    const headHealth = await worker.fetch(new Request('https://relay.example.test/health', {method: 'HEAD'}), env);
+    assert.equal(headHealth.status, 200);
+    assert.equal(await headHealth.text(), '');
+    assert.equal(headHealth.headers.get('content-type'), 'application/json');
+
+    const getHealth = await worker.fetch(new Request('https://relay.example.test/health', {method: 'GET'}), env);
+    assert.equal(getHealth.status, 200);
+    assert.deepEqual(await getHealth.json(), {ok: true});
+
+    const postHealth = await worker.fetch(new Request('https://relay.example.test/health', {method: 'POST'}), env);
+    assert.equal(postHealth.status, 405);
+    assert.equal(postHealth.headers.get('allow'), 'GET, HEAD');
+
+    for (const badBadge of [1.5, '2', true, {}, []]) {
+      const res = await worker.fetch(new Request('https://relay.example.test/push', {
+        method: 'POST',
+        headers: {Authorization: 'Bearer secret-token'},
+        body: JSON.stringify({token: validHex, title: 'hi', badge: badBadge}),
+      }), env);
+      assert.equal(res.status, 400, `badge=${JSON.stringify(badBadge)}`);
+    }
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = oldFetch;
+    resetRelayRateLimit();
+  }
+});

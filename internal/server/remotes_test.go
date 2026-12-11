@@ -173,6 +173,7 @@ func TestRemotesCRUDAndOwnerProxy(t *testing.T) {
 
 func TestRemoteProxyFailoverAndUpstream401Isolation(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Cleanup(connect.AllowInsecureAltsForTest())
 
 	// Dead primary URL (closed test server).
 	deadSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))

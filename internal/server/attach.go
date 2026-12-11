@@ -462,13 +462,13 @@ func resolveTerm(clientTerm string) string {
 
 // termExists reports whether the remote has a terminfo entry for term (via infocmp).
 func termExists(term string) bool {
-	return exec.Command("infocmp", term).Run() == nil
+	return exec.Command("infocmp", "--", term).Run() == nil
 }
 
 // sanitizeTerm keeps only terminfo-name-safe characters — a client-supplied TERM
 // becomes an env var of a spawned process, so never let arbitrary bytes through.
 func sanitizeTerm(s string) string {
-	if s == "" || len(s) > 64 {
+	if s == "" || len(s) > 64 || s[0] == '-' {
 		return ""
 	}
 	for _, r := range s {

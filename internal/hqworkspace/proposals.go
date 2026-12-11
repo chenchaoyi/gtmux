@@ -72,6 +72,9 @@ func normalizeProposalHarmTier(tier string) (string, bool) {
 // standing auto-allow ("always") to an irreversible or L3/L4 proposal.
 var ErrProposalIrreversibleAlways = errors.New("cannot grant standing auto-allow to an irreversible or non-L1/L2 proposal")
 
+// ErrProposalExpired is returned when a caller acts on a proposal whose TTL has elapsed.
+var ErrProposalExpired = errors.New("has expired")
+
 // Proposal is a first-class non-blocking HQ suggestion shown separately from
 // blocking Needs Input items across CLI, Web, Mobile, and macOS.
 type Proposal struct {
@@ -212,36 +215,48 @@ func AllProposals(d Database, now int64) []Proposal {
 	return out
 }
 
-// ApplyProposalCreate validates and inserts a Proposal into d.
-func ApplyProposalCreate(d *Database, in ProposalInput, now int64) (Proposal, error) {
+// ValidateProposalInput checks all required and enumerated fields on in without
+// mutating any store so callers can reject invalid requests before side effects.
+func ValidateProposalInput(in ProposalInput) error {
 	cat := strings.ToLower(strings.TrimSpace(in.Category))
 	if !validProposalCategory(cat) {
-		return Proposal{}, fmt.Errorf("invalid proposal category %q", in.Category)
+		return fmt.Errorf("invalid proposal category %q", in.Category)
 	}
+	if strings.TrimSpace(in.Summary) == "" || strings.TrimSpace(in.WhyNow) == "" || strings.TrimSpace(in.ProposedAction) == "" {
+		return errors.New("proposal requires summary, why_now, and proposed_action")
+	}
+	lvl := strings.ToUpper(strings.TrimSpace(in.AutonomyLevel))
+	if lvl != "" && !validAutonomyLevel(lvl) {
+		return fmt.Errorf("invalid autonomy level %q", in.AutonomyLevel)
+	}
+	rev := strings.ToLower(strings.TrimSpace(in.Reversibility))
+	if rev != "" && rev != ProposalReversible && rev != ProposalIrreversible {
+		return fmt.Errorf("invalid reversibility %q", in.Reversibility)
+	}
+	if _, ok := normalizeProposalHarmTier(in.HarmTier); !ok {
+		return fmt.Errorf("invalid harm tier %q", in.HarmTier)
+	}
+	return nil
+}
+
+// ApplyProposalCreate validates and inserts a Proposal into d.
+func ApplyProposalCreate(d *Database, in ProposalInput, now int64) (Proposal, error) {
+	if err := ValidateProposalInput(in); err != nil {
+		return Proposal{}, err
+	}
+	cat := strings.ToLower(strings.TrimSpace(in.Category))
 	summary := strings.TrimSpace(in.Summary)
 	whyNow := strings.TrimSpace(in.WhyNow)
 	action := strings.TrimSpace(in.ProposedAction)
-	if summary == "" || whyNow == "" || action == "" {
-		return Proposal{}, errors.New("proposal requires summary, why_now, and proposed_action")
-	}
 	lvl := strings.ToUpper(strings.TrimSpace(in.AutonomyLevel))
 	if lvl == "" {
 		lvl = "L1"
-	}
-	if !validAutonomyLevel(lvl) {
-		return Proposal{}, fmt.Errorf("invalid autonomy level %q", in.AutonomyLevel)
 	}
 	rev := strings.ToLower(strings.TrimSpace(in.Reversibility))
 	if rev == "" {
 		rev = ProposalReversible
 	}
-	if rev != ProposalReversible && rev != ProposalIrreversible {
-		return Proposal{}, fmt.Errorf("invalid reversibility %q", in.Reversibility)
-	}
-	harmTier, ok := normalizeProposalHarmTier(in.HarmTier)
-	if !ok {
-		return Proposal{}, fmt.Errorf("invalid harm tier %q", in.HarmTier)
-	}
+	harmTier, _ := normalizeProposalHarmTier(in.HarmTier)
 	id := strings.TrimSpace(in.ID)
 	if id == "" {
 		id = newProposalID(now)
@@ -295,7 +310,7 @@ func ApplyProposalAct(d *Database, in ProposalActInput, now int64) (Proposal, er
 		p.Status = ProposalStatusExpired
 		d.Proposals[id] = p
 		d.Revision++
-		return Proposal{}, fmt.Errorf("proposal %s has expired", id)
+		return p, fmt.Errorf("proposal %s %w", id, ErrProposalExpired)
 	}
 	if p.Status != ProposalStatusOpen && p.Status != ProposalStatusDeferred {
 		return Proposal{}, fmt.Errorf("proposal %s is already %s", id, p.Status)
@@ -352,17 +367,31 @@ func (s *Store) CreateProposal(in ProposalInput, now int64) (Proposal, error) {
 }
 
 // ActProposal atomically applies a 1-tap disposition to a Proposal in the workspace store.
+// When the proposal's TTL has elapsed, the expired status is persisted cleanly before
+// returning ErrProposalExpired along with the updated Proposal record.
 func (s *Store) ActProposal(in ProposalActInput, now int64) (Proposal, error) {
 	var updated Proposal
-	err := s.transaction(func(d *Database) error {
+	var actErr error
+	txErr := s.transaction(func(d *Database) error {
 		p, err := ApplyProposalAct(d, in, now)
 		if err != nil {
+			if errors.Is(err, ErrProposalExpired) {
+				updated = p
+				actErr = err
+				return nil
+			}
 			return err
 		}
 		updated = p
 		return nil
 	})
-	return updated, err
+	if txErr != nil {
+		return Proposal{}, txErr
+	}
+	if actErr != nil {
+		return updated, actErr
+	}
+	return updated, nil
 }
 
 // ListProposals reads the workspace and returns active (open) or all proposals.

@@ -22,6 +22,7 @@ const (
 	remoteRouteCacheTTL      = 60 * time.Second
 	remoteProbeTimeoutSingle = 8 * time.Second
 	remoteProbeTimeoutMulti  = 5 * time.Second
+	remoteProbeMaxBytes      = 2 << 20
 )
 
 func (s *Server) sharedRemoteTransport() *http.Transport {
@@ -102,11 +103,17 @@ func (s *Server) remoteCandidates(entry connect.RemoteEntry) []string {
 		out = append(out, u)
 	}
 	if cached := s.remoteRoutes.get(entry.ID); cached != "" {
-		add(cached)
+		if cached == strings.TrimRight(strings.TrimSpace(entry.URL), "/") {
+			add(cached)
+		} else if validCached, ok := connect.ValidRemoteAltURL(cached); ok {
+			add(validCached)
+		}
 	}
 	add(entry.URL)
 	for _, alt := range entry.Alts {
-		add(alt)
+		if validAlt, ok := connect.ValidRemoteAltURL(alt); ok {
+			add(validAlt)
+		}
 	}
 	return out
 }
@@ -329,7 +336,7 @@ func (s *Server) probeRemotes(ctx context.Context, list []remoteSummary) {
 				var agents []struct {
 					Status string `json:"status"`
 				}
-				decErr := json.NewDecoder(resp.Body).Decode(&agents)
+				decErr := json.NewDecoder(io.LimitReader(resp.Body, remoteProbeMaxBytes)).Decode(&agents)
 				resp.Body.Close()
 				cancel()
 				if decErr != nil {
@@ -450,6 +457,17 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var streamOpenOp, streamCloseOp string
+	switch rest {
+	case "/api/events":
+		streamOpenOp, streamCloseOp = "live_open", "live_close"
+	case "/api/attach":
+		streamOpenOp, streamCloseOp = "attach_open", "attach_close"
+	}
+	var streamMu sync.Mutex
+	var streamOpened bool
+	var streamOpenedAt time.Time
+
 	targetURL := candidates[0]
 	basePath := strings.TrimRight(targetURL.Path, "/")
 	proxy := &httputil.ReverseProxy{
@@ -483,6 +501,16 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 				resp.ContentLength = int64(len(body))
 				resp.Header.Set("Content-Type", "application/json")
 				resp.Header.Set("Content-Length", strconv.Itoa(len(body)))
+				return nil
+			}
+			if streamOpenOp != "" && resp.StatusCode < http.StatusBadRequest {
+				streamMu.Lock()
+				if !streamOpened {
+					streamOpened = true
+					streamOpenedAt = time.Now()
+					s.recordAccess(r, streamOpenOp, resp.StatusCode, 0)
+				}
+				streamMu.Unlock()
 			}
 			return nil
 		},
@@ -493,5 +521,14 @@ func (s *Server) handleRemoteProxy(w http.ResponseWriter, r *http.Request) {
 			writeJSON(rw, http.StatusBadGateway, errBody("remote server unreachable: "+proxyErr.Error()))
 		},
 	}
+	defer func() {
+		streamMu.Lock()
+		opened := streamOpened
+		openedAt := streamOpenedAt
+		streamMu.Unlock()
+		if opened {
+			s.recordAccess(r, streamCloseOp, http.StatusOK, time.Since(openedAt))
+		}
+	}()
 	proxy.ServeHTTP(w, r)
 }

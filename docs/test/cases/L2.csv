@@ -9,6 +9,7 @@ LEG-e6e66ce49ff1,L2,Worker,download-worker/test/service.test.mjs,135,test,metada
 MAP-927e831516e1,L2,Worker,download-worker/test/service.test.mjs,141,reviewed-selector,verifyEnvelope memoizes RSA-3072 CryptoKey per publicKey and evicts invalid keys,False,"WKH-005,WRH-004"
 MAP-43c4ce167e8d,L2,Worker,download-worker/test/service.test.mjs,161,reviewed-selector,standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs,False,"WKH-005,WRH-004"
 MAP-626c77303652,L2,Worker,download-worker/test/service.test.mjs,212,reviewed-selector,exactKeys rejects comma-delimited key collisions and host lists trim surrounding whitespace,False,"WKH-005,WRH-004"
+MAP-8fa35b5d04d7,L2,go:internal,internal/advice/overrides_pbt_test.go,9,reviewed-selector,TestPBT032_ExpireStaleAndCalibrationOverridesInvariants,False,PBT-032
 MAP-62f498f7d987,L2,reviewed implementation,internal/agentclient/expected_target_test.go,9,reviewed-selector,TestASC004ExpectedHarnessIdentityRefusesBeforePreparingInput,False,ASC-004
 MAP-dbf0d0012d6d,L2,reviewed implementation,internal/agentclient/input_archive_bootstrap_test.go,14,reviewed-selector,TestSPL026ArchiveBootstrapSurvivesProcessExit,False,SPL-026
 MAP-c85de4153666,L2,reviewed implementation,internal/agentclient/input_archive_bootstrap_test.go,32,reviewed-selector,TestSPL026ArchiveBootstrapExitChild,False,SPL-026
@@ -168,6 +169,9 @@ MAP-a528c4dea12f,L2,reviewed implementation,internal/app/input_spool_doctor_test
 MAP-b370d4df896e,L2,Go core / CLI / server,internal/app/pendingask_test.go,55,reviewed-selector,TestAGYSEL002_HasPendingAskSupportsLiveScreenWaitBeforeSlowTick,False,AGY-SEL-002
 MAP-7a5ae9fb2039,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,10,reviewed-selector,TestMSD002PhoneInputOptsIntoDirectUserDeliveryAndKeepsDraftProtection,False,"MSD-002,USU-001"
 MAP-308489bd281c,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,20,reviewed-selector,TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry,False,"MSD-002,USU-001"
+MAP-0ccf9df74d16,L2,go:internal,internal/app/r1_hardening_test.go,15,reviewed-selector,TestR1H005_WriteRemoteClientsUsesAtomicPrivateFileMode,False,"R1H-005,R1H-008,R1H-009"
+MAP-871e7e54fd41,L2,go:internal,internal/app/r1_hardening_test.go,27,reviewed-selector,TestR1H008_ProposalPreValidationAndExpiredAdviceMoot,False,"R1H-005,R1H-008,R1H-009"
+MAP-52c70b735dfd,L2,go:internal,internal/app/r1_hardening_test.go,76,reviewed-selector,TestR1H009_DoctorStorageClassifiesAllOfficialRuntimeStores,False,"R1H-005,R1H-008,R1H-009"
 MAP-6616de8ce6d1,L2,reviewed implementation,internal/app/recent_transcript_test.go,14,reviewed-selector,TestLCL002RecentPaneKeepsOrdinalsCursorAndFullDefault,False,LCL-002
 MAP-f9c9dd791852,L2,reviewed implementation,internal/app/relay_inbox_test.go,12,reviewed-selector,TestRBL003CodexReplyBodyNeverEntersQueuedOrLegacyInput,False,RBL-003
 MAP-a70b04134255,L2,reviewed implementation,internal/app/relay_inbox_test.go,63,reviewed-selector,TestRBL003CompactNoticeHasVerifiedHQProvenanceAndHumanCopiesDoNot,False,RBL-003
@@ -237,6 +241,7 @@ LEG-a148094d1182,L2,Go core / CLI / server,internal/app/tunnelstatus_test.go,33,
 LEG-31e32aaa4339,L2,Go core / CLI / server,internal/app/tunnelstatus_test.go,45,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-ed03cf73300c,L2,Go core / CLI / server,internal/app/update_test.go,208,reviewed-selector,TestUpdateMigratesLegacySelfTunnelToRemoteLink,False,RLR-003
 MAP-64b994a25ea2,L2,Go core / CLI / server,internal/app/update_test.go,466,reviewed-selector,TestUpdateMigrationRollbackOnStartFailure,False,RLR-003
+MAP-9a64807239d3,L2,go:internal,internal/artifact/r1_hardening_test.go,10,reviewed-selector,TestR1H005_ArtifactEntriesIgnoresDotfilesAndTempFilesAt512Limit,False,R1H-005
 MAP-087141967dfd,L2,reviewed implementation,internal/codexbridge/analytics_identity_test.go,9,reviewed-selector,TestSID002AnalyticsLabelDoesNotEraseRootIdentity,False,SID-002
 MAP-e319389af183,L2,reviewed implementation,internal/codexbridge/analytics_identity_test.go,22,reviewed-selector,TestSID002AnalyticsCannotPromoteChildOrGlobalTraffic,False,SID-002
 MAP-0b049de792fb,L2,reviewed implementation,internal/codexbridge/binding_first_root_retry_test.go,12,reviewed-selector,TestCFL006InitialRootMetadataRetryCommitsThenResumesHeartbeats,False,CFL-006
@@ -283,8 +288,10 @@ MAP-0457021e01bc,L2,reviewed implementation,internal/codexrpc/idle_wake_test.go,
 MAP-980af6c817a4,L2,reviewed implementation,internal/codexrpc/input_cancel_test.go,8,reviewed-selector,TestSPL022WireChecksCancellationAroundFinalGuard,False,SPL-022
 MAP-a1e5ccc33f3e,L2,reviewed implementation,internal/codexterminal/claude_foreground_test.go,5,reviewed-selector,TestClaudeVersionAliasRequiresLinuxForegroundGroupLeader,False,"AHR-001,HRB-017"
 MAP-3e51272e8fb2,L2,reviewed implementation,internal/connect/hardening_test.go,8,reviewed-selector,TestCHH006_AttachWSURLCarriesExplicitPredictFlag,False,CHH-006
+MAP-ab127cd7b898,L2,go:internal,internal/connect/r1_hardening_test.go,18,reviewed-selector,TestR1H004_RemotesLockingBoundedDecodeAndAltURLValidation,False,"R1H-004,R1H-005"
+MAP-a7f19b32dce5,L2,go:internal,internal/connect/r1_hardening_test.go,126,reviewed-selector,TestR1H005_AttachClientReadDeadlineAndPingKeepalive,False,"R1H-004,R1H-005"
 LEG-5eb1eb0e8cd5,L2,Go core / CLI / server,internal/connect/remotes_test.go,38,Test,TestAHostThatMovedIsFoundThroughTheAddressesItGave,False,legacy-not-retrospectively-reviewed
-LEG-953eea56e22d,L2,Go core / CLI / server,internal/connect/remotes_test.go,85,Test,TestAnAddressThatAnswersToSomeoneElseIsNotThisHost,False,legacy-not-retrospectively-reviewed
+LEG-953eea56e22d,L2,Go core / CLI / server,internal/connect/remotes_test.go,86,Test,TestAnAddressThatAnswersToSomeoneElseIsNotThisHost,False,legacy-not-retrospectively-reviewed
 MAP-2ee78fa80652,L2,reviewed implementation,internal/connect/target_polish_test.go,54,reviewed-selector,TestUCP001ParseTargetEmptyAndAttachFlagValidation,False,UCP-001
 MAP-745f693c3a09,L2,reviewed implementation,internal/diag/failure_test.go,17,reviewed-selector,TestInteractiveStoreFailureLeavesStderrAlone,False,"DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003"
 MAP-58b2325d5509,L2,reviewed implementation,internal/diag/failure_test.go,70,reviewed-selector,TestInteractiveDiskFullWarningRearmsAfterWrite,False,"DIAG-TERM-001,DIAG-TERM-002,DIAG-TERM-003"
@@ -379,6 +386,7 @@ MAP-0d9a6f8746e5,L2,go:internal,internal/hq/proactive_sensors_test.go,31,reviewe
 MAP-c882dec2de47,L2,go:internal,internal/hq/proactive_sensors_test.go,60,reviewed-selector,TestPHQ004_HorizonBriefSlotQuietSuppressionAndZeroChangeGate,False,PHQ-004
 MAP-ead7aeb8f6cb,L2,reviewed implementation,internal/hq/process_materials_test.go,27,reviewed-selector,TestDPC001AutomaticScopePreservesUnknownNotesAndIncludes,False,"DPC-001,DPC-002"
 MAP-09d9db3d9987,L2,reviewed implementation,internal/hq/process_materials_test.go,108,reviewed-selector,TestDPC002ProcessMaterialInventoryProtectsCoreAndUnknown,False,"DPC-001,DPC-002"
+MAP-4a510e8d08dd,L2,go:internal,internal/hq/r1_hardening_test.go,19,reviewed-selector,TestR1H009_HQHardeningSuite,False,R1H-009
 MAP-5580d0a3574a,L2,reviewed implementation,internal/hq/relay_attention_review_test.go,11,reviewed-selector,TestHRF001UnsurfacedRelayReferencesGetIndependentNotice,False,HRF-001
 MAP-8b86d8cef4d9,L2,Go core / CLI / server,internal/hq/rotateguard_test.go,282,reviewed-selector,TestSentRotationRequiresCurrentEvidenceInsteadOfJournal,False,HRB-007
 MAP-fc5da55172ab,L2,reviewed implementation,internal/hq/rotation_admission_test.go,11,reviewed-selector,TestHRW007RegistrationSharesTheInputClaimLease,False,"HRW-007,HRR-001"
@@ -446,6 +454,7 @@ MAP-10606a0f2e3f,L2,reviewed implementation,internal/hqnudge/native_recovery_tes
 MAP-d39036ab3d24,L2,go:internal,internal/hqnudge/pbt_test.go,152,reviewed-selector,TestPBT011_HQNudgeQueueAndRecoveryStateMachine,False,PBT-011
 MAP-ac1ffa61f5b2,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,13,reviewed-selector,TestHWA003IncomingStandingWakeCannotEvictDecisions,False,"HWA-003,HWA-004"
 MAP-392ca77cfaeb,L2,reviewed implementation,internal/hqnudge/pressure_health_test.go,38,reviewed-selector,TestHWA004ConflictNeedsCleanScanAndPositiveReceipt,False,"HWA-003,HWA-004"
+MAP-acd7a8f38738,L2,go:internal,internal/hqnudge/r1_hardening_test.go,17,reviewed-selector,TestR1H006_LegacyWakeTransientProbeCacheScopeAndLogLevels,False,R1H-006
 MAP-d0379fef758d,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,15,reviewed-selector,TestHRA001ReservedRelaySharesFullDecisionBatch,False,"HRA-001,HRA-002,HWL-001"
 MAP-50abbb3e7060,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,59,reviewed-selector,TestHRA002ProtectedRelayRequiresGuardedNativeWindow,False,"HRA-001,HRA-002,HWL-001"
 MAP-74d409f4bb2e,L2,reviewed implementation,internal/hqnudge/relay_attention_test.go,125,reviewed-selector,TestHWL001_ProtectedRelayDrainsOrDropsSupersededOnTerminalHQ,False,"HRA-001,HRA-002,HWL-001"
@@ -493,6 +502,7 @@ MAP-513a9f37d300,L2,reviewed implementation,internal/hqworkspace/capacity_test.g
 MAP-0b5b625e685d,L2,reviewed implementation,internal/hqworkspace/capacity_test.go,117,reviewed-selector,TestWorkspaceSnapshotPublicationFailurePreservesSavedBytes,False,"WSC-001,WSC-002"
 MAP-4b3c41b1f130,L2,reviewed implementation,internal/hqworkspace/continuation_claim_test.go,5,reviewed-selector,TestContinuationClaimCoversOnlyItsExactObservation,False,HPC-003
 MAP-230b9e9a7ad4,L2,reviewed implementation,internal/hqworkspace/continuation_test.go,5,reviewed-selector,TestContinuationEvidenceReopensDeferredResponsibility,False,HPC-001
+MAP-7862820f8c6e,L2,go:internal,internal/hqworkspace/decisions_pbt_test.go,10,reviewed-selector,TestPBT032_OverviewDecisionsConservationUnderMatterAndProposalMutations,False,PBT-032
 MAP-4661cc9cbfd1,L2,reviewed implementation,internal/hqworkspace/delayed_drive_test.go,9,reviewed-selector,TestDelayedFirstDriverReceiptNeverPermitsReplay,False,HGD-010
 MAP-701fff56a879,L2,reviewed implementation,internal/hqworkspace/delayed_drive_test.go,59,reviewed-selector,TestDelayedDriverHistoryRequiresExactHistoricalAttribution,False,HGD-010
 MAP-7aceebb4a273,L2,reviewed implementation,internal/hqworkspace/delayed_drive_test.go,128,reviewed-selector,TestDelayedDriverReceiptRetainsOriginalIntentAcrossPlanChanges,False,HGD-010
@@ -524,6 +534,7 @@ MAP-e52d8982cd3d,L2,go:internal,internal/hqworkspace/proposals_pbt_test.go,9,rev
 MAP-ee7544692785,L2,go:internal,internal/hqworkspace/proposals_test.go,9,reviewed-selector,TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection,False,"PHP2-003,UDC-003,SCV-002"
 MAP-a0d9aa8cbcba,L2,go:internal,internal/hqworkspace/proposals_test.go,76,reviewed-selector,TestUDC003OverviewDecisionsSummary,False,"PHP2-003,UDC-003,SCV-002"
 MAP-f5e95cb63cae,L2,go:internal,internal/hqworkspace/proposals_test.go,112,reviewed-selector,TestSCV002OverviewDecisionsBlockingCountNotCappedAtThree,False,"PHP2-003,UDC-003,SCV-002"
+MAP-e32b5d289ad3,L2,go:internal,internal/hqworkspace/r1_hardening_test.go,8,reviewed-selector,TestR1H008_ProposalValidationAndExpiredActPersistence,False,R1H-008
 MAP-13073625e63f,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,5,reviewed-selector,TestHRF002DueDeferredReportKeepsItsConsumedReservation,False,"HRF-002,HRF-003"
 MAP-f939c98ca273,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,20,reviewed-selector,TestHRF003PairedRelayRetainsEarlierMatchingStop,False,"HRF-002,HRF-003"
 MAP-6655d6f58f73,L2,reviewed implementation,internal/hqworkspace/triage_test.go,8,reviewed-selector,TestWorkspaceTriageAssessment,False,"HPT-001,HRR-003"
@@ -553,6 +564,7 @@ MAP-ad36a7389edc,L2,reviewed implementation,internal/knowledge/local_publication
 MAP-25b9dd679b77,L2,reviewed implementation,internal/knowledge/local_publication_test.go,69,reviewed-selector,TestMemoryCarrierRefusesUnsafeTargetsWithoutSettling,False,KBCARRIER-LOCAL-PUBLICATION
 MAP-eb3912a57551,L2,reviewed implementation,internal/knowledge/memory_carrier_test.go,10,reviewed-selector,TestMemoryCarrierUpdatesHistoricalTextAndPreservesManualEdits,False,KBMEM-CARRIER
 MAP-20e42836acf4,L2,go:internal,internal/knowledge/preference_record_test.go,7,reviewed-selector,TestPHP2003_RecordPreferencePersistsConsultableKindPreference,False,PHP2-003
+MAP-99013f8d04fc,L2,go:internal,internal/knowledge/r1_hardening_test.go,12,reviewed-selector,TestR1H007_SecretVaultHardening,False,R1H-007
 MAP-5f7f41cf456a,L2,reviewed implementation,internal/knowledge/review_alt_replay_test.go,12,reviewed-selector,TestHistoricalReviewAltReadFallback,False,"KBAR-001,KBAR-002,KBAR-003"
 MAP-2afdf3478090,L2,reviewed implementation,internal/knowledge/review_alt_replay_test.go,47,reviewed-selector,TestPreparedReviewAltReplay,False,"KBAR-001,KBAR-002,KBAR-003"
 MAP-37dac3d37b1e,L2,reviewed implementation,internal/knowledge/review_alt_replay_test.go,86,reviewed-selector,TestReviewedAltReplayBoundaries,False,"KBAR-001,KBAR-002,KBAR-003"
@@ -589,6 +601,7 @@ LEG-6d1949576208,L2,Go core / CLI / server,internal/memdiag/server_test.go,243,T
 LEG-55882c09c2ba,L2,Go core / CLI / server,internal/memdiag/server_test.go,284,subtest,cancel and busy,False,legacy-not-retrospectively-reviewed
 MAP-b98ffe489123,L2,reviewed implementation,internal/mine/agy_test.go,9,reviewed-selector,TestAgyReader,False,AGY-008
 MAP-dc9b7e7bf5de,L2,reviewed implementation,internal/mine/hardening_test.go,13,reviewed-selector,TestCHH008_MineRunLockLastPassMarkerAndBoundedEmitted,False,CHH-008
+MAP-cb3e6575aaca,L2,go:internal,internal/mine/r1_hardening_test.go,9,reviewed-selector,TestR1H009_ReadAgyUsesByteOffsetFallbackWhenStepIndexZero,False,R1H-009
 MAP-ef51509f7325,L2,reviewed implementation,internal/native/closed_frontend_reuse_test.go,9,reviewed-selector,TestClosedFrontendObservationSurvivesPositivePIDReuseOnly,False,HXF-003
 MAP-1176b6e7ceff,L2,reviewed implementation,internal/native/closed_frontend_test.go,10,reviewed-selector,TestClosedFrontendObservationRequiresExactSnapshotAndGoneProcess,False,HXF-001
 MAP-44bf0280e6d4,L2,reviewed implementation,internal/prompt/hardening_test.go,5,reviewed-selector,TestCHH008_BootBannerDisplayLabelAndAllStartupChoosers,False,CHH-008
@@ -857,7 +870,7 @@ LEG-108c18dc885e,L2,Go core / CLI / server,internal/server/participantprofile_te
 LEG-2b4a5870f316,L2,Go core / CLI / server,internal/server/push_scope_test.go,50,Test,TestPush_AShareLinkCannotRegister,False,legacy-not-retrospectively-reviewed
 LEG-68644f6f5086,L2,Go core / CLI / server,internal/server/push_scope_test.go,75,Test,TestPush_ATokenAShareLinkRegisteredEarlierIsNeverSentTo,False,legacy-not-retrospectively-reviewed
 LEG-e41d99e7d12a,L2,Go core / CLI / server,internal/server/push_scope_test.go,100,Test,TestPush_RevokingADeviceDropsItsActivityToken,False,legacy-not-retrospectively-reviewed
-LEG-eee5d5bfab15,L2,Go core / CLI / server,internal/server/push_scope_test.go,151,Test,TestPush_EachRecipientIsCheckedRightBeforeItsSend,False,legacy-not-retrospectively-reviewed
+LEG-eee5d5bfab15,L2,Go core / CLI / server,internal/server/push_scope_test.go,165,Test,TestPush_EachRecipientIsCheckedRightBeforeItsSend,False,legacy-not-retrospectively-reviewed
 LEG-98f2e91fbb71,L2,Go core / CLI / server,internal/server/push_scope_test.go,153,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-5d17f44d0954,L2,Go core / CLI / server,internal/server/push_test.go,42,Test,TestPushEnvForwarded,False,legacy-not-retrospectively-reviewed
 LEG-67bb20314115,L2,Go core / CLI / server,internal/server/push_test.go,75,Test,TestPushManagerDispatch,False,legacy-not-retrospectively-reviewed
@@ -899,6 +912,10 @@ LEG-4973082ccb1e,L2,Go core / CLI / server,internal/server/push_unattributed_tes
 LEG-1b54deea326c,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,122,Test,TestPush_AnAttributionSurvivesARestart,False,legacy-not-retrospectively-reviewed
 LEG-3db12448f7a6,L2,Go core / CLI / server,internal/server/push_unattributed_test.go,146,Test,TestPush_TheTokenListSaysWhatIsPaused,False,legacy-not-retrospectively-reviewed
 LEG-11827f218259,L2,Go core / CLI / server,internal/server/pushtestscope_test.go,18,Test,TestAGuestCannotRingTheOwnersPhone,False,legacy-not-retrospectively-reviewed
+MAP-c755b95b0b13,L2,go:internal,internal/server/r1_hardening_test.go,17,reviewed-selector,TestR1H001_UnregisterByDeviceEndsLiveActivityAndPushToStartSkipsUnattributed,False,"R1H-001,R1H-003,R1H-004,R1H-005"
+MAP-f4d42316c784,L2,go:internal,internal/server/r1_hardening_test.go,73,reviewed-selector,TestR1H003_RemoteStreamAccessAuditAndInsightsHTTPHardening,False,"R1H-001,R1H-003,R1H-004,R1H-005"
+MAP-d9e49c41b44f,L2,go:internal,internal/server/r1_hardening_test.go,225,reviewed-selector,TestR1H004_ServerProbeBoundsAndAltURLFiltering,False,"R1H-001,R1H-003,R1H-004,R1H-005"
+MAP-15f02dd57d32,L2,go:internal,internal/server/r1_hardening_test.go,282,reviewed-selector,TestR1H005_AttachSanitizeTermAndEnrollValidTokenExpiry,False,"R1H-001,R1H-003,R1H-004,R1H-005"
 MAP-0c62caec6a0a,L2,reviewed implementation,internal/server/recent_transcript_test.go,10,reviewed-selector,TestLCL002RecentAndHistoryReadersAreOptInAndAuthorized,False,LCL-002
 LEG-4d62a9043dc2,L2,Go core / CLI / server,internal/server/repeat_pairing_test.go,16,Test,TestRepeatPairingHTTP,False,legacy-not-retrospectively-reviewed
 LEG-26bb95b84a0e,L2,Go core / CLI / server,internal/server/repeat_pairing_test.go,104,Test,TestRepeatPairingExpiryAndRestart,False,legacy-not-retrospectively-reviewed
@@ -1130,6 +1147,7 @@ MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,205,reviewed-selector
 MAP-807d64adb483,L2,go:internal,internal/state/pbt_test.go,353,reviewed-selector,TestPBT016_FrameAndCPUThrottleCacheEquivalence,False,"PBT-006,PBT-016"
 MAP-c2cbd0d02497,L2,reviewed implementation,internal/state/privatewrite_durability_test.go,14,reviewed-selector,TestPrivateWriteRetriesDirectorySyncAfterRename,False,PRIVATEWRITE-DIRECTORY-SYNC
 MAP-495d9fb7b0a9,L2,Go core / CLI / server,internal/state/privatewrite_test.go,201,reviewed-selector,TestPrivateWritePrePublicationFailurePreservesOriginal,False,KBCARRIER-ATOMIC
+MAP-2f041f09b6d9,L2,go:internal,internal/state/r1_hardening_test.go,5,reviewed-selector,TestR1H009_StorageStoreNameRecognizesWorkflowStores,False,R1H-009
 MAP-9139d9ae92c4,L2,go:internal,internal/state/storage_service_profiles_test.go,9,reviewed-selector,TestFindStorageServiceProfileRemoteLinkAndLegacySelfTunnel,False,RLR-004
 MAP-247c4d81b321,L2,reviewed implementation,internal/state/workflow_layout_test.go,11,reviewed-selector,TestGSW001WorkflowStorageRoundTrip,False,"GSW-001,GSW-002"
 MAP-a074d430cfc5,L2,reviewed implementation,internal/state/workflow_layout_test.go,80,reviewed-selector,TestGSW002WorkflowResumeAndConflict,False,"GSW-001,GSW-002"
@@ -1158,6 +1176,7 @@ MAP-bb3df0aabb7c,L2,reviewed implementation,internal/transcript/wake_evidence_te
 MAP-d7d792ebcb3e,L2,reviewed implementation,internal/transcript/wake_evidence_test.go,55,reviewed-selector,TestR3H002_CoordinationEnvelopesAndParityRules,False,"HWA-013,R3H-002"
 MAP-e48aed268d2d,L2,reviewed implementation,internal/usage/agy_backfill_test.go,22,reviewed-selector,TestBackfillLearnsAgyWindowsOnce,False,AGY-010
 MAP-57bfd3633894,L2,reviewed implementation,internal/usage/agy_test.go,10,reviewed-selector,TestUsageAgySession,False,AGY-005
+MAP-46d61d826275,L2,go:internal,internal/usage/r1_hardening_test.go,8,reviewed-selector,TestR1H005_SaveCounterUsesAtomicPrivateFileMode,False,R1H-005
 MAP-3223d447a5ac,L2,go:internal,internal/userservice/storage_profile_test.go,9,reviewed-selector,TestStorageProfileArgumentsRemoteLinkAndLegacySelfTunnel,False,RLR-004
 MAP-ddc82854da4a,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,9,reviewed-selector,testUnknownLateSuccessRetriesCleanupAfterSameSnapshotRecovers,False,"HND-008,HND-009,MSH-003"
 MAP-53ff7f04ac68,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,49,reviewed-selector,testBoundedSweepRemovesLateDeliveryWithoutOldProcessCallback,False,"HND-008,HND-009,MSH-003"
@@ -2929,12 +2948,13 @@ LEG-640cea680e02,L2,Worker,relay-worker/src/index.test.ts,69,test,empty optional
 LEG-14d8300f2e11,L2,Worker,relay-worker/src/index.test.ts,79,test,live activity → timestamp + event + content-state + stale-date,False,legacy-not-retrospectively-reviewed
 LEG-4069af73c90d,L2,Worker,relay-worker/src/index.test.ts,92,test,live activity without a stale-date omits the key (no undefined leak),False,legacy-not-retrospectively-reviewed
 LEG-27fc550de261,L2,Worker,relay-worker/src/index.test.ts,155,test,relay rejects missing configuration and oversized or invalid objects before provider work,False,legacy-not-retrospectively-reviewed
-MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,173,reviewed-selector,relay validates APNs hex tokens strictly and accepts POST / alongside POST /push,False,"WKH-003,LAN-001,WRH-002"
-MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,225,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,"WKH-003,LAN-001,WRH-002"
-MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,260,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,"WKH-003,LAN-001,WRH-002"
-MAP-5c97d57199a5,L2,Worker,relay-worker/src/index.test.ts,98,reviewed-selector,"LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",False,"WKH-003,LAN-001,WRH-002"
-MAP-9150aff61271,L2,Worker,relay-worker/src/index.test.ts,307,reviewed-selector,"waitingCategory and Live Activity validate options, reject arrays, omit empty objects, and floor timestamps",False,"WKH-003,LAN-001,WRH-002"
-MAP-219d1c7aaf39,L2,Worker,relay-worker/src/index.test.ts,383,reviewed-selector,"relay returns 503 when APNS config is incomplete, keys JWT cache by credentials, and caps APNs error bodies at 4 KiB",False,"WKH-003,LAN-001,WRH-002"
+MAP-6f5c2875f1c7,L2,Worker,relay-worker/src/index.test.ts,173,reviewed-selector,relay validates APNs hex tokens strictly and accepts POST / alongside POST /push,False,"WKH-003,LAN-001,WRH-002,R1H-010"
+MAP-c565ddaa4b1e,L2,Worker,relay-worker/src/index.test.ts,225,reviewed-selector,relay bounds APNs fetches with an 8s timeout signal and returns 502 on timeout,False,"WKH-003,LAN-001,WRH-002,R1H-010"
+MAP-de3d7bb903a8,L2,Worker,relay-worker/src/index.test.ts,260,reviewed-selector,relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits,False,"WKH-003,LAN-001,WRH-002,R1H-010"
+MAP-5c97d57199a5,L2,Worker,relay-worker/src/index.test.ts,98,reviewed-selector,"LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",False,"WKH-003,LAN-001,WRH-002,R1H-010"
+MAP-9150aff61271,L2,Worker,relay-worker/src/index.test.ts,307,reviewed-selector,"waitingCategory and Live Activity validate options, reject arrays, omit empty objects, and floor timestamps",False,"WKH-003,LAN-001,WRH-002,R1H-010"
+MAP-219d1c7aaf39,L2,Worker,relay-worker/src/index.test.ts,383,reviewed-selector,"relay returns 503 when APNS config is incomplete, keys JWT cache by credentials, and caps APNs error bodies at 4 KiB",False,"WKH-003,LAN-001,WRH-002,R1H-010"
+MAP-9705af680eba,L2,Worker,relay-worker/src/index.test.ts,467,reviewed-selector,relay handles HEAD /health and rejects non-integer iOS badge values with 400,False,"WKH-003,LAN-001,WRH-002,R1H-010"
 MAP-1a75ebe38e44,L2,worker:js,relay-worker/test/pbt.spec.ts,68,reviewed-selector,"PBT-024 normalizeRelayClientIP collapses IPv6 /64, bracketed, zone-ID, and IPv4-mapped forms idempotently with tunnel-worker parity",False,PBT-024
 MAP-39c553d175fb,L2,worker:js,relay-worker/test/pbt.spec.ts,176,reviewed-selector,PBT-024 allowIPRequest enforces true LRU eviction under 4096-IP map saturation without resetting active rate-limited callers,False,PBT-024
 LEG-dfdc728c020a,L2,Go core / CLI / server,relay/apns_contract_test.go,53,Test,TestGoRelayRetiresAPNSGoneThroughRealClient,False,legacy-not-retrospectively-reviewed
@@ -3019,11 +3039,12 @@ LEG-ecc3db077598,L2,Worker,tunnel-worker/src/index.test.ts,317,test,a contended 
 LEG-5e7c29471a78,L2,Worker,tunnel-worker/src/index.test.ts,329,test,abandoned pending replacements are reclaimed without removing the original route or identity,False,legacy-not-retrospectively-reviewed
 LEG-065e2b72a07c,L2,Worker,tunnel-worker/src/index.test.ts,356,test,a deletion response for a different instance cannot authorize replacing this device,False,legacy-not-retrospectively-reviewed
 LEG-8a6bc8f06e3d,L2,Worker,tunnel-worker/src/index.test.ts,364,test,incoming handlers reject oversized objects before KV or provider work,False,legacy-not-retrospectively-reviewed
-MAP-10a12656b76f,L2,Worker,tunnel-worker/src/index.test.ts,385,reviewed-selector,POST /direct/servers requires matching device secret to disclose current and code-reserved servers,False,"WKH-002,WRH-001"
-MAP-4723838bc4c1,L2,Worker,tunnel-worker/src/index.test.ts,436,reviewed-selector,POST /direct/revoke enforces constant-time admin/sync bearer auth and removes minted accounts,False,"WKH-002,WRH-001"
-MAP-8afad98aae73,L2,Worker,tunnel-worker/src/index.test.ts,489,reviewed-selector,Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses,False,"WKH-002,WRH-001"
-MAP-8364f141247c,L2,Worker,tunnel-worker/src/index.test.ts,513,reviewed-selector,reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls,False,"WKH-002,WRH-001"
-MAP-3fa80ee94f2c,L2,Worker,tunnel-worker/src/index.test.ts,523,reviewed-selector,POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg,False,"WKH-002,WRH-001"
+MAP-10a12656b76f,L2,Worker,tunnel-worker/src/index.test.ts,385,reviewed-selector,POST /direct/servers requires matching device secret to disclose current and code-reserved servers,False,"WKH-002,WRH-001,R1H-010"
+MAP-4723838bc4c1,L2,Worker,tunnel-worker/src/index.test.ts,436,reviewed-selector,POST /direct/revoke enforces constant-time admin/sync bearer auth and removes minted accounts,False,"WKH-002,WRH-001,R1H-010"
+MAP-8afad98aae73,L2,Worker,tunnel-worker/src/index.test.ts,489,reviewed-selector,Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses,False,"WKH-002,WRH-001,R1H-010"
+MAP-8364f141247c,L2,Worker,tunnel-worker/src/index.test.ts,513,reviewed-selector,reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls,False,"WKH-002,WRH-001,R1H-010"
+MAP-3fa80ee94f2c,L2,Worker,tunnel-worker/src/index.test.ts,523,reviewed-selector,POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg,False,"WKH-002,WRH-001,R1H-010"
+MAP-355ba6f5f6e1,L2,Worker,tunnel-worker/src/index.test.ts,549,reviewed-selector,GET /direct/authfile and /direct/users require strict Bearer prefix,False,"WKH-002,WRH-001,R1H-010"
 LEG-bdae316ffb38,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,56,it,legacy misreaped device + simultaneous recovery requests create one replacement and keep its address,False,legacy-not-retrospectively-reviewed
 LEG-f2a0f723bef4,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,73,it,"persistent pending journal survives reconstruction and stale KV, resuming without a second tunnel",False,legacy-not-retrospectively-reviewed
 LEG-8f6295488228,L2,Worker,tunnel-worker/test/lifecycle.spec.ts,98,it,a lost create response is found by its persistent opaque operation name,False,legacy-not-retrospectively-reviewed

@@ -356,6 +356,9 @@ func Open(id string) (File, *os.File, error) {
 }
 
 // entries bounds even a corrupt registry; it never recursively scans user files.
+// Only artifact .data/.json records count against MaxFiles*2; dotfiles (such as
+// .lock, .revocations.json, .DS_Store) and temporary files are ignored within a
+// bounded ReadDir cap.
 func entries() ([]os.DirEntry, error) {
 	dir, err := os.Open(directory())
 	if os.IsNotExist(err) {
@@ -365,11 +368,26 @@ func entries() ([]os.DirEntry, error) {
 		return nil, ErrUnavailable
 	}
 	defer dir.Close()
-	rows, err := dir.ReadDir(MaxFiles*2 + 4)
-	if err != nil && err != io.EOF || len(rows) > MaxFiles*2+2 {
+	const readCap = MaxFiles*2 + 64
+	rows, err := dir.ReadDir(readCap + 1)
+	if (err != nil && err != io.EOF) || len(rows) > readCap {
 		return nil, ErrUnavailable
 	}
-	return rows, nil
+	kept := make([]os.DirEntry, 0, len(rows))
+	for _, row := range rows {
+		name := row.Name()
+		if strings.HasPrefix(name, ".") {
+			continue
+		}
+		if !strings.HasSuffix(name, ".data") && !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		kept = append(kept, row)
+	}
+	if len(kept) > MaxFiles*2 {
+		return nil, ErrUnavailable
+	}
+	return kept, nil
 }
 
 func ownedRegular(f *os.File) bool {

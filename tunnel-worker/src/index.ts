@@ -665,7 +665,8 @@ async function directMove(req: Request, env: Env): Promise<Response> {
 // tenants. The token identifies which server is asking; the single legacy token still
 // answers for the one server a deployment has before a list is configured.
 async function directAuthfile(req: Request, env: Env): Promise<Response> {
-  const got = (req.headers.get("Authorization") || "").replace(/^Bearer /, "");
+  const auth = req.headers.get("Authorization") || "";
+  const got = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   const servers = await loadServers(env.DIRECT_CODES, env.DIRECT_URL);
   const id = got ? serverByToken(servers, got, env.DIRECT_SYNC_TOKEN) : undefined;
   if (!id) {

@@ -50,6 +50,14 @@
       "TestCQH008FromHQHomeSymlinkSubtreeAndFlockSerialization"
     ]
   },
+  "internal/advice/overrides_pbt_test.go": {
+    "cases": [
+      "PBT-032"
+    ],
+    "selectors": [
+      "TestPBT032_ExpireStaleAndCalibrationOverridesInvariants"
+    ]
+  },
   "internal/advice/overrides_test.go": {
     "cases": [
       "UDC-001",
@@ -1311,6 +1319,18 @@
       "TestOptionsBodySkipsNonReplyableMultiSelectPicker"
     ]
   },
+  "internal/app/r1_hardening_test.go": {
+    "cases": [
+      "R1H-005",
+      "R1H-008",
+      "R1H-009"
+    ],
+    "selectors": [
+      "TestR1H005_WriteRemoteClientsUsesAtomicPrivateFileMode",
+      "TestR1H008_ProposalPreValidationAndExpiredAdviceMoot",
+      "TestR1H009_DoctorStorageClassifiesAllOfficialRuntimeStores"
+    ]
+  },
   "internal/app/reachwording_test.go": {
     "cases": [
       "HSH-001"
@@ -1790,6 +1810,14 @@
       "TestUSGCMP001_CmdUsageAgentFilterValidation"
     ]
   },
+  "internal/artifact/r1_hardening_test.go": {
+    "cases": [
+      "R1H-005"
+    ],
+    "selectors": [
+      "TestR1H005_ArtifactEntriesIgnoresDotfilesAndTempFilesAt512Limit"
+    ]
+  },
   "internal/artifact/store_test.go": {
     "cases": [
       "ACD-001",
@@ -2105,12 +2133,25 @@
       "TestCHH006_AttachWSURLCarriesExplicitPredictFlag"
     ]
   },
-  "internal/connect/remotes_test.go": {
+  "internal/connect/r1_hardening_test.go": {
     "cases": [
-      "SSD-001"
+      "R1H-004",
+      "R1H-005"
     ],
     "selectors": [
-      "TestRemotesRegistryMetadataCRUDAndLegacyCompatibility"
+      "TestR1H004_RemotesLockingBoundedDecodeAndAltURLValidation",
+      "TestR1H005_AttachClientReadDeadlineAndPingKeepalive"
+    ]
+  },
+  "internal/connect/remotes_test.go": {
+    "cases": [
+      "SSD-001",
+      "R1H-004"
+    ],
+    "selectors": [
+      "TestRemotesRegistryMetadataCRUDAndLegacyCompatibility",
+      "TestAHostThatMovedIsFoundThroughTheAddressesItGave",
+      "TestAnAddressThatAnswersToSomeoneElseIsNotThisHost"
     ]
   },
   "internal/connect/target_polish_test.go": {
@@ -3027,6 +3068,14 @@
       "TestR3H006_PRCacheClearsEmptySkipsFailedSweepAndExpiresHoldTriggers"
     ]
   },
+  "internal/hq/r1_hardening_test.go": {
+    "cases": [
+      "R1H-009"
+    ],
+    "selectors": [
+      "TestR1H009_HQHardeningSuite"
+    ]
+  },
   "internal/hq/relay_attention_review_test.go": {
     "cases": [
       "HRF-001"
@@ -3371,7 +3420,8 @@
   "internal/hq/yieldguard_test.go": {
     "cases": [
       "PHQ-005",
-      "R3H-006"
+      "R3H-006",
+      "R1H-009"
     ],
     "selectors": [
       "TestPHQ005_CheckCommanderYieldAllCollisionVectors",
@@ -3531,6 +3581,14 @@
     "selectors": [
       "TestHWA003IncomingStandingWakeCannotEvictDecisions",
       "TestHWA004ConflictNeedsCleanScanAndPositiveReceipt"
+    ]
+  },
+  "internal/hqnudge/r1_hardening_test.go": {
+    "cases": [
+      "R1H-006"
+    ],
+    "selectors": [
+      "TestR1H006_LegacyWakeTransientProbeCacheScopeAndLogLevels"
     ]
   },
   "internal/hqnudge/relay_attention_test.go": {
@@ -3888,6 +3946,14 @@
       "TestCQH007WorkspaceEvidenceRuneSafeTruncation"
     ]
   },
+  "internal/hqworkspace/decisions_pbt_test.go": {
+    "cases": [
+      "PBT-032"
+    ],
+    "selectors": [
+      "TestPBT032_OverviewDecisionsConservationUnderMatterAndProposalMutations"
+    ]
+  },
   "internal/hqworkspace/delayed_drive_test.go": {
     "cases": [
       "HGD-010"
@@ -4034,6 +4100,14 @@
       "TestSCV002OverviewDecisionsBlockingCountNotCappedAtThree"
     ]
   },
+  "internal/hqworkspace/r1_hardening_test.go": {
+    "cases": [
+      "R1H-008"
+    ],
+    "selectors": [
+      "TestR1H008_ProposalValidationAndExpiredActPersistence"
+    ]
+  },
   "internal/hqworkspace/register_test.go": {
     "cases": [
       "HQP1-002"
@@ -4121,6 +4195,14 @@
       "TestINS2_001_RedactionMasksSecretsPreservesTechnicalIDs",
       "TestINS2_002_OptInReviewPersistenceFallbackAndKBSavedMarker",
       "TestINS2_003_CursorAndGeminiPureGoIncrementalAdapters"
+    ]
+  },
+  "internal/insights/r1_hardening_test.go": {
+    "cases": [
+      "R1H-002"
+    ],
+    "selectors": [
+      "TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields"
     ]
   },
   "internal/insights/wave2_test.go": {
@@ -4374,6 +4456,14 @@
     ],
     "selectors": [
       "TestPHP2003_RecordPreferencePersistsConsultableKindPreference"
+    ]
+  },
+  "internal/knowledge/r1_hardening_test.go": {
+    "cases": [
+      "R1H-007"
+    ],
+    "selectors": [
+      "TestR1H007_SecretVaultHardening"
     ]
   },
   "internal/knowledge/review_alt_replay_test.go": {
@@ -4642,6 +4732,14 @@
     ],
     "selectors": [
       "TestErrorDenyDropsGenericPythonAndShellProbeNoise"
+    ]
+  },
+  "internal/mine/r1_hardening_test.go": {
+    "cases": [
+      "R1H-009"
+    ],
+    "selectors": [
+      "TestR1H009_ReadAgyUsesByteOffsetFallbackWhenStepIndexZero"
     ]
   },
   "internal/native/closed_frontend_reuse_test.go": {
@@ -5586,6 +5684,28 @@
       "TestDUX002PushRecoveryResetsConsecutiveFailures"
     ]
   },
+  "internal/server/push_scope_test.go": {
+    "cases": [
+      "R1H-001"
+    ],
+    "selectors": [
+      "TestPush_RevokingADeviceDropsItsActivityToken"
+    ]
+  },
+  "internal/server/r1_hardening_test.go": {
+    "cases": [
+      "R1H-001",
+      "R1H-003",
+      "R1H-004",
+      "R1H-005"
+    ],
+    "selectors": [
+      "TestR1H001_UnregisterByDeviceEndsLiveActivityAndPushToStartSkipsUnattributed",
+      "TestR1H003_RemoteStreamAccessAuditAndInsightsHTTPHardening",
+      "TestR1H004_ServerProbeBoundsAndAltURLFiltering",
+      "TestR1H005_AttachSanitizeTermAndEnrollValidTokenExpiry"
+    ]
+  },
   "internal/server/recent_transcript_test.go": {
     "cases": [
       "LCL-002"
@@ -5598,12 +5718,14 @@
     "cases": [
       "SSD-002",
       "SSP-001",
-      "SSP2-001"
+      "SSP2-001",
+      "R1H-004"
     ],
     "selectors": [
       "TestRemotesCRUDAndOwnerProxy",
       "TestRemoteProxyFailoverAndUpstream401Isolation",
-      "TestRemoteProbeReusesKeepAliveTransportAndBudget"
+      "TestRemoteProbeReusesKeepAliveTransportAndBudget",
+      "TestRemoteProxyFailoverAndUpstream401Isolation"
     ]
   },
   "internal/server/restore_test.go": {
@@ -5708,7 +5830,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -6033,7 +6155,7 @@
       "WUH-003 workbench renderTree memoization/focus, terminal-keys grid memoization & document Escape, and conversation-map zero-height guard",
       "WUH-004 keyboard shortcuts, resize retention, cmdk IME Enter guard, wb-panes SVG retention, and HQ Hub Open fallback",
       "WUH-005 KB Copy in-place update via copyText, document 507 storage_full, gate remotesProbeTimer cleanup, pollConversation catch guard, and hidden pane resize guard",
-      "WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
+      "WUH-006 UI Craft \u00a72 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
       "SUH-002 Web UI Craft hardening: mobile bar wrap, single-row composer flex basis, symmetric mobile dialog-head padding, SVG summary disclosures, and prefill preserved-draft notice"
     ]
   },
@@ -6240,6 +6362,14 @@
     "selectors": [
       "TestPSP001_InspectPrivateTreeAllowsManagedPurposeSymlinksOnly",
       "TestPSP002_PurposePruneRemovesEmptyUnheldWakeArchiveLockOnly"
+    ]
+  },
+  "internal/state/r1_hardening_test.go": {
+    "cases": [
+      "R1H-009"
+    ],
+    "selectors": [
+      "TestR1H009_StorageStoreNameRecognizesWorkflowStores"
     ]
   },
   "internal/state/runlock_test.go": {
@@ -6544,6 +6674,14 @@
     ],
     "selectors": [
       "TestINS003_PruneStaleCountersRemovesOnlyOldOrphans"
+    ]
+  },
+  "internal/usage/r1_hardening_test.go": {
+    "cases": [
+      "R1H-005"
+    ],
+    "selectors": [
+      "TestR1H005_SaveCounterUsesAtomicPrivateFileMode"
     ]
   },
   "internal/userservice/storage_commit_test.go": {
@@ -7544,7 +7682,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -8681,7 +8819,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -9086,7 +9224,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -9870,7 +10008,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]
@@ -10247,7 +10385,8 @@
     "cases": [
       "WKH-003",
       "LAN-001",
-      "WRH-002"
+      "WRH-002",
+      "R1H-010"
     ],
     "selectors": [
       "relay validates APNs hex tokens strictly and accepts POST / alongside POST /push",
@@ -10255,7 +10394,8 @@
       "relay compares bearer tokens in constant time and enforces per-IP /64 sliding-window rate limits",
       "LAN-001 live activity empty event defaults to update, supports start/end/dismissal-date/timestamp/relevance",
       "waitingCategory and Live Activity validate options, reject arrays, omit empty objects, and floor timestamps",
-      "relay returns 503 when APNS config is incomplete, keys JWT cache by credentials, and caps APNs error bodies at 4 KiB"
+      "relay returns 503 when APNS config is incomplete, keys JWT cache by credentials, and caps APNs error bodies at 4 KiB",
+      "relay handles HEAD /health and rejects non-integer iOS badge values with 400"
     ]
   },
   "relay-worker/test/pbt.spec.ts": {
@@ -11042,27 +11182,31 @@
   "tunnel-worker/src/index.test.ts": {
     "cases": [
       "WKH-002",
-      "WRH-001"
+      "WRH-001",
+      "R1H-010"
     ],
     "selectors": [
       "POST /direct/servers requires matching device secret to disclose current and code-reserved servers",
       "POST /direct/revoke enforces constant-time admin/sync bearer auth and removes minted accounts",
       "Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses",
       "reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls",
-      "POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg"
+      "POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg",
+      "GET /direct/authfile and /direct/users require strict Bearer prefix"
     ]
   },
   "tunnel-worker/test/lifecycle.spec.ts": {
     "cases": [
       "WKH-001",
-      "WRH-001"
+      "WRH-001",
+      "R1H-010"
     ],
     "selectors": [
       "DirectRegistry SQLite coordinator serializes concurrent redeem, move, servers, authfile, and revoke without KV 429 loss",
       "DirectRegistry hydrates legacy registry:v1 once, omits authfile claim before initialization, and survives reconstruction",
       "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount",
       "entry fails closed with 503 when REG_SECRET is unset or empty and rejects mismatched x-gtmux-reg",
-      "entry strips stale content-length and content-encoding headers when forwarding Direct POST bodies"
+      "entry strips stale content-length and content-encoding headers when forwarding Direct POST bodies",
+      "entry rejects missing/malformed Bearer on direct GETs and invalid code/deviceId on direct POSTs before hitting DIRECT_REGISTRY DO"
     ]
   },
   "tunnel-worker/test/pbt.spec.ts": {

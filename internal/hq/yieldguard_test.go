@@ -132,13 +132,14 @@ func TestR3H006_YieldGuardDefaultObservedSeqBareShellAndCrossActionLock(t *testi
 			t.Fatalf("expected journal LatestSeq >= 2, got %d", wantSeq)
 		}
 
-		// Stub reach/driver so GatherYieldSnapshot runs against the real journal without tmux.
-		prevReach, prevDriver := yieldReachFn, yieldAgentDriverKeyFn
+		// Stub reach/driver/list-clients so GatherYieldSnapshot runs against the real journal without tmux.
+		prevReach, prevDriver, prevClients := yieldReachFn, yieldAgentDriverKeyFn, yieldListClientsFn
 		t.Cleanup(func() {
-			yieldReachFn, yieldAgentDriverKeyFn = prevReach, prevDriver
+			yieldReachFn, yieldAgentDriverKeyFn, yieldListClientsFn = prevReach, prevDriver, prevClients
 		})
 		yieldReachFn = func(string) (dispatch.ReachReason, bool) { return "", true }
 		yieldAgentDriverKeyFn = func(string) string { return "claude" }
+		yieldListClientsFn = func() (string, error) { return "", nil }
 
 		var seenObserved int64
 		verdict, rel := EnforceCommanderYield(YieldRequest{
@@ -162,10 +163,11 @@ func TestR3H006_YieldGuardDefaultObservedSeqBareShellAndCrossActionLock(t *testi
 
 	t.Run("bare_shell_unreadable_does_not_false_yield_while_draft_waiting_copymode_block", func(t *testing.T) {
 		t.Setenv("HOME", t.TempDir())
-		prevReach, prevDriver := yieldReachFn, yieldAgentDriverKeyFn
+		prevReach, prevDriver, prevClients := yieldReachFn, yieldAgentDriverKeyFn, yieldListClientsFn
 		t.Cleanup(func() {
-			yieldReachFn, yieldAgentDriverKeyFn = prevReach, prevDriver
+			yieldReachFn, yieldAgentDriverKeyFn, yieldListClientsFn = prevReach, prevDriver, prevClients
 		})
+		yieldListClientsFn = func() (string, error) { return "", nil }
 
 		// 1. Bare shell / exited pane (no agent driver) with ReachUnreadable -> ComposerClear stays true.
 		yieldAgentDriverKeyFn = func(string) string { return "" }

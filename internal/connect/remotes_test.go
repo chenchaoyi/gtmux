@@ -37,6 +37,7 @@ func TestARecordWrittenBeforeAddressesExistedStillAuthenticates(t *testing.T) {
 
 func TestAHostThatMovedIsFoundThroughTheAddressesItGave(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Cleanup(AllowInsecureAltsForTest())
 	moved := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Health is unauthenticated on a real serve; everything else takes the token.
 		if r.URL.Path == "/api/health" {
@@ -84,6 +85,7 @@ func TestAHostThatMovedIsFoundThroughTheAddressesItGave(t *testing.T) {
 
 func TestAnAddressThatAnswersToSomeoneElseIsNotThisHost(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
+	t.Cleanup(AllowInsecureAltsForTest())
 	// Something is listening there, but it does not take our token: not our Mac, and the
 	// terminal must not move its pairing onto it.
 	stranger := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

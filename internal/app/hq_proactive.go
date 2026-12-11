@@ -155,6 +155,9 @@ func hqProposalCreateWithAdvice(in hqworkspace.ProposalInput, now int64) (hqwork
 	if now <= 0 {
 		now = time.Now().Unix()
 	}
+	if err := hqworkspace.ValidateProposalInput(in); err != nil {
+		return hqworkspace.Proposal{}, err
+	}
 	if strings.TrimSpace(in.AdviceID) == "" {
 		if advID, err := advice.GiveWithHarm(in.Summary, in.WhyNow, in.Category, in.HarmTier, now); err == nil && advID != "" {
 			in.AdviceID = advID
@@ -174,6 +177,9 @@ func hqProposalActWithFeedback(req server.HQProposalActRequest, now int64) (hqPr
 		DeferSec: req.DeferSec,
 	}, now)
 	if err != nil {
+		if errors.Is(err, hqworkspace.ErrProposalExpired) && updated.AdviceID != "" {
+			_, _ = advice.MarkIfOpen(updated.AdviceID, advice.Moot, "proposal expired", now)
+		}
 		return hqProposalActResult{}, err
 	}
 

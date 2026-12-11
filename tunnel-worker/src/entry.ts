@@ -1,6 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { MAX_JSON_BODY_BYTES, readJSONObject, jsonBodyStatus } from "../../shared/worker-json.mts";
-import { REGISTRY_KEY, sameSecret, type Account, type Registry } from "./direct.ts";
+import {
+  DIRECT_CODE_RE,
+  DIRECT_DEVICE_ID_RE,
+  REGISTRY_KEY,
+  sameSecret,
+  type Account,
+  type Registry,
+} from "./direct.ts";
 import worker, { reconcileActiveCount, reapDevice, type Env, type TunnelRecord } from "./index.ts";
 
 export interface CoordinatedEnv extends Env {
@@ -242,6 +249,11 @@ export default {
   async fetch(req: Request, env: CoordinatedEnv): Promise<Response> {
     const path = new URL(req.url).pathname;
     if (req.method === "GET" && DIRECT_GET_PATHS.includes(path)) {
+      const auth = req.headers.get("Authorization") || "";
+      const got = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+      if (!got.trim()) {
+        return Response.json({ error: "unauthorized" }, { status: 401 });
+      }
       try {
         return await env.DIRECT_REGISTRY.getByName(REGISTRY_KEY).fetch(req);
       } catch {
@@ -257,12 +269,49 @@ export default {
         if (!got || !sameSecret(got, expected)) return Response.json({ error: "unauthorized" }, { status: 401 });
       }
       let body: string;
+      let parsed: Record<string, unknown>;
       try {
         const maxBytes = path === "/direct/revoke" ? 4096 : MAX_JSON_BODY_BYTES;
-        const parsed = await readJSONObject<Record<string, unknown>>(req, path === "/direct/servers", maxBytes);
+        parsed = await readJSONObject<Record<string, unknown>>(req, path === "/direct/servers", maxBytes);
         body = JSON.stringify(parsed);
       } catch (error) {
         return Response.json({ error: "bad request" }, { status: jsonBodyStatus(error) });
+      }
+      // Pre-validate Direct redeem/move/revoke inputs at the stateless edge before
+      // waking or queueing on the global DIRECT_REGISTRY Durable Object.
+      if (path === "/direct/redeem") {
+        if ([parsed.code, parsed.deviceId, parsed.server, parsed.region].some(v => v !== undefined && typeof v !== "string")) {
+          return Response.json({ error: "bad request" }, { status: 400 });
+        }
+        if (!env.DIRECT_URL) {
+          return Response.json({ error: "direct not configured" }, { status: 503 });
+        }
+        const code = typeof parsed.code === "string" ? parsed.code.trim() : "";
+        const deviceId = typeof parsed.deviceId === "string" ? parsed.deviceId.trim() : "";
+        if (!DIRECT_CODE_RE.test(code)) {
+          return Response.json({ error: "invalid code" }, { status: 403 });
+        }
+        if (!DIRECT_DEVICE_ID_RE.test(deviceId)) {
+          return Response.json({ error: "this gtmux is too old to redeem Direct; update it first (gtmux update)" }, { status: 400 });
+        }
+      } else if (path === "/direct/move") {
+        if ([parsed.deviceId, parsed.secret, parsed.server].some(v => v !== undefined && typeof v !== "string")) {
+          return Response.json({ error: "bad request" }, { status: 400 });
+        }
+        if (!parsed.server) {
+          return Response.json({ error: "no server named" }, { status: 400 });
+        }
+        const deviceId = typeof parsed.deviceId === "string" ? parsed.deviceId.trim() : "";
+        if (!DIRECT_DEVICE_ID_RE.test(deviceId)) {
+          return Response.json({ error: "bad device" }, { status: 400 });
+        }
+      } else if (path === "/direct/revoke") {
+        if (typeof parsed.code !== "string") {
+          return Response.json({ error: "bad request" }, { status: 400 });
+        }
+        if (!DIRECT_CODE_RE.test(parsed.code.trim())) {
+          return Response.json({ error: "bad code" }, { status: 400 });
+        }
       }
       try {
         // Drop framing/compression headers that belonged to the original request body

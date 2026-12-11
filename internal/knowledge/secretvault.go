@@ -28,6 +28,11 @@ const (
 	vaultServiceName    = "com.gtmux.kb-vault"
 )
 
+var (
+	osKeystoreLoadFn  = osKeystoreLoad
+	osKeystoreStoreFn = osKeystoreStore
+)
+
 // ErrVaultKeyUnavailable is returned when an encrypted sensitive entry cannot be
 // decrypted because no matching private key is reachable on this host.
 var ErrVaultKeyUnavailable = errors.New("sensitive vault key is not available on this host")
@@ -96,16 +101,15 @@ func loadVaultIdentity() (*age.X25519Identity, string, error) {
 	pref := vaultBackendPreference()
 	acct := vaultKeystoreAccount()
 	if pref != "file" {
-		if raw, backend, ok, err := osKeystoreLoad(acct); err == nil && ok {
+		if raw, backend, ok, err := osKeystoreLoadFn(acct); err == nil && ok {
 			id, parseErr := age.ParseX25519Identity(strings.TrimSpace(raw))
 			if parseErr != nil {
 				return nil, backend, fmt.Errorf("corrupt key in %s: %w", backend, parseErr)
 			}
 			return id, backend, nil
+		} else if err != nil {
+			return nil, backend, err
 		} else if pref != "auto" {
-			if err != nil {
-				return nil, backend, err
-			}
 			return nil, backend, ErrVaultKeyUnavailable
 		}
 	}
@@ -135,7 +139,7 @@ func storeVaultIdentity(id *age.X25519Identity) (string, error) {
 	backend := "keyfile"
 	storedInOS := false
 	if pref != "file" {
-		b, ok, err := osKeystoreStore(acct, secret)
+		b, ok, err := osKeystoreStoreFn(acct, secret)
 		if err == nil && ok {
 			backend = b
 			storedInOS = true
@@ -153,6 +157,11 @@ func storeVaultIdentity(id *age.X25519Identity) (string, error) {
 	}
 	if err := writeVaultFile(vaultPubPath(), []byte(pub+"\n")); err != nil {
 		return "", err
+	}
+	if storedInOS {
+		if err := os.Remove(vaultKeyPath()); err != nil && !os.IsNotExist(err) {
+			return "", err
+		}
 	}
 	return backend, nil
 }
@@ -230,9 +239,27 @@ func scrubSensitiveOpFields(op *knowledgeOp) bool {
 	return changed
 }
 
+func firstEncryptedBodyInLedger() (string, bool, error) {
+	ops, err := readKnowledgeOps()
+	if err != nil {
+		return "", false, err
+	}
+	for _, op := range ops {
+		if op.BodyEnc != "" {
+			return op.BodyEnc, true, nil
+		}
+		if op.Alt != nil && op.Alt.BodyEnc != "" {
+			return op.Alt.BodyEnc, true, nil
+		}
+	}
+	return "", false, nil
+}
+
 // ensureVaultRecipient loads the public recipient for encryption without unlocking
 // the private key when .vault.pub is already present, auto-initializing a fresh vault
-// on first sensitive write.
+// on first sensitive write. It fails closed if .vault.pub is corrupt, if the OS
+// keystore returns a non-not-found error (for example a locked Keychain), or if
+// .ledger.jsonl already contains encrypted entries.
 func ensureVaultRecipient() (*age.X25519Recipient, bool, string, error) {
 	if raw := strings.TrimSpace(os.Getenv("GTMUX_KB_KEY")); raw != "" {
 		id, err := age.ParseX25519Identity(raw)
@@ -243,17 +270,28 @@ func ensureVaultRecipient() (*age.X25519Recipient, bool, string, error) {
 	}
 	if b, err := os.ReadFile(vaultPubPath()); err == nil {
 		pub := strings.TrimSpace(string(b))
-		if pub != "" {
-			r, parseErr := age.ParseX25519Recipient(pub)
-			if parseErr == nil {
-				return r, false, "", nil
-			}
+		if pub == "" {
+			return nil, false, "", fmt.Errorf("corrupt vault public key at %s: empty", vaultPubPath())
 		}
+		r, parseErr := age.ParseX25519Recipient(pub)
+		if parseErr != nil {
+			return nil, false, "", fmt.Errorf("corrupt vault public key at %s: %w", vaultPubPath(), parseErr)
+		}
+		return r, false, "", nil
+	} else if !os.IsNotExist(err) {
+		return nil, false, "", fmt.Errorf("read vault public key %s: %w", vaultPubPath(), err)
 	}
 	if id, backend, err := loadVaultIdentity(); err == nil {
 		_ = state.MkdirAll(Dir(), 0o700)
 		_ = writeVaultFile(vaultPubPath(), []byte(id.Recipient().String()+"\n"))
 		return id.Recipient(), false, backend, nil
+	} else if !errors.Is(err, ErrVaultKeyUnavailable) {
+		return nil, false, backend, err
+	}
+	if _, hasEnc, err := firstEncryptedBodyInLedger(); err != nil {
+		return nil, false, "", fmt.Errorf("inspect ledger before initializing vault: %w", err)
+	} else if hasEnc {
+		return nil, false, "", fmt.Errorf("ledger already contains encrypted entries, but vault key is unavailable; import your recovery key with `gtmux knowledge vault import-key`")
 	}
 	id, err := age.GenerateX25519Identity()
 	if err != nil {
@@ -483,6 +521,26 @@ func ImportVaultKey(raw string) (VaultStatusReport, error) {
 		return VaultStatusReport{}, fmt.Errorf("invalid age secret key: %w", err)
 	}
 	err = withKnowledgeLock(func() error {
+		if b, readErr := os.ReadFile(vaultPubPath()); readErr == nil {
+			pub := strings.TrimSpace(string(b))
+			existingPub, parseErr := age.ParseX25519Recipient(pub)
+			if parseErr != nil {
+				return fmt.Errorf("existing vault public key at %s is corrupt: %w", vaultPubPath(), parseErr)
+			}
+			if id.Recipient().String() != existingPub.String() {
+				return fmt.Errorf("imported vault key recipient (%s) does not match existing vault public key (%s); refusing to overwrite keystore",
+					publicKeyFingerprint(id.Recipient().String()), publicKeyFingerprint(existingPub.String()))
+			}
+		} else if !os.IsNotExist(readErr) {
+			return fmt.Errorf("read existing vault public key: %w", readErr)
+		}
+		if sampleEnc, hasEnc, ledErr := firstEncryptedBodyInLedger(); ledErr != nil {
+			return fmt.Errorf("inspect encrypted ledger entries: %w", ledErr)
+		} else if hasEnc {
+			if _, decErr := decryptWithIdentity(sampleEnc, id); decErr != nil {
+				return fmt.Errorf("imported vault key cannot decrypt existing encrypted knowledge entries; refusing to overwrite keystore: %w", decErr)
+			}
+		}
 		_, err := storeVaultIdentity(id)
 		return err
 	})
@@ -519,14 +577,19 @@ func EncryptSensitiveLedger() (encryptedEntries int, scrubbedOps int, err error)
 				sensitiveLive[op.ID] = true
 			}
 		}
-		if len(sensitiveLive) == 0 {
-			return nil
-		}
-		// Build the set of IDs in the supersede lineage of currently-sensitive live entries
-		// so historical plaintext revisions of those same secrets are scrubbed too.
+		// Seed sensitiveHistory with every live sensitive ID plus any historical or
+		// retired op marked Sensitive so retired sensitive records are scrubbed too.
 		sensitiveHistory := map[string]bool{}
 		for entryID := range sensitiveLive {
 			sensitiveHistory[entryID] = true
+		}
+		for _, op := range ops {
+			if op.Sensitive && op.ID != "" {
+				sensitiveHistory[op.ID] = true
+			}
+		}
+		if len(sensitiveHistory) == 0 {
+			return nil
 		}
 		changed := true
 		for changed {

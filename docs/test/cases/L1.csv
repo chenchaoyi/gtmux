@@ -873,8 +873,8 @@ LEG-ace202e0d5fe,L1,Go core / CLI / server,internal/connect/predict_test.go,75,T
 LEG-81380cc159d5,L1,Go core / CLI / server,internal/connect/predict_test.go,107,Test,TestPredictorStopsRunawayGuessing,False,legacy-not-retrospectively-reviewed
 LEG-768b39ba6e12,L1,Go core / CLI / server,internal/connect/predict_test.go,115,Test,TestClassifyKey,False,legacy-not-retrospectively-reviewed
 LEG-3956e2a1e901,L1,Go core / CLI / server,internal/connect/remotes_test.go,15,Test,TestARecordWrittenBeforeAddressesExistedStillAuthenticates,False,legacy-not-retrospectively-reviewed
-LEG-701525a22eea,L1,Go core / CLI / server,internal/connect/remotes_test.go,109,Test,TestAHostThisTerminalNeverPairedWithRemembersNothing,False,legacy-not-retrospectively-reviewed
-MAP-d98e26f50cf4,L1,Go core / CLI / server,internal/connect/remotes_test.go,119,reviewed-selector,TestRemotesRegistryMetadataCRUDAndLegacyCompatibility,False,SSD-001
+LEG-701525a22eea,L1,Go core / CLI / server,internal/connect/remotes_test.go,111,Test,TestAHostThisTerminalNeverPairedWithRemembersNothing,False,legacy-not-retrospectively-reviewed
+MAP-d98e26f50cf4,L1,Go core / CLI / server,internal/connect/remotes_test.go,121,reviewed-selector,TestRemotesRegistryMetadataCRUDAndLegacyCompatibility,False,"SSD-001,R1H-004"
 LEG-0666d6f8b8ed,L1,Go core / CLI / server,internal/connect/run_test.go,9,Test,TestParsePaneChoice,False,legacy-not-retrospectively-reviewed
 LEG-6e313df9087a,L1,Go core / CLI / server,internal/connect/run_test.go,40,Test,TestFormatPaneChoice,False,legacy-not-retrospectively-reviewed
 LEG-b14d01523efd,L1,Go core / CLI / server,internal/connect/run_test.go,59,Test,TestFormatPaneChoiceTruncatesLongTask,False,legacy-not-retrospectively-reviewed
@@ -1701,9 +1701,9 @@ LEG-299a386d0b2e,L1,Go core / CLI / server,internal/hq/watchdog_test.go,64,Test,
 MAP-e047e1f9fd7c,L1,go:internal,internal/hq/wave2_memory_test.go,48,reviewed-selector,TestW2H002_VerifyMemoryArchiveMatchesReadValidationStreaming,False,W2H-002
 LEG-b69f5d669218,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,11,Test,TestBothChartersTeachUsableExistingGoalRegistration,False,legacy-not-retrospectively-reviewed
 MAP-f53cfe91b099,L1,Go core / CLI / server,internal/hq/workspace_playbook_test.go,39,reviewed-selector,TestBothChartersTeachHITLHumanReadableReporting,False,"HQIL-003,HITL-004"
-MAP-f4b6a8131b33,L1,go:internal,internal/hq/yieldguard_test.go,14,reviewed-selector,TestPHQ005_CheckCommanderYieldAllCollisionVectors,False,"PHQ-005,R3H-006"
-MAP-5e869ece082e,L1,go:internal,internal/hq/yieldguard_test.go,107,reviewed-selector,TestPHQ005_LatestUserInstructionSeqForTarget,False,"PHQ-005,R3H-006"
-MAP-3dc6465fd8dc,L1,go:internal,internal/hq/yieldguard_test.go,122,reviewed-selector,TestR3H006_YieldGuardDefaultObservedSeqBareShellAndCrossActionLock,False,"PHQ-005,R3H-006"
+MAP-f4b6a8131b33,L1,go:internal,internal/hq/yieldguard_test.go,14,reviewed-selector,TestPHQ005_CheckCommanderYieldAllCollisionVectors,False,"PHQ-005,R3H-006,R1H-009"
+MAP-5e869ece082e,L1,go:internal,internal/hq/yieldguard_test.go,107,reviewed-selector,TestPHQ005_LatestUserInstructionSeqForTarget,False,"PHQ-005,R3H-006,R1H-009"
+MAP-3dc6465fd8dc,L1,go:internal,internal/hq/yieldguard_test.go,122,reviewed-selector,TestR3H006_YieldGuardDefaultObservedSeqBareShellAndCrossActionLock,False,"PHQ-005,R3H-006,R1H-009"
 MAP-5ea96f03b354,L1,go:internal,internal/hqinput/dsh_rotation_test.go,10,reviewed-selector,TestHQAD003RotationBriefAndWindowSupportDSHAndAgy,False,HQ-AD-003
 LEG-e3fbf38a42ec,L1,Go core / CLI / server,internal/hqinput/lease_test.go,9,Test,TestCompetingChannelsHoldRatherThanOverwriteAndResumeAfterRelease,False,legacy-not-retrospectively-reviewed
 LEG-fdd84b1b101f,L1,Go core / CLI / server,internal/hqinput/lease_test.go,29,Test,TestInputLeaseFailureIsExplicit,False,legacy-not-retrospectively-reviewed
@@ -1899,6 +1899,7 @@ MAP-a4e6214ca1f1,L1,go:internal,internal/insights/pbt_test.go,12,reviewed-select
 MAP-d77d9b2de605,L1,go:internal,internal/insights/phase2_test.go,12,reviewed-selector,TestINS2_001_RedactionMasksSecretsPreservesTechnicalIDs,False,"INS2-001,INS2-002,INS2-003"
 MAP-ecb6bcc54530,L1,go:internal,internal/insights/phase2_test.go,96,reviewed-selector,TestINS2_002_OptInReviewPersistenceFallbackAndKBSavedMarker,False,"INS2-001,INS2-002,INS2-003"
 MAP-76a8d942169e,L1,go:internal,internal/insights/phase2_test.go,216,reviewed-selector,TestINS2_003_CursorAndGeminiPureGoIncrementalAdapters,False,"INS2-001,INS2-002,INS2-003"
+MAP-0bd7bedc204d,L1,go:internal,internal/insights/r1_hardening_test.go,10,reviewed-selector,TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields,False,R1H-002
 MAP-a2c56fcb4cec,L1,go:internal,internal/insights/wave2_test.go,14,reviewed-selector,TestW2H001_SchemaV2InvalidatesStaleLedgerAndFiltersSkillNoise,False,W2H-001
 MAP-fcaf6d89c535,L1,go:internal,internal/insights/wave2_test.go,101,reviewed-selector,TestW2H001_DeterministicReviewLocalizesBilingual,False,W2H-001
 LEG-d7534982a977,L1,Go core / CLI / server,internal/knowledge/axes_test.go,72,Test,TestAddCarriesTheAxes,False,legacy-not-retrospectively-reviewed
@@ -2520,9 +2521,9 @@ MAP-4837682697c5,L1,go:internal,internal/server/push_overhaul_test.go,26,reviewe
 MAP-86fd10e974d7,L1,go:internal,internal/server/push_overhaul_test.go,77,reviewed-selector,TestLiveActivityLifecycleSerializationAndEnd,False,"LAN-002,LAN-003"
 MAP-5f2ee8dc7afb,L1,go:internal,internal/server/push_overhaul_test.go,228,reviewed-selector,TestNotificationsIsolationBadgeDismissRenudgeAndError,False,"LAN-002,LAN-003"
 MAP-d4b38fc73099,L1,Go core / CLI / server,internal/server/push_test.go,785,reviewed-selector,TestDUX002PushRecoveryResetsConsecutiveFailures,False,"CHH-004,CSW-004,DUX-002"
-MAP-2b13e1a3a505,L1,go:internal,internal/server/remotes_test.go,18,reviewed-selector,TestRemotesCRUDAndOwnerProxy,False,"SSD-002,SSP-001,SSP2-001"
-MAP-0cf4e23b98d4,L1,go:internal,internal/server/remotes_test.go,174,reviewed-selector,TestRemoteProxyFailoverAndUpstream401Isolation,False,"SSD-002,SSP-001,SSP2-001"
-MAP-f5444b2a23d3,L1,go:internal,internal/server/remotes_test.go,255,reviewed-selector,TestRemoteProbeReusesKeepAliveTransportAndBudget,False,"SSD-002,SSP-001,SSP2-001"
+MAP-2b13e1a3a505,L1,go:internal,internal/server/remotes_test.go,18,reviewed-selector,TestRemotesCRUDAndOwnerProxy,False,"SSD-002,SSP-001,SSP2-001,R1H-004"
+MAP-0cf4e23b98d4,L1,go:internal,internal/server/remotes_test.go,174,reviewed-selector,TestRemoteProxyFailoverAndUpstream401Isolation,False,"SSD-002,SSP-001,SSP2-001,R1H-004"
+MAP-f5444b2a23d3,L1,go:internal,internal/server/remotes_test.go,256,reviewed-selector,TestRemoteProbeReusesKeepAliveTransportAndBudget,False,"SSD-002,SSP-001,SSP2-001,R1H-004"
 MAP-84f888c3d6e8,L1,go:internal,internal/server/send_status_test.go,10,reviewed-selector,TestUSU001SendStatusHandlerEnforcesScopeAndReturnsDeliveryState,False,USU-001
 MAP-1d08ed03f6b4,L1,Go core / CLI / server,internal/server/share_epoch_test.go,135,reviewed-selector,TestPerLinkShareEpochIsolation,False,CSW-002
 MAP-26b40c3c5f97,L1,Browser,internal/server/web/activity.test.cjs,28,reviewed-selector,SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes,False,SDH-002

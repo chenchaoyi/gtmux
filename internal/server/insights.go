@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -32,8 +33,9 @@ func parseInsightsDays(raw string, fallback int) int {
 }
 
 func (s *Server) handleInsights(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet {
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) == scopeGuest {
@@ -59,8 +61,9 @@ func (s *Server) handleInsights(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleInsightsSessions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet {
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) == scopeGuest {
@@ -92,6 +95,7 @@ func (s *Server) handleInsightsSessions(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) handleInsightsReview(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if callerScope(r.Context()) == scopeGuest {
 		writeJSON(w, http.StatusForbidden, errBody("forbidden: not shared"))
 		return
@@ -119,7 +123,15 @@ func (s *Server) handleInsightsReview(w http.ResponseWriter, r *http.Request) {
 			Project string `json:"project"`
 		}
 		if r.Body != nil {
-			_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 32*1024)).Decode(&body)
+			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32*1024)).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+				var maxErr *http.MaxBytesError
+				if errors.As(err, &maxErr) {
+					writeJSON(w, http.StatusRequestEntityTooLarge, errBody("request body too large"))
+					return
+				}
+				writeJSON(w, http.StatusBadRequest, errBody("invalid json body"))
+				return
+			}
 		}
 		days := 30
 		if body.Days != nil && *body.Days >= 0 {
@@ -135,13 +147,14 @@ func (s *Server) handleInsightsReview(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, out)
 	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 	}
 }
 
 func (s *Server) handleInsightsKB(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) == scopeGuest {
@@ -159,6 +172,11 @@ func (s *Server) handleInsightsKB(w http.ResponseWriter, r *http.Request) {
 		RecommendationID string `json:"recommendation_id"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024)).Decode(&body); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, errBody("request body too large"))
+			return
+		}
 		writeJSON(w, http.StatusBadRequest, errBody("invalid json body"))
 		return
 	}

@@ -520,6 +520,9 @@ func (m *EnrollManager) ValidToken(tok string) bool {
 	if !ok {
 		return false
 	}
+	if d.Expired(m.now().Unix()) {
+		return false
+	}
 	d.LastSeen = m.now().Unix()
 	m.devices[tok] = d
 	return true
