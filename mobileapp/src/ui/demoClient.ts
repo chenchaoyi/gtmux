@@ -457,7 +457,7 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
       return answered.has(id) ? [] : demoOptions(id);
     },
     async sendResult(id, payload) {
-      const key = payload.send_id ? `${id}:${payload.send_id}` : undefined;
+      const key = payload.send_id ? `${id}\0${payload.send_id}` : undefined;
       if (key && receipts.has(key)) return receipts.get(key)!;
       let result: SendResult;
       try { result = {ok: true, pane: await fake.send(id, payload)}; }

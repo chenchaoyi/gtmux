@@ -51,4 +51,26 @@ class PushNotificationsPolicyTest {
     val evicted = PushNotificationsPolicy.evictOldestTapNonces(entries, maxKeep = 2)
     assertEquals(listOf("a-oldest"), evicted)
   }
+
+  @Test
+  fun hqHighlightPayloadsRouteToHqChannelWithOverviewFallback() {
+    assertEquals(PushNotificationsPolicy.CHANNEL_HQ, PushNotificationsPolicy.channelForKind("hq-highlight"))
+    assertFalse(PushNotificationsPolicy.shouldOnlyAlertOnce("hq-highlight"))
+    assertEquals(0xFF06B6D4.toInt(), PushNotificationsPolicy.accentColorForKind("hq-highlight"))
+
+    assertTrue(PushNotificationsPolicy.isAcceptedPayload("hq:overview", "", "hq-highlight"))
+    assertTrue(PushNotificationsPolicy.isAcceptedPayload("hq:matter:m-42", "", "hq-highlight"))
+    assertTrue(PushNotificationsPolicy.isAcceptedPayload("hq:proposal:p-1", "", "hq-highlight"))
+    assertTrue(PushNotificationsPolicy.isAcceptedPayload("", "", "hq-highlight"))
+    assertTrue(PushNotificationsPolicy.isAcceptedPayload("%9", "", "hq-highlight"))
+    assertTrue(PushNotificationsPolicy.isAcceptedPayload("", "native-sess-9", "hq-highlight"))
+    assertFalse(PushNotificationsPolicy.isAcceptedPayload("invalid-pane", "", "hq-highlight"))
+
+    assertEquals("hq:overview", PushNotificationsPolicy.targetKey("", "", "hq-highlight"))
+    assertEquals("hq:matter:m-42", PushNotificationsPolicy.targetKey("hq:matter:m-42", "", "hq-highlight"))
+    assertEquals("native-sess-9", PushNotificationsPolicy.targetKey("", "native-sess-9", "hq-highlight"))
+
+    val hqTag = PushNotificationsPolicy.notificationTag("Studio", "hq-highlight", "hq:overview")
+    assertFalse(PushNotificationsPolicy.shouldCancelOnZeroBadge(hqTag, "Studio"))
+  }
 }

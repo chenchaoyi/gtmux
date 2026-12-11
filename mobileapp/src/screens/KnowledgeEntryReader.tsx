@@ -1,6 +1,5 @@
 import React from 'react';
 import {Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {KnowledgeEntry, KnowledgeReviseRequest, KnowledgeReviseResult, KnowledgeRevisionRow} from '../api/client';
 import {AnchoredMenu, type MenuAnchor, type MenuItem} from '../ui/AnchoredMenu';
 import {BrandLoader} from '../ui/BrandLoader';
@@ -49,7 +48,6 @@ function Disclosure({id, title, open, toggle, pal, children}: {
 }
 
 export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, actionPending, ageOf, onRetry, onAct, onPromote, onFeedback, onConfirm, onRevise, loadHistory, onAskHQ, onReveal, onOpenEntry}: KnowledgeEntryReaderProps) {
-  const insets = useSafeAreaInsets();
   const [bodyOpen, setBodyOpen] = React.useState(true);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [recordOpen, setRecordOpen] = React.useState(false);
@@ -565,7 +563,7 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
         </View>
       </Disclosure>
     </ScrollView>
-    {!!primary && !actionPending && <View style={[styles.footer, {backgroundColor: pal.bg, borderTopColor: pal.divider, paddingBottom: Math.max(16, insets.bottom)}]}>
+    {!!primary && !actionPending && <View testID="knowledge-entry-footer" style={[styles.footer, {backgroundColor: pal.bg, borderTopColor: pal.divider}]}>
       <TouchableOpacity testID={`knowledge-act-${primary.kind}`} accessibilityRole="button" onPress={() => run(primary)} style={[styles.primary, {borderColor: pal.divider, backgroundColor: pal.surface}]}>
         <SIcon name={primaryIcon} color={pal.fg} size={19} /><Text style={[styles.primaryText, {color: pal.fg}]}>{label(primary)}</Text>
       </TouchableOpacity>
@@ -599,7 +597,7 @@ const styles = StyleSheet.create({
   records: {gap: 10},
   emptyBody: {fontSize: 16, lineHeight: 24, marginTop: 24},
   refresh: {marginTop: 18, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 4},
-  footer: {paddingHorizontal: 20, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth},
+  footer: {paddingHorizontal: 20, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth},
   primary: {minHeight: 48, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center'},
   primaryText: {fontSize: 16, lineHeight: 22, fontWeight: '600', flexShrink: 1},
   retry: {minHeight: 44, borderWidth: StyleSheet.hairlineWidth, borderRadius: 9, paddingHorizontal: 16, paddingVertical: 10, alignSelf: 'flex-start', justifyContent: 'center'},

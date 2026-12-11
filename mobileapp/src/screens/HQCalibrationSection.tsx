@@ -158,6 +158,7 @@ export interface HQCalibrationSectionProps {
   pal: Palette;
   zh: boolean;
   wide?: boolean;
+  bottomInset?: number;
   busyCategory?: string | null;
   submittingOmission?: boolean;
   savingFeedbackId?: string | null;
@@ -180,6 +181,7 @@ export function HQCalibrationSection({
   pal,
   zh,
   wide = false,
+  bottomInset = 0,
   busyCategory,
   submittingOmission = false,
   savingFeedbackId,
@@ -369,7 +371,11 @@ export function HQCalibrationSection({
     <ScrollView
       testID="hq-calibration-section"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[styles.scrollContent, wide && styles.scrollContentWide]}
+      contentContainerStyle={[
+        styles.scrollContent,
+        wide && styles.scrollContentWide,
+        { paddingBottom: 40 + bottomInset },
+      ]}
     >
       {!!error && (
         <View

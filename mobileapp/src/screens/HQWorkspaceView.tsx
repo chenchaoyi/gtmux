@@ -1,6 +1,8 @@
 // Shared matter data, with a compact landing page and the existing HQ console.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BackHandler,
+  Platform,
   RefreshControl,
   ScrollView,
   Text,
@@ -366,6 +368,26 @@ export function HQWorkspaceView(
   );
   const preloadedBoardLoading =
     supported && preloadedBoard === undefined && !preloadedBoardError;
+
+  useEffect(() => {
+    if (
+      Platform.OS !== 'android' ||
+      !focused ||
+      !supported ||
+      data === null ||
+      !navigationCurrent ||
+      page !== 'console'
+    ) {
+      return;
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPage('overview');
+      setPrefill(undefined);
+      setResource(undefined);
+      return true;
+    });
+    return () => sub.remove();
+  }, [focused, supported, data, navigationCurrent, page]);
 
   if (!supported || data === null || (navigationCurrent && page === 'console'))
     return (

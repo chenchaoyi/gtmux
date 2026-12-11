@@ -530,23 +530,53 @@ function PaneDetailView({
     ];
     return () => offs.forEach(off => off());
   }, []);
+  const modeTimersRef = useRef<{
+    raf1: number | null;
+    raf2: number | null;
+    switchTimer: ReturnType<typeof setTimeout> | null;
+  }>({raf1: null, raf2: null, switchTimer: null});
+  const bumpTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const clearModeTimers = useCallback(() => {
+    const t = modeTimersRef.current;
+    if (t.raf1 !== null) {
+      cancelAnimationFrame(t.raf1);
+      t.raf1 = null;
+    }
+    if (t.raf2 !== null) {
+      cancelAnimationFrame(t.raf2);
+      t.raf2 = null;
+    }
+    if (t.switchTimer !== null) {
+      clearTimeout(t.switchTimer);
+      t.switchTimer = null;
+    }
+  }, []);
+  useEffect(() => () => {
+    clearModeTimers();
+    for (const id of bumpTimersRef.current) {
+      clearTimeout(id);
+    }
+    bumpTimersRef.current.clear();
+  }, [clearModeTimers]);
   const pickModeRef = useRef<(m: DetailMode) => void>(() => {});
   const pickMode = (m: DetailMode, persist = true) => {
     if (m === mode) return;
     if (persist) AsyncStorage.setItem(MODE_KEY(agent.pane_id), m).catch(() => {});
-    // full-screen carries across modes now (both 对话 + 终端 support it)
-    // Show the spinner on EVERY switch: the first mount is slow (heavy layout) and
-    // even a subsequent opacity swap has a slight composite delay — the spinner
-    // (native-animated, survives the JS hitch) covers both. Paint it for 2 frames
-    // before swapping, then hold it a perceptible minimum so it never just flickers
-    // (a 4-frame clear was invisible on a fast switch → "loading only the first time").
+    // full-screen carries across modes now (both chat and terminal support it).
+    // Show the spinner on every switch so the composite swap never flickers.
+    clearModeTimers();
     setSwitching(true);
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
+    modeTimersRef.current.raf1 = requestAnimationFrame(() => {
+      modeTimersRef.current.raf1 = null;
+      modeTimersRef.current.raf2 = requestAnimationFrame(() => {
+        modeTimersRef.current.raf2 = null;
         setMode(m);
-        setTimeout(() => setSwitching(false), 280);
-      }),
-    );
+        modeTimersRef.current.switchTimer = setTimeout(() => {
+          modeTimersRef.current.switchTimer = null;
+          setSwitching(false);
+        }, 280);
+      });
+    });
   };
   pickModeRef.current = pickMode;
 
@@ -599,7 +629,13 @@ function PaneDetailView({
   // snapshot below already covers the common case in ONE round-trip). The base 1.5s
   // poll keeps running regardless.
   const bumpPane = useCallback(() => {
-    [300, 750].forEach(d => setTimeout(loadPane, d));
+    [300, 750].forEach(d => {
+      const id = setTimeout(() => {
+        bumpTimersRef.current.delete(id);
+        loadPane();
+      }, d);
+      bumpTimersRef.current.add(id);
+    });
   }, [loadPane]);
 
   // sendPane = type into the pane. /api/send now returns the post-send screen, so
@@ -1501,7 +1537,15 @@ function PaneDetailView({
           of the chrome and return on exit. The ApprovalCard/SendFailedBar above are
           exceptional-state alerts, not chrome, so they still surface. */}
       {fullscreen ? null : isNative ? (
-        <Text testID="native-read-only" style={{color: pal.fg3, fontSize: 12, textAlign: 'center', paddingVertical: 10}}>
+        <Text
+          testID="native-read-only"
+          style={{
+            color: pal.fg3,
+            fontSize: 12,
+            textAlign: 'center',
+            paddingTop: 10,
+            paddingBottom: Math.max(10, insets.bottom),
+          }}>
           {nativeReadOnlyNotice(live, lang)}
         </Text>
       ) : (

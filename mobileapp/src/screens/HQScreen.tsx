@@ -173,12 +173,22 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
         ...p,
         board: !demo && (initialBoardLoading ?? initialBoard === undefined),
       }));
-    } else if (initialBoard && board === null) {
-      setBoard(initialBoard);
-      setDoorsFailed(p => ({...p, board: false}));
-      setDoorsPending(p => ({...p, board: false}));
+      setInsightsReport(initialInsights ?? null);
+      setInsightsUnsupported(Boolean(initialInsightsUnsupported));
+    } else {
+      if (initialBoard && board === null) {
+        setBoard(initialBoard);
+        setDoorsFailed(p => ({...p, board: false}));
+        setDoorsPending(p => ({...p, board: false}));
+      }
+      if (initialInsights && insightsReport === null) {
+        setInsightsReport(initialInsights);
+        setInsightsUnsupported(false);
+      } else if (initialInsightsUnsupported && !insightsReport) {
+        setInsightsUnsupported(true);
+      }
     }
-  }, [client, initialBoard, initialBoardLoading, initialBoardError, demo, board]);
+  }, [client, initialBoard, initialBoardLoading, initialBoardError, initialInsights, initialInsightsUnsupported, demo, board, insightsReport]);
   // The supervisor's own acts (a separate, narrowed feed — see the poll below).
   const [actFeed, setActFeed] = useState<HQEvent[]>([]);
   const [traceOpen, setTraceOpen] = useState(false), [diffOpen, setDiffOpen] = useState(false), [terminalOpen, setTerminalOpen] = useState(false);
@@ -460,6 +470,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
           rep => {
             if (rep === null) {
               setInsightsUnsupported(true);
+              setInsightsReport(null);
             } else {
               setInsightsUnsupported(false);
               setInsightsReport(rep);
@@ -1484,12 +1495,12 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
       <InsightsSheet
         visible={insightsOpen}
         layout={layout}
-        client={demo ? undefined : client}
+        client={client}
         initialReport={insightsReport}
         unsupported={insightsUnsupported}
         pal={pal}
         zh={zh}
-        onDiscussWithHQ={demo ? undefined : onInsightsAskHQ}
+        onDiscussWithHQ={onInsightsAskHQ}
         onClose={() => {
           setInsightsOpen(false);
           if (openResource?.page === 'insights') onResourceExit?.('overview');
@@ -1551,7 +1562,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
   if (isRegular) {
     return (
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['bottom', 'left', 'right']}>
+      <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['left', 'right']}>
         {headerEl}
         {regular && !workspaceMode ? (
           <View style={styles.wide}>
@@ -1585,7 +1596,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-    <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['top', 'left', 'right']}>
       {/* The stack: the zone underneath, the floating chrome over it (drawn last, so it
           is on top). See the collapse driver above for why the chrome does not live in
           the column. */}

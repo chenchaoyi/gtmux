@@ -1230,6 +1230,10 @@ export function InsightsSheet({
   const abortRef = useRef<AbortController | null>(null);
   const reviewAbortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
+  const clientRef = useRef(client);
+  clientRef.current = client;
+  const prevClientRef = useRef(client);
+  const clientResetNeedsAgentClear = useRef(false);
   const requestSeq = useRef(0);
   const reviewSeq = useRef(0);
 
@@ -1301,6 +1305,7 @@ export function InsightsSheet({
           (err.status === 404 || err.status === 501 || err.status === 503)
         ) {
           setLoadUnsupported(true);
+          setLoadedReport(null);
         } else if (err instanceof ApiError && err.status === 403) {
           setLoadError(
             zh
@@ -1338,6 +1343,33 @@ export function InsightsSheet({
   initialReportRef.current = initialReport;
   const controlledWithoutLoader = controlledReport !== undefined && !onLoad;
   const hasLoader = !!loader;
+  const canFilter = hasLoader || controlledReport !== undefined;
+
+  // Reset per-server state and cancel in-flight report/review fetches when switching hosts.
+  useEffect(() => {
+    if (prevClientRef.current === client) return;
+    prevClientRef.current = client;
+    abortRef.current?.abort();
+    reviewAbortRef.current?.abort();
+    requestSeq.current += 1;
+    reviewSeq.current += 1;
+    loadedReportRef.current = undefined;
+    setLoadedReport(undefined);
+    setFetching(false);
+    setRefreshing(false);
+    setGeneratedReview(null);
+    setGeneratingReview(false);
+    setSavedRecMap({});
+    setSavingRecId(null);
+    setLoadError(null);
+    setLoadUnsupported(false);
+    setReviewError(null);
+    setKbError(null);
+    if (selectedAgent !== '') {
+      clientResetNeedsAgentClear.current = true;
+      setSelectedAgent('');
+    }
+  }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Single clean fetch owner keyed on (visible, days, selectedAgent, hasLoader, client).
   // Ref-stabilized so resolving loadedReport never triggers a refetch loop and filter
@@ -1345,6 +1377,13 @@ export function InsightsSheet({
   useEffect(() => {
     if (!visible) {
       abortRef.current?.abort();
+      reviewAbortRef.current?.abort();
+      reviewSeq.current += 1;
+      setGeneratingReview(false);
+      return;
+    }
+    if (clientResetNeedsAgentClear.current) {
+      clientResetNeedsAgentClear.current = false;
       return;
     }
     if (controlledWithoutLoader || !hasLoader) return;
@@ -1379,12 +1418,24 @@ export function InsightsSheet({
   const isUnsupported = controlledUnsupported || loadUnsupported;
 
   const handleSelectDays = (nextDays: number) => {
-    if (nextDays === days) return;
+    if (!canFilter || nextDays === days) return;
+    reviewAbortRef.current?.abort();
+    reviewSeq.current += 1;
+    setGeneratingReview(false);
+    setGeneratedReview(null);
+    setReviewError(null);
+    setKbError(null);
     setDays(nextDays);
   };
 
   const handleSelectAgent = (nextAgent: string) => {
-    if (nextAgent === selectedAgent) return;
+    if (!canFilter || nextAgent === selectedAgent) return;
+    reviewAbortRef.current?.abort();
+    reviewSeq.current += 1;
+    setGeneratingReview(false);
+    setGeneratedReview(null);
+    setReviewError(null);
+    setKbError(null);
     setSelectedAgent(nextAgent);
   };
 
@@ -1400,6 +1451,7 @@ export function InsightsSheet({
 
   const handleGenerateReview = useCallback(async () => {
     if (!reviewGenerator || generatingReview) return;
+    const startClient = clientRef.current;
     reviewAbortRef.current?.abort();
     const ctrl = new AbortController();
     reviewAbortRef.current = ctrl;
@@ -1416,10 +1468,17 @@ export function InsightsSheet({
         },
         ctrl.signal,
       );
-      if (!mountedRef.current || reviewSeq.current !== seq) return;
+      if (!mountedRef.current || reviewSeq.current !== seq || clientRef.current !== startClient) {
+        return;
+      }
       setGeneratedReview(nextReview);
     } catch (err) {
-      if (!mountedRef.current || reviewSeq.current !== seq || ctrl.signal.aborted) {
+      if (
+        !mountedRef.current ||
+        reviewSeq.current !== seq ||
+        clientRef.current !== startClient ||
+        ctrl.signal.aborted
+      ) {
         return;
       }
       if (err instanceof ApiError && err.status === 403) {
@@ -1445,7 +1504,7 @@ export function InsightsSheet({
         );
       }
     } finally {
-      if (mountedRef.current && reviewSeq.current === seq) {
+      if (mountedRef.current && reviewSeq.current === seq && clientRef.current === startClient) {
         setGeneratingReview(false);
       }
     }
@@ -1456,6 +1515,7 @@ export function InsightsSheet({
       if (!kbSaver || !activeReview) return;
       const saveKey = `${activeReview.id}:${rec.id}`;
       if (rec.saved_to_kb || savedRecMap[saveKey] || savingRecId === rec.id) return;
+      const startClient = clientRef.current;
       setSavingRecId(rec.id);
       setKbError(null);
       try {
@@ -1465,7 +1525,7 @@ export function InsightsSheet({
           review_id: activeReview.id,
           recommendation_id: rec.id,
         });
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || clientRef.current !== startClient) return;
         if (res.ok === false) {
           setKbError(
             zh ? '写入知识库失败，请重试。' : 'Could not save recommendation to KB.',
@@ -1483,7 +1543,7 @@ export function InsightsSheet({
           };
         });
       } catch (err) {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || clientRef.current !== startClient) return;
         if (err instanceof ApiError && err.status === 403) {
           setKbError(
             zh
@@ -1498,7 +1558,7 @@ export function InsightsSheet({
           );
         }
       } finally {
-        if (mountedRef.current) {
+        if (mountedRef.current && clientRef.current === startClient) {
           setSavingRecId(cur => (cur === rec.id ? null : cur));
         }
       }
@@ -1695,7 +1755,8 @@ export function InsightsSheet({
                     key={opt.days}
                     testID={`insights-window-${opt.days}`}
                     accessibilityRole="button"
-                    accessibilityState={{selected: active}}
+                    accessibilityState={canFilter ? {selected: active} : {selected: active, disabled: true}}
+                    disabled={!canFilter}
                     onPress={() => handleSelectDays(opt.days)}
                     hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
                     style={[
@@ -1708,6 +1769,7 @@ export function InsightsSheet({
                           : pal.surface,
                         borderColor: active ? BRAND : pal.divider,
                       },
+                      !canFilter && !active && styles.dimmed,
                     ]}>
                     <Text
                       style={[
@@ -1732,7 +1794,10 @@ export function InsightsSheet({
                 <TouchableOpacity
                   testID="insights-agent-all"
                   accessibilityRole="button"
-                  accessibilityState={{selected: selectedAgent === ''}}
+                  accessibilityState={
+                    canFilter ? {selected: selectedAgent === ''} : {selected: selectedAgent === '', disabled: true}
+                  }
+                  disabled={!canFilter}
                   onPress={() => handleSelectAgent('')}
                   style={[
                     styles.filterChip,
@@ -1740,6 +1805,7 @@ export function InsightsSheet({
                       backgroundColor: selectedAgent === '' ? pal.rowSelected : pal.surface,
                       borderColor: selectedAgent === '' ? BRAND : pal.divider,
                     },
+                    !canFilter && selectedAgent !== '' && styles.dimmed,
                   ]}>
                   <Text style={[styles.filterChipText, {color: selectedAgent === '' ? pal.fg : pal.fg2}]}>
                     {t('All agents', '全部 Agent')}
@@ -1752,7 +1818,8 @@ export function InsightsSheet({
                       key={ag}
                       testID={`insights-agent-${ag}`}
                       accessibilityRole="button"
-                      accessibilityState={{selected: active}}
+                      accessibilityState={canFilter ? {selected: active} : {selected: active, disabled: true}}
+                      disabled={!canFilter}
                       onPress={() => handleSelectAgent(ag)}
                       style={[
                         styles.filterChip,
@@ -1760,6 +1827,7 @@ export function InsightsSheet({
                           backgroundColor: active ? pal.rowSelected : pal.surface,
                           borderColor: active ? BRAND : pal.divider,
                         },
+                        !canFilter && !active && styles.dimmed,
                       ]}>
                       <Text style={[styles.filterChipText, {color: active ? pal.fg : pal.fg2}]}>
                         {ag}
