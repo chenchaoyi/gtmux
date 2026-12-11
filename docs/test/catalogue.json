@@ -36842,7 +36842,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
-      "sha256": "86eece96d9ee9ca3e585a7199c69ea4c110f7d7d3216ef9b21fb41ad823c3ea6",
+      "sha256": "2a0b8c0c664b91f44014be3fc51c53c5a64abe7678d94917b62876775c659cb0",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -36904,7 +36904,7 @@
         },
         {
           "id": "LEG-06a08e20f7a1",
-          "line": 176,
+          "line": 198,
           "kind": "XCTest",
           "name": "testResolvesByTheReadersLanguage",
           "dynamic": false,
@@ -36912,7 +36912,7 @@
         },
         {
           "id": "LEG-5f8ace08940d",
-          "line": 185,
+          "line": 207,
           "kind": "XCTest",
           "name": "testFallsBackToTheSourceWithATag",
           "dynamic": false,
@@ -36925,7 +36925,7 @@
           "name": "testLandingCarriesTheViewedRevision",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBCARRIER-REVISION,DCC-004,KGC-001,KBTV-001"
+          "design": "KBCARRIER-REVISION,DCC-004,KGC-001,KBTV-001,R1WM-008"
         },
         {
           "id": "MAP-c1262b023ecc",
@@ -36934,7 +36934,16 @@
           "name": "testKGC001ScopeExplanationsNameConcreteDestinations",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBCARRIER-REVISION,DCC-004,KGC-001,KBTV-001"
+          "design": "KBCARRIER-REVISION,DCC-004,KGC-001,KBTV-001,R1WM-008"
+        },
+        {
+          "id": "MAP-48141d8df0fe",
+          "line": 168,
+          "kind": "reviewed-selector",
+          "name": "testR1WM008_SensitiveVaultEntryOffersLandNotCarry",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBCARRIER-REVISION,DCC-004,KGC-001,KBTV-001,R1WM-008"
         }
       ]
     },
@@ -37202,7 +37211,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
-      "sha256": "f733c82460fa0f2612b6d1c473d6a86e017e55e26180521dd8102cb088e98e2e",
+      "sha256": "e8ed657181c88cf0d3ecada650b4d22a127535188140cb1f333f20c5ac361309",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37237,7 +37246,7 @@
           "name": "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
         },
         {
           "id": "MAP-c8e16782f03b",
@@ -37246,7 +37255,7 @@
           "name": "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
         },
         {
           "id": "MAP-0b674bdf7094",
@@ -37255,7 +37264,7 @@
           "name": "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
         },
         {
           "id": "MAP-6dd8245b3ebe",
@@ -37264,7 +37273,7 @@
           "name": "testINS2004_GenerateInsightsReviewAndSaveRecommendationToKB",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
         },
         {
           "id": "MAP-563150dc1101",
@@ -37273,7 +37282,16 @@
           "name": "testINS2004_InsightsReviewAndKBFallbackToCLIWhenServeUnavailable",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
+        },
+        {
+          "id": "MAP-c88697249b71",
+          "line": 471,
+          "kind": "reviewed-selector",
+          "name": "testR1WM009_GenerateInsightsReviewDiscardsStaleGenerationPayload",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
         }
       ]
     },
@@ -77062,7 +77080,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -77071,7 +77089,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -77080,7 +77098,7 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-b0b45ac0dc2b",
@@ -77089,7 +77107,7 @@
           "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-6dbf819152c3",
@@ -77098,7 +77116,7 @@
           "name": "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-6006bddb9c1e",
@@ -77107,7 +77125,7 @@
           "name": "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-7f3cdd5056df",
@@ -77116,7 +77134,7 @@
           "name": "KBMH-003",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-0cb697bc63c5",
@@ -77125,7 +77143,7 @@
           "name": "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-9d9acd4ae5be",
@@ -77134,7 +77152,7 @@
           "name": "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-cdb9c8acd3eb",
@@ -77143,7 +77161,7 @@
           "name": "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
           "dynamic": false,
           "layer": "L2",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-1255cda487c1",
@@ -77152,7 +77170,7 @@
           "name": "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-e182d1374478",
@@ -77161,7 +77179,7 @@
           "name": "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-342c03df1aac",
@@ -77170,7 +77188,7 @@
           "name": "UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-7d06213dcd3d",
@@ -77179,7 +77197,7 @@
           "name": "HPX-002 Web HQ prefill uses unified structured prompts across Insights, Board, Knowledge, and Matter plus end-cursor/scroll and dialog focus handoff",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-d4ecfe8f9ff9",
@@ -77188,7 +77206,7 @@
           "name": "SUH-001 Web calibration panel preserves omissionDraft across failure re-renders, falls back to item.why, and uses canonical ZH toggle label",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         },
         {
           "id": "MAP-2639128266de",
@@ -77197,10 +77215,10 @@
           "name": "SUH-002 Web HQ Hub pending captures summary renders 14px SVG chevron and applyComposerPrefill reports preservedExisting",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
         }
       ],
-      "sha256": "63732a73beeed30562634796d91d40461f1185305b609538ca61dbfd418a6052"
+      "sha256": "ddef42aa44fd696a1200afc03ff267d51d23000f0d7e61a6aad78dc70b3ea73c"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -81982,7 +82000,7 @@
           "name": "testINS004_InsightsDecodeAndResourcePageMetadata",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
         },
         {
           "id": "MAP-fd69b631cccb",
@@ -81991,7 +82009,7 @@
           "name": "testINS004_HQInsightsViewRendersPopulatedAndEmptyStates",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
         },
         {
           "id": "MAP-3b682aa977fd",
@@ -82000,7 +82018,7 @@
           "name": "testINS2004_CoachingReviewDecodeBackwardCompatAndCopy",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
         },
         {
           "id": "MAP-5babacea25aa",
@@ -82009,10 +82027,19 @@
           "name": "testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
+        },
+        {
+          "id": "MAP-04c00ba11ff0",
+          "line": 446,
+          "kind": "reviewed-selector",
+          "name": "testR1WM010_HQInsightsViewUses960pxReadingColumnWidth",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
         }
       ],
-      "sha256": "078ecfe8b483efb967bcd21ee3e32eb7cdeac1a6a8f39fd19cf7ea30ab727e99"
+      "sha256": "ddc6de9b3d22244e35acb38956d591156fc422086642ea13579bb8cf2116168b"
     },
     "mobileapp/src/screens/InsightsSheet.test.tsx": {
       "layer": "L1",
@@ -83263,6 +83290,76 @@
         }
       ],
       "sha256": "6559170f26b84a8ab1c85b3fc36a389856a208eb79b1a57463681fe949be18c1"
+    },
+    "internal/server/web/r1-web-hardening.test.cjs": {
+      "layer": "L1",
+      "stack": "go:testdata",
+      "cases": [
+        {
+          "id": "MAP-24e2e19eeafe",
+          "line": 385,
+          "kind": "reviewed-selector",
+          "name": "R1WM-001 expanded compose editor suppresses slash popover and #settings blocks global shortcuts",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "R1WM-001,R1WM-002,R1WM-003,R1WM-004,R1WM-005,R1WM-006,R1WM-007"
+        },
+        {
+          "id": "MAP-b095218b3fbc",
+          "line": 461,
+          "kind": "reviewed-selector",
+          "name": "R1WM-002 Workbench tile approval card debounces double-clicks, honors blocked(), and tile chat respects commandReceipts",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "R1WM-001,R1WM-002,R1WM-003,R1WM-004,R1WM-005,R1WM-006,R1WM-007"
+        },
+        {
+          "id": "MAP-dc81d2e8aa4a",
+          "line": 530,
+          "kind": "reviewed-selector",
+          "name": "R1WM-003 Session Insights generateInsightsReview discards stale filter and credential races",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "R1WM-001,R1WM-002,R1WM-003,R1WM-004,R1WM-005,R1WM-006,R1WM-007"
+        },
+        {
+          "id": "MAP-4a62ba8c26d3",
+          "line": 607,
+          "kind": "reviewed-selector",
+          "name": "R1WM-004 KB Workspace preserves editor and capture DOM nodes in place and gates encrypted vault carry",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "R1WM-001,R1WM-002,R1WM-003,R1WM-004,R1WM-005,R1WM-006,R1WM-007"
+        },
+        {
+          "id": "MAP-ed520805929c",
+          "line": 715,
+          "kind": "reviewed-selector",
+          "name": "R1WM-005 Session Tools preserves dedup & skips hidden polls, pollConversation skips hidden polls, and KB errors stay visible",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "R1WM-001,R1WM-002,R1WM-003,R1WM-004,R1WM-005,R1WM-006,R1WM-007"
+        },
+        {
+          "id": "MAP-607a92e50e77",
+          "line": 798,
+          "kind": "reviewed-selector",
+          "name": "R1WM-006 offline/read-only HQ keeps workspace open with notice, applyLanguagePref refreshes views, and remote dialogs use forms + DELETE errors",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "R1WM-001,R1WM-002,R1WM-003,R1WM-004,R1WM-005,R1WM-006,R1WM-007"
+        },
+        {
+          "id": "MAP-4d135efaeef7",
+          "line": 909,
+          "kind": "reviewed-selector",
+          "name": "R1WM-007 UI Craft §1 and §2 SVG disclosure chevrons, no raw Unicode › pseudo-elements, and 44px mobile tab targets",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "R1WM-001,R1WM-002,R1WM-003,R1WM-004,R1WM-005,R1WM-006,R1WM-007"
+        }
+      ],
+      "sha256": "970b235366d9a8d2e2e595109eb2b5760df1e5676cdc68d31d4a4f35ca636edc"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

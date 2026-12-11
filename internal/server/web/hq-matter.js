@@ -479,7 +479,10 @@
         if (q.why) qCard.appendChild(makeEl(doc, 'p', 'hq-human-why', q.why));
         if (q.impact) {
           var impactDetails = makeEl(doc, 'details', 'hq-human-impact');
-          impactDetails.appendChild(makeEl(doc, 'summary', '', t(zh, 'Scope and impact', '范围与影响')));
+          var impactSummary = makeEl(doc, 'summary', 'hq-human-impact-summary');
+          impactSummary.appendChild(makeChevronIcon(doc, 14));
+          impactSummary.appendChild(makeEl(doc, 'span', '', t(zh, 'Scope and impact', '范围与影响')));
+          impactDetails.appendChild(impactSummary);
           impactDetails.appendChild(makeEl(doc, 'p', '', q.impact));
           qCard.appendChild(impactDetails);
         }
@@ -626,6 +629,7 @@
         var det = makeEl(doc, 'details', 'hq-historical-decision');
         det.setAttribute('data-testid', 'hq-historical-decision-' + message.id);
         var sum = makeEl(doc, 'summary', 'hq-historical-decision-summary');
+        sum.appendChild(makeChevronIcon(doc, 14));
         sum.appendChild(makeEl(doc, 'span', 'hq-decision-badge', decBadge));
         var firstLine = (message.body || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean)[0] || '';
         sum.appendChild(makeEl(doc, 'span', 'hq-historical-decision-preview', firstLine));

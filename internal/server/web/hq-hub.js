@@ -2030,6 +2030,53 @@
       return list;
     }
 
+    var capCache = null;
+    var editorCache = null;
+
+    function removeChildNode(parent, child) {
+      if (!child) return;
+      if (typeof child.remove === 'function') {
+        child.remove();
+      } else if (parent && Array.isArray(parent.children)) {
+        var idx = parent.children.indexOf(child);
+        if (idx >= 0) parent.children.splice(idx, 1);
+        child.parentElement = null;
+      }
+    }
+
+    function renderEditErrorSlot(errSlot, ed, entryId, zh) {
+      errSlot.innerHTML = '';
+      if (!ed || !ed.error) {
+        errSlot.hidden = true;
+        return;
+      }
+      errSlot.hidden = false;
+      var errWrap = makeEl(doc, 'div', 'kb-ws-edit-conflict');
+      errWrap.setAttribute('data-testid', 'kb-ws-edit-error');
+      errWrap.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', ed.error));
+      if (ed.conflict && typeof opts.onReloadAfterConflict === 'function') {
+        var relBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Reload latest version', '重新加载最新版本'));
+        relBtn.type = 'button';
+        relBtn.setAttribute('data-testid', 'kb-ws-edit-reload');
+        relBtn.onclick = function () { opts.onReloadAfterConflict(entryId); };
+        errWrap.appendChild(relBtn);
+      }
+      errSlot.appendChild(errWrap);
+    }
+
+    function syncNoticeSlot(noticeSlot, text) {
+      noticeSlot.innerHTML = '';
+      if (!text) {
+        noticeSlot.hidden = true;
+        return;
+      }
+      noticeSlot.hidden = false;
+      var n = makeEl(doc, 'div', 'kb-ws-notice', text);
+      n.setAttribute('role', 'status');
+      n.setAttribute('data-testid', 'kb-ws-notice');
+      noticeSlot.appendChild(n);
+    }
+
     function update(state) {
       state = state || {};
       var zh = !!state.zh;
@@ -2061,53 +2108,97 @@
       healthBtn.setAttribute('aria-pressed', String(healthOpen));
       refreshBtn.textContent = t(zh, 'Refresh', '刷新');
 
-      // Quick Capture inline panel
+      // Quick Capture inline panel (preserved in place across background updates)
       captureBanner.hidden = !captureOpen;
-      captureBanner.innerHTML = '';
-      if (captureOpen) {
-        var capForm = makeEl(doc, 'form', 'kb-ws-cap-form');
-        capForm.setAttribute('data-testid', 'kb-ws-capture-form');
-        var topicSel = makeEl(doc, 'select', 'kb-ws-select');
-        topicSel.setAttribute('data-testid', 'kb-ws-capture-topic');
+      if (!captureOpen) {
+        if (capCache || (captureBanner.children && captureBanner.children.length)) {
+          captureBanner.innerHTML = '';
+          capCache = null;
+        }
+      } else {
         var allTopicNames = topics.length
           ? topics.map(function (tp) { return tp.name; })
           : ['pitfalls', 'workflows', 'best-practices', 'corrections', 'accounts', 'environment'];
-        allTopicNames.forEach(function (name) {
-          var opt = makeEl(doc, 'option', '', knowledgeTopicLabel(name, zh));
-          opt.value = name;
-          if (name === (state.captureTopic || activeTopic || 'pitfalls')) opt.selected = true;
-          topicSel.appendChild(opt);
-        });
-        topicSel.onchange = function () {
-          if (typeof opts.onCaptureChange === 'function') opts.onCaptureChange({topic: topicSel.value});
-        };
-        var lessonIn = makeEl(doc, 'input', 'kb-ws-act-input kb-ws-cap-input');
-        lessonIn.type = 'text';
-        lessonIn.placeholder = t(zh, 'Write a concise lesson or pitfall for HQ to organize…', '写一句简明经验或踩坑记录，交由 HQ 整理入库…');
-        lessonIn.value = state.captureLesson || '';
-        lessonIn.setAttribute('data-testid', 'kb-ws-capture-lesson');
-        lessonIn.oninput = function () {
-          if (typeof opts.onCaptureChange === 'function') opts.onCaptureChange({lesson: lessonIn.value});
-        };
-        var capSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', state.captureSubmitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save note', '保存记录'));
-        capSub.type = 'submit';
-        capSub.disabled = !!state.captureSubmitting;
-        capSub.setAttribute('data-testid', 'kb-ws-capture-submit');
-        var capCancel = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
-        capCancel.type = 'button';
-        capCancel.onclick = function () { if (typeof opts.onToggleCapture === 'function') opts.onToggleCapture(); };
-        capForm.appendChild(topicSel);
-        capForm.appendChild(lessonIn);
-        capForm.appendChild(capSub);
-        capForm.appendChild(capCancel);
-        capForm.onsubmit = function (ev) {
-          if (ev && ev.preventDefault) ev.preventDefault();
-          if (typeof opts.onCapture === 'function') {
-            opts.onCapture({topic: topicSel.value || 'pitfalls', lesson: (lessonIn.value || '').trim()});
+        var capTopicsKey = (zh ? 'zh' : 'en') + '|' + allTopicNames.join(',');
+        var capMounted = !!(capCache && (capCache.form.parentElement === captureBanner || capCache.form.parentNode === captureBanner));
+        if (!capMounted) {
+          captureBanner.innerHTML = '';
+          var capForm = makeEl(doc, 'form', 'kb-ws-cap-form');
+          capForm.setAttribute('data-testid', 'kb-ws-capture-form');
+          var topicSel = makeEl(doc, 'select', 'kb-ws-select');
+          topicSel.setAttribute('data-testid', 'kb-ws-capture-topic');
+          allTopicNames.forEach(function (name) {
+            var opt = makeEl(doc, 'option', '', knowledgeTopicLabel(name, zh));
+            opt.value = name;
+            if (name === (state.captureTopic || activeTopic || 'pitfalls')) opt.selected = true;
+            topicSel.appendChild(opt);
+          });
+          topicSel.onchange = function () {
+            if (typeof opts.onCaptureChange === 'function') opts.onCaptureChange({topic: topicSel.value});
+          };
+          var lessonIn = makeEl(doc, 'input', 'kb-ws-act-input kb-ws-cap-input');
+          lessonIn.type = 'text';
+          lessonIn.placeholder = t(zh, 'Write a concise lesson or pitfall for HQ to organize…', '写一句简明经验或踩坑记录，交由 HQ 整理入库…');
+          lessonIn.value = state.captureLesson || '';
+          lessonIn.setAttribute('data-testid', 'kb-ws-capture-lesson');
+          lessonIn.oninput = function () {
+            if (typeof opts.onCaptureChange === 'function') opts.onCaptureChange({lesson: lessonIn.value});
+          };
+          var capSub = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', state.captureSubmitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save note', '保存记录'));
+          capSub.type = 'submit';
+          capSub.disabled = !!state.captureSubmitting;
+          capSub.setAttribute('data-testid', 'kb-ws-capture-submit');
+          var capCancel = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Cancel', '取消'));
+          capCancel.type = 'button';
+          capCancel.onclick = function () { if (typeof opts.onToggleCapture === 'function') opts.onToggleCapture(); };
+          capForm.appendChild(topicSel);
+          capForm.appendChild(lessonIn);
+          capForm.appendChild(capSub);
+          capForm.appendChild(capCancel);
+          capForm.onsubmit = function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (typeof opts.onCapture === 'function') {
+              opts.onCapture({topic: topicSel.value || 'pitfalls', lesson: (lessonIn.value || '').trim()});
+            }
+          };
+          captureBanner.appendChild(capForm);
+          capCache = {
+            form: capForm,
+            topicSel: topicSel,
+            lessonIn: lessonIn,
+            submitBtn: capSub,
+            cancelBtn: capCancel,
+            errEl: null,
+            topicsKey: capTopicsKey,
+          };
+        } else {
+          if (capCache.topicsKey !== capTopicsKey) {
+            var curTopicVal = capCache.topicSel.value || state.captureTopic || activeTopic || 'pitfalls';
+            capCache.topicSel.innerHTML = '';
+            allTopicNames.forEach(function (name) {
+              var opt = makeEl(doc, 'option', '', knowledgeTopicLabel(name, zh));
+              opt.value = name;
+              if (name === curTopicVal) opt.selected = true;
+              capCache.topicSel.appendChild(opt);
+            });
+            capCache.topicsKey = capTopicsKey;
           }
-        };
-        captureBanner.appendChild(capForm);
-        if (state.captureError) captureBanner.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', state.captureError));
+          capCache.lessonIn.placeholder = t(zh, 'Write a concise lesson or pitfall for HQ to organize…', '写一句简明经验或踩坑记录，交由 HQ 整理入库…');
+          capCache.submitBtn.textContent = state.captureSubmitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save note', '保存记录');
+          capCache.submitBtn.disabled = !!state.captureSubmitting;
+          capCache.cancelBtn.textContent = t(zh, 'Cancel', '取消');
+        }
+        if (state.captureError) {
+          if (!capCache.errEl) {
+            capCache.errEl = makeEl(doc, 'p', 'kb-ws-act-err', state.captureError);
+            captureBanner.appendChild(capCache.errEl);
+          } else {
+            capCache.errEl.textContent = state.captureError;
+          }
+        } else if (capCache.errEl) {
+          removeChildNode(captureBanner, capCache.errEl);
+          capCache.errEl = null;
+        }
       }
 
       searchInput.placeholder = t(zh, 'Search title, tags, or body…', '搜索标题、标签或正文…');
@@ -2248,7 +2339,14 @@
         listResults.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Loading…', '正在加载…')));
       } else if (state.listError) {
         var errBox = makeEl(doc, 'div', 'kb-ws-empty');
-        errBox.appendChild(makeEl(doc, 'p', '', t(zh, 'Unable to load knowledge base.', '暂时无法读取知识库。')));
+        var listErrText = state.listError === 'forbidden'
+          ? t(zh, 'Permission denied (403). This connection cannot view the knowledge base.', '没有查看权限（403），当前连接无法访问知识库。')
+          : state.listError === 'not_found'
+            ? t(zh, 'Knowledge base endpoint not found (404). Update gtmux on the host.', '未找到知识库接口（404），请更新宿主机上的 gtmux。')
+            : (typeof state.listError === 'string' && state.listError)
+              ? state.listError
+              : t(zh, 'Unable to load knowledge base.', '暂时无法读取知识库。');
+        errBox.appendChild(makeEl(doc, 'p', '', listErrText));
         var retry = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Retry', '重试'));
         retry.type = 'button';
         retry.onclick = function () { if (typeof opts.onRefresh === 'function') opts.onRefresh(); };
@@ -2390,13 +2488,49 @@
         }
       }
 
-      // Col 3: Reading Canvas
+      // Col 3: Reading Canvas (preserve active Markdown editor subtree in place)
+      var canReuseEditor = false;
+      var editorKey = '';
+      if (!state.loadingEntry && !state.entryError && entry) {
+        var peekHasAlt = !!(entry.alt_title || entry.alt_body);
+        var peekRawBody = resolveKnowledgeBody(entry, zh, state.langOverride || '').trim();
+        var peekLocked = !!entry.vault_locked;
+        var peekMasked = !peekLocked && !!(entry.sensitive || entry.encrypted) && !peekRawBody;
+        var peekEditing = !!(state.editing && state.editing.id === entry.id);
+        if (peekEditing && !peekMasked && !peekLocked) {
+          var peekHalf = peekHasAlt && state.editing.half === 'alt' ? 'alt' : 'primary';
+          var peekPrev = !!state.editing.preview;
+          var peekPending = state.pendingAction && state.pendingAction.id === entry.id
+            ? (state.pendingAction.op + ':' + (state.pendingAction.audience || '') + ':' + (state.pendingAction.submitting ? '1' : '0') + ':' + (state.pendingAction.error || ''))
+            : '';
+          editorKey = entry.id + '|' + peekHalf + '|' + (peekPrev ? '1' : '0') + '|' + (peekHasAlt ? '1' : '0') + '|' + (zh ? 'zh' : 'en') + '|' + peekPending;
+          canReuseEditor = !!(editorCache && editorCache.key === editorKey && (editorCache.form.parentElement === editorCache.bodyWrap || editorCache.form.parentNode === editorCache.bodyWrap));
+        }
+      }
+      if (canReuseEditor) {
+        editorCache.entry = entry;
+        editorCache.ed = state.editing;
+        editorCache.infoBtn.className = 'kb-ws-mini-btn' + (inspectorOpen ? ' is-active' : '');
+        editorCache.infoBtn.setAttribute('aria-pressed', String(inspectorOpen));
+        syncNoticeSlot(editorCache.noticeSlot, state.actionNotice);
+        editorCache.saveBtn.textContent = state.editing.submitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save revision', '保存修订');
+        editorCache.saveBtn.disabled = !!state.editing.submitting;
+        renderEditErrorSlot(editorCache.errSlot, state.editing, entry.id, zh);
+      } else {
+      editorCache = null;
       readerPane.innerHTML = '';
       if (state.loadingEntry) {
         readerPane.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Loading entry…', '正在加载条目…')));
       } else if (state.entryError) {
         var eErr = makeEl(doc, 'div', 'kb-ws-empty');
-        eErr.appendChild(makeEl(doc, 'p', '', t(zh, 'Unable to load this entry.', '暂时无法读取该条目。')));
+        var entryErrText = state.entryError === 'forbidden'
+          ? t(zh, 'Permission denied (403). You do not have access to this entry.', '没有查看权限（403），无法访问该条目。')
+          : state.entryError === 'not_found'
+            ? t(zh, 'This entry was not found (404). It may have been archived or removed.', '未找到该条目（404），可能已被归档或删除。')
+            : (typeof state.entryError === 'string' && state.entryError)
+              ? state.entryError
+              : t(zh, 'Unable to load this entry.', '暂时无法读取该条目。');
+        eErr.appendChild(makeEl(doc, 'p', '', entryErrText));
         if (selectedID) {
           var er = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Retry', '重试'));
           er.type = 'button';
@@ -2518,9 +2652,9 @@
         }
         scroll.appendChild(subRow);
 
-        if (state.actionNotice) {
-          scroll.appendChild(makeEl(doc, 'div', 'kb-ws-notice', state.actionNotice));
-        }
+        var noticeSlot = makeEl(doc, 'div', 'kb-ws-notice-slot');
+        syncNoticeSlot(noticeSlot, state.actionNotice);
+        scroll.appendChild(noticeSlot);
 
         // Quiet rule banner (shown only when entry is a rule or pending promotion)
         var usage = knowledgeUsage(entry, zh, nowSec);
@@ -2543,7 +2677,7 @@
               landBtn.setAttribute('data-testid', 'kb-ws-act-land');
               landBtn.onclick = function () { if (typeof opts.onStartAction === 'function') opts.onStartAction('land', entry); };
               bBtns.appendChild(landBtn);
-            } else if (entry.audience === 'hq' || entry.audience === 'machine' || entry.audience === 'repo') {
+            } else if ((entry.audience === 'hq' || entry.audience === 'machine' || entry.audience === 'repo') && !(entry.sensitive || entry.encrypted)) {
               var carryBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', t(zh, 'Write instructions', '写入规则文件'));
               carryBtn.type = 'button';
               carryBtn.setAttribute('data-testid', 'kb-ws-act-carry');
@@ -2867,19 +3001,9 @@
           whyEd.oninput = function () { if (typeof opts.onEditChange === 'function') opts.onEditChange({why: whyEd.value}); };
           edForm.appendChild(whyEd);
 
-          if (ed.error) {
-            var errWrap = makeEl(doc, 'div', 'kb-ws-edit-conflict');
-            errWrap.setAttribute('data-testid', 'kb-ws-edit-error');
-            errWrap.appendChild(makeEl(doc, 'p', 'kb-ws-act-err', ed.error));
-            if (ed.conflict && typeof opts.onReloadAfterConflict === 'function') {
-              var relBtn = makeEl(doc, 'button', 'kb-ws-mini-btn', t(zh, 'Reload latest version', '重新加载最新版本'));
-              relBtn.type = 'button';
-              relBtn.setAttribute('data-testid', 'kb-ws-edit-reload');
-              relBtn.onclick = function () { opts.onReloadAfterConflict(entry.id); };
-              errWrap.appendChild(relBtn);
-            }
-            edForm.appendChild(errWrap);
-          }
+          var errSlot = makeEl(doc, 'div', 'kb-ws-edit-err-slot');
+          renderEditErrorSlot(errSlot, ed, entry.id, zh);
+          edForm.appendChild(errSlot);
 
           var edBtns = makeEl(doc, 'div', 'kb-ws-act-btns');
           var saveBtn = makeEl(doc, 'button', 'kb-ws-btn kb-ws-btn-primary', ed.submitting ? t(zh, 'Saving…', '保存中…') : t(zh, 'Save revision', '保存修订'));
@@ -2893,22 +3017,36 @@
           edBtns.appendChild(saveBtn);
           edBtns.appendChild(canEd);
           edForm.appendChild(edBtns);
+          var cacheRef = {
+            key: editorKey,
+            entry: entry,
+            ed: ed,
+            form: edForm,
+            bodyWrap: bodyWrap,
+            infoBtn: infoBtn,
+            noticeSlot: noticeSlot,
+            saveBtn: saveBtn,
+            errSlot: errSlot,
+          };
+          editorCache = cacheRef;
           edForm.onsubmit = function (ev) {
             if (ev && ev.preventDefault) ev.preventDefault();
             if (typeof opts.onRevise === 'function') {
+              var curEntry = cacheRef.entry;
+              var curEd = cacheRef.ed;
               var activeTitleVal = (titleIn.value || '').trim();
-              var activeBodyVal = isPreview ? currentBody : (bodyArea ? bodyArea.value : currentBody);
+              var activeBodyVal = isPreview ? (editHalf === 'alt' ? (curEd.altBody != null ? curEd.altBody : (curEntry.alt_body || '')) : (curEd.body != null ? curEd.body : (curEntry.body || ''))) : (bodyArea ? bodyArea.value : currentBody);
               var payload = {
-                id: entry.id,
-                base_revision: ed.baseRevision || entry.revision || '',
-                title: editHalf === 'alt' ? String(ed.title != null ? ed.title : (entry.title || '')).trim() : activeTitleVal,
-                body: editHalf === 'alt' ? (ed.body != null ? ed.body : (entry.body || '')) : activeBodyVal,
+                id: curEntry.id,
+                base_revision: curEd.baseRevision || curEntry.revision || '',
+                title: editHalf === 'alt' ? String(curEd.title != null ? curEd.title : (curEntry.title || '')).trim() : activeTitleVal,
+                body: editHalf === 'alt' ? (curEd.body != null ? curEd.body : (curEntry.body || '')) : activeBodyVal,
                 why: (whyEd.value || '').trim(),
               };
               if (hasAlt) {
-                payload.alt_lang = ed.altLang || altLang;
-                payload.alt_title = editHalf === 'alt' ? activeTitleVal : String(ed.altTitle != null ? ed.altTitle : (entry.alt_title || '')).trim();
-                payload.alt_body = editHalf === 'alt' ? activeBodyVal : (ed.altBody != null ? ed.altBody : (entry.alt_body || ''));
+                payload.alt_lang = curEd.altLang || altLang;
+                payload.alt_title = editHalf === 'alt' ? activeTitleVal : String(curEd.altTitle != null ? curEd.altTitle : (curEntry.alt_title || '')).trim();
+                payload.alt_body = editHalf === 'alt' ? activeBodyVal : (curEd.altBody != null ? curEd.altBody : (curEntry.alt_body || ''));
               }
               opts.onRevise(payload);
             }
@@ -2998,6 +3136,7 @@
         }
 
         readerPane.appendChild(scroll);
+      }
       }
 
       // Col 4: Collapsible Entry Info Inspector

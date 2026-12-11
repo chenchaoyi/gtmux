@@ -45,6 +45,7 @@ final class HQResourceStore: ObservableObject {
     private var timer: Timer?
     private var pendingRefreshPages: Set<HQResourcePage> = []
     private var insightsGeneration: UInt64 = 0
+    private var insightsReviewGeneration: UInt64 = 0
     private var pendingInsightsForceRefresh = false
     private let gates = Dictionary(
         uniqueKeysWithValues: HQResourcePage.allCases.map { ($0, AgentRefreshGate()) })
@@ -135,6 +136,8 @@ final class HQResourceStore: ObservableObject {
     /// to `gtmux insights review --json` when local `gtmux serve` is not running.
     func generateInsightsReview(done: ((String?) -> Void)? = nil) {
         guard !isGeneratingInsightsReview else { return }
+        let requestInsightsGen = insightsGeneration
+        insightsReviewGeneration = requestInsightsGen
         isGeneratingInsightsReview = true
         insightsReviewError = nil
 
@@ -176,6 +179,13 @@ final class HQResourceStore: ObservableObject {
             }
 
             DispatchQueue.main.async {
+                guard requestInsightsGen == self.insightsGeneration else {
+                    if self.isGeneratingInsightsReview && self.insightsReviewGeneration == requestInsightsGen {
+                        self.isGeneratingInsightsReview = false
+                    }
+                    done?(nil)
+                    return
+                }
                 self.isGeneratingInsightsReview = false
                 if let review {
                     self.insightsReviewError = nil
@@ -352,6 +362,8 @@ final class HQResourceStore: ObservableObject {
         }
         guard changed else { return }
         insightsGeneration &+= 1
+        isGeneratingInsightsReview = false
+        insightsReviewError = nil
         refreshInsights(force: false)
     }
 

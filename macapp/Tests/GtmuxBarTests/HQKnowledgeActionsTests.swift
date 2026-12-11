@@ -164,6 +164,28 @@ final class HQKnowledgeActionsTests: XCTestCase {
         XCTAssertTrue(KnowledgeAudience.everyone.explanation(l).contains("GitHub Issue") || KnowledgeAudience.everyone.explanation(l).contains("GitHub"))
     }
 
+    // R1WM-008
+    func testR1WM008_SensitiveVaultEntryOffersLandNotCarry() throws {
+        for aud in ["hq", "machine", "repo"] {
+            let json = #"{"id":"accounts/secret","topic":"accounts","title":"Secret","at":1,"promotedAt":100,"audience":"\#(aud)","revision":"rev-sec","sensitive":true}"#
+            let sensitiveEntry = try JSONDecoder().decode(KBEntry.self, from: Data(json.utf8))
+            let acts = knowledgeActs(for: sensitiveEntry)
+            XCTAssertFalse(acts.contains(.carry(id: "accounts/secret")), "sensitive vault entry must not offer carry for \(aud)")
+            XCTAssertEqual(
+                acts,
+                [.land(id: "accounts/secret", revision: "rev-sec"), .withdraw(id: "accounts/secret"), .retire(id: "accounts/secret")],
+                "sensitive vault entry should offer land alongside withdraw and retire for \(aud)"
+            )
+        }
+        // Non-sensitive entry continues offering carry for hq/machine/repo.
+        let plainJSON = #"{"id":"pitfalls/plain","topic":"pitfalls","title":"Plain","at":1,"promotedAt":100,"audience":"hq","revision":"rev-plain","sensitive":false}"#
+        let plainEntry = try JSONDecoder().decode(KBEntry.self, from: Data(plainJSON.utf8))
+        XCTAssertEqual(
+            knowledgeActs(for: plainEntry),
+            [.carry(id: "pitfalls/plain"), .withdraw(id: "pitfalls/plain"), .retire(id: "pitfalls/plain")]
+        )
+    }
+
 }
 
 /// kb-bilingual: the reader gets their language by one rule, the same one the phone and

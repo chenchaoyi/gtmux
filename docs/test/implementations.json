@@ -2069,8 +2069,8 @@
     "cases": [
       "HCO-001"
     ],
-    "removed": true,
-    "reason": "The unconditional automatic title RPC is retired. The frontend frame regression and isolated native check exercise Codex ownership."
+    "reason": "The unconditional automatic title RPC is retired. The frontend frame regression and isolated native check exercise Codex ownership.",
+    "removed": true
   },
   "internal/codexterminal/claude_foreground_test.go": {
     "cases": [
@@ -2105,8 +2105,8 @@
     "cases": [
       "CFR-001"
     ],
-    "removed": true,
-    "reason": "Retire obsolete three-PID scope expectation after Q independent review. Preserve all still-valid strict identity, stdin, birth, pane, ambiguity and cancellation assertions in readiness_review_test.go under prior-reviewed CFR-005; actual full-tree scope supersedes the former optimization. Original design and rejection remain in Git history; no checks waived."
+    "reason": "Retire obsolete three-PID scope expectation after Q independent review. Preserve all still-valid strict identity, stdin, birth, pane, ambiguity and cancellation assertions in readiness_review_test.go under prior-reviewed CFR-005; actual full-tree scope supersedes the former optimization. Original design and rejection remain in Git history; no checks waived.",
+    "removed": true
   },
   "internal/codexterminal/readiness_visible_ancestry_test.go": {
     "cases": [
@@ -3151,18 +3151,18 @@
     "cases": [
       "HRW-012"
     ],
-    "selectors": [
-      "TestHRW012ExactIdentityRecoveryStillHonorsDraftAndChangedIdentity"
-    ],
     "retired_selectors": [
       {
-        "selector": "TestHRW012UnavailableIdentityIsNotChangedAndEscalatesOnce",
-        "reason": "HRW016 supersedes obsolete 60-second terminal-failure expectation; unknown/no-input, cause normalization, original timing and exact recovery safeguards migrated after sealed design19582eee."
+        "reason": "HRW016 supersedes obsolete 60-second terminal-failure expectation; unknown/no-input, cause normalization, original timing and exact recovery safeguards migrated after sealed design19582eee.",
+        "selector": "TestHRW012UnavailableIdentityIsNotChangedAndEscalatesOnce"
       },
       {
-        "selector": "TestHRW012DiagnosticReasonChangesDoNotExtendDeadlineOrGrantReset",
-        "reason": "HRW016 supersedes obsolete 60-second terminal-failure expectation; unknown/no-input, cause normalization, original timing and exact recovery safeguards migrated after sealed design19582eee."
+        "reason": "HRW016 supersedes obsolete 60-second terminal-failure expectation; unknown/no-input, cause normalization, original timing and exact recovery safeguards migrated after sealed design19582eee.",
+        "selector": "TestHRW012DiagnosticReasonChangesDoNotExtendDeadlineOrGrantReset"
       }
+    ],
+    "selectors": [
+      "TestHRW012ExactIdentityRecoveryStillHonorsDraftAndChangedIdentity"
     ]
   },
   "internal/hq/rotation_priority_test.go": {
@@ -3861,8 +3861,8 @@
     "cases": [
       "DCC-002"
     ],
-    "removed": true,
-    "reason": "Removed dead SurfaceTier/SurfaceRank helpers and their test-only unit tests"
+    "reason": "Removed dead SurfaceTier/SurfaceRank helpers and their test-only unit tests",
+    "removed": true
   },
   "internal/hqwake/hardening_test.go": {
     "cases": [
@@ -4437,10 +4437,10 @@
     "cases": [
       "KBMEM-CARRIER"
     ],
+    "reason": "Original 21576f9 test restored byte-for-byte; incremental publication regressions moved to local_publication_test.go after a fresh file-specific reviewed design.",
     "selectors": [
       "TestMemoryCarrierUpdatesHistoricalTextAndPreservesManualEdits"
-    ],
-    "reason": "Original 21576f9 test restored byte-for-byte; incremental publication regressions moved to local_publication_test.go after a fresh file-specific reviewed design."
+    ]
   },
   "internal/knowledge/pbt_test.go": {
     "cases": [
@@ -4483,11 +4483,11 @@
       "KBA-001",
       "KBA-002"
     ],
+    "reason": "Retire the rejected KBA-003 historical recovery contract; its corrected replay matrix moves to review_alt_replay_test.go under design-first KBAR-001..003. Keep KBA-001/002 transaction assertions unchanged.",
     "selectors": [
       "TestReviewAltJSONTransaction",
       "TestReviewAltInvalidBatch"
-    ],
-    "reason": "Retire the rejected KBA-003 historical recovery contract; its corrected replay matrix moves to review_alt_replay_test.go under design-first KBAR-001..003. Keep KBA-001/002 transaction assertions unchanged."
+    ]
   },
   "internal/knowledge/review_test.go": {
     "cases": [
@@ -6017,7 +6017,8 @@
       "UDC-005",
       "HPX-002",
       "SUH-001",
-      "SUH-002"
+      "SUH-002",
+      "R1WM-006"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -6097,6 +6098,26 @@
     ],
     "selectors": [
       "SID007 focused and tile history cannot dispatch input or become an external row"
+    ]
+  },
+  "internal/server/web/r1-web-hardening.test.cjs": {
+    "cases": [
+      "R1WM-001",
+      "R1WM-002",
+      "R1WM-003",
+      "R1WM-004",
+      "R1WM-005",
+      "R1WM-006",
+      "R1WM-007"
+    ],
+    "selectors": [
+      "R1WM-001 expanded compose editor suppresses slash popover and #settings blocks global shortcuts",
+      "R1WM-002 Workbench tile approval card debounces double-clicks, honors blocked(), and tile chat respects commandReceipts",
+      "R1WM-003 Session Insights generateInsightsReview discards stale filter and credential races",
+      "R1WM-004 KB Workspace preserves editor and capture DOM nodes in place and gates encrypted vault carry",
+      "R1WM-005 Session Tools preserves dedup & skips hidden polls, pollConversation skips hidden polls, and KB errors stay visible",
+      "R1WM-006 offline/read-only HQ keeps workspace open with notice, applyLanguagePref refreshes views, and remote dialogs use forms + DELETE errors",
+      "R1WM-007 UI Craft \u00a71 and \u00a72 SVG disclosure chevrons, no raw Unicode \u203a pseudo-elements, and 44px mobile tab targets"
     ]
   },
   "internal/server/web/session-header.test.cjs": {
@@ -6376,8 +6397,8 @@
     "cases": [
       "DCC-002"
     ],
-    "removed": true,
-    "reason": "Removed dead internal/state/runlock.go and its zero-caller tests"
+    "reason": "Removed dead internal/state/runlock.go and its zero-caller tests",
+    "removed": true
   },
   "internal/state/state_test.go": {
     "cases": [
@@ -6881,13 +6902,15 @@
     "cases": [
       "INS-004",
       "INS2-004",
-      "HPX-001"
+      "HPX-001",
+      "R1WM-010"
     ],
     "selectors": [
       "testINS004_InsightsDecodeAndResourcePageMetadata",
       "testINS004_HQInsightsViewRendersPopulatedAndEmptyStates",
       "testINS2004_CoachingReviewDecodeBackwardCompatAndCopy",
-      "testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow"
+      "testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow",
+      "testR1WM010_HQInsightsViewUses960pxReadingColumnWidth"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift": {
@@ -6895,13 +6918,15 @@
       "KBCARRIER-REVISION",
       "DCC-004",
       "KGC-001",
-      "KBTV-001"
+      "KBTV-001",
+      "R1WM-008"
     ],
     "selectors": [
       "testLandingCarriesTheViewedRevision",
       "testTheAxesReadAsOneLine",
       "testKGC001ScopeExplanationsNameConcreteDestinations",
-      "testLookupStandingInstructionsAndUnknownLegacyRecordsStayDistinct"
+      "testLookupStandingInstructionsAndUnknownLegacyRecordsStayDistinct",
+      "testR1WM008_SensitiveVaultEntryOffersLandNotCarry"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQKnowledgeHumanFriendlyTests.swift": {
@@ -7049,7 +7074,8 @@
       "HMQ-005",
       "KBP1-007",
       "INS-004",
-      "INS2-004"
+      "INS2-004",
+      "R1WM-009"
     ],
     "selectors": [
       "testOnlySelectedDestinationReadsAndStartIsIdempotent",
@@ -7057,7 +7083,8 @@
       "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
       "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp",
       "testINS2004_GenerateInsightsReviewAndSaveRecommendationToKB",
-      "testINS2004_InsightsReviewAndKBFallbackToCLIWhenServeUnavailable"
+      "testINS2004_InsightsReviewAndKBFallbackToCLIWhenServeUnavailable",
+      "testR1WM009_GenerateInsightsReviewDiscardsStaleGenerationPayload"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift": {
@@ -7655,29 +7682,29 @@
     "cases": [
       "DG-001"
     ],
-    "removed": true,
-    "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained."
+    "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
+    "removed": true
   },
   "mobileapp/e2e/__tests__/ipad-keys-probe.test.ts": {
     "cases": [
       "DG-001"
     ],
-    "removed": true,
-    "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained."
+    "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
+    "removed": true
   },
   "mobileapp/e2e/__tests__/knowledge-shot.test.ts": {
     "cases": [
       "DG-001"
     ],
-    "removed": true,
-    "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained."
+    "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
+    "removed": true
   },
   "mobileapp/e2e/__tests__/send-repro.test.ts": {
     "cases": [
       "DG-001"
     ],
-    "removed": true,
-    "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained."
+    "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
+    "removed": true
   },
   "mobileapp/e2e/__tests__/settings-appearance-language.test.ts": {
     "cases": [
@@ -9990,8 +10017,8 @@
     "cases": [
       "DCC-005"
     ],
-    "removed": true,
-    "reason": "Removed dead MoveKey.tsx thumb joystick component and its zero-caller unit tests"
+    "reason": "Removed dead MoveKey.tsx thumb joystick component and its zero-caller unit tests",
+    "removed": true
   },
   "mobileapp/src/ui/NativeTerm.history.test.tsx": {
     "cases": [

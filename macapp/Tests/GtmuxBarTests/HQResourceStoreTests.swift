@@ -465,4 +465,68 @@ final class ResourceReadFake: @unchecked Sendable {
         XCTAssertEqual(captures.first?.topic, "workflows")
         XCTAssertEqual(captures.first?.lesson, "Use CLI fallback cleanly.")
     }
+
+    // R1WM-009
+    @MainActor
+    func testR1WM009_GenerateInsightsReviewDiscardsStaleGenerationPayload() async throws {
+        let entered = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+        let staleReviewJSON = """
+        {
+          "version": 1,
+          "id": "rev-stale-30d",
+          "generated_at": 1765370200,
+          "days": 30,
+          "engine": "deterministic",
+          "sampled_sessions": 6,
+          "redacted_hits": 0,
+          "headline": "Stale 30d review",
+          "strengths": [],
+          "improvements": [],
+          "recommendations": []
+        }
+        """
+
+        let store = HQResourceStore(
+            read: { args in
+                if args.first == "insights" {
+                    return Data(#"{"generated_at":200,"days":7,"available_agents":[],"available_projects":[],"index":{"last_sync_at":200,"tracked_files":1,"index_bytes":512},"summary":{"sessions":1,"prompts":2,"turns":4,"avg_turns":4,"input_tokens":100,"cached_tokens":0,"output_tokens":50,"total_tokens":150,"cache_hit_rate":0,"correction_count":0,"correction_rate":0,"high_friction_count":0,"high_friction_rate":0},"heatmap":{"grid":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]],"max_cell":0,"peak_hour_start":0,"peak_hour_end":0,"late_night_pct":0,"weekend_pct":0},"agents":[],"projects":[],"prompt_buckets":[],"skills":[],"dormant_skills":[],"installed_skills_count":0,"tools":[],"friction_sessions":[]}"#.utf8)
+                }
+                return nil
+            },
+            postAPI: { path, _ in
+                if path == "/api/insights/review" {
+                    entered.signal()
+                    _ = release.wait(timeout: .now() + 5)
+                    return .response(200, Data(staleReviewJSON.utf8))
+                }
+                return .unavailable
+            }
+        )
+        store.setInsightsForTest(HQInsightsReport(days: 30, summary: HQInsightsSummary(sessions: 6, prompts: 20)))
+
+        var doneCalled = false
+        store.generateInsightsReview { _ in
+            doneCalled = true
+        }
+        XCTAssertEqual(entered.wait(timeout: .now() + 2), .success, "review request must start")
+        XCTAssertTrue(store.isGeneratingInsightsReview)
+
+        // Change timeframe filter while the 30d review request is in flight.
+        store.setInsightsFilters(days: 7)
+        try await settled(store)
+        XCTAssertEqual(store.insights?.days, 7)
+        XCTAssertFalse(store.isGeneratingInsightsReview)
+
+        // Release the stale 30d review response and verify it does not overwrite the 7d snapshot.
+        release.signal()
+        for _ in 0..<200 {
+            if doneCalled { break }
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertTrue(doneCalled)
+        XCTAssertFalse(store.isGeneratingInsightsReview)
+        XCTAssertNil(store.insights?.latestReview, "stale 30d review must not attach to 7d insights snapshot")
+        XCTAssertNil(store.insightsReviewError)
+    }
 }

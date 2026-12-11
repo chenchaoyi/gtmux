@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1850 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1851 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4566 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4576 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 3054 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
@@ -1104,6 +1104,16 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RMH-005 | Composer keeps paddingBottom=34 while composing with keyboard hidden and collapses to 8 only while keyboardVisible is true; HQConsoleView SafeAreaView edges omit 'bottom' in both compact and regular layouts; DetailView native-read-only bar applies paddingBottom=34 (Math.max(10, insets.bottom)); KnowledgeEntryReader footer does not re-apply insets.bottom. |
 | RMH-006 | Plaintext hq/machine/repo entries return carry, withdraw, retire; sensitive or encrypted hq/machine/repo entries never offer carry and instead return land, withdraw, retire. |
 | RMH-007 | KnowledgeSheet onRequestClose unwinds activePending -> captureOpen -> goBack() -> onClose(); HQWorkspaceView Android BackHandler returns console to overview; demoClient.sendStatus confirms receipts stored by sendResult using ${id}\0${sendId}; Composer clears pendingSelection on cancelFocusTimers/blur, clears selectedCommand on draftKey change, clears sendError on removeAttachment, and shows staged command/skills/attachments chips in fullCompose; all six UI-CRAFT fold controls render SVG icons (>=14px) with zero bare Unicode triangles/carets and fcBar/findWrap use symmetric paddingVertical:10; DetailView clears pickMode and bumpPane timeouts on unmount. |
+| R1WM-001 | Inline slash popover stays hidden and cleared while editor is open, Enter is not intercepted by slash apply, Escape does not call preventDefault for the hidden popover; no global shortcut fires or mutates underlying views while #settings is open. |
+| R1WM-002 | Only one digit send executes within 1500ms, blocked() suppresses sending, approval buttons disable immediately and waitingOpts clears, late /api/options inside 1500ms does not restore buttons, and 'No conversation yet.' is omitted when commandReceipts exist. |
+| R1WM-003 | Switching filters clears reviewLoading for the new scope; when the stale response resolves or rejects, latest_review and reviewError for the active scope are NOT overwritten. |
+| R1WM-004 | The textarea, title input, revision note input, and capture input keep exact DOM node identity while error/submitting status updates in place; encrypted/sensitive pending entries do not render kb-ws-act-carry and offer kb-ws-act-land instead. |
+| R1WM-005 | Unchanged Trace polls do not re-render GtmuxTraceView; hidden tab skips both Session Tools and pollConversation fetches; one-click KB network failure writes kbWSState.actionNotice; 403 and 404 list/entry failures render distinct permission/not-found messages. |
+| R1WM-006 | HQ Hub and KB Workspace stay open and show an inline notice when HQ is unavailable; switching language re-renders #panes, #kb-workspace, active tiles, and open HQ Hub chrome; remote dialogs wrap inputs in <form> with working onsubmit; failed DELETE renders visible error feedback and re-enables Remove. |
+| R1WM-007 | All seven disclosure controls hide native markers (list-style:none and ::-webkit-details-marker{display:none}), contain >= 14px SVG stroke chevrons with rotate(90deg) and prefers-reduced-motion guards, zero raw '›' pseudo-elements remain, and .hq-hub-tab / .hq-kb-subtab enforce min-height: 44px under coarse pointer and <= 600px. |
+| R1WM-008 | Pending sensitive entries return [.land(id:revision:), .withdraw(id:), .retire(id:)] without .carry, while non-sensitive entries continue returning [.carry(id:), .withdraw(id:), .retire(id:)]. |
+| R1WM-009 | isGeneratingInsightsReview clears safely and the active 7d insights snapshot's latestReview and insightsReviewError are NOT overwritten by the stale 30d review payload. |
+| R1WM-010 | HQInsightsView uses 960pt maxWidth for both the scrolling content column and filter bar per docs/design/UI-CRAFT.md. |
 | PWR-001 | One production collection per producer tick, no extra REST collections within freshness; explicit next producer bypasses TTL; clone ownership preserved; failure/oversize never turns stale bytes into success; scopes never cross |
 | PWR-002 | Frame probes within one pass share exact text; each pane is captured at most once, no frame survives into next gather; new approval becomes waiting without invented done; unrelated non-Codex states retained |
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |

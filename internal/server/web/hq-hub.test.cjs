@@ -1670,9 +1670,9 @@ test('HPX-002 Web HQ prefill uses unified structured prompts across Insights, Bo
 
   // 7. app.js disables browserDialog restoreFocus before closing HQ Hub dialogs on every prefill path.
   const appSrc = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  assert.match(appSrc, /onPrefill:\s*function\s*\(text\)\s*\{\s*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);\s*prefillHQComposer\(text\);/);
-  assert.match(appSrc, /onPrefillHQ:\s*function\s*\(promptText\)\s*\{\s*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);\s*prefillHQComposer\(promptText\);/);
-  assert.match(appSrc, /onDiscussHQ:\s*function\s*\(promptText\)\s*\{\s*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);/);
+  assert.match(appSrc, /onPrefill:\s*function\s*\(text\)\s*\{[^}]*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);\s*prefillHQComposer\(text\);/);
+  assert.match(appSrc, /onPrefillHQ:\s*function\s*\(promptText\)\s*\{[^}]*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);\s*prefillHQComposer\(promptText\);/);
+  assert.match(appSrc, /onDiscussHQ:\s*function\s*\(promptText\)\s*\{[^}]*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);/);
   assert.match(appSrc, /applyComposerPrefill\(paneComposer,\s*text\)/);
   assert.match(appSrc, /knowledgeWriteUpPrompt\(n,\s*ZH\)/);
 });

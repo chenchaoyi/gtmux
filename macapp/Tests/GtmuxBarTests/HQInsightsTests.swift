@@ -441,4 +441,31 @@ final class HQInsightsTests: XCTestCase {
         }
         XCTAssertTrue(askedPrompts.isEmpty)
     }
+
+    // R1WM-010
+    func testR1WM010_HQInsightsViewUses960pxReadingColumnWidth() throws {
+        XCTAssertEqual(HQInsightsView.readingColumnMaxWidth, 960, "HQInsightsView reading column must match UI-CRAFT.md 960pt ceiling")
+
+        let report = try JSONDecoder().decode(HQInsightsReport.self, from: Data(Self.populatedReportJSON.utf8))
+        let store = HQResourceStore(read: { _ in nil })
+        store.setInsightsForTest(report)
+
+        let host = NSHostingView(
+            rootView: HQResourcesView(l10n: .shared, store: store, page: .insights)
+                .environment(\.colorScheme, .dark)
+        )
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        defer { window.close() }
+
+        host.frame = NSRect(x: 0, y: 0, width: 1280, height: 820)
+        host.layoutSubtreeIfNeeded()
+        XCTAssertLessThanOrEqual(host.fittingSize.width, 1281)
+    }
 }
