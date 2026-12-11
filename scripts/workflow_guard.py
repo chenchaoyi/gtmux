@@ -7,6 +7,10 @@ REQUIRED_POINTERS = ("CLAUDE.md", "GEMINI.md")
 MAX_POINTER_LINES = 10
 AGENTS_TOP_HEADER_LINES = 80
 REQUIRED_MOBILE_HANDOFF_HELPER = "mobileapp/scripts/deliver-mobile-package.py"
+REQUIRED_MOBILE_WORKFLOWS = (
+    "ios-test-delivery.yml",
+    "android-test-delivery.yml",
+)
 REQUIRED_OPENSPEC_SKILLS = (
     "openspec",
     "openspec-propose",
@@ -37,11 +41,12 @@ def check_repo(root: Path) -> list[str]:
             errors.append("AGENTS.md is empty")
         else:
             top_window = "\n".join(raw_text.splitlines()[:AGENTS_TOP_HEADER_LINES])
-            if REQUIRED_MOBILE_HANDOFF_HELPER not in top_window:
-                errors.append(
-                    f"AGENTS.md must declare {REQUIRED_MOBILE_HANDOFF_HELPER} within the first "
-                    f"{AGENTS_TOP_HEADER_LINES} lines so harness truncation never drops the mobile handoff rule"
-                )
+            for token in (REQUIRED_MOBILE_HANDOFF_HELPER, *REQUIRED_MOBILE_WORKFLOWS):
+                if token not in top_window:
+                    errors.append(
+                        f"AGENTS.md must declare {token} within the first "
+                        f"{AGENTS_TOP_HEADER_LINES} lines so harness truncation never drops the dual-platform mobile delivery rule"
+                    )
 
     for name in REQUIRED_POINTERS:
         p = root / name

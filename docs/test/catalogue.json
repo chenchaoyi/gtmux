@@ -74405,42 +74405,51 @@
       "cases": [
         {
           "id": "MAP-05e06432b6d4",
-          "line": 30,
+          "line": 31,
           "kind": "reviewed-selector",
           "name": "test_real_repo_passes_workflow_guard",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-001,WFG-002,WFG-003,MDH-002"
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
         },
         {
           "id": "MAP-767be48b9bde",
-          "line": 33,
+          "line": 34,
           "kind": "reviewed-selector",
           "name": "test_rejects_missing_symlinked_or_bloated_instructions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-001,WFG-002,WFG-003,MDH-002"
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
         },
         {
           "id": "MAP-dacff1eecb4d",
-          "line": 59,
+          "line": 60,
           "kind": "reviewed-selector",
           "name": "test_rejects_missing_or_empty_cross_harness_openspec_skills",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-001,WFG-002,WFG-003,MDH-002"
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
         },
         {
           "id": "MAP-c390d7b5b37c",
-          "line": 69,
+          "line": 70,
           "kind": "reviewed-selector",
           "name": "test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFG-001,WFG-002,WFG-003,MDH-002"
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
+        },
+        {
+          "id": "MAP-bfded3710273",
+          "line": 89,
+          "kind": "reviewed-selector",
+          "name": "test_DPM_001_rejects_missing_or_buried_dual_platform_workflows",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
         }
       ],
-      "sha256": "dc4095f32ce1a1c4cd27826a7d7f1f3a883c65bc9f200d766fcc98c9d0ba0c56"
+      "sha256": "246f53f16012bb0775e3422a3816d7a5190b7a185fd25c6a24483f84ce83ba34"
     },
     "scripts/openspec_check.py": {
       "layer": "G",
