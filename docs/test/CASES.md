@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1834 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1835 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4527 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3009 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4531 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3014 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 176 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1158,6 +1158,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SCW-003 | Only explicit approval/menu evidence says waiting for a decision; known pre-mutation refusal states not sent, unknown receipt remains uncertain; no retry/fallback or approval answer; drafts survive; logs include stable reason and stage without screenshot path or message body; preserve the existing active-turn/next-turn/immediate receipt assertions and contradictory-exit protections when updating their explicit pre-mutation refusal expectation. Existing screenshot test assertions outside the changed copy remain unchanged. |
 | SCW-004 | Existing draft never causes capture shortcut to merely focus it; selection remains serialized, editor documents are independent; CLI handoff cannot replace a draft; permission denial and exhausted capacity preserve all open work; CLI-opened editors resolve targets from their own supplied store without requiring an earlier human capture or global snapshot |
 | SCW-005 | Known waiting flags refuse before mutation with confirmation cause; unknown or mixed unknown flags also refuse before mutation but report unavailable state rather than asserting a human request. No queue/steer/start fallback is enabled, and existing clear-state behavior remains unchanged. |
+| SCV-001 | User-muted categories are excluded from SelectSilentSpotChecks and CalibrationSummaryExtended.Throttled; user-normal overrides clear EligibleForL3/ThrottleRecovered and set HoldReason=user-override; MarkIfOpen only marks open advices; ExpireStale creates no .advice.lock when advice.jsonl is absent; SetOverride returns an error instead of silently wiping malformed calibration-overrides.json. |
+| SCV-002 | overview.HumanInput previews at most 3 items while overview.Decisions.BlockingCount equals 5, SuggestionsCount equals 2, and TotalCount equals 7. |
+| SCV-003 | Every response sets Cache-Control: no-store; every error returns application/json {"error":"..."} with the right HTTP status (400/403/405/500/501). |
+| SCV-004 | Help catalogs expose calibration and --expire-stale/--days; --expire-stale outside HQ home fails with gate error; --days=3 parses cleanly; extra positional args return non-zero without duplicate Go flag stderr spam; override prints canonical normalized about -> mode. |
+| SCV-005 | Exact-commit pass succeeds without walking; verified release-metadata-only and non-Android commits resolve to the passing ancestor; any unverified Android-touching commit or failed CI raises DeliveryError. |
 | SPR-001 | Zero pane, usage, or transcript probes execute while inside the pacing window; probes run once the window expires. |
 | SPR-002 | Static OS version and pmset capability probes each run at most once across all 5 calls, and live sleep-disabled readback runs once per Current() call rather than twice. |
 | SPR-003 | Repeated calls against unchanged files trigger zero additional file reads/parses; file modifications immediately invalidate the cache and return updated values. |

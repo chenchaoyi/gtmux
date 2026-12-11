@@ -353,6 +353,7 @@ MAP-19ccf3c49325,L2,reviewed implementation,internal/hq/eventscmd_validation_tes
 MAP-d05c83523017,L2,reviewed implementation,internal/hq/hardening_test.go,19,reviewed-selector,TestCHH008_BoardUTF8TruncationAndOversizeBudget,False,CHH-008
 MAP-c94c27b769bc,L2,reviewed implementation,internal/hq/hardening_test.go,57,reviewed-selector,TestCHH008_ManagedSnapshotPointsSkipsArchiveDecompression,False,CHH-008
 MAP-0bf991e05831,L2,reviewed implementation,internal/hq/hardening_test.go,78,reviewed-selector,TestCHH008_PruneDeadCodexFrontendSocketsAndMineErrorBackoff,False,CHH-008
+MAP-cf6fb0f0bb97,L2,Go core / CLI / server,internal/hq/help_test.go,79,reviewed-selector,TestSCV004HelpIncludesCalibrationSubcommand,False,SCV-004
 MAP-b56d1baeada5,L2,go:internal,internal/hq/holdwatch_test.go,11,reviewed-selector,TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds,False,PHP3-004
 MAP-1b1c3d5256d8,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,53,reviewed-selector,TestUCP001HQRejectsEmptyEqualsFlags,False,UCP-001
 MAP-600d62837f38,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,82,reviewed-selector,TestUCP001HQHelpWorkspaceAndLocalizedArchiveErrors,False,UCP-001
@@ -520,8 +521,9 @@ MAP-8c722e686be5,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,
 MAP-6cde1202d0f1,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,220,reviewed-selector,TestPhase1OldObservationDeferralAndSchemaMigration,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-05f8c00db7ff,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,281,reviewed-selector,TestPhase1ExactAttributionAndAmbiguity,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-e52d8982cd3d,L2,go:internal,internal/hqworkspace/proposals_pbt_test.go,9,reviewed-selector,TestPBT025_ProposalStateMachineIrreversibilityAndVisibilityInvariants,False,PBT-025
-MAP-ee7544692785,L2,go:internal,internal/hqworkspace/proposals_test.go,8,reviewed-selector,TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection,False,"PHP2-003,UDC-003"
-MAP-a0d9aa8cbcba,L2,go:internal,internal/hqworkspace/proposals_test.go,75,reviewed-selector,TestUDC003OverviewDecisionsSummary,False,"PHP2-003,UDC-003"
+MAP-ee7544692785,L2,go:internal,internal/hqworkspace/proposals_test.go,9,reviewed-selector,TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection,False,"PHP2-003,UDC-003,SCV-002"
+MAP-a0d9aa8cbcba,L2,go:internal,internal/hqworkspace/proposals_test.go,76,reviewed-selector,TestUDC003OverviewDecisionsSummary,False,"PHP2-003,UDC-003,SCV-002"
+MAP-f5e95cb63cae,L2,go:internal,internal/hqworkspace/proposals_test.go,112,reviewed-selector,TestSCV002OverviewDecisionsBlockingCountNotCappedAtThree,False,"PHP2-003,UDC-003,SCV-002"
 MAP-13073625e63f,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,5,reviewed-selector,TestHRF002DueDeferredReportKeepsItsConsumedReservation,False,"HRF-002,HRF-003"
 MAP-f939c98ca273,L2,reviewed implementation,internal/hqworkspace/relay_attention_review_test.go,20,reviewed-selector,TestHRF003PairedRelayRetainsEarlierMatchingStop,False,"HRF-002,HRF-003"
 MAP-6655d6f58f73,L2,reviewed implementation,internal/hqworkspace/triage_test.go,8,reviewed-selector,TestWorkspaceTriageAssessment,False,"HPT-001,HRR-003"
@@ -812,9 +814,10 @@ MAP-27875ab19077,L2,reviewed implementation,internal/server/hardening_test.go,37
 MAP-1cd108ff35a4,L2,reviewed implementation,internal/server/hardening_test.go,114,reviewed-selector,TestCHH005_TranscriptConditionalETagAndPreparedContextFastPath,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 MAP-b77c2fcdcd10,L2,reviewed implementation,internal/server/hardening_test.go,168,reviewed-selector,TestCHH006_AttachDeadPeerReapAndCursorSamplerGating,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
 MAP-e1bc2352800f,L2,reviewed implementation,internal/server/hardening_test.go,252,reviewed-selector,TestCHH007_SSERevocationGuestRedactionBodyCapsAndAPNsCleanup,False,"CHH-004,CHH-005,CHH-006,CHH-007,GCF-002"
-MAP-2d7a8e3f9bff,L2,go:internal,internal/server/hq_proactive_test.go,13,reviewed-selector,TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
-MAP-65a51e73d1d0,L2,go:internal,internal/server/hq_proactive_test.go,191,reviewed-selector,TestPBT025_HQNotifyGateRateQuietAndDedupInvariants,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
-MAP-d92338b88ea8,L2,go:internal,internal/server/hq_proactive_test.go,127,reviewed-selector,TestUDC004CalibrationEndpoints,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
+MAP-2d7a8e3f9bff,L2,go:internal,internal/server/hq_proactive_test.go,16,reviewed-selector,TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup,False,"PHP2-003,PHP2-004,PBT-025,UDC-004,SCV-003"
+MAP-65a51e73d1d0,L2,go:internal,internal/server/hq_proactive_test.go,314,reviewed-selector,TestPBT025_HQNotifyGateRateQuietAndDedupInvariants,False,"PHP2-003,PHP2-004,PBT-025,UDC-004,SCV-003"
+MAP-d92338b88ea8,L2,go:internal,internal/server/hq_proactive_test.go,130,reviewed-selector,TestUDC004CalibrationEndpoints,False,"PHP2-003,PHP2-004,PBT-025,UDC-004,SCV-003"
+MAP-f972217d5f9c,L2,go:internal,internal/server/hq_proactive_test.go,194,reviewed-selector,TestSCV003ProactiveEndpointsJSONErrorsNoStoreAndGuestAuth,False,"PHP2-003,PHP2-004,PBT-025,UDC-004,SCV-003"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -1262,6 +1265,8 @@ MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,1
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
 MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011"
+MAP-a05a1a619593,L2,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,40,reviewed-selector,test_scv005_resolve_android_ci_source_exact_and_verified_ancestor,False,SCV-005
+MAP-bd3132a4608d,L2,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,76,reviewed-selector,test_scv005_resolve_android_ci_source_fails_closed_on_android_change_or_failed_ci,False,SCV-005
 MAP-2efd264ce330,L2,reviewed implementation,mobileapp/scripts/delivery_write_boundary_test.py,43,reviewed-selector,test_pack_refuses_linked_leaf_and_preserves_existing_bytes,False,STOR-008
 MAP-199688655ff0,L2,reviewed implementation,mobileapp/scripts/delivery_write_boundary_test.py,53,reviewed-selector,test_archive_through_external_root_alias_and_failed_replacement,False,STOR-008
 MAP-26d90aaafd85,L2,reviewed implementation,mobileapp/scripts/delivery_write_boundary_test.py,67,reviewed-selector,test_checkpoint_refuses_linked_subdirectory,False,STOR-008

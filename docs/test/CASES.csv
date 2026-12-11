@@ -36,8 +36,9 @@ MAP-7e24d691b8c0,L1,Go core / CLI / server,internal/advice/advice_test.go,168,re
 MAP-0da1411772a9,L1,go:internal,internal/advice/calibration_pbt_test.go,10,reviewed-selector,TestPBT027_AdviceCalibrationConservationMutualExclusionAndMonotonicity,False,PBT-027
 MAP-50b4aa3c7c38,L1,go:internal,internal/advice/calibration_test.go,8,reviewed-selector,TestPHP4002_CategoryCalibrationThrottleAndL3Graduation,False,PHP4-002
 MAP-fe81bf8a17f0,L1,go:internal,internal/advice/core_hardening_test.go,15,reviewed-selector,TestCQH008FromHQHomeSymlinkSubtreeAndFlockSerialization,False,CQH-008
-MAP-0b3b433e4997,L1,go:internal,internal/advice/overrides_test.go,7,reviewed-selector,TestUDC001ExpireStaleIdempotent,False,"UDC-001,UDC-002"
-MAP-49dfc7d67cb9,L1,go:internal,internal/advice/overrides_test.go,65,reviewed-selector,TestUDC002OverridesAndCalibrationSnapshot,False,"UDC-001,UDC-002"
+MAP-0b3b433e4997,L1,go:internal,internal/advice/overrides_test.go,9,reviewed-selector,TestUDC001ExpireStaleIdempotent,False,"UDC-001,UDC-002,SCV-001"
+MAP-49dfc7d67cb9,L1,go:internal,internal/advice/overrides_test.go,67,reviewed-selector,TestUDC002OverridesAndCalibrationSnapshot,False,"UDC-001,UDC-002,SCV-001"
+MAP-c2f45b62e9c5,L1,go:internal,internal/advice/overrides_test.go,140,reviewed-selector,TestSCV001OverridesStateIsolationMarkIfOpenAndCorruptGuard,False,"UDC-001,UDC-002,SCV-001"
 MAP-4c801120b446,L1,go:internal,internal/advice/pbt_test.go,11,reviewed-selector,TestPBT019_AdviceConservationAndThrottleCircuitBreaker,False,PBT-019
 MAP-cd01a113a2c1,L1,go:internal,internal/advice/silentevo_pbt_test.go,10,reviewed-selector,TestPBT030_AdviceOmissionRecoveryDualWindowAndHarmConservation,False,PBT-030
 MAP-a226c85df8a3,L1,go:internal,internal/advice/silentevo_test.go,8,reviewed-selector,TestPHP5001_AdviceHarmWeightsDualWindowHoldAndOmissionRecovery,False,PHP5-001
@@ -533,6 +534,8 @@ LEG-5641587aed04,L1,Go core / CLI / server,internal/app/hooksilence_test.go,26,T
 LEG-b54c9bdc958c,L1,Go core / CLI / server,internal/app/hooksilence_test.go,35,Test,TestAQuietPaneIsNotReported,False,legacy-not-retrospectively-reviewed
 LEG-19d6ceb43769,L1,Go core / CLI / server,internal/app/hooksilence_test.go,44,Test,TestARecentEventIsEnough,False,legacy-not-retrospectively-reviewed
 LEG-b4c53a66c7ba,L1,Go core / CLI / server,internal/app/hooksilence_test.go,56,Test,TestEventsReadGivesThePaneItsNewest,False,legacy-not-retrospectively-reviewed
+MAP-fcc8a463ab56,L1,go:internal,internal/app/hq_calibration_cli_test.go,45,reviewed-selector,TestSCV001ReconcileExpiredProposalAdvicePreservesTakenAndWrapsBadRequest,False,"SCV-001,SCV-004"
+MAP-4d7c18205099,L1,go:internal,internal/app/hq_calibration_cli_test.go,113,reviewed-selector,TestSCV004CLIHelpAdviceGateAndCalibrationArgParsing,False,"SCV-001,SCV-004"
 MAP-3763bc8a0204,L2,reviewed implementation,internal/app/hq_notification_source_guard_test.go,22,reviewed-selector,TestHND006WorkspaceSourceOutageKeepsLiveAttentionAndPreventsReset,False,HND-006
 MAP-3ebff329d8e2,L2,reviewed implementation,internal/app/hq_notification_source_guard_test.go,78,reviewed-selector,TestHND006RelayParentOutageIsDistinctFromAnExactMissingReport,False,HND-006
 MAP-7addc3ca5e50,L1,go:internal,internal/app/hq_proactive_p5_test.go,34,reviewed-selector,TestPHP5004_CLIAdviceHarmOmissionTallyAndProposalHarmFlag,False,PHP5-004
@@ -1981,6 +1984,7 @@ MAP-0bf991e05831,L2,reviewed implementation,internal/hq/hardening_test.go,78,rev
 LEG-f0a705a79093,L1,Go core / CLI / server,internal/hq/help_test.go,11,Test,TestHQHelpReadableAtDisplayWidths,False,legacy-not-retrospectively-reviewed
 LEG-225a7ec26768,L1,Go core / CLI / server,internal/hq/help_test.go,45,Test,TestHQHelpDoesNotTouchHomeOrRotate,False,legacy-not-retrospectively-reviewed
 LEG-d784bc888ce1,L1,Go core / CLI / server,internal/hq/help_test.go,68,Test,TestMigrationHelpKeepsItsOwnEntryPoint,False,legacy-not-retrospectively-reviewed
+MAP-cf6fb0f0bb97,L2,Go core / CLI / server,internal/hq/help_test.go,79,reviewed-selector,TestSCV004HelpIncludesCalibrationSubcommand,False,SCV-004
 MAP-b56d1baeada5,L2,go:internal,internal/hq/holdwatch_test.go,11,reviewed-selector,TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds,False,PHP3-004
 MAP-78bbee83426b,L1,reviewed implementation,internal/hq/housekeeping_layout_test.go,12,reviewed-selector,TestGSS008HousekeepingFollowsGroupedHQFeed,False,GSS-008
 LEG-30b0727f7dcc,G,Go core / CLI / server,internal/hq/housekeeping_test.go,15,Test,TestHousekeepRetiresWhatNothingReadsAndKeepsWhatDoctorDoes,False,legacy-not-retrospectively-reviewed
@@ -2188,8 +2192,9 @@ LEG-e6004e9a4645,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,474,Te
 LEG-c2edb58b53b2,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,502,Test,TestSelfRotateJournalsTheSessionChain,False,legacy-not-retrospectively-reviewed
 MAP-c2b2014b4fa6,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,540,reviewed-selector,TestDUX004SessionHealthAutoRotateAndStuck,False,DUX-004
 MAP-42184f5135f4,L1,go:internal,internal/hq/silentevo_pbt_test.go,12,reviewed-selector,TestPBT030_VoIFocusMonotonicityAndBoundedSilentSpotChecks,False,PBT-030
-MAP-84c0b656c1f2,L1,go:internal,internal/hq/silentevo_test.go,12,reviewed-selector,TestPHP5003_VoISpotCheckPassiveOmissionAndMaintenanceHints,False,"PHP5-003,PHP5-005"
-MAP-1f2094cdfbbe,L1,go:internal,internal/hq/silentevo_test.go,114,reviewed-selector,TestPHP5005_PlaybookV84TeachesSilentEvoPhase5,False,"PHP5-003,PHP5-005"
+MAP-84c0b656c1f2,L1,go:internal,internal/hq/silentevo_test.go,12,reviewed-selector,TestPHP5003_VoISpotCheckPassiveOmissionAndMaintenanceHints,False,"PHP5-003,PHP5-005,SCV-001"
+MAP-1f2094cdfbbe,L1,go:internal,internal/hq/silentevo_test.go,114,reviewed-selector,TestPHP5005_PlaybookV84TeachesSilentEvoPhase5,False,"PHP5-003,PHP5-005,SCV-001"
+MAP-64122028af3b,L1,go:internal,internal/hq/silentevo_test.go,134,reviewed-selector,TestSCV001SelectSilentSpotChecksSkipsUserMutedCategory,False,"PHP5-003,PHP5-005,SCV-001"
 LEG-f375894567f4,L1,Go core / CLI / server,internal/hq/slowtick_test.go,14,Test,TestMarkerChanged_ByTier,False,legacy-not-retrospectively-reviewed
 LEG-a0a3c8f09421,L1,Go core / CLI / server,internal/hq/slowtick_test.go,35,Test,TestLimitsTierKey,False,legacy-not-retrospectively-reviewed
 LEG-14f74ea7290d,L1,Go core / CLI / server,internal/hq/slowtick_test.go,49,Test,TestResourceTierKey,False,legacy-not-retrospectively-reviewed
@@ -2512,8 +2517,9 @@ MAP-6cde1202d0f1,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,
 MAP-05f8c00db7ff,L2,reviewed implementation,internal/hqworkspace/phase1_test.go,281,reviewed-selector,TestPhase1ExactAttributionAndAmbiguity,False,"HQP1-001,HQP1-002,HQP1-003,HQP1-004,HQP1-005,HQP1-006,HQP1-007,HQP1-008,HGD-001,HGD-004"
 MAP-22162f3efe7b,L1,go:internal,internal/hqworkspace/proposals_harm_test.go,5,reviewed-selector,TestPHP5002_ProposalsHarmTierValidationAndHarmFirstSorting,False,PHP5-002
 MAP-e52d8982cd3d,L2,go:internal,internal/hqworkspace/proposals_pbt_test.go,9,reviewed-selector,TestPBT025_ProposalStateMachineIrreversibilityAndVisibilityInvariants,False,PBT-025
-MAP-ee7544692785,L2,go:internal,internal/hqworkspace/proposals_test.go,8,reviewed-selector,TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection,False,"PHP2-003,UDC-003"
-MAP-a0d9aa8cbcba,L2,go:internal,internal/hqworkspace/proposals_test.go,75,reviewed-selector,TestUDC003OverviewDecisionsSummary,False,"PHP2-003,UDC-003"
+MAP-ee7544692785,L2,go:internal,internal/hqworkspace/proposals_test.go,9,reviewed-selector,TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection,False,"PHP2-003,UDC-003,SCV-002"
+MAP-a0d9aa8cbcba,L2,go:internal,internal/hqworkspace/proposals_test.go,76,reviewed-selector,TestUDC003OverviewDecisionsSummary,False,"PHP2-003,UDC-003,SCV-002"
+MAP-f5e95cb63cae,L2,go:internal,internal/hqworkspace/proposals_test.go,112,reviewed-selector,TestSCV002OverviewDecisionsBlockingCountNotCappedAtThree,False,"PHP2-003,UDC-003,SCV-002"
 LEG-4f261def63a3,G,Go core / CLI / server,internal/hqworkspace/register_test.go,12,Test,TestRegisterExistingGoalDoesNotReplayWorkOrRewriteSources,False,legacy-not-retrospectively-reviewed
 LEG-7f0c627f10c9,L1,Go core / CLI / server,internal/hqworkspace/register_test.go,52,Test,TestRegisterRetryAfterProgressPreservesCurrentMatterAndRejectsChangedIntent,False,legacy-not-retrospectively-reviewed
 LEG-498451dfc525,L1,Go core / CLI / server,internal/hqworkspace/register_test.go,86,Test,TestRegistrationRejectsMissingEvidenceAndStorageFailure,False,legacy-not-retrospectively-reviewed
@@ -3515,9 +3521,10 @@ MAP-d3367af8a59e,L1,go:internal,internal/server/hq_knowledge_phase3_test.go,101,
 MAP-34fff5d257d6,L1,go:internal,internal/server/hq_proactive_harm_test.go,14,reviewed-selector,TestPHP5002_HQNotifyFinalSlotReservedAgainstLowHarm,False,"PHP5-002,PBT-030,PHRW-002"
 MAP-b3ca0924277f,L1,go:internal,internal/server/hq_proactive_harm_test.go,58,reviewed-selector,TestPBT030_HQNotifyFinalSlotBudgetReservationInvariant,False,"PHP5-002,PBT-030,PHRW-002"
 MAP-489736048dba,L1,go:internal,internal/server/hq_proactive_harm_test.go,100,reviewed-selector,TestPHRW002_HQNotifyVoISuppressionPreservesHourlyQuota,False,"PHP5-002,PBT-030,PHRW-002"
-MAP-2d7a8e3f9bff,L2,go:internal,internal/server/hq_proactive_test.go,13,reviewed-selector,TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
-MAP-65a51e73d1d0,L2,go:internal,internal/server/hq_proactive_test.go,191,reviewed-selector,TestPBT025_HQNotifyGateRateQuietAndDedupInvariants,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
-MAP-d92338b88ea8,L2,go:internal,internal/server/hq_proactive_test.go,127,reviewed-selector,TestUDC004CalibrationEndpoints,False,"PHP2-003,PHP2-004,PBT-025,UDC-004"
+MAP-2d7a8e3f9bff,L2,go:internal,internal/server/hq_proactive_test.go,16,reviewed-selector,TestPHP2004_HQNotifyGatesAuthQuietPresenceRateCapAndDedup,False,"PHP2-003,PHP2-004,PBT-025,UDC-004,SCV-003"
+MAP-65a51e73d1d0,L2,go:internal,internal/server/hq_proactive_test.go,314,reviewed-selector,TestPBT025_HQNotifyGateRateQuietAndDedupInvariants,False,"PHP2-003,PHP2-004,PBT-025,UDC-004,SCV-003"
+MAP-d92338b88ea8,L2,go:internal,internal/server/hq_proactive_test.go,130,reviewed-selector,TestUDC004CalibrationEndpoints,False,"PHP2-003,PHP2-004,PBT-025,UDC-004,SCV-003"
+MAP-f972217d5f9c,L2,go:internal,internal/server/hq_proactive_test.go,194,reviewed-selector,TestSCV003ProactiveEndpointsJSONErrorsNoStoreAndGuestAuth,False,"PHP2-003,PHP2-004,PBT-025,UDC-004,SCV-003"
 LEG-2f86b53a4979,L2,Go core / CLI / server,internal/server/hq_test.go,33,Test,TestHQBoardServesTextAndTime,False,legacy-not-retrospectively-reviewed
 LEG-349e879548f6,L2,Go core / CLI / server,internal/server/hq_test.go,52,Test,TestHQBoardAbsentIsNotAnError,False,legacy-not-retrospectively-reviewed
 LEG-1435a1c4c478,L2,Go core / CLI / server,internal/server/hq_test.go,56,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
@@ -5496,8 +5503,10 @@ LEG-5f8ab7447c3b,G,RN / mobile harness,mobileapp/scripts/delivery_scope_test.py,
 LEG-365c1bda99a3,G,RN / mobile harness,mobileapp/scripts/delivery_scope_test.py,73,unittest,test_missing_or_unrelated_baseline_and_mismatched_tag_fail_closed,False,legacy-not-retrospectively-reviewed
 LEG-35e28dc6bf4d,G,RN / mobile harness,mobileapp/scripts/delivery_scope_test.py,85,unittest,test_first_release_and_explicit_preview_can_build_without_diff,False,legacy-not-retrospectively-reviewed
 LEG-f932706c6934,G,RN / mobile harness,mobileapp/scripts/delivery_scope_test.py,90,unittest,test_workflow_checks_scope_before_protected_native_job,False,legacy-not-retrospectively-reviewed
-LEG-ab9a69bdeaaa,G,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,9,unittest,test_legacy_and_parallel_sources,False,legacy-not-retrospectively-reviewed
-LEG-b646dc157b35,G,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,13,unittest,test_no_missing_failed_duplicate_or_mixed_gate_can_pass,True,legacy-not-retrospectively-reviewed
+LEG-ab9a69bdeaaa,G,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,28,unittest,test_legacy_and_parallel_sources,False,legacy-not-retrospectively-reviewed
+LEG-b646dc157b35,G,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,32,unittest,test_no_missing_failed_duplicate_or_mixed_gate_can_pass,True,legacy-not-retrospectively-reviewed
+MAP-a05a1a619593,L2,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,40,reviewed-selector,test_scv005_resolve_android_ci_source_exact_and_verified_ancestor,False,SCV-005
+MAP-bd3132a4608d,L2,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,76,reviewed-selector,test_scv005_resolve_android_ci_source_fails_closed_on_android_change_or_failed_ci,False,SCV-005
 MAP-2efd264ce330,L2,reviewed implementation,mobileapp/scripts/delivery_write_boundary_test.py,43,reviewed-selector,test_pack_refuses_linked_leaf_and_preserves_existing_bytes,False,STOR-008
 MAP-199688655ff0,L2,reviewed implementation,mobileapp/scripts/delivery_write_boundary_test.py,53,reviewed-selector,test_archive_through_external_root_alias_and_failed_replacement,False,STOR-008
 MAP-26d90aaafd85,L2,reviewed implementation,mobileapp/scripts/delivery_write_boundary_test.py,67,reviewed-selector,test_checkpoint_refuses_linked_subdirectory,False,STOR-008

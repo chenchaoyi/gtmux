@@ -75,3 +75,20 @@ func TestMigrationHelpKeepsItsOwnEntryPoint(t *testing.T) {
 		t.Fatalf("migration help was replaced by main HQ help: %s", out)
 	}
 }
+
+func TestSCV004HelpIncludesCalibrationSubcommand(t *testing.T) {
+	found := false
+	for _, f := range HelpFlags() {
+		if f.Name == "calibration --help" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("HelpFlags() missing calibration --help")
+	}
+	full := HelpText(100, true)
+	if !strings.Contains(full, "calibration --help") {
+		t.Fatalf("HelpText(--help-all) missing calibration --help: %s", full)
+	}
+}

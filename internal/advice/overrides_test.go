@@ -1,6 +1,8 @@
 package advice
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -132,5 +134,112 @@ func TestUDC002OverridesAndCalibrationSnapshot(t *testing.T) {
 				t.Fatalf("expected hygiene restored to auto-throttled, got %+v", st)
 			}
 		}
+	}
+}
+
+func TestSCV001OverridesStateIsolationMarkIfOpenAndCorruptGuard(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := int64(1_800_000_000)
+
+	// ExpireStale on a fresh HOME without advice.jsonl creates no .advice.lock file.
+	expired, err := ExpireStale(now, DefaultAdviceTTLSec)
+	if err != nil || expired != 0 {
+		t.Fatalf("ExpireStale empty = %d, %v; want 0, nil", expired, err)
+	}
+	if _, err := os.Stat(Path() + ".lock"); !os.IsNotExist(err) {
+		t.Fatalf("expected no lock file created when advice.jsonl does not exist, stat err=%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(Path()), ".advice.lock")); !os.IsNotExist(err) {
+		t.Fatalf("expected no .advice.lock created on empty HOME, stat err=%v", err)
+	}
+
+	// ApplyOverrides clears stale EligibleForL3/ThrottleRecovered and sets HoldReason=user-override.
+	base := []AboutStats{
+		{
+			About:             "momentum",
+			Given:             6,
+			Taken:             6,
+			EligibleForL3:     true,
+			ThrottleRecovered: true,
+			HoldState:         HoldStateRecoverOmission,
+			HoldReason:        "recent-omission-recovery",
+		},
+		{
+			About:             "hygiene",
+			Given:             6,
+			Declined:          6,
+			ShouldThrottle:    true,
+			ThrottleRecovered: true,
+			HoldState:         HoldStateChangeThrottle,
+			HoldReason:        "windows-agree",
+		},
+	}
+	out := ApplyOverrides(base, map[string]CategoryOverride{
+		"momentum": {About: "momentum", Mode: OverrideNormal},
+		"hygiene":  {About: "hygiene", Mode: OverrideQuiet},
+	})
+	byCat := map[string]AboutStats{}
+	for _, st := range out {
+		byCat[st.About] = st
+	}
+	if m := byCat["momentum"]; m.EligibleForL3 || m.ThrottleRecovered || m.HoldState != HoldStateHold || m.HoldReason != "user-override" || m.EffectiveMode != EffectiveModeNormal {
+		t.Fatalf("unexpected normal override state: %+v", m)
+	}
+	if h := byCat["hygiene"]; !h.ShouldThrottle || h.EligibleForL3 || h.ThrottleRecovered || h.HoldState != HoldStateHold || h.HoldReason != "user-override" || h.EffectiveMode != EffectiveModeQuiet {
+		t.Fatalf("unexpected quiet override state: %+v", h)
+	}
+
+	// CalibrationSummaryExtended excludes user-muted quiet categories from auto-Throttled.
+	rep := CalibrationSummaryExtended(out)
+	if len(rep.Throttled) != 0 || len(rep.Eligible) != 0 || len(rep.Recovered) != 0 {
+		t.Fatalf("expected user-overridden categories excluded from auto calibration report, got %+v", rep)
+	}
+
+	// MarkIfOpen marks once and refuses to overwrite an already-decided advice.
+	id, err := Give("Check branch hygiene", "stale branch", "hygiene", now-100)
+	if err != nil {
+		t.Fatalf("Give: %v", err)
+	}
+	ok, err := MarkIfOpen(id, Taken, "accepted", now-50)
+	if err != nil || !ok {
+		t.Fatalf("first MarkIfOpen = %v, %v; want true, nil", ok, err)
+	}
+	ok2, err := MarkIfOpen(id, Moot, "proposal expired", now)
+	if err != nil || ok2 {
+		t.Fatalf("second MarkIfOpen = %v, %v; want false, nil", ok2, err)
+	}
+	live, err := List()
+	if err != nil || len(live) != 1 || live[0].Outcome != Taken {
+		t.Fatalf("MarkIfOpen overwrote Taken outcome: %+v err=%v", live, err)
+	}
+
+	// RecordOmission normalizes mixed-case about to lowercase.
+	omID, err := RecordOmission("Missed alert", "context", "Hygiene", HarmHigh, now)
+	if err != nil {
+		t.Fatalf("RecordOmission: %v", err)
+	}
+	live2, _ := List()
+	foundOm := false
+	for _, a := range live2 {
+		if a.ID == omID {
+			foundOm = true
+			if a.About != "hygiene" {
+				t.Fatalf("RecordOmission about = %q, want hygiene", a.About)
+			}
+		}
+	}
+	if !foundOm {
+		t.Fatalf("omission %s not found in ledger", omID)
+	}
+
+	// SetOverride refuses to silently wipe a corrupt calibration-overrides.json file.
+	if err := os.MkdirAll(filepath.Dir(OverridesPath()), 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(OverridesPath(), []byte("{not-json"), 0o600); err != nil {
+		t.Fatalf("write corrupt overrides: %v", err)
+	}
+	if _, err := SetOverride("hygiene", "quiet", "test", now); err == nil {
+		t.Fatalf("expected SetOverride to fail on corrupt calibration-overrides.json")
 	}
 }

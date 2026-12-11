@@ -46,7 +46,11 @@ func hqProposalsJSON(all bool) ([]byte, error) {
 	reconcileExpiredProposalAdvice(now)
 	var stats []advice.AboutStats
 	if adv, err := advice.List(); err == nil {
-		stats = advice.StatsByAboutAt(adv, now, 0)
+		since := now - 30*86400
+		if since < 0 {
+			since = 0
+		}
+		stats = advice.StatsByAboutAt(adv, now, since)
 		if overrides, err := advice.LoadOverrides(); err == nil && len(overrides) > 0 {
 			stats = advice.ApplyOverrides(stats, overrides)
 		}
@@ -75,7 +79,7 @@ func reconcileExpiredProposalAdvice(now int64) {
 	}
 	for _, p := range allProps {
 		if p.Status == hqworkspace.ProposalStatusExpired && p.AdviceID != "" && openAdv[p.AdviceID] {
-			_ = advice.Mark(p.AdviceID, advice.Moot, "proposal expired", now)
+			_, _ = advice.MarkIfOpen(p.AdviceID, advice.Moot, "proposal expired", now)
 			delete(openAdv, p.AdviceID)
 		}
 	}
@@ -96,22 +100,27 @@ func hqCalibrationJSON() ([]byte, error) {
 func hqCalibrationOverrideJSON(req server.HQCalibrationOverrideRequest) ([]byte, error) {
 	now := time.Now().Unix()
 	if _, err := advice.SetOverride(req.About, req.Mode, req.Reason, now); err != nil {
+		if errors.Is(err, advice.ErrInvalidInput) {
+			return nil, fmt.Errorf("%w: %v", server.ErrBadRequest, err)
+		}
 		return nil, err
 	}
-	modeLabel := strings.TrimSpace(req.Mode)
+	normAbout := strings.ToLower(strings.TrimSpace(req.About))
+	normMode, _ := advice.NormalizeOverrideMode(req.Mode)
+	modeLabel := normMode
 	if modeLabel == "" {
 		modeLabel = "auto"
 	}
 	events.Append(events.Record{
 		Event:   "gtmux:audit:hq-calibration",
-		Summary: fmt.Sprintf("override %s=%s", strings.TrimSpace(req.About), modeLabel),
+		Summary: fmt.Sprintf("override %s=%s", normAbout, modeLabel),
 	})
 	return hqCalibrationJSON()
 }
 
 func hqCalibrationOmissionJSON(req server.HQCalibrationOmissionRequest) ([]byte, error) {
 	now := time.Now().Unix()
-	about := strings.TrimSpace(req.About)
+	about := strings.ToLower(strings.TrimSpace(req.About))
 	if about == "" {
 		about = "general"
 	}
@@ -121,6 +130,9 @@ func hqCalibrationOmissionJSON(req server.HQCalibrationOmissionRequest) ([]byte,
 	}
 	id, err := advice.RecordOmission(req.What, req.Why, about, harm, now)
 	if err != nil {
+		if errors.Is(err, advice.ErrInvalidInput) {
+			return nil, fmt.Errorf("%w: %v", server.ErrBadRequest, err)
+		}
 		return nil, err
 	}
 	events.Append(events.Record{
@@ -677,12 +689,18 @@ func hqCalibrationUsage() {
 
 func cmdHQCalibrationStatus(args []string) error {
 	fs := flag.NewFlagSet("hq calibration status", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = hqCalibrationUsage
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
+			hqCalibrationUsage()
 			return nil
 		}
 		return err
+	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected arguments: %s", strings.Join(fs.Args(), " "))
 	}
 	b, err := hqCalibrationJSON()
 	if err != nil {
@@ -712,15 +730,21 @@ func cmdHQCalibrationStatus(args []string) error {
 
 func cmdHQCalibrationOverride(args []string) error {
 	fs := flag.NewFlagSet("hq calibration override", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = hqCalibrationUsage
 	about := fs.String("about", "", "category name")
 	mode := fs.String("mode", "auto", "override mode: auto | normal | quiet")
 	reason := fs.String("reason", "", "optional short note")
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
+			hqCalibrationUsage()
 			return nil
 		}
 		return err
+	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected arguments: %s", strings.Join(fs.Args(), " "))
 	}
 	b, err := hqCalibrationOverrideJSON(server.HQCalibrationOverrideRequest{
 		About:  *about,
@@ -734,13 +758,21 @@ func cmdHQCalibrationOverride(args []string) error {
 		fmt.Println(string(b))
 		return nil
 	}
-	i18n.Say(fmt.Sprintf("✓ calibration override set: %s -> %s", strings.TrimSpace(*about), strings.TrimSpace(*mode)),
-		fmt.Sprintf("✓ 已更新 HQ 校准覆盖：%s → %s", strings.TrimSpace(*about), strings.TrimSpace(*mode)))
+	normAbout := strings.ToLower(strings.TrimSpace(*about))
+	normMode, _ := advice.NormalizeOverrideMode(*mode)
+	modeLabel := normMode
+	if modeLabel == "" {
+		modeLabel = "auto"
+	}
+	i18n.Say(fmt.Sprintf("✓ calibration override set: %s -> %s", normAbout, modeLabel),
+		fmt.Sprintf("✓ 已更新 HQ 校准覆盖：%s → %s", normAbout, modeLabel))
 	return nil
 }
 
 func cmdHQCalibrationOmission(args []string) error {
 	fs := flag.NewFlagSet("hq calibration omission", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	fs.Usage = hqCalibrationUsage
 	what := fs.String("what", "", "what HQ missed")
 	about := fs.String("about", "general", "category name")
 	harm := fs.String("harm", "medium", "harm tier: low | medium | high")
@@ -748,9 +780,13 @@ func cmdHQCalibrationOmission(args []string) error {
 	asJSON := fs.Bool("json", false, "output JSON")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
+			hqCalibrationUsage()
 			return nil
 		}
 		return err
+	}
+	if fs.NArg() > 0 {
+		return fmt.Errorf("unexpected arguments: %s", strings.Join(fs.Args(), " "))
 	}
 	b, err := hqCalibrationOmissionJSON(server.HQCalibrationOmissionRequest{
 		What:  *what,

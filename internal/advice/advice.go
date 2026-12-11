@@ -296,23 +296,27 @@ func Give(what, why, about string, now int64) (string, error) {
 	return GiveWithHarm(what, why, about, "", now)
 }
 
+// ErrInvalidInput flags caller validation failures (missing fields, unknown mode/harm,
+// or byte-limit violations) so HTTP handlers can distinguish 400 from 500 storage errors.
+var ErrInvalidInput = errors.New("advice: invalid input")
+
 func validateGiveInputs(what, why, about, harmTier string) (string, string, string, string, error) {
 	what, why, about = strings.TrimSpace(what), strings.TrimSpace(why), strings.TrimSpace(about)
 	if what == "" {
-		return "", "", "", "", errors.New("advice: nothing to record (say what you advised)")
+		return "", "", "", "", fmt.Errorf("%w: nothing to record (say what you advised)", ErrInvalidInput)
 	}
 	if len(what) > whatMax {
-		return "", "", "", "", fmt.Errorf("advice: what is %d bytes, over the %d limit", len(what), whatMax)
+		return "", "", "", "", fmt.Errorf("%w: what is %d bytes, over the %d limit", ErrInvalidInput, len(what), whatMax)
 	}
 	if len(why) > whyMax {
-		return "", "", "", "", fmt.Errorf("advice: why is %d bytes, over the %d limit", len(why), whyMax)
+		return "", "", "", "", fmt.Errorf("%w: why is %d bytes, over the %d limit", ErrInvalidInput, len(why), whyMax)
 	}
 	if len(about) > aboutMax {
-		return "", "", "", "", fmt.Errorf("advice: about is %d bytes, over the %d limit", len(about), aboutMax)
+		return "", "", "", "", fmt.Errorf("%w: about is %d bytes, over the %d limit", ErrInvalidInput, len(about), aboutMax)
 	}
 	normHarm, ok := NormalizeHarmTier(harmTier)
 	if !ok {
-		return "", "", "", "", fmt.Errorf("advice: unknown harm tier %q (low | medium | high)", harmTier)
+		return "", "", "", "", fmt.Errorf("%w: unknown harm tier %q (low | medium | high)", ErrInvalidInput, harmTier)
 	}
 	return what, why, about, normHarm, nil
 }
@@ -352,6 +356,9 @@ func RecordOmission(what, why, about, harmTier string, now int64) (string, error
 	if err != nil {
 		return "", err
 	}
+	if about != "" {
+		about = strings.ToLower(about)
+	}
 	var id string
 	err = withAdviceLock(func() error {
 		var gerr error
@@ -365,6 +372,42 @@ func RecordOmission(what, why, about, harmTier string, now int64) (string, error
 		return "", err
 	}
 	return id, nil
+}
+
+// MarkIfOpen atomically marks an advice entry only if it is currently open under
+// the ledger lock, preventing TOCTOU races from duplicating marks or overwriting
+// a concurrent Taken/Declined verdict with Moot.
+func MarkIfOpen(id, outcome, words string, now int64) (bool, error) {
+	switch outcome {
+	case Taken, Declined, Moot, Omission:
+	default:
+		return false, fmt.Errorf("%w: unknown outcome %q (taken | declined | moot | omission)", ErrInvalidInput, outcome)
+	}
+	words = strings.TrimSpace(words)
+	if len(words) > wordsMax {
+		return false, fmt.Errorf("%w: their words are %d bytes, over the %d limit", ErrInvalidInput, len(words), wordsMax)
+	}
+	marked := false
+	err := withAdviceLock(func() error {
+		live, err := List()
+		if err != nil {
+			return err
+		}
+		for _, a := range live {
+			if a.ID == id {
+				if !a.Open() {
+					return nil
+				}
+				if err := appendRecord(record{V: schemaV, Op: opMark, ID: id, At: now, Outcome: outcome, Words: words}); err != nil {
+					return err
+				}
+				marked = true
+				return nil
+			}
+		}
+		return fmt.Errorf("advice: no advice called %q", id)
+	})
+	return marked, err
 }
 
 // Mark records what became of one piece of advice.
@@ -743,7 +786,7 @@ func CalibrationSummaryExtended(stats []AboutStats) CalibrationReport {
 	var rep CalibrationReport
 	for _, st := range stats {
 		switch {
-		case st.ShouldThrottle:
+		case st.ShouldThrottle && st.UserOverride != OverrideQuiet:
 			rep.Throttled = append(rep.Throttled, st.About)
 		case st.ThrottleRecovered:
 			rep.Recovered = append(rep.Recovered, st.About)

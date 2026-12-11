@@ -27,12 +27,12 @@ Every surface—terminal CLI, macOS Workspace, Web HQ Hub, iPhone, and iPad—ex
 | Concept | User Question | Contents & Rules |
 |---|---|---|
 | **1. Decisions (`待你拍板`)** | *"What needs my call right now?"* | One unified inbox ordered strictly by urgency: **Tier 1: Blocking (`阻塞待决`)** ALWAYS first, **Tier 2: HQ Suggestions (`HQ 建议`)** immediately below. Internal `advice` IDs are never exposed as a separate inbox. |
-| **2. Situation Board (`态势板`)** | *"What is happening across my fleet?"* | Global operational snapshot (fleet health, active matters, host resources, handoff log) with a compact unified Decisions count rather than a competing decision queue. |
+| **2. Situation Board (`态势板`)** | *"What is happening across my fleet?"* | Global operational snapshot (fleet health, active matters, host resources, handoff log) plus HQ's `notes/board.md` escalations with 1-click reply prefill into HQ chat. |
 | **3. Knowledge & HQ Calibration (`知识与调教`)** | *"What should HQ remember, and how proactive should it be?"* | Two peer views under one Knowledge surface: **Knowledge Base** (reusable preferences, workflows, pitfalls) and **HQ Calibration** (30-day judgment scorecard, per-category proactivity overrides, omission reporting, and 1-tap feedback-to-KB capture). |
 
 ### Two-Tier Decisions Ordering
 
-- **Tier 1 — Blocking (`阻塞待决`)**: Work cannot proceed without user action (`Matter.UserInput` with empty `answer_id` and unmatched `board.md` decisions). Always rendered at the top in visual and DOM/accessibility order across Web, macOS, iPhone, and iPad.
+- **Tier 1 — Blocking (`阻塞待决`)**: Work cannot proceed without user action (`Matter.UserInput` with empty `answer_id`). Always rendered at the top in visual and DOM/accessibility order across Web, macOS, iPhone, and iPad.
 - **Tier 2 — HQ Suggestions (`HQ 建议`)**: Non-blocking proactive `Proposal` cards ranked by preventable harm tier (`high` > `medium`/unset > `low`), newest first. Every card supports 1-tap **Approve**, **Defer**, **Dismiss** (with an optional inline short reason that never blocks single-click dismissal), and **Always allow** (restricted to reversible `L1`/`L2` proposals).
 
 ---
@@ -67,7 +67,7 @@ When a `Proposal` expires (`status == "expired"`) while its linked `advice_id` i
 
 - `approve` → marks linked advice `taken`.
 - `always` (reversible `L1`/`L2` only) → marks linked advice `taken` and writes a `KindPreference` entry (`tags: ["autonomy", category, project?]`) into `internal/knowledge`.
-- `dismiss` → marks linked advice `declined` with the user's optional `reason` stored in `advice.words`; when `reason` is non-empty, also queues a candidate under `corrections` (`knowledge.KnowledgeCapture`) and surfaces the item in `recent_feedback` for 1-tap promotion into a lasting KB preference.
+- `dismiss` → marks linked advice `declined` with the user's optional `reason` stored in `advice.words`; when `reason` is non-empty, also queues a candidate under `corrections` (`knowledge.KnowledgeCapture`) and surfaces the item in `recent_feedback` for 1-tap KB capture (`best-practices` for `taken`, `corrections` for `declined`/`omission`) that HQ distills into long-lived rules.
 
 ---
 
@@ -97,8 +97,8 @@ SilentEvo's automatic calibration (see [PROACTIVE-HQ.md §3 & §5](PROACTIVE-HQ.
 - **Dual-window hold gate**: compares the 7-day short window against the long window; disagreements set `holdState: "hold"` (`short-long-disagree`) to prevent policy thrashing.
 - **Auto-throttle & L3 graduation**: standard categories auto-throttle at `< 30%` over `>= 5` decided (`< 20%` over `>= 8` decided for high-harm categories); `>= 85%` over `>= 5` decided with zero recent omissions sets `eligibleForL3 = true` (`effectiveMode: "l3_ready"`).
 - **User override precedence**: `ApplyOverrides` overlays explicit user choices on top of `StatsByAboutAt`:
-  - `quiet` immediately suppresses the category (`shouldThrottle = true`, `eligibleForL3 = false`, `effectiveMode = "quiet"`), even with zero samples.
-  - `normal` immediately keeps the category active (`shouldThrottle = false`, `effectiveMode = "normal"`), overriding automatic low-rate throttling while preserving historical stats for visibility.
+  - `quiet` immediately suppresses the category (`shouldThrottle = true`, `eligibleForL3 = false`, `throttleRecovered = false`, `holdState = "hold"`, `holdReason = "user-override"`, `effectiveMode = "quiet"`), even with zero samples. User-muted `quiet` categories are excluded from SilentEvo's automatic spot-checks (`SelectSilentSpotChecks`) and auto-throttled distill hints (`CalibrationSummaryExtended`).
+  - `normal` immediately keeps the category active (`shouldThrottle = false`, `eligibleForL3 = false`, `throttleRecovered = false`, `holdState = "hold"`, `holdReason = "user-override"`, `effectiveMode = "normal"`), overriding automatic low-rate throttling while preserving historical stats for visibility.
   - Overridden categories with zero recent samples are still included (`holdReason: "user-override"`), and the four canonical proactive categories (`neglect`, `momentum`, `hygiene`, `autonomy_upgrade`) always appear in `BuildCalibrationSnapshot` so users can tune them before samples accumulate.
 
 ### Omission Reporting (`POST /api/hq/calibration/omission`)
@@ -124,7 +124,7 @@ Users can report an alert HQ missed directly from any surface (or CLI `gtmux hq 
 
 All calibration endpoints are **owner-only** (master token or full paired device; share guests receive `403`, access group `hq`):
 
-- `GET /api/hq/workspace`: `overview.decisions` adds `{ "blocking_count", "suggestions_count", "total_count" }` (`blocking_count == len(human_input)`, `suggestions_count == len(proposals)`).
+- `GET /api/hq/workspace`: `overview.decisions` adds `{ "blocking_count", "suggestions_count", "total_count" }` (`blocking_count` counts all open blocking `human_input` matters even when the preview list caps at 3; `suggestions_count == len(proposals)`).
 - `GET /api/hq/calibration`: returns `CalibrationSnapshot` (`window_days`, `tally`, `categories`, `recent_feedback`, optional `overrides`, optional `expired_stale`).
 - `POST /api/hq/calibration/override`: accepts `{ "about", "mode", "reason?" }` and returns the refreshed `CalibrationSnapshot`.
 - `POST /api/hq/calibration/omission`: accepts `{ "what", "about?", "harm?", "why?" }` and returns `{ "id", "snapshot" }`.
@@ -136,7 +136,7 @@ Full request/response schemas and status codes live in [api/contract.md](../../a
 | Surface | Unified Decisions Order | Dismiss Reason | HQ Calibration Panel |
 |---|---|---|---|
 | **Terminal CLI** | `gtmux hq workspace list --overview --json` (`overview.decisions`) + `gtmux hq proposals list` | `gtmux hq proposals act --action dismiss --reason "..."` | `gtmux hq calibration [status\|override\|omission]` |
-| **Web HQ Hub** | Matters tab renders **Blocking** above **HQ Suggestions**; Situation Board Zone A mirrors unified Decisions counts | Inline optional short-reason input on Dismiss | `Knowledge` tab segmented toggle: **Knowledge Base \| HQ Calibration** (scorecard, `Auto / Active / Quiet` controls, inline Omission form, 1-tap Save to KB) |
+| **Web HQ Hub** | Matters tab renders **Blocking** above **HQ Suggestions**; Situation Board Zone A keeps `board.md` escalations with 1-click reply prefill | Inline optional short-reason input on Dismiss | `Knowledge` tab segmented toggle: **Knowledge Base \| HQ Calibration** (scorecard, `Auto / Active / Quiet` controls, inline Omission form, 1-tap Save to KB capture) |
 | **macOS Workspace** | `HQWorkspaceOverview` renders **Blocking** above **HQ Suggestions** | Inline optional short-reason input on Dismiss | `HQKnowledgeView` segmented toggle: **Knowledge \| HQ Calibration** backed by `gtmux hq calibration` |
 | **iPhone & iPad** | `HQOverview` renders **Blocking** above **HQ Suggestions** (responsive wide columns on iPad) | Inline optional short-reason input on Dismiss | `KnowledgeSheet` segmented switch: **Knowledge \| HQ Calibration** backed by `/api/hq/calibration*` |
 

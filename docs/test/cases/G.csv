@@ -312,8 +312,8 @@ LEG-5f8ab7447c3b,G,RN / mobile harness,mobileapp/scripts/delivery_scope_test.py,
 LEG-365c1bda99a3,G,RN / mobile harness,mobileapp/scripts/delivery_scope_test.py,73,unittest,test_missing_or_unrelated_baseline_and_mismatched_tag_fail_closed,False,legacy-not-retrospectively-reviewed
 LEG-35e28dc6bf4d,G,RN / mobile harness,mobileapp/scripts/delivery_scope_test.py,85,unittest,test_first_release_and_explicit_preview_can_build_without_diff,False,legacy-not-retrospectively-reviewed
 LEG-f932706c6934,G,RN / mobile harness,mobileapp/scripts/delivery_scope_test.py,90,unittest,test_workflow_checks_scope_before_protected_native_job,False,legacy-not-retrospectively-reviewed
-LEG-ab9a69bdeaaa,G,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,9,unittest,test_legacy_and_parallel_sources,False,legacy-not-retrospectively-reviewed
-LEG-b646dc157b35,G,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,13,unittest,test_no_missing_failed_duplicate_or_mixed_gate_can_pass,True,legacy-not-retrospectively-reviewed
+LEG-ab9a69bdeaaa,G,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,28,unittest,test_legacy_and_parallel_sources,False,legacy-not-retrospectively-reviewed
+LEG-b646dc157b35,G,RN / mobile harness,mobileapp/scripts/delivery_source_test.py,32,unittest,test_no_missing_failed_duplicate_or_mixed_gate_can_pass,True,legacy-not-retrospectively-reviewed
 LEG-05dcc6f4e046,G,RN / mobile harness,mobileapp/scripts/fetch_delivery_test.py,67,unittest,test_verified_cache_reuse_and_no_plaintext,False,legacy-not-retrospectively-reviewed
 LEG-897681611aa6,G,RN / mobile harness,mobileapp/scripts/fetch_delivery_test.py,77,unittest,test_wrong_identity_missing_jobs_expiry_and_latest_ci_fail_before_download,True,legacy-not-retrospectively-reviewed
 LEG-e9ed94a1aca7,G,RN / mobile harness,mobileapp/scripts/fetch_delivery_test.py,92,unittest,test_corrupted_transfer_and_cache_are_not_accepted,False,legacy-not-retrospectively-reviewed
