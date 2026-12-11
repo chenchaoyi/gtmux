@@ -50,7 +50,10 @@
     [overviewTab, preview, source, origin].forEach(function (tab) { tab.setAttribute('role', 'tab'); modes.appendChild(tab); }); detail.appendChild(modes);
     var detailMode = 'preview', warning = el('p', 'trace-truncated'); detail.appendChild(warning);
     var content = el('div', 'trace-detail-content'); content.id = detail.id + '-content'; content.setAttribute('role', 'tabpanel'); [overviewTab, preview, source, origin].forEach(function (tab, i) { tab.id = detail.id + '-tab-' + i; tab.setAttribute('aria-controls', content.id); }); detail.appendChild(content); body.appendChild(detail); body.appendChild(latest); root.appendChild(body);
-    var footer = el('details', 'trace-limits'), summary = el('summary', '', T('About these records', '记录范围')); footer.appendChild(summary);
+    var footer = el('details', 'trace-limits'), summary = el('summary', 'trace-limits-summary');
+    summary.appendChild(disclosureIcon(false));
+    summary.appendChild(el('span', '', T('About these records', '记录范围')));
+    footer.appendChild(summary);
     footer.appendChild(el('p', '', T('Conversation text, recorded context and tool calls. Results and timing appear when included in the source record; token usage is not inferred. Turn numbers keep their source positions when available.', '展示会话正文、已记录的上下文与工具调用。结果和耗时以源记录为准，不推算 Token 用量。轮次尽量保留源会话中的编号。'))); root.appendChild(footer);
 
     function el(tag, name, text) { var node = document.createElement(tag); if (name) node.className = name; if (text !== undefined) node.textContent = text; return node; }

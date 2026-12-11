@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Native Session Insights dashboard hosted inside the HQ workspace.
 struct HQInsightsView: View {
+    static let readingColumnMaxWidth: CGFloat = 960
+
     @ObservedObject var l10n: L10n
     @ObservedObject var store: HQResourceStore
     var onAskHQ: ((String) -> Void)? = nil
@@ -21,7 +23,7 @@ struct HQInsightsView: View {
                 filterBar(report, p: p)
                 Divider()
                 GeometryReader { proxy in
-                    let columnWidth = max(320, min(proxy.size.width, 1040))
+                    let columnWidth = max(320, min(proxy.size.width, Self.readingColumnMaxWidth))
                     ScrollView {
                         VStack(alignment: .leading, spacing: 16) {
                             if report.summary.sessions == 0 {
@@ -142,7 +144,7 @@ struct HQInsightsView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
-        .frame(maxWidth: 1040, alignment: .leading)
+        .frame(maxWidth: Self.readingColumnMaxWidth, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .center)
         .background(Color(nsColor: .windowBackgroundColor))
     }

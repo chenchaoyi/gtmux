@@ -253,6 +253,7 @@
   function openRenameRemoteDialog(remote) {
     if (!remote || !remote.id) return;
     var sheet = browserDialog(T('Rename server', '重命名服务器'));
+    var form = document.createElement('form'); form.className = 'remote-dialog-form';
     var nameInput = document.createElement('input');
     nameInput.type = 'text';
     nameInput.className = 'cmd-palette-search';
@@ -262,8 +263,10 @@
     var errEl = el('p', 'dialog-error', ''); errEl.hidden = true;
     var row = document.createElement('div'); row.className = 'dialog-actions';
     var cancelBtn = el('button', 'dialog-secondary', T('Cancel', '取消')); cancelBtn.type = 'button'; cancelBtn.onclick = function () { sheet.close(); };
-    var saveBtn = el('button', 'dialog-primary', T('Save', '保存')); saveBtn.type = 'button'; saveBtn.setAttribute('data-testid', 'remote-rename-submit');
-    saveBtn.onclick = function () {
+    var saveBtn = el('button', 'dialog-primary', T('Save', '保存')); saveBtn.type = 'submit'; saveBtn.setAttribute('data-testid', 'remote-rename-submit');
+    function submitRename(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (saveBtn.disabled) return;
       var nextName = (nameInput.value || '').trim();
       if (!nextName) { errEl.textContent = T('Enter a display name.', '请输入显示名称。'); errEl.hidden = false; return; }
       errEl.hidden = true; saveBtn.disabled = true;
@@ -284,21 +287,27 @@
         errEl.textContent = (err && err.message) || T('Rename failed', '重命名失败');
         errEl.hidden = false;
       });
-    };
+    }
+    saveBtn.onclick = submitRename;
+    form.onsubmit = submitRename;
     row.appendChild(cancelBtn); row.appendChild(saveBtn);
-    sheet.body.appendChild(nameInput); sheet.body.appendChild(errEl); sheet.body.appendChild(row);
+    form.appendChild(nameInput); form.appendChild(errEl); form.appendChild(row);
+    sheet.body.appendChild(form);
     nameInput.focus();
   }
   function openConnectRemoteDialog() {
     var sheet = browserDialog(T('Connect another server', '连接其他服务器'));
+    var form = document.createElement('form'); form.className = 'remote-dialog-form';
     var hint = el('p', 'dialog-hint', T('Paste a pairing link from another gtmux host (for example from gtmux pair).', '粘贴另一台 gtmux 机器的配对链接（来自 gtmux pair 或菜单栏配对窗口）。'));
     var targetInput = document.createElement('input'); targetInput.type = 'text'; targetInput.className = 'cmd-palette-search'; targetInput.placeholder = 'https://tunnel…/pXXXXX/#c=…'; targetInput.setAttribute('data-testid', 'remote-connect-target');
     var nameInput = document.createElement('input'); nameInput.type = 'text'; nameInput.className = 'cmd-palette-search'; nameInput.placeholder = T('Optional display name (defaults to server name)', '可选显示名称（默认使用服务器名称）'); nameInput.setAttribute('data-testid', 'remote-connect-name');
     var errEl = el('p', 'dialog-error', ''); errEl.hidden = true;
     var row = document.createElement('div'); row.className = 'dialog-actions';
     var cancelBtn = el('button', 'dialog-secondary', T('Cancel', '取消')); cancelBtn.type = 'button'; cancelBtn.onclick = function () { sheet.close(); };
-    var addBtn = el('button', 'dialog-primary', T('Connect', '连接')); addBtn.type = 'button'; addBtn.setAttribute('data-testid', 'remote-connect-submit');
-    addBtn.onclick = function () {
+    var addBtn = el('button', 'dialog-primary', T('Connect', '连接')); addBtn.type = 'submit'; addBtn.setAttribute('data-testid', 'remote-connect-submit');
+    function submitConnect(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (addBtn.disabled) return;
       var targetVal = (targetInput.value || '').trim();
       if (!targetVal) { errEl.textContent = T('Enter a pairing link or URL.', '请输入配对链接或服务器地址。'); errEl.hidden = false; return; }
       errEl.hidden = true; addBtn.disabled = true; addBtn.textContent = T('Connecting…', '连接中…');
@@ -321,9 +330,12 @@
         errEl.textContent = (err && err.message) || T('Connection failed', '连接失败');
         errEl.hidden = false;
       });
-    };
+    }
+    addBtn.onclick = submitConnect;
+    form.onsubmit = submitConnect;
     row.appendChild(cancelBtn); row.appendChild(addBtn);
-    sheet.body.appendChild(hint); sheet.body.appendChild(targetInput); sheet.body.appendChild(nameInput); sheet.body.appendChild(errEl); sheet.body.appendChild(row);
+    form.appendChild(hint); form.appendChild(targetInput); form.appendChild(nameInput); form.appendChild(errEl); form.appendChild(row);
+    sheet.body.appendChild(form);
     targetInput.focus();
   }
   function openServerSwitcherDialog() {
@@ -394,11 +406,31 @@
       rm.type = 'button'; rm.setAttribute('data-testid', 'settings-remote-remove-' + r.id);
       rm.onclick = function () {
         var wasActive = ACTIVE_REMOTE_ID === r.id;
+        rm.disabled = true;
+        var existingErr = list.querySelector ? list.querySelector('[data-testid="settings-remotes-error"]') : null;
+        if (existingErr && existingErr.remove) existingErr.remove();
         api('/api/remotes?id=' + encodeURIComponent(r.id), {method: 'DELETE'}).then(function (resp) {
-          if (!resp || !resp.ok) return;
-          fetchRemotes(false).then(function () {
+          if (!resp || !resp.ok) {
+            return (resp && typeof resp.json === 'function' ? resp.json().catch(function () { return {}; }) : Promise.resolve({})).then(function (j) {
+              throw new Error((j && j.error) || T('Failed to remove server.', '移除服务器失败。'));
+            });
+          }
+          return fetchRemotes(false).then(function () {
             if (wasActive) switchServer('');
           });
+        }).catch(function (err) {
+          rm.disabled = false;
+          var errMsg = (err && err.message) || T('Failed to remove server.', '移除服务器失败。');
+          var errNode = list.querySelector ? list.querySelector('[data-testid="settings-remotes-error"]') : null;
+          if (!errNode) {
+            errNode = el('p', 'dialog-error settings-remotes-error', errMsg);
+            errNode.setAttribute('role', 'alert');
+            errNode.setAttribute('data-testid', 'settings-remotes-error');
+            list.appendChild(errNode);
+          } else {
+            errNode.textContent = errMsg;
+            errNode.hidden = false;
+          }
         });
       };
       row.appendChild(sw); row.appendChild(rn); row.appendChild(rm);
@@ -1141,6 +1173,7 @@
       if (e.defaultPrevented || e.isComposing || e.altKey) return;
       var tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (isSettingsPanelOpen()) return;
       if (!$('workbench').hidden && (e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'k' || e.key === 'K') && !(e.target && e.target.closest && e.target.closest('[contenteditable]:not([contenteditable="false"]), [role="textbox"]'))) { e.preventDefault(); openCmdk(); return; }
       if ($('kb-workspace') && !$('kb-workspace').hidden && (e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'f' || e.key === 'F') && !(e.target && e.target.closest && e.target.closest('[contenteditable]:not([contenteditable="false"]), [role="textbox"]'))) {
         e.preventDefault();
@@ -2742,7 +2775,7 @@
     function updateSlashHint() {
       var trigger = parseInlineSlashTrigger(ta.value, false);
       slashHintBar.innerHTML = '';
-      if (!trigger || activeCommandsSheet || (draft && draft.busy) || inlineDismissedValue === ta.value) {
+      if (!trigger || editor || activeCommandsSheet || (draft && draft.busy) || inlineDismissedValue === ta.value) {
         slashHintBar.hidden = true;
         inlineItems = [];
         inlineActiveIdx = 0;
@@ -2870,7 +2903,7 @@
     keyboard.onclick = function () { expanded = !expanded; update(); if (expanded) ta.focus(); else ta.blur(); };
     ta.addEventListener('input', function () { inlineDismissedValue = null; inlineActiveIdx = 0; remember(); if (draft) { draft.error = ''; draft.info = ''; draft.unconfirmed = null; } updateSlashHint(); grow(); update(); });
     ta.addEventListener('keydown', function (e) {
-      if (!slashHintBar.hidden && !e.isComposing && e.keyCode !== 229) {
+      if (!editor && !slashHintBar.hidden && !e.isComposing && e.keyCode !== 229) {
         if (e.key === 'Escape') {
           inlineDismissedValue = ta.value;
           updateSlashHint();
@@ -3403,9 +3436,10 @@
     };
     expand.onclick = function () {
       if (editor || draft.busy) return; expanded = true; editor = browserDialog(T('Compose', '撰写')); editor.el.classList.add('compose-editor'); editor.body.appendChild(ta); editor.foot.hidden = false;
+      updateSlashHint();
       var done = document.createElement('button'); done.type = 'button'; done.className = 'dialog-secondary'; done.textContent = T('Done', '收起'); done.onclick = function () { editor.close(); }; editor.foot.appendChild(done);
       var submitButton = document.createElement('button'); submitButton.type = 'button'; submitButton.className = 'dialog-primary'; submitButton.innerHTML = uiIcon('send') + T('Send', '发送'); submitButton.onclick = submit; editor.sendButton = submitButton; editor.foot.appendChild(submitButton);
-      editor.onClose = function () { row.insertBefore(ta, desktopTools); editor = null; update(); grow(); }; update(); ta.focus();
+      editor.onClose = function () { row.insertBefore(ta, desktopTools); editor = null; updateSlashHint(); update(); grow(); }; update(); ta.focus();
     };
     history.onclick = function () { recall(false); }; snippets.onclick = function () { recall(true); };
     function recall(savedPhrases) {
@@ -3507,6 +3541,7 @@
     chatTimer = setInterval(pollConversation, 2500);
   }
   function pollConversation() {
+    if (isDocHidden()) return;
     var reload = chatReload;
     if (!readableConversation(curAgent) || $('chat').hidden) return;
     pollConversationStatus();
@@ -4079,7 +4114,14 @@
         var body = el('span', 'step-body');
         body.appendChild(el('span', 'step-label', window.GtmuxTrace.callTitle(s, lang) || activity.label(op, lang)));
         body.appendChild(el('span', 'step-detail' + (op === 'agent' || op === 'wait' ? ' step-prose' : ''), activity.preview(s, lang)));
-        summary.appendChild(body); details.appendChild(summary);
+        summary.appendChild(body);
+        if (inspectable) {
+          var stepChev = el('span', 'step-chevron');
+          stepChev.setAttribute('aria-hidden', 'true');
+          stepChev.innerHTML = uiIcon('right');
+          summary.appendChild(stepChev);
+        }
+        details.appendChild(summary);
         if (!inspectable) { row.appendChild(details); list.appendChild(row); return; }
         var inspector = el('div', 'step-inspector'), pending = false, loaded = !window.GtmuxTrace.toolDetailRefs(s).length, formatted = true, rendered = false;
         function renderInput(message) {
@@ -5139,10 +5181,20 @@
     btn.onclick = function (e) { e.stopPropagation(); openHQMatters(); };
     return btn;
   }
-  function prefillHQComposer(text) {
+  function findWritableHQ() {
     var supervisors = lastAgents.filter(isHQPane);
     var hq = supervisors[0];
-    if (!hq || !paneCanInput(hq.pane_id)) return false;
+    return (hq && paneCanInput(hq.pane_id)) ? hq : null;
+  }
+  function hqUnavailableNotice() {
+    var supervisors = lastAgents.filter(isHQPane);
+    return supervisors.length
+      ? T('HQ session is read-only. Open a writable HQ session to send instructions.', '当前 HQ 会话为只读，无法预填指令。')
+      : T('HQ session is offline. Start gtmux hq to send instructions.', 'HQ 会话当前离线，请先启动 gtmux hq。');
+  }
+  function prefillHQComposer(text) {
+    var hq = findWritableHQ();
+    if (!hq) return false;
     openAgent(hq, 'chat');
     if (paneComposer && paneComposer.el) {
       var preservedExisting = false;
@@ -5259,6 +5311,7 @@
     sheet.el.classList.add('hq-matters-dialog');
     var credential = token, closed = false, requestSeq = 0;
     var cleanupFloating = null;
+    var syncMaxButton = null;
     sheet.onClose = function () {
       closed = true;
       requestSeq++;
@@ -5277,13 +5330,13 @@
       maxBtn.setAttribute('data-testid', 'hq-hub-maximize');
       sheet.head.insertBefore(maxBtn, sheet.closeBtn);
 
-      function syncMaxButton() {
+      syncMaxButton = function () {
         var label = geom.maximized ? T('Restore size', '还原窗口大小') : T('Maximize', '最大化');
         maxBtn.innerHTML = uiIcon(geom.maximized ? 'shrink' : 'expand');
         maxBtn.title = label;
         maxBtn.setAttribute('aria-label', label);
         maxBtn.setAttribute('aria-pressed', String(!!geom.maximized));
-      }
+      };
       function applyGeometry() {
         var curW = window.innerWidth || 1280;
         var curH = window.innerHeight || 800;
@@ -5430,6 +5483,7 @@
       {id: 'insights', label: T('Insights', '会话洞察')},
     ];
     var activeTab = initialTab && tabs.some(function (tb) { return tb.id === initialTab; }) ? initialTab : 'matters';
+    var boardState = {data: null};
     var kbState = {query: '', topic: '', sort: 'recent', data: null, subtab: 'knowledge'};
     var calState = {
       data: null,
@@ -5481,7 +5535,21 @@
       }
     }
 
+    var hubNotice = el('div', 'hq-hub-notice');
+    hubNotice.setAttribute('role', 'status');
+    hubNotice.setAttribute('data-testid', 'hq-hub-notice');
+    hubNotice.hidden = true;
+    function showHQHubNotice(msg) {
+      hubNotice.textContent = msg || '';
+      hubNotice.hidden = !msg;
+    }
+    function clearHQHubNotice() {
+      hubNotice.textContent = '';
+      hubNotice.hidden = true;
+    }
+
     function selectTab(id) {
+      clearHQHubNotice();
       activeTab = id;
       syncTabState();
       if (id === 'matters') loadList();
@@ -5520,6 +5588,7 @@
       tablist.appendChild(btn);
     });
     sheet.el.insertBefore(tablist, sheet.body);
+    sheet.el.insertBefore(hubNotice, sheet.body);
     syncTabState();
 
     function renderTabError(msg, retryFn, leadingEl) {
@@ -5629,6 +5698,7 @@
           canPrefill: canPrefill,
           onBack: loadList,
           onPrefill: function (text) {
+            if (!findWritableHQ()) return showHQHubNotice(hqUnavailableNotice());
             sheet.restoreFocus = false;
             sheet.el.close();
             prefillHQComposer(text);
@@ -5651,6 +5721,30 @@
         openAgent(target);
       }
     }
+    function renderBoard(data) {
+      if (!data || closed || activeTab !== 'board') return;
+      sheet.body.innerHTML = '';
+      sheet.body.appendChild(window.GtmuxHQHub.renderBoardView(document, data, {
+        zh: ZH,
+        renderMarkdown: function (src) {
+          return mdRender(src, {
+            onWikilink: function (ref) {
+              kbState.subtab = 'knowledge';
+              kbState.query = ref;
+              selectTab('knowledge');
+            },
+          });
+        },
+        onFocusPane: focusHQHubPane,
+        onPrefillHQ: function (promptText) {
+          if (!findWritableHQ()) return showHQHubNotice(hqUnavailableNotice());
+          sheet.restoreFocus = false;
+          sheet.el.close();
+          prefillHQComposer(promptText);
+        },
+        onRefresh: loadBoard,
+      }));
+    }
     function loadBoard() {
       var seq = ++requestSeq;
       sheet.body.innerHTML = '';
@@ -5662,26 +5756,8 @@
         return res.json();
       }).then(function (data) {
         if (!data || !alive(seq)) return;
-        sheet.body.innerHTML = '';
-        sheet.body.appendChild(window.GtmuxHQHub.renderBoardView(document, data, {
-          zh: ZH,
-          renderMarkdown: function (src) {
-            return mdRender(src, {
-              onWikilink: function (ref) {
-                kbState.subtab = 'knowledge';
-                kbState.query = ref;
-                selectTab('knowledge');
-              },
-            });
-          },
-          onFocusPane: focusHQHubPane,
-          onPrefillHQ: function (promptText) {
-            sheet.restoreFocus = false;
-            sheet.el.close();
-            prefillHQComposer(promptText);
-          },
-          onRefresh: loadBoard,
-        }));
+        boardState.data = data;
+        renderBoard(data);
       }).catch(function () {
         if (!alive(seq)) return;
         renderTabError(T('Unable to load situation board.', '暂时无法读取态势板。'), loadBoard);
@@ -6026,8 +6102,21 @@
         renderTabError(T('Unable to load host diagnostics.', '暂时无法读取本机诊断数据。'), loadMachine);
       });
     }
+    var insightsReviewSeq = 0;
     function generateInsightsReview() {
       if (insightsState.reviewLoading) return;
+      var reqDays = insightsState.days;
+      var reqAgent = insightsState.agent || '';
+      var reqProject = insightsState.project || '';
+      var reqCredential = token;
+      var reqRemote = ACTIVE_REMOTE_ID;
+      var reqSeq = ++insightsReviewSeq;
+      function reviewScopeMatches() {
+        return !closed && reqCredential === token && reqRemote === ACTIVE_REMOTE_ID && reqSeq === insightsReviewSeq
+          && insightsState.days === reqDays
+          && (insightsState.agent || '') === reqAgent
+          && (insightsState.project || '') === reqProject;
+      }
       insightsState.reviewLoading = true;
       insightsState.reviewError = '';
       insightsState.kbError = '';
@@ -6036,17 +6125,30 @@
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
-          days: insightsState.days,
-          agent: insightsState.agent || '',
-          project: insightsState.project || '',
+          days: reqDays,
+          agent: reqAgent,
+          project: reqProject,
         }),
       }).then(function (res) {
-        if (closed) return null;
+        if (!reviewScopeMatches()) {
+          if (!closed && reqSeq === insightsReviewSeq) {
+            insightsState.reviewLoading = false;
+            if (activeTab === 'insights') renderInsights();
+          }
+          return null;
+        }
         if (res.status === 401) { token = null; sheet.el.close(); gate('expired'); return null; }
         if (!res.ok) throw new Error('status-' + res.status);
         return res.json();
       }).then(function (review) {
-        if (!review || closed) return;
+        if (!review) return;
+        if (!reviewScopeMatches()) {
+          if (!closed && reqSeq === insightsReviewSeq) {
+            insightsState.reviewLoading = false;
+            if (activeTab === 'insights') renderInsights();
+          }
+          return;
+        }
         insightsState.reviewLoading = false;
         insightsState.reviewError = '';
         insightsState.savedRecIds = {};
@@ -6055,6 +6157,13 @@
         if (activeTab === 'insights') renderInsights();
       }).catch(function () {
         if (closed) return;
+        if (!reviewScopeMatches()) {
+          if (reqSeq === insightsReviewSeq) {
+            insightsState.reviewLoading = false;
+            if (activeTab === 'insights') renderInsights();
+          }
+          return;
+        }
         insightsState.reviewLoading = false;
         insightsState.reviewError = T('Unable to generate coaching review. Please retry.', '暂时无法生成深度复盘建议，请重试。');
         if (activeTab === 'insights') renderInsights();
@@ -6105,14 +6214,23 @@
         zh: ZH,
         onDaysChange: function (nextDays) {
           insightsState.days = nextDays;
+          insightsReviewSeq++;
+          insightsState.reviewLoading = false;
+          insightsState.reviewError = '';
           loadInsights(false);
         },
         onAgentChange: function (nextAgent) {
           insightsState.agent = nextAgent;
+          insightsReviewSeq++;
+          insightsState.reviewLoading = false;
+          insightsState.reviewError = '';
           loadInsights(false);
         },
         onProjectChange: function (nextProject) {
           insightsState.project = nextProject;
+          insightsReviewSeq++;
+          insightsState.reviewLoading = false;
+          insightsState.reviewError = '';
           loadInsights(false);
         },
         onToggleDormant: function (nextOpen) {
@@ -6125,12 +6243,10 @@
         onGenerateReview: generateInsightsReview,
         onSaveKB: saveInsightsRecommendation,
         onDiscussHQ: function (promptText) {
+          if (!findWritableHQ()) return showHQHubNotice(hqUnavailableNotice());
           sheet.restoreFocus = false;
           sheet.el.close();
-          if (!prefillHQComposer(promptText)) {
-            var hqList = lastAgents.filter(isHQPane);
-            if (hqList[0]) openAgent(hqList[0], 'chat');
-          }
+          prefillHQComposer(promptText);
         },
       });
     }
@@ -6174,6 +6290,39 @@
         } else if (nextTab && tabs.some(function (tb) { return tb.id === nextTab; })) {
           selectTab(nextTab);
         }
+      },
+      refreshLanguage: function () {
+        if (closed || !sheet.el.open) return;
+        var titleNode = sheet.head && sheet.head.querySelector ? sheet.head.querySelector('h2') : null;
+        if (titleNode) titleNode.textContent = T('HQ Hub', 'HQ 中心');
+        if (sheet.closeBtn) {
+          sheet.closeBtn.title = T('Close', '关闭');
+          sheet.closeBtn.setAttribute('aria-label', sheet.closeBtn.title);
+        }
+        tablist.setAttribute('aria-label', T('HQ sections', 'HQ 分区'));
+        var tabLabels = {
+          matters: T('Matters', '事项'),
+          board: T('Board', '态势板'),
+          knowledge: T('Knowledge', '知识库'),
+          events: T('Events', '事件流'),
+          machine: T('Machine', '机器'),
+          insights: T('Insights', '会话洞察'),
+        };
+        tabs.forEach(function (tb) {
+          tb.label = tabLabels[tb.id] || tb.label;
+          if (tabButtons[tb.id]) tabButtons[tb.id].textContent = tb.label;
+        });
+        if (typeof syncMaxButton === 'function') syncMaxButton();
+        if (activeTab === 'matters' && proposalState.data) renderMattersAndProposals();
+        else if (activeTab === 'board' && boardState.data) renderBoard(boardState.data);
+        else if (activeTab === 'knowledge') {
+          if (kbState.subtab === 'calibration') renderCalibration();
+          else if (kbState.data) renderKnowledge(kbState.data);
+          else loadKnowledge();
+        }
+        else if (activeTab === 'machine' && machineState.data) renderMachine(machineState.data);
+        else if (activeTab === 'insights' && insightsState.data) renderInsights();
+        else if (activeTab === 'events') loadEvents();
       },
     };
     if (initialMatterID) loadMatter(initialMatterID);
@@ -6302,7 +6451,7 @@
     api(url).then(function (r) {
       if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return null;
       if (r.status === 401) { token = null; gate('expired'); return null; }
-      if (!r.ok) throw new Error('status-' + r.status);
+      if (!r.ok) throw Object.assign(new Error('status-' + r.status), {status: r.status});
       return r.json();
     }).then(function (data) {
       if (!data || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
@@ -6312,10 +6461,11 @@
         fetchKBWorkspaceEntry(data.entries[0].id, false);
       }
       renderKBWorkspaceUI();
-    }).catch(function () {
+    }).catch(function (err) {
       if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
       kbWSState.loadingList = false;
-      kbWSState.listError = true;
+      var st = err && err.status;
+      kbWSState.listError = st === 403 ? 'forbidden' : st === 404 ? 'not_found' : true;
       renderKBWorkspaceUI();
     });
   }
@@ -6339,17 +6489,18 @@
     api(url).then(function (r) {
       if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq) return null;
       if (r.status === 401) { token = null; gate('expired'); return null; }
-      if (!r.ok) throw new Error('status-' + r.status);
+      if (!r.ok) throw Object.assign(new Error('status-' + r.status), {status: r.status});
       return r.json();
     }).then(function (entry) {
       if (!entry || credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq) return;
       kbWSState.entry = entry;
       kbWSState.loadingEntry = false;
       renderKBWorkspaceUI();
-    }).catch(function () {
+    }).catch(function (err) {
       if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSEntrySeq) return;
       kbWSState.loadingEntry = false;
-      kbWSState.entryError = true;
+      var st = err && err.status;
+      kbWSState.entryError = st === 403 ? 'forbidden' : st === 404 ? 'not_found' : true;
       renderKBWorkspaceUI();
     });
   }
@@ -6430,9 +6581,12 @@
       fetchKBWorkspaceHealth();
     }).catch(function () {
       if (credential !== token || remote !== ACTIVE_REMOTE_ID || seq !== kbWSListSeq) return;
+      var netMsg = T('Network error. Please retry.', '网络异常，请重试。');
       if (kbWSState.pendingAction) {
         kbWSState.pendingAction.submitting = false;
-        kbWSState.pendingAction.error = T('Network error. Please retry.', '网络异常，请重试。');
+        kbWSState.pendingAction.error = netMsg;
+      } else {
+        kbWSState.actionNotice = netMsg;
       }
       renderKBWorkspaceUI();
     });
@@ -6635,6 +6789,11 @@
           });
         },
         onAskHQRevise: function (entry) {
+          if (!findWritableHQ()) {
+            kbWSState.actionNotice = hqUnavailableNotice();
+            renderKBWorkspaceUI();
+            return;
+          }
           closeKnowledgeWorkspace();
           var titleText = window.GtmuxHQHub && typeof window.GtmuxHQHub.resolveKnowledgeTitle === 'function'
             ? window.GtmuxHQHub.resolveKnowledgeTitle(entry, ZH).text
@@ -6647,6 +6806,11 @@
           prefillHQComposer(prompt);
         },
         onAskHQWriteUp: function (cands) {
+          if (!findWritableHQ()) {
+            kbWSState.actionNotice = hqUnavailableNotice();
+            renderKBWorkspaceUI();
+            return;
+          }
           closeKnowledgeWorkspace();
           var n = Array.isArray(cands) ? cands.length : 0;
           var prompt = window.GtmuxHQHub && typeof window.GtmuxHQHub.knowledgeWriteUpPrompt === 'function'
@@ -6969,7 +7133,7 @@
     var sheet = browserDialog(T('Session tools', '会话工具'));
     var state = {sheet: sheet, trace: {}, diffState: {openPaths: new Set(), wrap: true}, traceEtag: '', closed: false, kind: '', agent: Object.assign({}, agent), tile: tile};
     activeSessionTool = state;
-    var epoch = viewEpoch, credential = token, timer = null, signature = '';
+    var epoch = viewEpoch, credential = token, timer = null, signature = '', lastValue = null;
     sheet.onClose = function () {
       state.closed = true; clearInterval(timer); cancelRead('session-tool'); resetTrace(state.trace);
       if (activeSessionTool === state) activeSessionTool = null;
@@ -6980,10 +7144,15 @@
     function valid() { return !state.closed && epoch === viewEpoch && credential === token && (!tile || !tile.removed); }
     function present(value) {
       if (!valid()) return;
-      var next = JSON.stringify(value); if (signature === next) return; signature = next;
+      lastValue = value;
+      var roster = tile ? tile.agent : curAgent;
+      var ctx = state.kind === 'trace' ? Object.assign({}, roster || agent, {width: sheet.body.clientWidth, dropped: readableConversation(agent) ? tile ? tile.dropped || 0 : externalDropped : 0}) : null;
+      var next = state.kind === 'trace'
+        ? JSON.stringify([value, ctx.status || '', !!ctx.error, primary(ctx), ctx.dropped || 0, ctx.width || 0])
+        : JSON.stringify(value);
+      if (signature === next) return; signature = next;
       if (state.kind === 'trace') {
-        var roster = tile ? tile.agent : curAgent;
-        var view = traceView(value, state.trace, Object.assign({}, roster || agent, {width: sheet.body.clientWidth, dropped: readableConversation(agent) ? tile ? tile.dropped || 0 : externalDropped : 0}), function (ev) {
+        var view = traceView(value, state.trace, ctx, function (ev) {
           sheet.el.retire();
           jumpToChatTurn(roster || agent, tile, ev);
         });
@@ -6994,15 +7163,16 @@
       var box = el('div', 'chat-empty');
       box.appendChild(el('p', '', T('Could not load records.', '暂时无法读取。')));
       var retry = el('button', 'conversation-reload', T('Retry', '重试'));
-      retry.type = 'button'; retry.onclick = function () { signature = ''; state.traceEtag = ''; sheet.body.replaceChildren(brandLoaderEl(null)); poll(); };
+      retry.type = 'button'; retry.onclick = function () { signature = ''; lastValue = null; state.traceEtag = ''; sheet.body.replaceChildren(brandLoaderEl(null)); poll(); };
       box.appendChild(retry);
       sheet.body.replaceChildren(box);
     }
     function poll() {
+      if (isDocHidden()) return;
       if (!valid()) { sheet.el.retire(); return; }
       if (state.kind === 'trace') {
-        if (tile && tile.mode === 'chat' && tile.chatSig) { signature = ''; present(tile.lastTurns || []); return; }
-        if (!tile && paneMode === 'chat' && chatSig) { signature = ''; present(lastTurns); return; }
+        if (tile && tile.mode === 'chat' && tile.chatSig) { present(tile.lastTurns || []); return; }
+        if (!tile && paneMode === 'chat' && chatSig) { present(lastTurns); return; }
       }
       runRead('session-tool', function (signal) {
         var path = state.kind === 'diff' ? '/api/diff?id=' + encodeURIComponent(agent.pane_id)
@@ -7012,7 +7182,7 @@
           if (!valid() || signal.aborted) return null;
           if (response.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
           if (response.status === 403) { sheet.body.replaceChildren(el('p', 'chat-empty', T('This connection cannot view these records.', '当前连接没有查看权限。'))); state.trace = resetTrace(state.trace); clearInterval(timer); return null; }
-          if (response.status === 304) return null;
+          if (response.status === 304) return lastValue;
           if (response.status === 404 && state.kind === 'trace') return [];
           if (!response.ok) throw new Error('tool unavailable');
           if (state.kind === 'trace' && response.headers && response.headers.get) {
@@ -7025,7 +7195,7 @@
       });
     }
     function choose(kind) {
-      state.kind = kind; signature = ''; sheet.el.classList.add('session-tool'); updatePageTitle();
+      state.kind = kind; signature = ''; lastValue = null; sheet.el.classList.add('session-tool'); updatePageTitle();
       sheet.el.querySelector('h2').textContent = (kind === 'trace' ? T('Trace', '轨迹') : 'Diff') + ' · ' + primary(agent);
       sheet.body.replaceChildren(brandLoaderEl(null)); document.body.classList.add('has-session-tool'); poll(); timer = setInterval(poll, 2500);
     }
@@ -7122,15 +7292,21 @@
       allDetails.push({node: node, key: key, onOpen: onOpen});
       if (node.open && onOpen) onOpen();
     }
+    function diffChevron() {
+      var c = el('span', 'diff-chevron');
+      c.setAttribute('aria-hidden', 'true');
+      c.innerHTML = uiIcon('right');
+      return c;
+    }
     function fileCard(file){
       var card=el('details','diff-file');
-      var heading=el('summary','diff-file-heading'),names=el('span','diff-file-names');names.appendChild(el('strong','',file.path.split('/').pop()));names.appendChild(el('small','',file.untracked?T('Untracked · line count unavailable','未跟踪 · 未计入增删行数'):file.path.split('/').slice(0,-1).join('/')||'.'));heading.appendChild(names);heading.appendChild(el('span','diff-added','+'+file.added));heading.appendChild(el('span','diff-removed','−'+file.removed));card.appendChild(heading);
+      var heading=el('summary','diff-file-heading'),names=el('span','diff-file-names');heading.appendChild(diffChevron());names.appendChild(el('strong','',file.path.split('/').pop()));names.appendChild(el('small','',file.untracked?T('Untracked · line count unavailable','未跟踪 · 未计入增删行数'):file.path.split('/').slice(0,-1).join('/')||'.'));heading.appendChild(names);heading.appendChild(el('span','diff-added','+'+file.added));heading.appendChild(el('span','diff-removed','−'+file.removed));card.appendChild(heading);
       trackDetail(card, 'file:' + file.path);
       var current = null, hunkIdx = 0;
       file.rows.forEach(function(row){
         if(row.meta.kind==='hunk'){
           current={node:el('details','diff-hunk'),rows:[],mounted:0};
-          var hunkTitle=el('summary','diff-hunk-heading',T('Lines ','行 ')+window.GtmuxDiffModel.hunkRange(row.text));hunkTitle.appendChild(el('span','diff-hunk-count','+'+row.meta.added+' −'+row.meta.removed));current.node.appendChild(hunkTitle);
+          var hunkTitle=el('summary','diff-hunk-heading');hunkTitle.appendChild(diffChevron());hunkTitle.appendChild(el('span','diff-hunk-label',T('Lines ','行 ')+window.GtmuxDiffModel.hunkRange(row.text)));hunkTitle.appendChild(el('span','diff-hunk-count','+'+row.meta.added+' −'+row.meta.removed));current.node.appendChild(hunkTitle);
           var hunk=current, hKey='hunk:'+file.path+':'+(hunkIdx++);
           function fill(){var end=Math.min(hunk.rows.length,hunk.mounted+400);for(;hunk.mounted<end;hunk.mounted++)appendRow(hunk.node,hunk.rows[hunk.mounted]);if(hunk.more)hunk.more.remove();if(hunk.mounted<hunk.rows.length){hunk.more=el('button','diff-more',T('Show more lines','展开更多行')+' · '+hunk.mounted+'/'+hunk.rows.length);hunk.more.onclick=fill;hunk.node.appendChild(hunk.more);}}
           hunk.fill=fill;
@@ -7144,7 +7320,7 @@
       return card;
       function appendRow(parent,row){var line=el('div','diff-line '+(row.meta.role||'meta'));var number=row.meta.role==='del'?row.meta.old:row.meta.next;line.appendChild(el('span','diff-line-number',number===undefined?'':String(number)));line.appendChild(el('span','diff-sign',row.meta.role?row.text[0]:''));var code=el('code','diff-code');renderCode(code,row.meta.role?row.text.slice(1):row.text,file.path.split('.').pop());line.appendChild(code);parent.appendChild(line);}
     }
-    function appendTree(parent,nodes,prefix){nodes.forEach(function(node){if(node.file){parent.appendChild(fileCard(node.file));return;}var dirPath=(prefix?prefix+'/':'')+node.name;var folder=el('details','diff-directory'),heading=el('summary','diff-directory-heading');heading.appendChild(el('strong','',node.name+'/'));heading.appendChild(el('span','diff-folder-count',String(node.fileCount)));heading.appendChild(el('span','diff-added','+'+node.added));heading.appendChild(el('span','diff-removed','−'+node.removed));folder.appendChild(heading);trackDetail(folder,'dir:'+dirPath);var children=el('div','diff-directory-children');appendTree(children,node.children,dirPath);folder.appendChild(children);parent.appendChild(folder);});}
+    function appendTree(parent,nodes,prefix){nodes.forEach(function(node){if(node.file){parent.appendChild(fileCard(node.file));return;}var dirPath=(prefix?prefix+'/':'')+node.name;var folder=el('details','diff-directory'),heading=el('summary','diff-directory-heading');heading.appendChild(diffChevron());heading.appendChild(el('strong','',node.name+'/'));heading.appendChild(el('span','diff-folder-count',String(node.fileCount)));heading.appendChild(el('span','diff-added','+'+node.added));heading.appendChild(el('span','diff-removed','−'+node.removed));folder.appendChild(heading);trackDetail(folder,'dir:'+dirPath);var children=el('div','diff-directory-children');appendTree(children,node.children,dirPath);folder.appendChild(children);parent.appendChild(folder);});}
     var collapse=el('button','diff-collapse',T('Expand all','全部展开'));collapse.type='button';
     function syncFoldButton(){var anyOpen=allDetails.some(function(item){return item.node.open;});collapse.textContent=anyOpen?T('Collapse all','全部折叠'):T('Expand all','全部展开');}
     collapse.onclick=function(){var anyOpen=allDetails.some(function(item){return item.node.open;});allDetails.forEach(function(item){item.node.open=!anyOpen;if(!anyOpen){state.openPaths.add(item.key);if(item.onOpen)item.onOpen();}else state.openPaths.delete(item.key);});syncFoldButton();};
@@ -8021,17 +8197,24 @@
     bar.appendChild(el('div', 'appr-head', T('Needs your reply', '需要你回应')));
     if (items.length) {
       var list = el('div', 'tile-appr-opts');
+      var optButtons = [];
       items.forEach(function (o) {
         if (can) {
           var b = el('button', 'appr-btn', o.n + ' · ' + (o.label || ''));
           b.type = 'button';
+          optButtons.push(b);
           b.onclick = function (e) {
-            e.stopPropagation();
+            if (e && e.stopPropagation) e.stopPropagation();
+            if (!can || !paneCanInput(pane) || Date.now() - (t.interactionAnsweredAt || 0) < 1500 || (t.composer && t.composer.keys && typeof t.composer.keys.blocked === 'function' && t.composer.keys.blocked())) return;
+            t.interactionAnsweredAt = Date.now();
+            optButtons.forEach(function (btn) { btn.disabled = true; });
             if (t.composer && t.composer.keys && t.composer.keys.digit) t.composer.keys.digit(o.n);
             else postSend(pane, {text: String(o.n)}).then(function (r) {
               if (r && r.status === 401) { gate('expired'); return; }
               if (r && r.ok) tilePollChat(t);
             }).catch(function () {});
+            t.waitingOpts = [];
+            renderTileInteraction(t, []);
           };
           list.appendChild(b);
         } else {
@@ -8050,6 +8233,7 @@
     if (!pane || t.agent.status !== 'waiting') {
       t.waitingOpts = [];
       t.waitingOptsAt = 0;
+      t.interactionAnsweredAt = 0;
       renderTileInteraction(t, []);
       return;
     }
@@ -8059,7 +8243,7 @@
     t.waitingOptsAt = now;
     api('/api/options?id=' + encodeURIComponent(pane)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (t.removed || !d || !t.agent || t.agent.status !== 'waiting') return;
-      t.waitingOpts = d.options || [];
+      t.waitingOpts = Date.now() - (t.interactionAnsweredAt || 0) < 1500 ? [] : (d.options || []);
       renderTileInteraction(t, t.waitingOpts);
     }).catch(function () {});
   }
@@ -8198,7 +8382,7 @@
       readOnly: readableConversation(t.agent) || !paneCanInput(t.id),
       onTerminal: hasPane(t.agent) ? function () { setTileMode(t, 'term'); } : null,
     }));
-    if (!t.chatReadFailure && !turns.length && !(pendingPrompts[t.id] || []).length && !((t.agent && t.agent.queued_prompts) || []).length) { var e = document.createElement('div'); e.className = 'chat-empty'; e.textContent = T('No conversation yet.', '还没有对话。'); wrap.appendChild(e); }
+    if (!t.chatReadFailure && !turns.length && !(pendingPrompts[t.id] || []).length && !(commandReceipts[t.id] || []).length && !((t.agent && t.agent.queued_prompts) || []).length) { var e = document.createElement('div'); e.className = 'chat-empty'; e.textContent = T('No conversation yet.', '还没有对话。'); wrap.appendChild(e); }
     var history = chatHistoryControl(t.history, t.agent, function () { t.chatSig = JSON.stringify(t.history.turns); renderTileChat(t, t.history.turns); }, function () { return WB.on && !t.removed && t.mode === 'chat' && t.history && t.history.scope === chatScope(t.agent); });
     if(history) wrap.appendChild(history);
     if(readableConversation(t.agent) && t.dropped > 0 && !(turns[0] && turns[0].history_before)) wrap.appendChild(el('p', 'chat-source-note', T('Earlier messages omitted by the source: ', '源记录省略了更早消息：') + t.dropped));
@@ -8622,6 +8806,14 @@
   // ---- boot -------------------------------------------------------------
   // setupSettings wires the appearance panel (font + size), persisted locally.
   var settingsTrigger = null;
+  var settingsOpen = false;
+  function isSettingsPanelOpen() {
+    var s = $('settings');
+    if (!s || s.hidden) return false;
+    if (settingsOpen) return true;
+    return (s.tagName && String(s.tagName).toUpperCase() === 'SECTION') ||
+      (typeof s.getAttribute === 'function' && s.getAttribute('role') === 'region');
+  }
   function resetDisconnectConfirm() {
     var box = $('settings-disconnect-confirm'), btn = $('settings-disconnect');
     if (box) box.hidden = true;
@@ -8636,6 +8828,32 @@
     gate('unpaired');
   }
   var settingsResetTimer = null;
+  function refreshTileLanguage(t) {
+    if (!t || t.removed || !t.el) return;
+    if (t.head && t.head.querySelectorAll) {
+      Array.prototype.forEach.call(t.head.querySelectorAll('.tile-modes button'), function (b) {
+        var m = b.getAttribute('data-m');
+        if (m === 'chat') b.textContent = T('Chat', '对话');
+        else if (m === 'term') b.textContent = T('Terminal', '终端');
+      });
+      var actionsBtn = t.head.querySelector('.tile-actions-menu');
+      if (actionsBtn) actionsBtn.textContent = T('Pane actions', '窗格操作');
+      var focusBtn = t.head.querySelector('[data-action="focus"]');
+      if (focusBtn) {
+        focusBtn.title = T('Open conversation', '打开会话');
+        focusBtn.setAttribute('aria-label', focusBtn.title);
+      }
+    }
+    if (t.roEl) {
+      t.roEl.textContent = readableConversation(t.agent) ? T('Read-only conversation', '只读对话') : T('🔒 Input is not allowed in this pane', '🔒 此窗格不允许输入');
+    }
+    t.interactionSig = '';
+    updateTileHead(t);
+    if (t.mode === 'chat') {
+      t.chatSig = '';
+      renderTileChat(t, t.lastTurns || []);
+    }
+  }
   function applyLanguagePref(next) {
     langPref = ['system', 'en', 'zh'].includes(next) ? next : 'system';
     try {
@@ -8648,9 +8866,17 @@
     var panel = $('settings');
     if (panel) panel.setAttribute('aria-label', T('Settings', '设置'));
     syncSettings();
-    lastSig = ''; lastTreeSig = ''; chatSig = '';
+    lastSig = ''; lastTreeSig = ''; chatSig = ''; panesSig = '';
     if (WB.on && WB.agents) renderTree(WB.agents);
     else if (lastAgents && !$('radar').hidden) renderRadar(lastAgents);
+    if ($('panes') && !$('panes').hidden) renderPanes();
+    if ($('kb-workspace') && !$('kb-workspace').hidden && kbWS) renderKBWorkspaceUI();
+    if (WB.on && WB.tiles && WB.tiles.length) {
+      WB.tiles.forEach(refreshTileLanguage);
+    }
+    if (activeHQHub && typeof activeHQHub.refreshLanguage === 'function') {
+      activeHQHub.refreshLanguage();
+    }
     if (curAgent && !$('chat').hidden) drawChat(lastTurns);
     syncFocusSessionHeader(!!curAgent);
   }
@@ -8675,6 +8901,7 @@
     renderSettingsRemotes();
   }
   function setSettingsOpen(open, trigger) {
+    settingsOpen = !!open;
     $('settings').hidden = !open;
     if (!open) {
       resetDisconnectConfirm();

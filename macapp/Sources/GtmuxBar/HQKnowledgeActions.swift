@@ -360,6 +360,9 @@ func knowledgeActs(for entry: KBEntry) -> [KnowledgeAct] {
     guard entry.pending else { return prefix + [.promote(id: id, audience: ""), .retire(id: id)] }
     switch entry.audience ?? "" {
     case "hq", "machine", "repo":
+        if entry.sensitive == true {
+            return prefix + [.land(id: id, revision: entry.revision ?? ""), .withdraw(id: id), .retire(id: id)]
+        }
         return prefix + [.carry(id: id), .withdraw(id: id), .retire(id: id)]
     case "everyone":
         var acts: [KnowledgeAct] = []
