@@ -1,0 +1,124 @@
+{
+  "id": "r1-web-macos-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent self-review (not independent human approval)",
+    "date": "2026-12-11",
+    "decision": "Approve PR B Web & macOS hardening regression test design (R1WM-001 through R1WM-010) before test implementation",
+    "notes": "Covers Web P1 fixes (expanded compose editor slash trap, tile approval debounce & blocked guard, insights review stale filter/credential race, KB workspace in-place editor & capture form preservation, encrypted vault carry gate, settings open keyboard leak), Web P2 fixes (session tools dedup & hidden-tab polling, KB workspace one-click network error & 403/404 status visibility, offline/read-only HQ prefill notice, tile chat empty state with commandReceipts, live language switch refresh, remote dialog form submit & DELETE error handling, UI Craft \u00a71/\u00a72 SVG disclosure chevrons and 44px mobile tab targets), and macOS P1/P2 fixes (sensitive vault knowledgeActs land instead of carry, HQResourceStore insightsGeneration review race guard, HQInsightsView 960px reading column)."
+  },
+  "cases": [
+    {
+      "id": "R1WM-001",
+      "layer": "L1",
+      "description": "Web expanded Compose Editor suppresses hidden inline slash popover so Enter inserts newlines and Escape closes the modal cleanly, and setupKeyboard ignores global shortcuts while #settings is open",
+      "setup": "VM harness for internal/server/web/app.js with composer slash catalog loaded and modal compose editor opened, plus setupKeyboard active with #settings visible over #workbench, #radar, #panes, and #chat.",
+      "action": "Type '/clear' inside the expanded compose editor textarea, press Enter and Escape; also open #settings and dispatch keydown events for g, p, f, /, t, c, 1, Cmd+K, and Cmd+F.",
+      "expected": "Inline slash popover stays hidden and cleared while editor is open, Enter is not intercepted by slash apply, Escape does not call preventDefault for the hidden popover; no global shortcut fires or mutates underlying views while #settings is open.",
+      "planned_files": [
+        "internal/server/web/r1-web-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "R1WM-002",
+      "layer": "L1",
+      "description": "Web Workbench tile approval card enforces per-tile 1500ms debounce, composer.keys.blocked() guard, immediate button disable, and waitingOpts clear, and tile chat hides empty state when commandReceipts exist",
+      "setup": "VM harness for app.js with a waiting Workbench tile having options, stubbed composer.keys (digit + blocked) and /api/options, plus an empty-turns tile with a commandReceipt entry.",
+      "action": "Click an approval option twice rapidly, click while composer.keys.blocked() returns true, resolve a late /api/options response inside 1500ms, and render tile chat with commandReceipts[t.id] populated.",
+      "expected": "Only one digit send executes within 1500ms, blocked() suppresses sending, approval buttons disable immediately and waitingOpts clears, late /api/options inside 1500ms does not restore buttons, and 'No conversation yet.' is omitted when commandReceipts exist.",
+      "planned_files": [
+        "internal/server/web/r1-web-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "R1WM-003",
+      "layer": "L1",
+      "description": "Web Session Insights generateInsightsReview discards stale responses and errors when timeframe/agent/project filters or credentials change while in flight",
+      "setup": "VM harness for app.js with HQ Hub open on the Insights tab and a deferred /api/insights/review promise.",
+      "action": "Start generateInsightsReview on days=30, switch timeframe to days=7 (and separately change token/remote) before the first review resolves or rejects.",
+      "expected": "Switching filters clears reviewLoading for the new scope; when the stale response resolves or rejects, latest_review and reviewError for the active scope are NOT overwritten.",
+      "planned_files": [
+        "internal/server/web/r1-web-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "R1WM-004",
+      "layer": "L1",
+      "description": "Web Knowledge Workspace preserves .kb-ws-editor and .kb-ws-cap-form DOM nodes across background updates and gates encrypted vault entries off Write instructions (carry)",
+      "setup": "Fake DOM harness for hq-hub.js createKnowledgeWorkspace with an active Markdown editor and open Quick Capture form, plus a pending sensitive/encrypted vault entry with audience='hq'.",
+      "action": "Trigger background ws.update() calls updating health, entries list, inspectorOpen, historyOpen, submitting, and error states while editing.id/half/preview stay constant; inspect rule banner buttons for sensitive vs non-sensitive entries.",
+      "expected": "The textarea, title input, revision note input, and capture input keep exact DOM node identity while error/submitting status updates in place; encrypted/sensitive pending entries do not render kb-ws-act-carry and offer kb-ws-act-land instead.",
+      "planned_files": [
+        "internal/server/web/r1-web-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "R1WM-005",
+      "layer": "L1",
+      "description": "Web Session Tools preserves signature dedup and skips hidden-tab polling alongside pollConversation, and KB Workspace surfaces one-click network errors and distinct 403/404 list/entry errors",
+      "setup": "VM harness for app.js with Trace session tool open, document.hidden toggleable, native conversation polling active, and failing KB API responses (network reject, HTTP 403, HTTP 404).",
+      "action": "Run Session Tools poll twice with unchanged turns and once with document.hidden=true; run pollConversation with document.hidden=true; trigger one-click KB confirm/sync network failure and 403/404 list/entry fetches.",
+      "expected": "Unchanged Trace polls do not re-render GtmuxTraceView; hidden tab skips both Session Tools and pollConversation fetches; one-click KB network failure writes kbWSState.actionNotice; 403 and 404 list/entry failures render distinct permission/not-found messages.",
+      "planned_files": [
+        "internal/server/web/r1-web-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "R1WM-006",
+      "layer": "L1",
+      "description": "Web Board/Insights/KB HQ prefill keeps workspace open with inline notice when HQ is offline or read-only, applyLanguagePref refreshes all visible views, and remote dialogs support form Enter submit plus DELETE error feedback",
+      "setup": "VM harness for app.js with HQ offline and read-only states, visible #panes/#kb-workspace/Workbench tiles/HQ Hub, and open remote rename/connect dialogs plus failing DELETE /api/remotes.",
+      "action": "Click Board/Insights/KB Ask HQ actions while HQ is offline or read-only; switch language via applyLanguagePref('zh'); submit remote rename and connect dialogs via form.onsubmit; trigger failing DELETE /api/remotes in Settings.",
+      "expected": "HQ Hub and KB Workspace stay open and show an inline notice when HQ is unavailable; switching language re-renders #panes, #kb-workspace, active tiles, and open HQ Hub chrome; remote dialogs wrap inputs in <form> with working onsubmit; failed DELETE renders visible error feedback and re-enables Remove.",
+      "planned_files": [
+        "internal/server/web/r1-web-hardening.test.cjs",
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "R1WM-007",
+      "layer": "L1",
+      "description": "Web UI Craft \u00a71 and \u00a72 compliance: SVG stroke chevrons replace native summary triangles and Unicode \u203a pseudo-elements with reduced-motion guards, and mobile/coarse tabs enforce 44px min-height",
+      "setup": "Rendered DOM from hq-matter.js, trace-view.js, and app.js (step-toggle and renderDiff) plus static CSS analysis of internal/server/web/style.css.",
+      "action": "Inspect .hq-human-impact > summary, .hq-historical-decision-summary, .diff-hunk-heading, .trace-limits > summary, .step-toggle, .diff-file-heading, and .diff-directory-heading in DOM and CSS, plus coarse-pointer and max-width:600px tab rules.",
+      "expected": "All seven disclosure controls hide native markers (list-style:none and ::-webkit-details-marker{display:none}), contain >= 14px SVG stroke chevrons with rotate(90deg) and prefers-reduced-motion guards, zero raw '\u203a' pseudo-elements remain, and .hq-hub-tab / .hq-kb-subtab enforce min-height: 44px under coarse pointer and <= 600px.",
+      "planned_files": [
+        "internal/server/web/r1-web-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "R1WM-008",
+      "layer": "L1",
+      "description": "macOS knowledgeActs gates .carry off sensitive/encrypted vault entries and offers .land instead alongside .withdraw and .retire",
+      "setup": "HQKnowledgeActionsTests decoding pending KBEntry fixtures with sensitive=true and audience in hq/machine/repo plus non-sensitive control fixtures.",
+      "action": "Call knowledgeActs(for:) on pending sensitive and non-sensitive entries across hq, machine, and repo audiences.",
+      "expected": "Pending sensitive entries return [.land(id:revision:), .withdraw(id:), .retire(id:)] without .carry, while non-sensitive entries continue returning [.carry(id:), .withdraw(id:), .retire(id:)].",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQKnowledgeActionsTests.swift"
+      ]
+    },
+    {
+      "id": "R1WM-009",
+      "layer": "L1",
+      "description": "macOS HQResourceStore.generateInsightsReview ignores stale review payloads and errors when insightsGeneration advances while in flight",
+      "setup": "HQResourceStoreTests with a controllable postAPI semaphore for /api/insights/review and seeded initial insights snapshot.",
+      "action": "Start generateInsightsReview on days=30, call setInsightsFilters(days: 7) while the review POST is blocked, then release the stale review response.",
+      "expected": "isGeneratingInsightsReview clears safely and the active 7d insights snapshot's latestReview and insightsReviewError are NOT overwritten by the stale 30d review payload.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
+      ]
+    },
+    {
+      "id": "R1WM-010",
+      "layer": "L1",
+      "description": "macOS HQInsightsView clamps its desktop reading column and filter bar maxWidth to 960pt per UI-CRAFT.md",
+      "setup": "HQInsightsTests inspecting HQInsightsView reading column layout and source constraint against the 960pt UI Craft ceiling.",
+      "action": "Render HQInsightsView in a 1280pt window and verify the column width constant and layout framing stay bounded at 960pt without clipping.",
+      "expected": "HQInsightsView uses 960pt maxWidth for both the scrolling content column and filter bar per docs/design/UI-CRAFT.md.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift"
+      ]
+    }
+  ],
+  "seal": "290306ce410f8ac50d3607487109ebf2902d796c60eb961300316590ae33864e"
+}
