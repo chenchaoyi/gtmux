@@ -54,17 +54,169 @@ extension SelectionViewDelegate {
     func selectScrollWindow(_ info: WindowInfo, on display: FrozenDisplay) {}
 }
 
+/// Pure focus/activation policy for screenshot overlays so pressing `S` or starting
+/// scrolling capture never raises or jumps to other open Gtmux menubar windows.
+enum ScreenshotFocusPolicy {
+    enum SelectionActivation: Equatable {
+        /// Overlay handles keyboard events via a non-activating key tap or an already-active app;
+        /// never call `NSApp.activate`.
+        case none
+        /// Cooperative macOS 14+ activation (`NSApp.activate()`) without `.activateAllWindows`,
+        /// avoiding raising other open Gtmux windows or switching Spaces.
+        case cooperativeWithoutAllWindows
+        /// Force-activate only when no other visible Gtmux windows exist to raise or jump to.
+        case forceWhenNoOtherWindows
+    }
+
+    enum HandoffTarget: Equatable {
+        case externalApp(pid: pid_t)
+        case ownWindow(id: CGWindowID)
+        case restorePreviousKeyWindow
+        case none
+    }
+
+    static func selectionActivation(
+        wasAppActive: Bool,
+        hasOtherVisibleGtmuxWindows: Bool,
+        nonActivatingKeyTapInstalled: Bool
+    ) -> SelectionActivation {
+        if wasAppActive || nonActivatingKeyTapInstalled {
+            return .none
+        }
+        return hasOtherVisibleGtmuxWindows ? .cooperativeWithoutAllWindows : .forceWhenNoOtherWindows
+    }
+
+    /// Resolves which application or window should hold focus before closing the selection overlay
+    /// to begin scrolling capture, ensuring AppKit never promotes an unrelated Gtmux window.
+    static func scrollHandoffTarget(
+        selectedWindow: WindowInfo?,
+        areaGlobalRect: CGRect?,
+        windows: [WindowInfo],
+        excludingWindowIDs: Set<CGWindowID>,
+        previousAppPID: pid_t?,
+        ownPID: pid_t
+    ) -> HandoffTarget {
+        if let selectedWindow {
+            return selectedWindow.pid != ownPID
+                ? .externalApp(pid: selectedWindow.pid)
+                : .ownWindow(id: selectedWindow.id)
+        }
+        if let rect = areaGlobalRect {
+            let center = CGPoint(x: rect.midX, y: rect.midY)
+            if let hit = SelectionGeometry.window(at: center, in: windows, excludingPID: nil, excludingWindowIDs: excludingWindowIDs) {
+                return hit.pid != ownPID
+                    ? .externalApp(pid: hit.pid)
+                    : .ownWindow(id: hit.id)
+            }
+        }
+        if let previousAppPID, previousAppPID != ownPID {
+            return .externalApp(pid: previousAppPID)
+        }
+        return .none
+    }
+
+    /// Resolves focus restoration before closing the selection overlay on cancel or self-timer delay.
+    static func cancelHandoffTarget(
+        wasAppActive: Bool,
+        previousAppPID: pid_t?,
+        ownPID: pid_t
+    ) -> HandoffTarget {
+        if !wasAppActive, let previousAppPID, previousAppPID != ownPID {
+            return .externalApp(pid: previousAppPID)
+        }
+        return wasAppActive ? .restorePreviousKeyWindow : .none
+    }
+}
+
+/// Non-activating main-runloop keyboard tap used when Accessibility & Listen-Event permissions are
+/// already granted (checked without prompting). Delivers overlay hotkeys (`S`, `D`, `A`, `C`, `Esc`,
+/// `Space`, `Tab`, arrows) straight to `SelectionView` without ever activating `GtmuxBar`.
+private final class NonActivatingKeyTap {
+    private final class Box {
+        var tap: CFMachPort?
+        var active = true
+        let handler: (NSEvent) -> Bool
+        init(handler: @escaping (NSEvent) -> Bool) { self.handler = handler }
+    }
+
+    private let box: Box
+    private let runLoopSource: CFRunLoopSource
+
+    private init?(handler: @escaping (NSEvent) -> Bool) {
+        guard AutoScroller.isAccessibilityGranted, CGPreflightListenEventAccess() else { return nil }
+        let box = Box(handler: handler)
+        let ref = Unmanaged.passRetained(box)
+        let mask = (CGEventMask(1) << CGEventType.keyDown.rawValue) | (CGEventMask(1) << CGEventType.keyUp.rawValue)
+        let callback: CGEventTapCallBack = { _, type, cgEvent, userInfo in
+            guard let userInfo else { return Unmanaged.passUnretained(cgEvent) }
+            let box = Unmanaged<Box>.fromOpaque(userInfo).takeUnretainedValue()
+            if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+                if box.active, let tap = box.tap {
+                    CGEvent.tapEnable(tap: tap, enable: true)
+                }
+                return Unmanaged.passUnretained(cgEvent)
+            }
+            guard box.active, type == .keyDown || type == .keyUp,
+                  let nsEvent = NSEvent(cgEvent: cgEvent) else {
+                return Unmanaged.passUnretained(cgEvent)
+            }
+            return box.handler(nsEvent) ? nil : Unmanaged.passUnretained(cgEvent)
+        }
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: callback,
+            userInfo: ref.toOpaque()
+        ), let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
+            ref.release()
+            return nil
+        }
+        box.tap = tap
+        self.box = box
+        self.runLoopSource = source
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        CGEvent.tapEnable(tap: tap, enable: true)
+    }
+
+    static func installIfPermitted(handler: @escaping (NSEvent) -> Bool) -> NonActivatingKeyTap? {
+        NonActivatingKeyTap(handler: handler)
+    }
+
+    func stop() {
+        guard box.active else { return }
+        box.active = false
+        if let tap = box.tap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            CFMachPortInvalidate(tap)
+            box.tap = nil
+        }
+        CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+        Unmanaged.passUnretained(box).release()
+    }
+
+    deinit {
+        stop()
+    }
+}
+
 final class SelectionSession: SelectionViewDelegate {
     private var freeze: Freeze?
     private let output: URL
     private let completion: (CaptureOutcome) -> Void
     private var windows: [SelectionWindow] = []
     private var views: [SelectionView] = []
+    private var overlayIDs: Set<CGWindowID> = []
     private var finished = false
     private var timerState = SelfTimerState()
     private var countdownTask: Task<Void, Never>?
     private var localMoveMonitor: Any?
     private var globalMoveMonitor: Any?
+    private var localKeyMonitor: Any?
+    private var activeObserver: NSObjectProtocol?
+    private var keyWindowObserver: NSObjectProtocol?
+    private var keyTap: NonActivatingKeyTap?
     private let previousApp = NSWorkspace.shared.frontmostApplication
     private let wasAppActive = NSApp.isActive
     private weak var previousKeyWindow: NSWindow? = NSApp.keyWindow
@@ -86,28 +238,109 @@ final class SelectionSession: SelectionViewDelegate {
             windows.append(w)
             views.append(v)
         }
-        let overlayIDs = Set(windows.compactMap { $0.windowNumber > 0 ? CGWindowID($0.windowNumber) : nil })
+        overlayIDs = Set(windows.compactMap { $0.windowNumber > 0 ? CGWindowID($0.windowNumber) : nil })
         for v in views { v.excludedWindowIDs = overlayIDs }
 
-        // Order overlays front and assign key/firstResponder BEFORE any app activation so macOS
-        // stays on the current Space and never raises or jumps to another Gtmux window (e.g. gtmux HQ).
+        let overlayRefs = Set(windows.map { ObjectIdentifier($0) })
+        let hasOtherVisibleWindows = NSApp.windows.contains { w in
+            !overlayRefs.contains(ObjectIdentifier(w)) && w.isVisible && !w.isMiniaturized
+        }
+
+        // Order overlays front and assign key/firstResponder BEFORE any activation decision so
+        // macOS stays on the current Space and never raises or jumps to another Gtmux window.
         for w in windows { w.orderFrontRegardless() }
         let mouse = NSEvent.mouseLocation
-        let start = windows.first { NSMouseInRect(mouse, $0.frame, false) } ?? windows.first
-        start?.makeKey()
-        if let startView = start?.contentView as? SelectionView {
-            start?.makeFirstResponder(startView)
-        }
+        let start = activeOverlayWindow(forGlobal: mouse)
+        focusOverlay(start)
+
         if !wasAppActive {
-            NSApp.activate(ignoringOtherApps: true)
-            start?.makeKey()
-            if let startView = start?.contentView as? SelectionView {
-                start?.makeFirstResponder(startView)
+            keyTap = NonActivatingKeyTap.installIfPermitted { [weak self] event in
+                self?.routeOverlayKeyEvent(event) ?? false
             }
         }
+        let activation = ScreenshotFocusPolicy.selectionActivation(
+            wasAppActive: wasAppActive,
+            hasOtherVisibleGtmuxWindows: hasOtherVisibleWindows,
+            nonActivatingKeyTapInstalled: keyTap != nil
+        )
+        switch activation {
+        case .none:
+            break
+        case .cooperativeWithoutAllWindows:
+            NSApp.activate()
+            focusOverlay(start)
+        case .forceWhenNoOtherWindows:
+            NSApp.activate(ignoringOtherApps: true)
+            focusOverlay(start)
+        }
+
         SelectionView.cursor.set()
         for v in views { v.pointerMoved(toGlobal: mouse) }
         installMoveMonitors()
+        installKeyAndFocusGuards()
+    }
+
+    private func activeOverlayWindow(forGlobal mouse: NSPoint = NSEvent.mouseLocation) -> SelectionWindow? {
+        windows.first { NSMouseInRect(mouse, $0.frame, false) } ?? windows.first
+    }
+
+    private func activeSelectionView(forGlobal mouse: NSPoint = NSEvent.mouseLocation) -> SelectionView? {
+        activeOverlayWindow(forGlobal: mouse)?.contentView as? SelectionView ?? views.first
+    }
+
+    private func focusOverlay(_ window: SelectionWindow?) {
+        guard let window else { return }
+        window.makeKey()
+        if let view = window.contentView as? SelectionView {
+            window.makeFirstResponder(view)
+        }
+    }
+
+    /// Routes overlay keyboard events directly to the active `SelectionView` so shortcuts such as
+    /// `S` never leak to or focus another open Gtmux menubar window.
+    @discardableResult
+    func routeOverlayKeyEvent(_ event: NSEvent) -> Bool {
+        guard !finished, let view = activeSelectionView() else { return false }
+        switch event.type {
+        case .keyDown:
+            return view.handleOverlayKeyDown(event)
+        case .keyUp:
+            return view.handleOverlayKeyUp(event)
+        default:
+            return false
+        }
+    }
+
+    private func installKeyAndFocusGuards() {
+        localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
+            guard let self, !self.finished, !self.windows.isEmpty else { return event }
+            if self.routeOverlayKeyEvent(event) {
+                return nil
+            }
+            return event
+        }
+        let keepOverlayKey: () -> Void = { [weak self] in
+            guard let self, !self.finished, !self.windows.isEmpty else { return }
+            if let key = NSApp.keyWindow, self.windows.contains(where: { $0 === key }) {
+                return
+            }
+            self.focusOverlay(self.activeOverlayWindow())
+        }
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { _ in keepOverlayKey() }
+        keyWindowObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification,
+            object: nil,
+            queue: .main
+        ) { note in
+            guard let w = note.object as? NSWindow else { return }
+            if !self.windows.contains(where: { $0 === w }) {
+                keepOverlayKey()
+            }
+        }
     }
 
     private func installMoveMonitors() {
@@ -124,6 +357,31 @@ final class SelectionSession: SelectionViewDelegate {
         }
         globalMoveMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { _ in
             DispatchQueue.main.async(execute: syncPointer)
+        }
+    }
+
+    private func handoffBeforeClosing(_ target: ScreenshotFocusPolicy.HandoffTarget) {
+        switch target {
+        case .externalApp(let pid):
+            if let app = NSRunningApplication(processIdentifier: pid) {
+                NSApp.yieldActivation(to: app)
+                app.activate()
+            }
+        case .ownWindow, .restorePreviousKeyWindow, .none:
+            break
+        }
+    }
+
+    private func handoffAfterClosing(_ target: ScreenshotFocusPolicy.HandoffTarget) {
+        switch target {
+        case .ownWindow(let id):
+            if let targetWindow = NSApp.windows.first(where: { $0.windowNumber == Int(id) }) {
+                targetWindow.makeKeyAndOrderFront(nil)
+            }
+        case .restorePreviousKeyWindow:
+            previousKeyWindow?.makeKey()
+        case .externalApp, .none:
+            break
         }
     }
 
@@ -150,12 +408,14 @@ final class SelectionSession: SelectionViewDelegate {
     func cancel() {
         countdownTask?.cancel()
         countdownTask = nil
+        let target = ScreenshotFocusPolicy.cancelHandoffTarget(
+            wasAppActive: wasAppActive,
+            previousAppPID: previousApp?.processIdentifier,
+            ownPID: ProcessInfo.processInfo.processIdentifier
+        )
+        handoffBeforeClosing(target)
         finish(.cancelled)
-        if !wasAppActive {
-            previousApp?.activate()
-        } else {
-            previousKeyWindow?.makeKey()
-        }
+        handoffAfterClosing(target)
     }
 
     func select(_ rect: CGRect, on display: FrozenDisplay) {
@@ -183,26 +443,44 @@ final class SelectionSession: SelectionViewDelegate {
     }
 
     func selectScrollArea(_ rect: CGRect, on display: FrozenDisplay) {
-        guard let shareable = freeze?.shareable else { return cancel() }
-        close()
-        freeze = nil
-        let out = output
-        Task { @MainActor [weak self] in
-            ScreenshotScrollSession.begin(
-                display: display,
-                localRect: rect,
-                shareable: shareable,
-                output: out,
-                completion: { [weak self] outcome in self?.report(outcome) }
-            )
-        }
+        beginScroll(localRect: rect, on: display, selectedWindow: nil)
     }
 
     func selectScrollWindow(_ info: WindowInfo, on display: FrozenDisplay) {
         let local = SelectionGeometry.local(info.bounds, displayBounds: display.bounds)
             .intersection(CGRect(origin: .zero, size: display.bounds.size))
         guard !local.isNull, local.width >= 32, local.height >= 32 else { return cancel() }
-        selectScrollArea(local, on: display)
+        beginScroll(localRect: local, on: display, selectedWindow: info)
+    }
+
+    private func beginScroll(localRect: CGRect, on display: FrozenDisplay, selectedWindow: WindowInfo?) {
+        guard let frozen = freeze else { return cancel() }
+        let shareable = frozen.shareable
+        let globalRect = localRect.offsetBy(dx: display.bounds.minX, dy: display.bounds.minY)
+        let target = ScreenshotFocusPolicy.scrollHandoffTarget(
+            selectedWindow: selectedWindow,
+            areaGlobalRect: globalRect,
+            windows: frozen.windows,
+            excludingWindowIDs: overlayIDs,
+            previousAppPID: previousApp?.processIdentifier,
+            ownPID: ProcessInfo.processInfo.processIdentifier
+        )
+        // Yield activation to the target scroll app BEFORE ordering out the selection overlay so
+        // AppKit never promotes another open Gtmux menubar window (e.g. gtmux HQ or Preferences).
+        handoffBeforeClosing(target)
+        close()
+        handoffAfterClosing(target)
+        freeze = nil
+        let out = output
+        Task { @MainActor [weak self] in
+            ScreenshotScrollSession.begin(
+                display: display,
+                localRect: localRect,
+                shareable: shareable,
+                output: out,
+                completion: { [weak self] outcome in self?.report(outcome) }
+            )
+        }
     }
 
     private func captureWindowLive(_ info: WindowInfo, scale: CGFloat, fresh: Bool) {
@@ -264,10 +542,16 @@ final class SelectionSession: SelectionViewDelegate {
     }
 
     private func runDelayedCapture(seconds: Int, action: @escaping @MainActor () -> Void) {
+        let target = ScreenshotFocusPolicy.cancelHandoffTarget(
+            wasAppActive: wasAppActive,
+            previousAppPID: previousApp?.processIdentifier,
+            ownPID: ProcessInfo.processInfo.processIdentifier
+        )
+        handoffBeforeClosing(target)
         close()
+        handoffAfterClosing(target)
         // Release full-resolution frozen display buffers before sleeping through the self-timer.
         freeze = nil
-        previousApp?.activate()
         countdownTask = Task { @MainActor [weak self] in
             let badge = CountdownOverlayPanel(seconds: seconds)
             badge.show()
@@ -335,6 +619,20 @@ final class SelectionSession: SelectionViewDelegate {
     }
 
     private func close() {
+        keyTap?.stop()
+        keyTap = nil
+        if let localKeyMonitor {
+            NSEvent.removeMonitor(localKeyMonitor)
+            self.localKeyMonitor = nil
+        }
+        if let activeObserver {
+            NotificationCenter.default.removeObserver(activeObserver)
+            self.activeObserver = nil
+        }
+        if let keyWindowObserver {
+            NotificationCenter.default.removeObserver(keyWindowObserver)
+            self.keyWindowObserver = nil
+        }
         if let localMoveMonitor {
             NSEvent.removeMonitor(localMoveMonitor)
             self.localMoveMonitor = nil
@@ -346,6 +644,7 @@ final class SelectionSession: SelectionViewDelegate {
         for w in windows { w.orderOut(nil) }
         windows.removeAll()
         views.removeAll()
+        overlayIDs.removeAll()
     }
 
     private func report(_ outcome: CaptureOutcome) {
@@ -376,10 +675,13 @@ private final class CountdownOverlayPanel {
         let rect = NSRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2, width: size.width, height: size.height)
         let p = NSPanel(contentRect: rect, styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         p.level = .screenSaver
+        p.isFloatingPanel = true
+        p.hidesOnDeactivate = false
         p.isOpaque = false
         p.backgroundColor = .clear
         p.ignoresMouseEvents = true
-        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.isReleasedWhenClosed = false
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         let box = NSView(frame: NSRect(origin: .zero, size: size))
         box.wantsLayer = true
         box.layer?.backgroundColor = NSColor(white: 0.08, alpha: 0.82).cgColor
@@ -765,10 +1067,27 @@ final class SelectionView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
+        if !handleOverlayKeyDown(event) {
+            super.keyDown(with: event)
+        }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        if !handleOverlayKeyUp(event) {
+            super.keyUp(with: event)
+        }
+    }
+
+    /// Handles selection overlay keyDown shortcuts. Returns `true` when the key was consumed so
+    /// session-level key monitors and non-activating taps never pass it to other Gtmux windows.
+    @discardableResult
+    func handleOverlayKeyDown(_ event: NSEvent) -> Bool {
+        let hasSystemModifier = !event.modifierFlags.intersection([.command, .control, .option]).isEmpty
         switch event.keyCode {
         case 53: // Esc
             session?.cancel()
-        case 49: // Space
+            return true
+        case 49 where !hasSystemModifier: // Space
             if isDraggingArea {
                 panningSpaceHeld = true
                 panLastPointer = pointer
@@ -776,42 +1095,51 @@ final class SelectionView: NSView {
                 // Keep Space toggling windowMode for explicit window lock & backward-compat tests.
                 session?.mode(!windowMode)
             }
-        case 48: // Tab: cycle overlapping windows under the pointer
+            return true
+        case 48 where !hasSystemModifier: // Tab: cycle overlapping windows under the pointer
             if !isDraggingArea && !hoveredCandidates.isEmpty {
                 let delta = event.modifierFlags.contains(.shift) ? -1 : 1
                 hoveredIndex = (hoveredIndex + delta + hoveredCandidates.count) % hoveredCandidates.count
                 hoveredWindow = hoveredCandidates[hoveredIndex]
                 refresh()
             }
-        case 123, 124, 125, 126: // Arrow keys: 1pt / Shift = 10pt nudge
+            return true
+        case 123...126 where !hasSystemModifier: // Arrow keys: 1pt / Shift = 10pt nudge
             let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
             let dx: CGFloat = event.keyCode == 123 ? -step : (event.keyCode == 124 ? step : 0)
             let dy: CGFloat = event.keyCode == 126 ? -step : (event.keyCode == 125 ? step : 0)
             nudge(dx: dx, dy: dy)
+            return true
         default:
+            guard !hasSystemModifier else { return false }
             let ch = event.charactersIgnoringModifiers?.lowercased() ?? ""
-            if ch == "s" && !isDraggingArea {
+            let nonLatinOrEmpty = ch.isEmpty || !ch.allSatisfy(\.isASCII)
+            if (ch == "s" || (nonLatinOrEmpty && event.keyCode == 1)) && !isDraggingArea {
                 let next: CaptureOverlayMode = captureMode == .scroll ? .auto : .scroll
                 session?.setCaptureMode(next)
-            } else if ch == "d" && !isDraggingArea {
+                return true
+            } else if (ch == "d" || (nonLatinOrEmpty && event.keyCode == 2)) && !isDraggingArea {
                 session?.cycleSelfTimer()
-            } else if ch == "a" && !isDraggingArea {
+                return true
+            } else if (ch == "a" || (nonLatinOrEmpty && event.keyCode == 0)) && !isDraggingArea {
                 let next: CaptureOverlayMode = captureMode == .areaOnly ? .auto : .areaOnly
                 session?.setCaptureMode(next)
-            } else if ch == "c" && !isDraggingArea {
+                return true
+            } else if (ch == "c" || (nonLatinOrEmpty && event.keyCode == 8)) && !isDraggingArea {
                 copyCurrentColor()
-            } else {
-                super.keyDown(with: event)
+                return true
             }
+            return false
         }
     }
 
-    override func keyUp(with event: NSEvent) {
+    @discardableResult
+    func handleOverlayKeyUp(_ event: NSEvent) -> Bool {
         if event.keyCode == 49 {
             panningSpaceHeld = false
-        } else {
-            super.keyUp(with: event)
+            return true
         }
+        return false
     }
 
     func nudge(dx: CGFloat, dy: CGFloat) {

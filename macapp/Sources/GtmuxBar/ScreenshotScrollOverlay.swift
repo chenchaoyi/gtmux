@@ -21,6 +21,58 @@ final class ScreenshotScrollState: ObservableObject {
     }
 }
 
+/// Non-activating, non-key floating border panel for scrolling capture so showing the capture
+/// frame never activates Gtmux or raises other open menubar windows.
+final class ScrollOverlayPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    static func makeBorderOverlay(frame: NSRect) -> ScrollOverlayPanel {
+        let w = ScrollOverlayPanel(
+            contentRect: frame,
+            styleMask: [.nonactivatingPanel, .borderless],
+            backing: .buffered,
+            defer: false
+        )
+        w.level = .floating
+        w.isFloatingPanel = true
+        w.hidesOnDeactivate = false
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.hasShadow = false
+        w.ignoresMouseEvents = true
+        w.isReleasedWhenClosed = false
+        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        return w
+    }
+}
+
+/// Non-activating, non-key floating HUD panel for the scrolling capture control bar so clicking
+/// Pause/Auto/Speed/Done/Cancel never activates Gtmux or pulls other menubar windows forward.
+final class ScrollControlPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    static func makeControlBar(frame: NSRect) -> ScrollControlPanel {
+        let panel = ScrollControlPanel(
+            contentRect: frame,
+            styleMask: [.nonactivatingPanel, .borderless],
+            backing: .buffered,
+            defer: false
+        )
+        panel.level = .floating
+        panel.isFloatingPanel = true
+        panel.hidesOnDeactivate = false
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        return panel
+    }
+}
+
 /// Interactive vertical downward scrolling capture controller.
 /// Streams the chosen display region or window through `ScrollingCaptureEngine`,
 /// drives optional Accessibility-gated `AutoScroller` with instant user takeover,
@@ -34,8 +86,8 @@ final class ScreenshotScrollSession {
     private let state: ScreenshotScrollState
     private let output: URL
     private let completion: (CaptureOutcome) -> Void
-    private var frameWindow: NSWindow?
-    private var barWindow: NSPanel?
+    private var frameWindow: ScrollOverlayPanel?
+    private var barWindow: ScrollControlPanel?
     private var barHost: NSHostingView<ScreenshotScrollBarView>?
     private var barLayoutContext: (regionCenterX: CGFloat, regionBottomY: CGFloat, regionTopY: CGFloat, safeFrame: NSRect)?
     private var barSizeCancellable: AnyCancellable?
@@ -280,13 +332,7 @@ final class ScreenshotScrollSession {
             width: localRect.width + 4,
             height: localRect.height + 4
         )
-        let w = NSWindow(contentRect: cocoaRect, styleMask: .borderless, backing: .buffered, defer: false)
-        w.level = .floating
-        w.isOpaque = false
-        w.backgroundColor = .clear
-        w.hasShadow = false
-        w.ignoresMouseEvents = true
-        w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        let w = ScrollOverlayPanel.makeBorderOverlay(frame: cocoaRect)
         let border = NSView(frame: NSRect(origin: .zero, size: cocoaRect.size))
         border.wantsLayer = true
         border.layer?.borderColor = ScreenshotSelector.brand.cgColor
@@ -358,17 +404,7 @@ final class ScreenshotScrollSession {
             regionTopY: regionTopY,
             safeFrame: screenFrame
         )
-        let panel = NSPanel(
-            contentRect: initialFrame,
-            styleMask: [.nonactivatingPanel, .borderless],
-            backing: .buffered,
-            defer: false
-        )
-        panel.level = .floating
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        let panel = ScrollControlPanel.makeControlBar(frame: initialFrame)
         panel.contentView = host
         panel.orderFrontRegardless()
         barWindow = panel

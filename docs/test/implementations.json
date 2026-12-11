@@ -7061,14 +7061,18 @@
       "SOF-001",
       "SOF-002",
       "SOF-003",
-      "SOF-004"
+      "SOF-004",
+      "SSF-003",
+      "SSF-004"
     ],
     "selectors": [
       "testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll",
       "testSOF001_AutoHoverReadoutTracksLivePointerCoordinatesAndFollowsCursor",
       "testSOF002_SelectorPreservesOwnWindowsAndUsesNonActivatingOverlayPanel",
       "testSOF003_TopModePillClearsCameraNotchAndMeasuresChineseHintsWithoutClipping",
-      "testSOF004_LiveColorHexFollowsCrosshairAndKeyCCopiesToPasteboard"
+      "testSOF004_LiveColorHexFollowsCrosshairAndKeyCCopiesToPasteboard",
+      "testSSF003_FocusPolicySKeyRoutingAndScrollHandoffProtectMenubarWindows",
+      "testSSF004_ScrollOverlayAndControlBarPanelsAreNonActivatingAndStayVisibleWhenInactive"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotSourceMappingTests.swift": {
@@ -7217,13 +7221,17 @@
   "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift": {
     "cases": [
       "SMU-002",
-      "MSH-002"
+      "MSH-002",
+      "SSF-001",
+      "SSF-002"
     ],
     "selectors": [
       "testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome",
       "testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates",
       "testMSH002_StickyFooterRequiresTwoScrolledFramesIgnoresUniformMarginsAndTracksShrink",
-      "testMSH002_ScrollingCaptureEngineConcurrentStopAndCancelAreRaceSafe"
+      "testMSH002_ScrollingCaptureEngineConcurrentStopAndCancelAreRaceSafe",
+      "testSSF001_ScrollStitcherEliminatesPeriodicBottomRoundedCornerNotches",
+      "testSSF002_FixedSidebarAndSparsePageRecoverExactOffsetsAndAvoidSidebarRepetition"
     ]
   },
   "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift": {

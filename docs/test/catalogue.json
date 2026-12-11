@@ -39712,7 +39712,7 @@
       "sha256": "bb338744bc35e6f8046f0bda00d3b7dc7edf7b1188c8754e5facfe49f0c6d210"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift": {
-      "sha256": "21890c1aafb49c1f784a5e996d5bceb254279dd12dbde54929d979da3f8ad744",
+      "sha256": "5c3635cfb2a29cb02fc8bbd4ed1f3828cad4786424c9a204b9f240da9877b404",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -39811,7 +39811,7 @@
           "name": "testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004,SSF-003,SSF-004"
         },
         {
           "id": "MAP-99e416c67e1f",
@@ -39820,7 +39820,7 @@
           "name": "testSOF001_AutoHoverReadoutTracksLivePointerCoordinatesAndFollowsCursor",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004,SSF-003,SSF-004"
         },
         {
           "id": "MAP-f549f7750441",
@@ -39829,7 +39829,7 @@
           "name": "testSOF002_SelectorPreservesOwnWindowsAndUsesNonActivatingOverlayPanel",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004,SSF-003,SSF-004"
         },
         {
           "id": "MAP-b281c4b92bb3",
@@ -39838,7 +39838,7 @@
           "name": "testSOF003_TopModePillClearsCameraNotchAndMeasuresChineseHintsWithoutClipping",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004,SSF-003,SSF-004"
         },
         {
           "id": "MAP-cbe98067effa",
@@ -39847,7 +39847,25 @@
           "name": "testSOF004_LiveColorHexFollowsCrosshairAndKeyCCopiesToPasteboard",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004"
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004,SSF-003,SSF-004"
+        },
+        {
+          "id": "MAP-0dae07a8d3da",
+          "line": 300,
+          "kind": "reviewed-selector",
+          "name": "testSSF003_FocusPolicySKeyRoutingAndScrollHandoffProtectMenubarWindows",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004,SSF-003,SSF-004"
+        },
+        {
+          "id": "MAP-8efcfafb478c",
+          "line": 421,
+          "kind": "reviewed-selector",
+          "name": "testSSF004_ScrollOverlayAndControlBarPanelsAreNonActivatingAndStayVisibleWhenInactive",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-003,SOF-001,SOF-002,SOF-003,SOF-004,SSF-003,SSF-004"
         }
       ]
     },
@@ -81001,7 +81019,7 @@
           "name": "testSMU002_VerticalStitchExcludesScrollbarsAndDeduplicatesStickyChrome",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-002,MSH-002"
+          "design": "SMU-002,MSH-002,SSF-001,SSF-002"
         },
         {
           "id": "MAP-46897430e15e",
@@ -81010,7 +81028,7 @@
           "name": "testSMU002_HeightCapAndAutoScrollerAccessibilityAndTakeoverGates",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-002,MSH-002"
+          "design": "SMU-002,MSH-002,SSF-001,SSF-002"
         },
         {
           "id": "MAP-52ee2e1c697e",
@@ -81019,7 +81037,7 @@
           "name": "testMSH002_StickyFooterRequiresTwoScrolledFramesIgnoresUniformMarginsAndTracksShrink",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-002,MSH-002"
+          "design": "SMU-002,MSH-002,SSF-001,SSF-002"
         },
         {
           "id": "MAP-6dcbe4a21b1f",
@@ -81028,10 +81046,28 @@
           "name": "testMSH002_ScrollingCaptureEngineConcurrentStopAndCancelAreRaceSafe",
           "dynamic": false,
           "layer": "L1",
-          "design": "SMU-002,MSH-002"
+          "design": "SMU-002,MSH-002,SSF-001,SSF-002"
+        },
+        {
+          "id": "MAP-7e9222b7c974",
+          "line": 356,
+          "kind": "reviewed-selector",
+          "name": "testSSF001_ScrollStitcherEliminatesPeriodicBottomRoundedCornerNotches",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-002,MSH-002,SSF-001,SSF-002"
+        },
+        {
+          "id": "MAP-055d0d5cd871",
+          "line": 396,
+          "kind": "reviewed-selector",
+          "name": "testSSF002_FixedSidebarAndSparsePageRecoverExactOffsetsAndAvoidSidebarRepetition",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SMU-002,MSH-002,SSF-001,SSF-002"
         }
       ],
-      "sha256": "b33a3519f7e364ea87e2d6c58d38428ba493d48aaef8407b0919446296a186e8"
+      "sha256": "4b6031cafbd018563e29e1a41b2f84475a4392a3b4a4f32ee0c7b723c82189d5"
     },
     "macapp/Tests/GtmuxScreenshotTests/SelectionAndCacheTests.swift": {
       "layer": "L1",

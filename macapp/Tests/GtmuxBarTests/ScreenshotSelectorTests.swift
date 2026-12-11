@@ -297,6 +297,148 @@ final class ScreenshotSelectorTests: XCTestCase {
         XCTAssertTrue(v.readoutColorHex?.contains("#FFFF00") == true)
     }
 
+    func testSSF003_FocusPolicySKeyRoutingAndScrollHandoffProtectMenubarWindows() throws {
+        // 1. Activation policy never calls force activation when other Gtmux windows are open or key tap is active.
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.selectionActivation(
+                wasAppActive: true,
+                hasOtherVisibleGtmuxWindows: true,
+                nonActivatingKeyTapInstalled: false
+            ),
+            .none
+        )
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.selectionActivation(
+                wasAppActive: false,
+                hasOtherVisibleGtmuxWindows: true,
+                nonActivatingKeyTapInstalled: true
+            ),
+            .none,
+            "when non-activating key tap is installed, Gtmux must never activate or raise other windows"
+        )
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.selectionActivation(
+                wasAppActive: false,
+                hasOtherVisibleGtmuxWindows: true,
+                nonActivatingKeyTapInstalled: false
+            ),
+            .cooperativeWithoutAllWindows,
+            "with other open Gtmux windows, fallback activation must avoid activateAllWindows"
+        )
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.selectionActivation(
+                wasAppActive: false,
+                hasOtherVisibleGtmuxWindows: false,
+                nonActivatingKeyTapInstalled: false
+            ),
+            .forceWhenNoOtherWindows
+        )
+
+        // 2. Scroll handoff resolves the target app BEFORE closing overlay so AppKit never jumps to Gtmux HQ/Settings.
+        let ownPID: pid_t = 42
+        let chromePID: pid_t = 500
+        let chrome = WindowInfo(id: 10, bounds: CGRect(x: 0, y: 0, width: 1200, height: 800), layer: 0, pid: chromePID, title: "Chrome")
+        let hq = WindowInfo(id: 11, bounds: CGRect(x: 100, y: 100, width: 900, height: 600), layer: 0, pid: ownPID, title: "gtmux HQ")
+
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.scrollHandoffTarget(
+                selectedWindow: chrome,
+                areaGlobalRect: chrome.bounds,
+                windows: [chrome, hq],
+                excludingWindowIDs: [999],
+                previousAppPID: ownPID,
+                ownPID: ownPID
+            ),
+            .externalApp(pid: chromePID)
+        )
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.scrollHandoffTarget(
+                selectedWindow: nil,
+                areaGlobalRect: CGRect(x: 200, y: 200, width: 400, height: 400),
+                windows: [chrome, hq],
+                excludingWindowIDs: [999],
+                previousAppPID: ownPID,
+                ownPID: ownPID
+            ),
+            .externalApp(pid: chromePID),
+            "dragging a scroll area over Chrome must hand off to Chrome even when started from Gtmux menubar"
+        )
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.scrollHandoffTarget(
+                selectedWindow: hq,
+                areaGlobalRect: hq.bounds,
+                windows: [hq, chrome],
+                excludingWindowIDs: [999],
+                previousAppPID: chromePID,
+                ownPID: ownPID
+            ),
+            .ownWindow(id: hq.id)
+        )
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.scrollHandoffTarget(
+                selectedWindow: nil,
+                areaGlobalRect: CGRect(x: 1300, y: 900, width: 100, height: 100),
+                windows: [chrome, hq],
+                excludingWindowIDs: [999],
+                previousAppPID: chromePID,
+                ownPID: ownPID
+            ),
+            .externalApp(pid: chromePID)
+        )
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.cancelHandoffTarget(wasAppActive: false, previousAppPID: chromePID, ownPID: ownPID),
+            .externalApp(pid: chromePID)
+        )
+        XCTAssertEqual(
+            ScreenshotFocusPolicy.cancelHandoffTarget(wasAppActive: true, previousAppPID: ownPID, ownPID: ownPID),
+            .restorePreviousKeyWindow
+        )
+
+        // 3. Pressing S (plain or non-Latin keyCode 1) is consumed by SelectionView; Command+S is ignored.
+        let (v, w, rec) = try overlay(windows: [chrome, hq])
+        XCTAssertTrue(v.handleOverlayKeyDown(key(1, "s", in: w)))
+        XCTAssertEqual(rec.captureModes, [.scroll])
+        v.captureMode = .scroll
+
+        let nonLatinS = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: w.windowNumber, context: nil, characters: "ы",
+            charactersIgnoringModifiers: "ы", isARepeat: false, keyCode: 1
+        )!
+        XCTAssertTrue(v.handleOverlayKeyDown(nonLatinS))
+        XCTAssertEqual(rec.captureModes, [.scroll, .auto])
+        v.captureMode = .auto
+
+        let cmdS = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [.command], timestamp: 0,
+            windowNumber: w.windowNumber, context: nil, characters: "s",
+            charactersIgnoringModifiers: "s", isARepeat: false, keyCode: 1
+        )!
+        XCTAssertFalse(v.handleOverlayKeyDown(cmdS), "Command+S must not toggle scroll capture mode")
+        XCTAssertEqual(rec.captureModes, [.scroll, .auto])
+    }
+
+    @MainActor func testSSF004_ScrollOverlayAndControlBarPanelsAreNonActivatingAndStayVisibleWhenInactive() {
+        let border = ScrollOverlayPanel.makeBorderOverlay(frame: NSRect(x: 100, y: 100, width: 500, height: 400))
+        let bar = ScrollControlPanel.makeControlBar(frame: NSRect(x: 150, y: 40, width: 380, height: 48))
+
+        for panel in [border as NSPanel, bar as NSPanel] {
+            XCTAssertTrue(panel.styleMask.contains(.nonactivatingPanel))
+            XCTAssertTrue(panel.styleMask.contains(.borderless))
+            XCTAssertFalse(panel.canBecomeKey)
+            XCTAssertFalse(panel.canBecomeMain)
+            XCTAssertFalse(panel.hidesOnDeactivate, "scroll overlay chrome must remain visible while target app stays active")
+            XCTAssertTrue(panel.isFloatingPanel)
+            XCTAssertEqual(panel.level, .floating)
+            XCTAssertTrue(panel.collectionBehavior.contains(.canJoinAllSpaces))
+            XCTAssertTrue(panel.collectionBehavior.contains(.fullScreenAuxiliary))
+            XCTAssertTrue(panel.collectionBehavior.contains(.stationary))
+            XCTAssertTrue(panel.collectionBehavior.contains(.ignoresCycle))
+        }
+        XCTAssertTrue(border.ignoresMouseEvents)
+        XCTAssertTrue(bar.becomesKeyOnlyIfNeeded)
+    }
+
     // MARK: helpers
 
     /// Red, blue over green, yellow: four quadrants, top-left origin as a screen reads.
