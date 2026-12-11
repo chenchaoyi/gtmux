@@ -120,18 +120,18 @@ func LoadOverrides() (map[string]CategoryOverride, error) {
 func SetOverride(about, mode, reason string, now int64) (map[string]CategoryOverride, error) {
 	key := strings.ToLower(strings.TrimSpace(about))
 	if key == "" {
-		return nil, errors.New("advice: category (about) is required")
+		return nil, fmt.Errorf("%w: category (about) is required", ErrInvalidInput)
 	}
 	if len(key) > aboutMax {
-		return nil, fmt.Errorf("advice: about exceeds %d bytes", aboutMax)
+		return nil, fmt.Errorf("%w: about exceeds %d bytes", ErrInvalidInput, aboutMax)
 	}
 	normMode, ok := NormalizeOverrideMode(mode)
 	if !ok {
-		return nil, fmt.Errorf("advice: unknown override mode %q (want auto, normal, or quiet)", mode)
+		return nil, fmt.Errorf("%w: unknown override mode %q (want auto, normal, or quiet)", ErrInvalidInput, mode)
 	}
 	reason = strings.TrimSpace(reason)
 	if len(reason) > wordsMax {
-		return nil, fmt.Errorf("advice: reason exceeds %d bytes", wordsMax)
+		return nil, fmt.Errorf("%w: reason exceeds %d bytes", ErrInvalidInput, wordsMax)
 	}
 	if now <= 0 {
 		now = Now()
@@ -141,7 +141,7 @@ func SetOverride(about, mode, reason string, now int64) (map[string]CategoryOver
 	err := withAdviceLock(func() error {
 		cur, err := LoadOverrides()
 		if err != nil {
-			cur = map[string]CategoryOverride{}
+			return fmt.Errorf("advice: cannot update overrides because %s is corrupt: %w", OverridesPath(), err)
 		}
 		if normMode == OverrideAuto {
 			delete(cur, key)
@@ -183,6 +183,9 @@ func ExpireStale(now, ttlSec int64) (int, error) {
 	}
 	words := fmt.Sprintf("auto-expired after %dd", days)
 
+	if _, err := os.Stat(Path()); errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
 	expired := 0
 	err := withAdviceLock(func() error {
 		live, err := List()
@@ -244,9 +247,16 @@ func ApplyOverrides(stats []AboutStats, overrides map[string]CategoryOverride) [
 		case OverrideQuiet:
 			st.ShouldThrottle = true
 			st.EligibleForL3 = false
+			st.ThrottleRecovered = false
+			st.HoldState = HoldStateHold
+			st.HoldReason = "user-override"
 			st.EffectiveMode = EffectiveModeQuiet
 		case OverrideNormal:
 			st.ShouldThrottle = false
+			st.EligibleForL3 = false
+			st.ThrottleRecovered = false
+			st.HoldState = HoldStateHold
+			st.HoldReason = "user-override"
 			st.EffectiveMode = EffectiveModeNormal
 		}
 	}

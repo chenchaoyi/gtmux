@@ -648,14 +648,14 @@ Across Web, macOS, iPhone, and iPad, workspace overview and HQ hub views SHALL p
 
 #### Scenario: Overview payload summarizes Blocking and Suggestions counts
 - **WHEN** `GET /api/hq/workspace` or `gtmux hq workspace list --overview --json` builds the workspace overview with open human-input matters and active proposals
-- **THEN** `overview.decisions.blocking_count` equals the number of blocking human-input matters, `overview.decisions.suggestions_count` equals the number of active proposals, and `overview.decisions.total_count` equals their sum
+- **THEN** `overview.decisions.blocking_count` equals the total count of open blocking human-input matters (not capped by the 3-item `human_input` preview slice), `overview.decisions.suggestions_count` equals the number of active proposals, and `overview.decisions.total_count` equals their sum
 
 #### Scenario: Web, macOS, and Mobile render Blocking above HQ Suggestions
 - **WHEN** a workspace snapshot contains both blocking `needs-input` matters and active `proposals`
 - **THEN** Web (`app.js` / `hq-matter.js`), macOS (`HQWorkspaceOverview`), and Mobile/iPad (`HQOverview`) render the Blocking section before the HQ Suggestions section in visual and DOM/accessibility order
 
 ### Requirement: Owner HQ Calibration API exposes scorecard, user overrides, and omission reporting
-The owner-authenticated server SHALL expose `GET /api/hq/calibration`, `POST /api/hq/calibration/override`, and `POST /api/hq/calibration/omission`, paired with `gtmux hq calibration [status|override|omission]` in CLI, allowing users across Web, macOS, and Mobile/iPad to inspect per-category judgment metrics, override category proactivity (`auto` | `normal` | `quiet`), report missed alerts (`omission`), and promote feedback items into Knowledge Base preferences.
+The owner-authenticated server SHALL expose `GET /api/hq/calibration`, `POST /api/hq/calibration/override`, and `POST /api/hq/calibration/omission`, paired with `gtmux hq calibration [status|override|omission]` in CLI, allowing users across Web, macOS, and Mobile/iPad to inspect per-category judgment metrics, override category proactivity (`auto` | `normal` | `quiet`), report missed alerts (`omission`), and queue feedback items as Knowledge Base capture candidates (`best-practices` for `taken`, `corrections` for `declined`/`omission`). All proactive and calibration HTTP endpoints SHALL set `Cache-Control: no-store` and return JSON `{"error":"..."}` envelopes on errors.
 
 #### Scenario: User overrides a category to quiet or force-active and sees immediate effect
 - **WHEN** the owner sends `POST /api/hq/calibration/override` with `{ "about": "hygiene", "mode": "quiet", "reason": "No weekend reminders" }`

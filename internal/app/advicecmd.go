@@ -94,10 +94,16 @@ func CmdAdvice(args []string) int {
 			since = v
 		case strings.HasPrefix(a, "--since="):
 			since = strings.TrimPrefix(a, "--since=")
-		case a == "--limit":
-			v, ok := take(&i, a)
-			if !ok {
-				return 2
+		case a == "--limit" || strings.HasPrefix(a, "--limit="):
+			var v string
+			if a == "--limit" {
+				var ok bool
+				v, ok = take(&i, a)
+				if !ok {
+					return 2
+				}
+			} else {
+				v = strings.TrimPrefix(a, "--limit=")
 			}
 			n, err := strconv.Atoi(v)
 			if err != nil || n <= 0 {
@@ -113,10 +119,16 @@ func CmdAdvice(args []string) int {
 			openOnly = true
 		case a == "--expire-stale":
 			expireStale = true
-		case a == "--days":
-			v, ok := take(&i, a)
-			if !ok {
-				return 2
+		case a == "--days" || strings.HasPrefix(a, "--days="):
+			var v string
+			if a == "--days" {
+				var ok bool
+				v, ok = take(&i, a)
+				if !ok {
+					return 2
+				}
+			} else {
+				v = strings.TrimPrefix(a, "--days=")
 			}
 			n, err := strconv.Atoi(v)
 			if err != nil || n <= 0 {
@@ -152,11 +164,16 @@ func CmdAdvice(args []string) int {
 
 	switch {
 	case expireStale:
+		if !adviceGate() {
+			return 1
+		}
 		expired, err := advice.ExpireStale(advice.Now(), int64(expireDays)*86400)
 		if err != nil {
+			diag.Did("act.advice", "", diag.Failed, "stale advice expiry failed", "error", err)
 			i18n.Sae("gtmux advice: "+err.Error(), "gtmux advice: "+err.Error())
 			return 1
 		}
+		diag.Did("act.advice", "", diag.OK, "expired stale open advice", "expired", expired, "days", expireDays)
 		if jsonOut {
 			b, _ := json.Marshal(struct {
 				Expired int `json:"expired"`
@@ -401,7 +418,7 @@ func adviceUsage() int {
 	i18n.Say(`usage: gtmux advice
   advice "<what you advised>" [--why "<reason>"] [--about "<cat>"] [--harm low|medium|high]
   advice --omission "<what was missed>" [--why "<detail>"] [--about "<cat>"] [--harm low|medium|high]
-  advice <id> --taken | --declined [--words "<their answer>"] | --moot
+  advice <id> --taken | --declined [--words "<their answer>"] | --moot | --omission
   advice [--open] [--limit N] [--json]      # what was advised, newest first
   advice --tally [--since 30d|12h|all] [--json]
   advice --expire-stale [--days 7] [--json]  # mark open advice older than N days moot
@@ -413,7 +430,7 @@ func adviceUsage() int {
 		`用法：gtmux advice
   advice "<你建议了什么>" [--why "<依据>"] [--about "<类别>"] [--harm low|medium|high]
   advice --omission "<漏报了什么>" [--why "<详情>"] [--about "<类别>"] [--harm low|medium|high]
-  advice <id> --taken | --declined [--words "<他的原话>"] | --moot
+  advice <id> --taken | --declined [--words "<他的原话>"] | --moot | --omission
   advice [--open] [--limit N] [--json]      # 提过的建议，最新的在前
   advice --tally [--since 30d|12h|all] [--json]
   advice --expire-stale [--days 7] [--json]  # 自动归档超过 N 天的过期待定建议

@@ -130,3 +130,15 @@ func TestPHP5005_PlaybookV84TeachesSilentEvoPhase5(t *testing.T) {
 		}
 	}
 }
+
+func TestSCV001SelectSilentSpotChecksSkipsUserMutedCategory(t *testing.T) {
+	now := int64(1_800_000_000)
+	stats := []advice.AboutStats{
+		{About: "hygiene", ShouldThrottle: true, UserOverride: advice.OverrideQuiet, EffectiveMode: advice.EffectiveModeQuiet},
+		{About: "momentum", ShouldThrottle: true, Taken: 1, Declined: 5, EffectiveMode: advice.EffectiveModeThrottled},
+	}
+	targets := SelectSilentSpotChecks(stats, nil, "%1", now, 2)
+	if len(targets) != 1 || targets[0].Target != "momentum" {
+		t.Fatalf("expected only auto-throttled momentum spot-checked (skipping user-muted hygiene), got %+v", targets)
+	}
+}

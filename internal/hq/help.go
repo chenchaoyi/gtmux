@@ -42,6 +42,7 @@ func HelpFlags() []HelpFlag {
 		{Name: "--lang en|zh", EN: "Set the HQ playbook language (space syntax)", ZH: "设置 HQ 守则语言（参数使用空格分隔）", Values: []string{"en", "zh"}, section: 4},
 		{Name: "--json", EN: "JSON output with --board or --records", ZH: "与 --board 或 --records 一起输出 JSON", section: 4},
 		{Name: "proposals --help", EN: "List, create or act on non-blocking HQ proposals", ZH: "查看、创建或处置 HQ 非阻塞主动提案", section: 4},
+		{Name: "calibration --help", EN: "Inspect HQ calibration scorecard, category overrides and omissions", ZH: "查看 HQ 校准成绩单、分类覆盖与漏报反馈", section: 4},
 		{Name: "notify --help", EN: "Send a gated HQ dynamic summary push (hq-highlight)", ZH: "发送受门控的 HQ 动态摘要推送（hq-highlight）", section: 4},
 		{Name: "--memory", EN: "Alias for --records", ZH: "--records 的旧名称", section: 4},
 		{Name: "--plain", EN: "Export without encryption", ZH: "导出不加密的备份", section: 4},

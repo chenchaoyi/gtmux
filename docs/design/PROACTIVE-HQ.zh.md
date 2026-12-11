@@ -158,7 +158,7 @@ flowchart TB
 在 CLI（`gtmux hq proposals`）、macOS、移动端与 Web 上，用户决策统一遵循两层优先级结构（`Overview.decisions`：`blocking_count`、`suggestions_count`、`total_count`，详见 [UNIFIED-DECISIONS-AND-CALIBRATION.zh.md](UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)）：
 - **第一层——阻塞待决（`Needs Input` / `阻塞待决`）**在视觉与 DOM/无障碍顺序中**始终严格置于第二层——HQ 建议（`Proposals` / `HQ 建议`）之上**。
 - 提案字段：`id`、`category`（`neglect | momentum | hygiene | autonomy_upgrade`）、`project`、`matter_id`、`summary`、`why_now`、`evidence_refs`、`proposed_action`、`autonomy_level`、`reversibility`、`harm_tier`（`low | medium | high`，默认等效 `medium`；活跃提案按可预防伤害降序置顶）、`status`、`created_at`、`expires_at`、`decided_at`、`decision_reason`、`defer_until`、`advice_id`。
-- 四键闭环：**批准执行** / **延后提醒** / **忽略（支持内联可选短原因）** / **以后同类自动做（仅限 ≤L2 可逆动作）**，结果自动回流 `advice.jsonl`（并在「知识与调教 → HQ 调教」展示）与 KB `preferences`，超时过期的提案自动回写关联 `advice_id` 为 `moot`。Web、移动端与 macOS 仅在 `harm_tier == "high"` 时克制展示「高影响 / High impact」标签。
+- 四键闭环：**批准执行** / **延后提醒** / **忽略（支持内联可选短原因）** / **以后同类自动做（仅限 ≤L2 可逆动作）**，结果自动回流 `advice.jsonl`（并在「知识与调教 → HQ 调教」展示）与 KB `kind: preference`，超时过期的提案自动回写关联 `advice_id` 为 `moot`。Web、移动端与 macOS 仅在 `harm_tier == "high"` 时克制展示「高影响 / High impact」标签。
 
 ---
 

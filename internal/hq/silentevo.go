@@ -191,7 +191,7 @@ func SelectSilentSpotChecks(stats []advice.AboutStats, panes []radar.Pane, hqPan
 	var cands []candidate
 	seenCat := map[string]bool{}
 	for _, st := range stats {
-		if !st.ShouldThrottle || st.About == "" || seenCat[st.About] {
+		if !st.ShouldThrottle || st.UserOverride == advice.OverrideQuiet || st.About == "" || seenCat[st.About] {
 			continue
 		}
 		seenCat[st.About] = true

@@ -2,6 +2,7 @@ package hqworkspace
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 )
 
@@ -105,5 +106,49 @@ func TestUDC003OverviewDecisionsSummary(t *testing.T) {
 	ov := BuildOverview(d, now)
 	if ov.Decisions.BlockingCount != 1 || ov.Decisions.SuggestionsCount != 1 || ov.Decisions.TotalCount != 2 {
 		t.Fatalf("unexpected unified Decisions summary: %+v", ov.Decisions)
+	}
+}
+
+func TestSCV002OverviewDecisionsBlockingCountNotCappedAtThree(t *testing.T) {
+	store := New(t.TempDir())
+	now := int64(1_800_000_000)
+	for i := 0; i < 2; i++ {
+		if _, err := store.CreateProposal(ProposalInput{
+			Category:       ProposalCategoryHygiene,
+			Summary:        fmt.Sprintf("Proposal %d", i+1),
+			WhyNow:         "reason",
+			ProposedAction: "echo ok",
+			AutonomyLevel:  "L1",
+			Reversibility:  ProposalReversible,
+		}, now-int64(i+1)*60); err != nil {
+			t.Fatalf("create proposal %d: %v", i, err)
+		}
+	}
+	d, err := store.Read()
+	if err != nil {
+		t.Fatalf("read store: %v", err)
+	}
+	for i := 0; i < 5; i++ {
+		id := fmt.Sprintf("m-block-%d", i+1)
+		d.Matters[id] = Matter{
+			ID:        id,
+			Title:     fmt.Sprintf("Blocking decision %d", i+1),
+			State:     "needs-input",
+			CreatedAt: now - int64(500-i*10),
+			UpdatedAt: now - int64(100-i*10),
+			UserInput: &UserInput{
+				ID:     fmt.Sprintf("u-%d", i+1),
+				Kind:   "decision",
+				Prompt: "Approve?",
+				At:     now - int64(100-i*10),
+			},
+		}
+	}
+	ov := BuildOverview(d, now)
+	if len(ov.HumanInput) != 3 {
+		t.Fatalf("expected HumanInput preview capped at 3, got %d", len(ov.HumanInput))
+	}
+	if ov.Decisions.BlockingCount != 5 || ov.Decisions.SuggestionsCount != 2 || ov.Decisions.TotalCount != 7 {
+		t.Fatalf("expected Decisions={5,2,7}, got %+v", ov.Decisions)
 	}
 }

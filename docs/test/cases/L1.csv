@@ -22,8 +22,9 @@ MAP-7e24d691b8c0,L1,Go core / CLI / server,internal/advice/advice_test.go,168,re
 MAP-0da1411772a9,L1,go:internal,internal/advice/calibration_pbt_test.go,10,reviewed-selector,TestPBT027_AdviceCalibrationConservationMutualExclusionAndMonotonicity,False,PBT-027
 MAP-50b4aa3c7c38,L1,go:internal,internal/advice/calibration_test.go,8,reviewed-selector,TestPHP4002_CategoryCalibrationThrottleAndL3Graduation,False,PHP4-002
 MAP-fe81bf8a17f0,L1,go:internal,internal/advice/core_hardening_test.go,15,reviewed-selector,TestCQH008FromHQHomeSymlinkSubtreeAndFlockSerialization,False,CQH-008
-MAP-0b3b433e4997,L1,go:internal,internal/advice/overrides_test.go,7,reviewed-selector,TestUDC001ExpireStaleIdempotent,False,"UDC-001,UDC-002"
-MAP-49dfc7d67cb9,L1,go:internal,internal/advice/overrides_test.go,65,reviewed-selector,TestUDC002OverridesAndCalibrationSnapshot,False,"UDC-001,UDC-002"
+MAP-0b3b433e4997,L1,go:internal,internal/advice/overrides_test.go,9,reviewed-selector,TestUDC001ExpireStaleIdempotent,False,"UDC-001,UDC-002,SCV-001"
+MAP-49dfc7d67cb9,L1,go:internal,internal/advice/overrides_test.go,67,reviewed-selector,TestUDC002OverridesAndCalibrationSnapshot,False,"UDC-001,UDC-002,SCV-001"
+MAP-c2f45b62e9c5,L1,go:internal,internal/advice/overrides_test.go,140,reviewed-selector,TestSCV001OverridesStateIsolationMarkIfOpenAndCorruptGuard,False,"UDC-001,UDC-002,SCV-001"
 MAP-4c801120b446,L1,go:internal,internal/advice/pbt_test.go,11,reviewed-selector,TestPBT019_AdviceConservationAndThrottleCircuitBreaker,False,PBT-019
 MAP-cd01a113a2c1,L1,go:internal,internal/advice/silentevo_pbt_test.go,10,reviewed-selector,TestPBT030_AdviceOmissionRecoveryDualWindowAndHarmConservation,False,PBT-030
 MAP-a226c85df8a3,L1,go:internal,internal/advice/silentevo_test.go,8,reviewed-selector,TestPHP5001_AdviceHarmWeightsDualWindowHoldAndOmissionRecovery,False,PHP5-001
@@ -347,6 +348,8 @@ LEG-5641587aed04,L1,Go core / CLI / server,internal/app/hooksilence_test.go,26,T
 LEG-b54c9bdc958c,L1,Go core / CLI / server,internal/app/hooksilence_test.go,35,Test,TestAQuietPaneIsNotReported,False,legacy-not-retrospectively-reviewed
 LEG-19d6ceb43769,L1,Go core / CLI / server,internal/app/hooksilence_test.go,44,Test,TestARecentEventIsEnough,False,legacy-not-retrospectively-reviewed
 LEG-b4c53a66c7ba,L1,Go core / CLI / server,internal/app/hooksilence_test.go,56,Test,TestEventsReadGivesThePaneItsNewest,False,legacy-not-retrospectively-reviewed
+MAP-fcc8a463ab56,L1,go:internal,internal/app/hq_calibration_cli_test.go,45,reviewed-selector,TestSCV001ReconcileExpiredProposalAdvicePreservesTakenAndWrapsBadRequest,False,"SCV-001,SCV-004"
+MAP-4d7c18205099,L1,go:internal,internal/app/hq_calibration_cli_test.go,113,reviewed-selector,TestSCV004CLIHelpAdviceGateAndCalibrationArgParsing,False,"SCV-001,SCV-004"
 MAP-7addc3ca5e50,L1,go:internal,internal/app/hq_proactive_p5_test.go,34,reviewed-selector,TestPHP5004_CLIAdviceHarmOmissionTallyAndProposalHarmFlag,False,PHP5-004
 MAP-88029b55c0dc,L1,go:internal,internal/app/hq_runtime_wiring_test.go,12,reviewed-selector,TestPHRW001_SendAndReapL2FlagParsingAndYieldGuard,False,"PHRW-001,PHRW-004"
 MAP-507316054705,L1,go:internal,internal/app/hq_runtime_wiring_test.go,49,reviewed-selector,TestPHRW004_HQProposalsAndNotifyHelpExitZero,False,"PHRW-001,PHRW-004"
@@ -1631,8 +1634,9 @@ LEG-e6004e9a4645,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,474,Te
 LEG-c2edb58b53b2,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,502,Test,TestSelfRotateJournalsTheSessionChain,False,legacy-not-retrospectively-reviewed
 MAP-c2b2014b4fa6,L1,Go core / CLI / server,internal/hq/selfrotate_test.go,540,reviewed-selector,TestDUX004SessionHealthAutoRotateAndStuck,False,DUX-004
 MAP-42184f5135f4,L1,go:internal,internal/hq/silentevo_pbt_test.go,12,reviewed-selector,TestPBT030_VoIFocusMonotonicityAndBoundedSilentSpotChecks,False,PBT-030
-MAP-84c0b656c1f2,L1,go:internal,internal/hq/silentevo_test.go,12,reviewed-selector,TestPHP5003_VoISpotCheckPassiveOmissionAndMaintenanceHints,False,"PHP5-003,PHP5-005"
-MAP-1f2094cdfbbe,L1,go:internal,internal/hq/silentevo_test.go,114,reviewed-selector,TestPHP5005_PlaybookV84TeachesSilentEvoPhase5,False,"PHP5-003,PHP5-005"
+MAP-84c0b656c1f2,L1,go:internal,internal/hq/silentevo_test.go,12,reviewed-selector,TestPHP5003_VoISpotCheckPassiveOmissionAndMaintenanceHints,False,"PHP5-003,PHP5-005,SCV-001"
+MAP-1f2094cdfbbe,L1,go:internal,internal/hq/silentevo_test.go,114,reviewed-selector,TestPHP5005_PlaybookV84TeachesSilentEvoPhase5,False,"PHP5-003,PHP5-005,SCV-001"
+MAP-64122028af3b,L1,go:internal,internal/hq/silentevo_test.go,134,reviewed-selector,TestSCV001SelectSilentSpotChecksSkipsUserMutedCategory,False,"PHP5-003,PHP5-005,SCV-001"
 LEG-f375894567f4,L1,Go core / CLI / server,internal/hq/slowtick_test.go,14,Test,TestMarkerChanged_ByTier,False,legacy-not-retrospectively-reviewed
 LEG-a0a3c8f09421,L1,Go core / CLI / server,internal/hq/slowtick_test.go,35,Test,TestLimitsTierKey,False,legacy-not-retrospectively-reviewed
 LEG-14f74ea7290d,L1,Go core / CLI / server,internal/hq/slowtick_test.go,49,Test,TestResourceTierKey,False,legacy-not-retrospectively-reviewed

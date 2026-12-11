@@ -116,6 +116,7 @@ func buildOverview(d Database, now int64, live []LiveSession, liveKnown bool) Ov
 	}
 	// needs_input stays as a compatibility projection for older clients.
 	// New clients distinguish a concrete human question from HQ's own follow-up.
+	blockingTotal := 0
 	for _, m := range Matters(d) {
 		g := GoalResponsibility(d, m, now)
 		if m.State != "needs-input" && !goalOwed(g) {
@@ -123,6 +124,7 @@ func buildOverview(d Database, now int64, live []LiveSession, liveKnown bool) Ov
 		}
 		item := OverviewItem{MatterID: m.ID}
 		if m.State == "needs-input" && m.UserInput != nil && m.UserInput.AnswerID == "" {
+			blockingTotal++
 			if len(out.HumanInput) >= 3 {
 				continue
 			}
@@ -223,9 +225,9 @@ func buildOverview(d Database, now int64, live []LiveSession, liveKnown bool) Ov
 	}
 	out.Proposals = OpenProposals(d, now)
 	out.Decisions = OverviewDecisions{
-		BlockingCount:    len(out.HumanInput),
+		BlockingCount:    blockingTotal,
 		SuggestionsCount: len(out.Proposals),
-		TotalCount:       len(out.HumanInput) + len(out.Proposals),
+		TotalCount:       blockingTotal + len(out.Proposals),
 	}
 	return out
 }

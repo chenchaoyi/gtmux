@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1834 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1835 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4527 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3009 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4531 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3014 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 176 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1158,6 +1158,11 @@
 | SCW-003 | Only explicit approval/menu evidence says waiting for a decision; known pre-mutation refusal states not sent, unknown receipt remains uncertain; no retry/fallback or approval answer; drafts survive; logs include stable reason and stage without screenshot path or message body; preserve the existing active-turn/next-turn/immediate receipt assertions and contradictory-exit protections when updating their explicit pre-mutation refusal expectation. Existing screenshot test assertions outside the changed copy remain unchanged. |
 | SCW-004 | Existing draft never causes capture shortcut to merely focus it; selection remains serialized, editor documents are independent; CLI handoff cannot replace a draft; permission denial and exhausted capacity preserve all open work; CLI-opened editors resolve targets from their own supplied store without requiring an earlier human capture or global snapshot |
 | SCW-005 | Known waiting flags refuse before mutation with confirmation cause; unknown or mixed unknown flags also refuse before mutation but report unavailable state rather than asserting a human request. No queue/steer/start fallback is enabled, and existing clear-state behavior remains unchanged. |
+| SCV-001 | User-muted categories are excluded from SelectSilentSpotChecks and CalibrationSummaryExtended.Throttled; user-normal overrides clear EligibleForL3/ThrottleRecovered and set HoldReason=user-override; MarkIfOpen only marks open advices; ExpireStale creates no .advice.lock when advice.jsonl is absent; SetOverride returns an error instead of silently wiping malformed calibration-overrides.json. |
+| SCV-002 | overview.HumanInput previews at most 3 items while overview.Decisions.BlockingCount equals 5, SuggestionsCount equals 2, and TotalCount equals 7. |
+| SCV-003 | Every response sets Cache-Control: no-store; every error returns application/json {"error":"..."} with the right HTTP status (400/403/405/500/501). |
+| SCV-004 | Help catalogs expose calibration and --expire-stale/--days; --expire-stale outside HQ home fails with gate error; --days=3 parses cleanly; extra positional args return non-zero without duplicate Go flag stderr spam; override prints canonical normalized about -> mode. |
+| SCV-005 | Exact-commit pass succeeds without walking; verified release-metadata-only and non-Android commits resolve to the passing ancestor; any unverified Android-touching commit or failed CI raises DeliveryError. |
 | SPR-001 | Zero pane, usage, or transcript probes execute while inside the pacing window; probes run once the window expires. |
 | SPR-002 | Static OS version and pmset capability probes each run at most once across all 5 calls, and live sleep-disabled readback runs once per Current() call rather than twice. |
 | SPR-003 | Repeated calls against unchanged files trigger zero additional file reads/parses; file modifications immediately invalidate the cache and return updated values. |

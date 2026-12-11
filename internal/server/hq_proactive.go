@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"strings"
@@ -221,6 +222,10 @@ func (p *PushManager) PushHQHighlight(req HQNotifyRequest, dedupKey string) int 
 	return tried
 }
 
+// ErrBadRequest flags client validation failures returned by server deps so HTTP
+// handlers emit 400 Bad Request while storage/unexpected errors emit 500.
+var ErrBadRequest = errors.New("bad request")
+
 // HQProposalActRequest is the wire payload for POST /api/hq/proposals/act.
 type HQProposalActRequest struct {
 	ID       string `json:"id"`
@@ -230,58 +235,57 @@ type HQProposalActRequest struct {
 }
 
 func (s *Server) handleHQProposals(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) == scopeGuest {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		writeJSON(w, http.StatusForbidden, errBody("forbidden"))
 		return
 	}
 	if s.deps.HQProposals == nil {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"proposals":[]}`))
+		writeRaw(w, []byte(`{"proposals":[]}`))
 		return
 	}
 	all := r.URL.Query().Get("all") == "1" || r.URL.Query().Get("all") == "true"
 	b, err := s.deps.HQProposals(all)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeJSON(w, http.StatusInternalServerError, errBody(err.Error()))
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(b)
+	writeRaw(w, b)
 }
 
 func (s *Server) handleHQProposalAct(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) == scopeGuest {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		writeJSON(w, http.StatusForbidden, errBody("forbidden"))
 		return
 	}
 	if s.deps.HQProposalAct == nil {
-		http.Error(w, "proposals unavailable", http.StatusNotImplemented)
+		writeJSON(w, http.StatusNotImplemented, errBody("proposals unavailable"))
 		return
 	}
 	var req HQProposalActRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
-		http.Error(w, "invalid json", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody("invalid json"))
 		return
 	}
 	if strings.TrimSpace(req.ID) == "" || strings.TrimSpace(req.Action) == "" {
-		http.Error(w, "id and action are required", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody("id and action are required"))
 		return
 	}
 	b, err := s.deps.HQProposalAct(req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(b)
+	writeRaw(w, b)
 }
 
 // HQCalibrationOverrideRequest updates or clears a user proactivity override for
@@ -301,108 +305,116 @@ type HQCalibrationOmissionRequest struct {
 }
 
 func (s *Server) handleHQCalibration(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodGet {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) == scopeGuest {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		writeJSON(w, http.StatusForbidden, errBody("forbidden"))
 		return
 	}
 	if s.deps.HQCalibration == nil {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"window_days":30,"tally":{},"categories":[],"recent_feedback":[]}`))
+		writeRaw(w, []byte(`{"window_days":30,"tally":{},"categories":[],"recent_feedback":[]}`))
 		return
 	}
 	b, err := s.deps.HQCalibration()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		writeJSON(w, http.StatusInternalServerError, errBody(err.Error()))
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(b)
+	writeRaw(w, b)
 }
 
 func (s *Server) handleHQCalibrationOverride(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) == scopeGuest {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		writeJSON(w, http.StatusForbidden, errBody("forbidden"))
 		return
 	}
 	if s.deps.HQCalibrationOverride == nil {
-		http.Error(w, "calibration unavailable", http.StatusNotImplemented)
+		writeJSON(w, http.StatusNotImplemented, errBody("calibration unavailable"))
 		return
 	}
 	var req HQCalibrationOverrideRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
-		http.Error(w, "invalid json", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody("invalid json"))
 		return
 	}
 	if strings.TrimSpace(req.About) == "" {
-		http.Error(w, "about is required", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody("about is required"))
 		return
 	}
 	b, err := s.deps.HQCalibrationOverride(req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		code := http.StatusInternalServerError
+		if errors.Is(err, ErrBadRequest) {
+			code = http.StatusBadRequest
+		}
+		writeJSON(w, code, errBody(err.Error()))
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(b)
+	writeRaw(w, b)
 }
 
 func (s *Server) handleHQCalibrationOmission(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) == scopeGuest {
-		http.Error(w, "forbidden", http.StatusForbidden)
+		writeJSON(w, http.StatusForbidden, errBody("forbidden"))
 		return
 	}
 	if s.deps.HQCalibrationOmission == nil {
-		http.Error(w, "calibration unavailable", http.StatusNotImplemented)
+		writeJSON(w, http.StatusNotImplemented, errBody("calibration unavailable"))
 		return
 	}
 	var req HQCalibrationOmissionRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
-		http.Error(w, "invalid json", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody("invalid json"))
 		return
 	}
 	if strings.TrimSpace(req.What) == "" {
-		http.Error(w, "what is required", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody("what is required"))
 		return
 	}
 	b, err := s.deps.HQCalibrationOmission(req)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		code := http.StatusInternalServerError
+		if errors.Is(err, ErrBadRequest) {
+			code = http.StatusBadRequest
+		}
+		writeJSON(w, code, errBody(err.Error()))
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_, _ = w.Write(b)
+	writeRaw(w, b)
 }
 
 func (s *Server) handleHQNotify(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
 	if callerScope(r.Context()) != scopeMaster {
-		http.Error(w, "forbidden: master token required", http.StatusForbidden)
+		writeJSON(w, http.StatusForbidden, errBody("forbidden: master token required"))
 		return
 	}
 	var req HQNotifyRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
-		http.Error(w, "invalid json", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody("invalid json"))
 		return
 	}
 	req.Title = strings.TrimSpace(req.Title)
 	req.Body = strings.TrimSpace(req.Body)
 	if req.Title == "" || req.Body == "" {
-		http.Error(w, "title and body are required", http.StatusBadRequest)
+		writeJSON(w, http.StatusBadRequest, errBody("title and body are required"))
 		return
 	}
 	var res HQNotifyResult

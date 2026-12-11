@@ -3,8 +3,11 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -186,6 +189,126 @@ func TestUDC004CalibrationEndpoints(t *testing.T) {
 		t.Fatalf("unauthenticated GET /api/hq/calibration expected 401, got %v err=%v", respNoAuth, err)
 	}
 	_ = respNoAuth.Body.Close()
+}
+
+func TestSCV003ProactiveEndpointsJSONErrorsNoStoreAndGuestAuth(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	enroll := NewEnrollManager(nil, nil)
+	guest := enroll.MintGuest("visitor", []string{"%1"}, nil, 0)
+
+	srv := New(Config{Token: "master-secret"}, Deps{
+		Enroll: enroll,
+		HQProposals: func(all bool) ([]byte, error) {
+			return []byte(`{"proposals":[]}`), nil
+		},
+		HQProposalAct: func(req HQProposalActRequest) ([]byte, error) {
+			return []byte(`{"proposal":{"id":"p1"}}`), nil
+		},
+		HQCalibration: func() ([]byte, error) {
+			return []byte(`{"window_days":30,"tally":{},"categories":[],"recent_feedback":[]}`), nil
+		},
+		HQCalibrationOverride: func(req HQCalibrationOverrideRequest) ([]byte, error) {
+			if req.Mode == "bogus" {
+				return nil, fmt.Errorf("%w: unknown override mode", ErrBadRequest)
+			}
+			if req.About == "corrupt" {
+				return nil, errors.New("corrupt overrides file")
+			}
+			return []byte(`{"window_days":30,"tally":{},"categories":[],"recent_feedback":[]}`), nil
+		},
+		HQCalibrationOmission: func(req HQCalibrationOmissionRequest) ([]byte, error) {
+			if req.Harm == "extreme" {
+				return nil, fmt.Errorf("%w: unknown harm tier", ErrBadRequest)
+			}
+			if req.What == "disk-err" {
+				return nil, errors.New("disk full")
+			}
+			return []byte(`{"id":"a1","snapshot":{"window_days":30,"tally":{},"categories":[],"recent_feedback":[]}}`), nil
+		},
+	})
+	ts := httptest.NewServer(srv.Handler())
+	defer ts.Close()
+
+	doReq := func(method, path, tok, body string) (*http.Response, map[string]any) {
+		t.Helper()
+		var rdr *strings.Reader
+		if body != "" {
+			rdr = strings.NewReader(body)
+		} else {
+			rdr = strings.NewReader("")
+		}
+		req, _ := http.NewRequest(method, ts.URL+path, rdr)
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("%s %s: %v", method, path, err)
+		}
+		defer resp.Body.Close()
+		if cc := resp.Header.Get("Cache-Control"); cc != "no-store" {
+			t.Fatalf("%s %s Cache-Control = %q, want no-store", method, path, cc)
+		}
+		if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+			t.Fatalf("%s %s Content-Type = %q, want application/json", method, path, ct)
+		}
+		var out map[string]any
+		if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+			t.Fatalf("%s %s invalid JSON response: %v", method, path, err)
+		}
+		return resp, out
+	}
+
+	// Owner 200s carry Cache-Control: no-store.
+	for _, tc := range []struct{ method, path, body string }{
+		{http.MethodGet, "/api/hq/proposals", ""},
+		{http.MethodGet, "/api/hq/calibration", ""},
+		{http.MethodPost, "/api/hq/calibration/override", `{"about":"hygiene","mode":"quiet"}`},
+		{http.MethodPost, "/api/hq/calibration/omission", `{"what":"Missed CI break"}`},
+	} {
+		resp, _ := doReq(tc.method, tc.path, "master-secret", tc.body)
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("%s %s = %d, want 200", tc.method, tc.path, resp.StatusCode)
+		}
+	}
+
+	// Guest receives JSON 403 on all proactive HQ endpoints.
+	for _, tc := range []struct{ method, path, body string }{
+		{http.MethodGet, "/api/hq/proposals", ""},
+		{http.MethodPost, "/api/hq/proposals/act", `{"id":"p1","action":"approve"}`},
+		{http.MethodGet, "/api/hq/calibration", ""},
+		{http.MethodPost, "/api/hq/calibration/override", `{"about":"hygiene","mode":"quiet"}`},
+		{http.MethodPost, "/api/hq/calibration/omission", `{"what":"Missed"}`},
+		{http.MethodPost, "/api/hq/notify", `{"title":"T","body":"B"}`},
+	} {
+		resp, out := doReq(tc.method, tc.path, guest.Token, tc.body)
+		if resp.StatusCode != http.StatusForbidden || out["error"] == "" {
+			t.Fatalf("guest %s %s = %d %v, want 403 with JSON error", tc.method, tc.path, resp.StatusCode, out)
+		}
+	}
+
+	// Wrong method -> 405 JSON; validation error -> 400 JSON; storage error -> 500 JSON; oversized body -> 400 JSON.
+	checks := []struct {
+		method, path, body string
+		want               int
+	}{
+		{http.MethodPost, "/api/hq/calibration", `{}`, http.StatusMethodNotAllowed},
+		{http.MethodGet, "/api/hq/calibration/override", ``, http.StatusMethodNotAllowed},
+		{http.MethodPost, "/api/hq/calibration/override", `{"about":"hygiene","mode":"bogus"}`, http.StatusBadRequest},
+		{http.MethodPost, "/api/hq/calibration/override", `{"about":"corrupt","mode":"quiet"}`, http.StatusInternalServerError},
+		{http.MethodPost, "/api/hq/calibration/omission", `{"what":"x","harm":"extreme"}`, http.StatusBadRequest},
+		{http.MethodPost, "/api/hq/calibration/omission", `{"what":"disk-err"}`, http.StatusInternalServerError},
+		{http.MethodPost, "/api/hq/calibration/omission", `{"what":"` + strings.Repeat("a", 20<<10) + `"}`, http.StatusBadRequest},
+	}
+	for _, tc := range checks {
+		resp, out := doReq(tc.method, tc.path, "master-secret", tc.body)
+		if resp.StatusCode != tc.want || out["error"] == "" {
+			t.Fatalf("%s %s = %d %v, want %d with JSON error", tc.method, tc.path, resp.StatusCode, out, tc.want)
+		}
+	}
 }
 
 func TestPBT025_HQNotifyGateRateQuietAndDedupInvariants(t *testing.T) {

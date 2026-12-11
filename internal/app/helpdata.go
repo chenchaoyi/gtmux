@@ -320,6 +320,8 @@ var helpCommands = []command{
 			{Name: "--harm <tier>", EN: "preventable harm tier for advice or omission", ZH: "建议或漏报的可预防伤害等级",
 				Values: []string{"low", "medium", "high"}},
 			{Name: "--omission \"…\"", EN: "record a verified miss so a throttled category recovers", ZH: "记录已核实漏报，使被降频的类别恢复监测"},
+			{Name: "--expire-stale", EN: "mark open advice older than N days moot (default 7d)", ZH: "将超过 N 天的过期待定建议自动归档为 moot（默认 7 天）"},
+			{Name: "--days N", EN: "age threshold in days for --expire-stale (default 7)", ZH: "配合 --expire-stale 使用的过期天数阈值（默认 7）"},
 		},
 		DetailEN: "The only ledger that can say whether HQ's judgement is worth anything, and whether it is still speaking up. Recording runs from the HQ home; reading works anywhere. You file nothing.",
 		DetailZH: "记录 HQ 建议及其处理结果，用于复盘建议质量。写入操作须在 HQ 目录执行，查询不受目录限制。",

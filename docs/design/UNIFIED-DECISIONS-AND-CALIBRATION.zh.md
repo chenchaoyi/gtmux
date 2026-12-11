@@ -27,12 +27,12 @@
 | 概念 | 回答用户的核心问题 | 内容与边界规则 |
 |---|---|---|
 | **1. 待你拍板（Decisions）** | “现在有哪些事需要我做决定？” | 统一决策收件箱，严格按紧急度分层：**第一层「阻塞待决（Blocking）」** 永远置顶，**第二层「HQ 建议（HQ Suggestions）」** 紧随其后；底层 `advice` 编号不再作为独立待办暴露。 |
-| **2. 态势板（Situation Board）** | “全局舰队现在运行得怎样？” | 全局运行快照（舰队健康度、活跃事项、主机资源、交接日志），仅展示紧凑的统一决策汇总计数，不再另立互相竞争的待办列表。 |
+| **2. 态势板（Situation Board）** | “全局舰队现在运行得怎样？” | 全局运行快照（舰队健康度、活跃事项、主机资源、交接日志），同时保留 `notes/board.md` 中的升级事项并支持一键带入 HQ 对话框回复。 |
 | **3. 知识与调教（Knowledge & HQ Calibration）** | “HQ 该记住什么，以及主动程度如何调节？” | 同一知识入口下的两个并列子视图：**知识库（Knowledge Base）** 存长期复用规则与偏好；**HQ 调教（HQ Calibration）** 展示近 30 天判断成绩单、分类主动度覆盖、漏报上报与反馈一键转存知识库。 |
 
 ### 两层决策排序规则
 
-- **第一层——阻塞待决（Blocking）**：缺少用户裁决就无法继续推进的工作（未填写 `answer_id` 的 `Matter.UserInput` 以及未归并的 `board.md` 决策项）。在 Web、macOS、iPhone 与 iPad 的视觉与 DOM/无障碍顺序中，**始终严格排在 HQ 建议之上**。
+- **第一层——阻塞待决（Blocking）**：缺少用户裁决就无法继续推进的工作（未填写 `answer_id` 的 `Matter.UserInput`）。在 Web、macOS、iPhone 与 iPad 的视觉与 DOM/无障碍顺序中，**始终严格排在 HQ 建议之上**。
 - **第二层——HQ 建议（HQ Suggestions）**：非阻塞主动 `Proposal` 卡片，按可预防伤害等级降序（`high` > `medium`/未设 > `low`）、新创建优先排列。支持一键**批准**、**稍后**、**忽略**（附内联可选短原因输入，不阻塞单次点击直接忽略）以及**以后自动允许**（严格限定可逆 `L1`/`L2` 提案）。
 
 ---
@@ -67,7 +67,7 @@ flowchart LR
 
 - `approve` → 将关联建议标为 `taken`。
 - `always`（仅限可逆 `L1`/`L2`）→ 将关联建议标为 `taken`，并在 `internal/knowledge` 写入 `KindPreference` 条目（标签含 `autonomy`、类别与可选项目名）。
-- `dismiss` → 将关联建议标为 `declined`，并把用户填写的可选 `reason` 写入 `advice.words`；若 `reason` 非空，同时向 `corrections` 投递候选（`knowledge.KnowledgeCapture`），并在校准页的 `recent_feedback` 列表中展示，支持一键沉淀为长期偏好。
+- `dismiss` → 将关联建议标为 `declined`，并把用户填写的可选 `reason` 写入 `advice.words`；若 `reason` 非空，同时向 `corrections` 投递候选（`knowledge.KnowledgeCapture`），并在校准页的 `recent_feedback` 列表中展示，支持一键投递知识库候选（`taken` 进 `best-practices`，`declined`/`omission` 进 `corrections`）供 HQ 蒸馏沉淀为长期规则。
 
 ---
 
@@ -97,8 +97,8 @@ flowchart LR
 - **短长双窗口防抖门控**：对比 7 天短窗与长窗，方向冲突时置 `holdState: "hold"`（`short-long-disagree`），避免策略来回震荡。
 - **自动降频与 L3 升档条件**：普通类别有效样本 `>= 5` 且 `< 30%` 触发降频（高影响类别需 `>= 8` 且 `< 20%`）；有效样本 `>= 5`、采纳率 `>= 85%` 且无近期漏报标记 `eligibleForL3 = true`（`effectiveMode: "l3_ready"`）。
 - **用户覆盖优先级**：`ApplyOverrides` 在 `StatsByAboutAt` 结果之上叠加用户显式设定：
-  - `quiet` 立即抑制该类提醒（`shouldThrottle = true`、`eligibleForL3 = false`、`effectiveMode = "quiet"`），零样本时同样生效。
-  - `normal` 立即保持活跃（`shouldThrottle = false`、`effectiveMode = "normal"`），覆盖低采纳率自动降频，同时保留历史统计便于审阅。
+  - `quiet` 立即抑制该类提醒（`shouldThrottle = true`、`eligibleForL3 = false`、`throttleRecovered = false`、`holdState = "hold"`、`holdReason = "user-override"`、`effectiveMode = "quiet"`），零样本时同样生效；用户显式静音的类别不进入 SilentEvo 静默抽检（`SelectSilentSpotChecks`），也不会在蒸馏提示中再触发自动降频告警。
+  - `normal` 立即保持提醒（`shouldThrottle = false`、`eligibleForL3 = false`、`throttleRecovered = false`、`holdState = "hold"`、`holdReason = "user-override"`、`effectiveMode = "normal"`），覆盖低采纳率自动降频，同时保留历史统计便于审阅。
   - 即使尚无近期样本，已覆盖的类别也会出现在结果中（`holdReason: "user-override"`）；四大标准主动类别（`neglect`、`momentum`、`hygiene`、`autonomy_upgrade`）始终由 `BuildCalibrationSnapshot` 补全展示，方便用户在样本攒够前直接调节。
 
 ### 漏报上报（`POST /api/hq/calibration/omission`）
@@ -124,7 +124,7 @@ flowchart LR
 
 所有校准路由均为 **owner 专属**（主令牌或完整配对设备可访问；访客链接返回 `403`，权限组为 `hq`）：
 
-- `GET /api/hq/workspace`：`overview.decisions` 新增 `{ "blocking_count", "suggestions_count", "total_count" }`（`blocking_count == len(human_input)`，`suggestions_count == len(proposals)`）。
+- `GET /api/hq/workspace`：`overview.decisions` 新增 `{ "blocking_count", "suggestions_count", "total_count" }`（`blocking_count` 统计全部未决阻塞事项，不受 3 条预览切片上限限制；`suggestions_count == len(proposals)`）。
 - `GET /api/hq/calibration`：返回 `CalibrationSnapshot`（`window_days`、`tally`、`categories`、`recent_feedback`、可选 `overrides` 与 `expired_stale`）。
 - `POST /api/hq/calibration/override`：接收 `{ "about", "mode", "reason?" }`，返回刷新后的 `CalibrationSnapshot`。
 - `POST /api/hq/calibration/omission`：接收 `{ "what", "about?", "harm?", "why?" }`，返回 `{ "id", "snapshot" }`。
@@ -136,7 +136,7 @@ flowchart LR
 | 端侧 | 统一决策排序 | 忽略附简短原因 | HQ 调教面板 |
 |---|---|---|---|
 | **终端 CLI** | `gtmux hq workspace list --overview --json`（`overview.decisions`）与 `gtmux hq proposals list` | `gtmux hq proposals act --action dismiss --reason "..."` | `gtmux hq calibration [status\|override\|omission]` |
-| **Web HQ 中心** | 事项页签内**阻塞待决**置顶、**HQ 建议**紧随其后；态势板 A 区对齐统一决策计数 | 忽略操作提供内联可选短原因输入 | **知识库**页签内分段切换：**知识库 \| HQ 调教**（成绩单、`自动 / 保持提醒 / 静音`、内联漏报表单、反馈一键存入知识库） |
+| **Web HQ 中心** | 事项页签内**阻塞待决**置顶、**HQ 建议**紧随其后；态势板 A 区保留 `board.md` 升级事项并支持一键带入回复 | 忽略操作提供内联可选短原因输入 | **知识库**页签内分段切换：**知识库 \| HQ 调教**（成绩单、`自动 / 保持提醒 / 静音`、内联漏报表单、反馈一键投递知识库候选） |
 | **macOS 工作台** | `HQWorkspaceOverview` 严格将**阻塞待决**置于**HQ 建议**之上 | 忽略操作提供内联可选短原因输入 | `HQKnowledgeView` 分段切换：**知识库 \| HQ 调教**（由 `gtmux hq calibration` 驱动） |
 | **iPhone 与 iPad** | `HQOverview` 严格将**阻塞待决**置于**HQ 建议**之上（iPad 宽屏使用受限阅读列） | 忽略操作提供内联可选短原因输入 | `KnowledgeSheet` 分段切换：**知识库 \| HQ 调教**（由 `/api/hq/calibration*` 驱动） |
 
