@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View, StyleSheet } from 'react-native';
 import type { HQMatter } from '../api/hqWorkspace';
 import { buildHumanInputReplyPrompt } from '../ui/hqPrompt';
+import { DisclosureChevron } from '../ui/DisclosureChevron';
 import type { Palette } from '../ui/theme';
 
 // A choice prepares a message in the existing composer. It never executes work.
@@ -65,11 +66,12 @@ export function HQHumanInputCard({
                 accessibilityRole="button"
                 accessibilityState={{ expanded: impact }}
                 onPress={() => setImpact(!impact)}
-                style={s.button}
+                style={[s.button, s.toggleRow]}
               >
                 <Text style={{ color: pal.fg2 }}>
-                  {zh ? '范围与影响' : 'Scope and impact'} {impact ? '⌃' : '⌄'}
+                  {zh ? '范围与影响' : 'Scope and impact'}
                 </Text>
+                <DisclosureChevron open={impact} prose color={pal.fg2} />
               </TouchableOpacity>
               {impact && (
                 <Text style={[s.body, { color: pal.fg2 }]}>{q.impact}</Text>
@@ -140,5 +142,11 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     justifyContent: 'center',
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: 6,
   },
 });

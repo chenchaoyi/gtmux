@@ -64,6 +64,7 @@ import {SnippetsPicker} from './SnippetsPicker';
 import {AttachSheet} from './AttachSheet';
 import {HistoryModal} from './HistoryModal';
 import {KeyboardIcon, KeyboardDismissIcon, HistoryIcon, ExpandIcon, FileIcon, SlashCommandIcon} from './Icons';
+import {DisclosureChevron} from './DisclosureChevron';
 import {loadSnippets, saveSnippets} from '../state/snippets';
 import {HistoryStore, clearScopeHistory, emptyStore, historyFor, loadHistory, pushHistory, removeHistory, saveHistory} from '../state/history';
 import {demoInputHistory} from './demoData';
@@ -195,6 +196,7 @@ function ComposerKey({
   activeBg,
   testID,
   icon,
+  trailing,
   spoken,
   acknowledged,
   disabled,
@@ -207,6 +209,7 @@ function ComposerKey({
   activeBg?: boolean;
   testID?: string;
   icon?: boolean; // render children directly (an SVG), not wrapped in <Text>
+  trailing?: React.ReactNode;
   spoken?: string;
   acknowledged?: boolean;
   disabled?: boolean;
@@ -223,6 +226,7 @@ function ComposerKey({
       style={[
         styles.key,
         (icon || glyph) && styles.keyIcon, // symbol keys keep a consistent square target
+        trailing ? styles.keyWithTrailing : undefined,
         {
           backgroundColor: activeBg ? ACCENT : acknowledged ? pal.raised : pal.surface,
           borderColor: activeBg || acknowledged ? ACCENT : pal.divider,
@@ -235,6 +239,7 @@ function ComposerKey({
           {children}
         </ChromeText>
       )}
+      {trailing}
       {acknowledged && <Text testID={`${testID}-ack`} style={[styles.keyAck, {color: ACCENT}]}>✓</Text>}
     </TouchableOpacity>
   );
@@ -401,13 +406,29 @@ export const Composer = React.memo(function Composer({
       clearTimeout(id);
     }
     focusTimersRef.current.clear();
-    prefillSettledRef.current = true;
-  }, []);
+    clearPendingSelection();
+  }, [clearPendingSelection]);
   useEffect(() => () => cancelFocusTimers(), [cancelFocusTimers]);
+  const [keyboardVisible, setKeyboardVisible] = useState(() =>
+    typeof Keyboard.isVisible === 'function' ? Keyboard.isVisible() : false,
+  );
   useEffect(() => {
+    const showEvents: Array<'keyboardWillShow' | 'keyboardDidShow'> =
+      Platform.OS === 'ios' ? ['keyboardWillShow', 'keyboardDidShow'] : ['keyboardDidShow'];
     const hideEvents: Array<'keyboardWillHide' | 'keyboardDidHide'> =
       Platform.OS === 'ios' ? ['keyboardWillHide', 'keyboardDidHide'] : ['keyboardDidHide'];
-    const subs = hideEvents.map(ev => Keyboard.addListener(ev, cancelFocusTimers));
+    const onShow = (e?: {endCoordinates?: {height?: number}}) => {
+      const h = e?.endCoordinates?.height;
+      setKeyboardVisible(typeof h === 'number' ? h > 0 : true);
+    };
+    const onHide = () => {
+      setKeyboardVisible(false);
+      cancelFocusTimers();
+    };
+    const subs = [
+      ...showEvents.map(ev => Keyboard.addListener(ev, onShow)),
+      ...hideEvents.map(ev => Keyboard.addListener(ev, onHide)),
+    ];
     return () => {
       subs.forEach(s => s.remove());
     };
@@ -734,6 +755,7 @@ export const Composer = React.memo(function Composer({
       setText('');
       setAttachments([]);
       setSelectedSkills([]);
+      setSelectedCommand(null);
       setCommandCatalog(null);
       setProgress({});
       setFailedUpload(null);
@@ -810,7 +832,12 @@ export const Composer = React.memo(function Composer({
   // keyboard. Any action that needs the field (snippets/history/attach) opens it.
   const [composing, setComposing] = useState(false);
   blockingPanelOpenRef.current = fullCompose || keysOpen || commandsOpen || attachOpen;
+  const blockingPanelMountedRef = useRef(false);
   useEffect(() => {
+    if (!blockingPanelMountedRef.current) {
+      blockingPanelMountedRef.current = true;
+      return;
+    }
     if (fullCompose || keysOpen || commandsOpen || attachOpen || !composing) {
       cancelFocusTimers();
     }
@@ -1048,6 +1075,7 @@ export const Composer = React.memo(function Composer({
       delete next[id];
       return next;
     });
+    setSendError(null);
   };
 
   // Attach → a branded bottom sheet (AttachSheet). Nothing uploads until send.
@@ -1137,8 +1165,12 @@ export const Composer = React.memo(function Composer({
         </ComposerKey>
       ))}
       <View style={[styles.sep, {backgroundColor: pal.divider}]} />
-      <ComposerKey pal={pal} onPress={() => setSnippetsOpen(true)} testID={TestIds.composer.snippets}>
-        {lang === 'zh' ? '常用语 ▾' : 'Quick replies ▾'}
+      <ComposerKey
+        pal={pal}
+        onPress={() => setSnippetsOpen(true)}
+        testID={TestIds.composer.snippets}
+        trailing={<DisclosureChevron open={snippetsOpen} prose color={pal.fg2} />}>
+        {lang === 'zh' ? '常用语' : 'Quick replies'}
       </ComposerKey>
       <ComposerKey pal={pal} onPress={() => setHistoryOpen(true)} icon testID={TestIds.composer.history}
         spoken={lang === 'zh' ? '输入历史' : 'Input history'}>
@@ -1566,14 +1598,15 @@ export const Composer = React.memo(function Composer({
 
   return (
     <View
+      testID="composer-wrap"
       style={[
         styles.wrap,
         {
           borderTopColor: pal.divider,
           backgroundColor: pal.bg,
-          // sit above the home indicator when resting; the keyboard covers it
-          // while composing, so collapse the inset then.
-          paddingBottom: composing ? 8 : Math.max(8, insets.bottom),
+          // Sit above the home indicator whenever the soft keyboard is down;
+          // collapse bottom safe-area inset only while the keyboard is shown.
+          paddingBottom: !keyboardVisible ? Math.max(8, insets.bottom) : 8,
         },
         !enabled && styles.disabled,
       ]}>
@@ -1730,6 +1763,74 @@ export const Composer = React.memo(function Composer({
                   <ChromeText style={{color: StatusColor.waiting, fontSize: 12.5}}>{sendError}</ChromeText>
                 </View>
               )}
+              {(selectedCommand !== null || selectedSkills.length > 0 || attachments.length > 0) && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyboardShouldPersistTaps="always"
+                  testID="composer-full-staged"
+                  style={[styles.fcStagedWrap, {borderBottomColor: pal.divider, backgroundColor: pal.bg}]}
+                  contentContainerStyle={styles.fcStagedStrip}>
+                  {selectedCommand && (
+                    <View
+                      key={`fc-cmd:${selectedCommand.id}`}
+                      testID={`composer-full-command-${selectedCommandKey}`}
+                      style={[styles.skillChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                      <Text style={[styles.skillChipText, {color: pal.fg}]}>{selectedCommand.slash}</Text>
+                      <TouchableOpacity
+                        testID={`composer-full-command-remove-${selectedCommandKey}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={lang === 'zh' ? `移除命令 ${selectedCommand.slash}` : `Remove command ${selectedCommand.slash}`}
+                        hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+                        onPress={() => setSelectedCommand(null)}
+                        style={styles.skillChipRemove}>
+                        <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                  {selectedSkills.map(sk => (
+                    <View
+                      key={`fc-sk:${sk.slug}`}
+                      testID={`composer-full-skill-${sk.slug}`}
+                      style={[styles.skillChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                      <Text style={[styles.skillChipText, {color: pal.fg}]}>{`${sk.prefix}${sk.slug}`}</Text>
+                      <TouchableOpacity
+                        testID={`composer-full-skill-remove-${sk.slug}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={lang === 'zh' ? `移除技能 ${sk.slug}` : `Remove skill ${sk.slug}`}
+                        hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+                        onPress={() => removeSelectedSkill(sk.slug)}
+                        style={styles.skillChipRemove}>
+                        <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                  {attachments.map(att => (
+                    <View
+                      key={`fc-att:${att.id}`}
+                      testID={`composer-full-attach-${att.id}`}
+                      style={[styles.skillChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                      <Text style={[styles.skillChipText, {color: pal.fg}]} numberOfLines={1}>
+                        {att.name}
+                      </Text>
+                      {!sending && (
+                        <TouchableOpacity
+                          testID={`composer-full-attach-remove-${att.id}`}
+                          accessibilityRole="button"
+                          accessibilityLabel={lang === 'zh' ? `移除 ${att.name}` : `Remove ${att.name}`}
+                          hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}
+                          onPress={() => {
+                            if (failedUpload === att.id) setFailedUpload(null);
+                            removeAttachment(att.id);
+                          }}
+                          style={styles.skillChipRemove}>
+                          <Text style={[styles.skillChipRemoveText, {color: pal.fg2}]}>×</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
               <TextInput
                 ref={fullComposeInputRef}
                 testID="composer-full-input"
@@ -1815,7 +1916,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  keyIcon: {paddingHorizontal: 6}, // icon keys (⌨/history): tight box around the glyph
+  keyIcon: {paddingHorizontal: 6}, // icon keys (keyboard/history): tight box around the glyph
+  keyWithTrailing: {gap: 4},
   keyText: {fontSize: 14, fontWeight: '600'},
   keyGlyph: {fontSize: 24, lineHeight: 28, fontWeight: '600'},
   keyAck: {position: 'absolute', top: 1, right: 3, fontSize: 9, fontWeight: '700'},
@@ -1834,7 +1936,9 @@ const styles = StyleSheet.create({
   expand: {width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', marginLeft: 8},
   fcWrap: {flex: 1},
   fcColumn: {width: '100%', maxWidth: READING_WIDTH, alignSelf: 'center'},
-  fcBar: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth},
+  fcBar: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth},
+  fcStagedWrap: {flexGrow: 0, borderBottomWidth: StyleSheet.hairlineWidth},
+  fcStagedStrip: {flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8},
   fcActionBtn: {minHeight: 44, minWidth: 44, justifyContent: 'center'},
   fcActionBtnEnd: {alignItems: 'flex-end'},
   fcTitle: {fontSize: 13, fontWeight: '600'},

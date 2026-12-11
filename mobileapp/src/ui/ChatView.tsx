@@ -39,6 +39,7 @@ import {nativeFontFamily} from './term';
 import {BrandLoader} from './BrandLoader';
 import {ChromeText} from './ChromeText';
 import {Chevron} from './Icons';
+import {DisclosureChevron} from './DisclosureChevron';
 import {COLLAPSED_LIVE_ROW_HEIGHT, LiveProgress} from './LiveProgress';
 import {segmentKey, stepsOpen} from './chatSteps';
 import {ToolSteps} from './ToolSteps';
@@ -720,10 +721,11 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                   )}
                   {long && (
                     <TouchableOpacity onPress={() => togglePrompt(turnKey)} activeOpacity={0.7} style={styles.userToggle}>
+                      <DisclosureChevron open={!!promptOpen[turnKey]} prose color={pal.fg2} />
                       <Text style={styles.userToggleText}>
                         {promptOpen[turnKey]
-                          ? lang === 'zh' ? '▴ 收起' : '▴ Collapse'
-                          : lang === 'zh' ? `▾ 展开全部（${nLines} 行）` : `▾ Show all (${nLines} lines)`}
+                          ? lang === 'zh' ? '收起' : 'Collapse'
+                          : lang === 'zh' ? `展开全部（${nLines} 行）` : `Show all (${nLines} lines)`}
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -1365,7 +1367,7 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   },
   // expand/collapse toggle for an auto-collapsed long prompt — right-aligned under
   // the bubble (marginRight = avatar target 44 + gap 4).
-  userToggle: {alignSelf: 'flex-end', marginRight: 48, marginTop: 3, paddingVertical: 2},
+  userToggle: {flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginRight: 48, marginTop: 3, paddingVertical: 2},
   userToggleText: {fontSize: 12.5, color: pal.fg2, fontWeight: '600'},
   sender: {fontSize: 11.5, color: pal.fg2, textAlign: 'right', marginTop: 3, marginRight: 48},
 

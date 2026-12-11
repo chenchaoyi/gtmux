@@ -13,6 +13,7 @@ import {
 import type {PaneCommand, PaneCommandCatalog, PaneSkill} from '../api/client';
 import type {Lang} from '../i18n';
 import {useModalEscape} from '../keys/useModalEscape';
+import {DisclosureChevron} from './DisclosureChevron';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
 import {MONO_FONT, Palette} from './theme';
 
@@ -315,8 +316,9 @@ export function CommandPaletteSheet({
                           accessibilityState={{expanded: isExpanded}}
                           style={[styles.expandBtn, {borderTopColor: pal.divider}]}>
                           <Text style={[styles.expandText, {color: pal.fg2}]}>
-                            {isExpanded ? (zh ? '收起 ▴' : 'Show less ▴') : (zh ? '展开全部 ▾' : 'Show more ▾')}
+                            {isExpanded ? (zh ? '收起' : 'Show less') : (zh ? '展开全部' : 'Show more')}
                           </Text>
+                          <DisclosureChevron open={isExpanded} prose color={pal.fg2} />
                         </TouchableOpacity>
                       )}
                     </View>
@@ -369,8 +371,9 @@ export function CommandPaletteSheet({
                         accessibilityState={{expanded: isExpanded}}
                         style={[styles.expandBtn, {borderTopColor: pal.divider}]}>
                         <Text style={[styles.expandText, {color: pal.fg2}]}>
-                          {isExpanded ? (zh ? '收起 ▴' : 'Show less ▴') : (zh ? '展开全部 ▾' : 'Show more ▾')}
+                          {isExpanded ? (zh ? '收起' : 'Show less') : (zh ? '展开全部' : 'Show more')}
                         </Text>
+                        <DisclosureChevron open={isExpanded} prose color={pal.fg2} />
                       </TouchableOpacity>
                     )}
                   </View>
@@ -478,7 +481,10 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 4,
   },
   expandText: {fontSize: 12, fontWeight: '500'},
 });

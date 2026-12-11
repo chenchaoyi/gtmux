@@ -34,6 +34,7 @@ import {
   type StandingRuleScope,
 } from './knowledgePresentation';
 import {SIcon} from '../ui/SettingsIcons';
+import {DisclosureChevron} from '../ui/DisclosureChevron';
 import {buildKnowledgeWriteupPrompt} from '../ui/hqPrompt';
 import {
   FlatList,
@@ -1033,6 +1034,23 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   );
 
   const isCalibration = activeTab === 'calibration';
+  const handleRequestClose = React.useCallback(() => {
+    if (activePending) {
+      setPending(null);
+      setError(null);
+      return;
+    }
+    if (captureOpen) {
+      setCaptureOpen(false);
+      setCaptureError(null);
+      return;
+    }
+    if (showBack && !isCalibration) {
+      goBack();
+      return;
+    }
+    onClose();
+  }, [activePending, captureOpen, showBack, isCalibration, goBack, onClose]);
   const sheetBody = (
       <View
         testID="knowledge-root"
@@ -1153,6 +1171,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
             pal={pal}
             zh={zh}
             wide={split}
+            bottomInset={Platform.OS === 'ios' && !regular ? kbHeight : 0}
             busyCategory={calibrationBusyCategory}
             submittingOmission={calibrationSubmittingOmission}
             savingFeedbackId={savingFeedbackId}
@@ -1380,7 +1399,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
 
         {!isCalibration && activePending ? (
           <ActBar
-            bottom={regular ? 0 : kbHeight}
+            bottom={Platform.OS === 'ios' && !regular ? kbHeight : 0}
             kind={activePending.kind}
             sensitive={!!activePending.sensitive}
             audience={promoteAudience}
@@ -1405,7 +1424,7 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
   );
 
   return (
-    <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleRequestClose}>
       <SafeAreaProvider>
         <SafeAreaView testID="knowledge-sheet-safe-area" edges={['top', 'bottom', 'left', 'right']} style={[styles.root, {backgroundColor: pal.bg}]}>
           {regular ? (
@@ -1474,10 +1493,12 @@ function IndexPane({
                   accessibilityState={{expanded: whyOpen}}
                   activeOpacity={0.6}
                   onPress={() => onToggleWhy()}
-                  hitSlop={hit}>
+                  hitSlop={hit}
+                  style={styles.whyBtn}>
                   <Text style={[styles.whyLink, {color: pal.fg2}]}>
-                    {whyOpen ? (zh ? '使用说明 ⌃' : 'Usage guide ⌃') : (zh ? '使用说明 ⌄' : 'Usage guide ⌄')}
+                    {zh ? '使用说明' : 'Usage guide'}
                   </Text>
+                  <DisclosureChevron open={whyOpen} prose color={pal.fg2} />
                 </TouchableOpacity>
                 {whyOpen && <Text style={[styles.sectionNote, {color: pal.fg3}]}>
             {zh
@@ -1594,7 +1615,7 @@ function IndexPane({
                     {topicLabel}
                   </Text>
                   <Text style={[styles.rowMeta, {color: pal.fg3}]}>{tp.count}</Text>
-                  <Text style={[styles.chev, {color: pal.fg3}]}>{open ? '⌄' : '›'}</Text>
+                  <DisclosureChevron open={open} color={pal.fg3} />
                 </HoverPressable>
                 {open && (
                   <View style={styles.peek}>
@@ -1665,7 +1686,7 @@ function CandidatesCard({
             ? `${view.candidates.pending} 条候选等 HQ 整理成条目`
             : `${view.candidates.pending} captured notes waiting for HQ to write up`}
         </Text>
-        <Text style={[styles.chev, {color: pal.fg3}]}>{candidatesOpen ? '⌄' : '›'}</Text>
+        <DisclosureChevron open={candidatesOpen} color={pal.fg3} />
       </TouchableOpacity>
       {candidatesOpen && (
         <View testID="knowledge-candidates-list" style={[styles.candBody, {borderTopColor: pal.divider}]}>
@@ -2042,8 +2063,9 @@ const styles = StyleSheet.create({
   columns: {flex: 1, flexDirection: 'row', minHeight: 0},
   listCol: {width: 340, borderRightWidth: StyleSheet.hairlineWidth},
   entryCol: {flex: 1},
-  whyLink: {fontSize: 11.5, paddingHorizontal: 14, paddingBottom: 8, marginTop: -2},
-  findWrap: {borderBottomWidth: StyleSheet.hairlineWidth, paddingTop: 10, paddingBottom: 8, gap: 8},
+  whyBtn: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 14, paddingBottom: 8, marginTop: -2},
+  whyLink: {fontSize: 11.5},
+  findWrap: {borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 10, gap: 8},
   find: {flexDirection: 'row', alignItems: 'center', gap: 7, marginHorizontal: 14,
     height: 36, paddingHorizontal: 10, borderRadius: 9},
   findIcon: {fontSize: 14},

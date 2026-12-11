@@ -216,6 +216,8 @@ class PushNotificationsModule(context: ReactApplicationContext) : ReactContextBa
         if (hid.isNotBlank()) putString("homeId", hid)
         val pid = json.optString("promptId", "")
         if (pid.isNotBlank()) putString("promptId", pid)
+        val kind = json.optString("kind", "")
+        if (kind.isNotBlank()) putString("kind", kind)
         if (!replyText.isNullOrBlank()) putString("replyText", replyText)
       }
     }.getOrNull()
@@ -290,21 +292,19 @@ class GtmuxMessagingService : FirebaseMessagingService() {
       if (!PushNotificationsPolicy.isAcceptedPayload(pane, sessionId, kind)) return
       if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
 
-      val target = PushNotificationsPolicy.targetKey(pane, sessionId)
+      val target = PushNotificationsPolicy.targetKey(pane, sessionId, kind)
       if (PushNotificationsModule.isViewingTarget(serverId, server, target)) return
 
       val channel = PushNotificationsPolicy.channelForKind(kind)
       val zh = context.resources.configuration.locales[0].language.startsWith("zh")
       if (Build.VERSION.SDK_INT >= 26) {
-        val chName = if (channel == PushNotificationsPolicy.CHANNEL_WAITING) {
-          if (zh) "需要你处理 / 异常" else "Needs attention & errors"
-        } else {
-          if (zh) "任务完成" else "Completed turns"
-        }
-        val importance = if (channel == PushNotificationsPolicy.CHANNEL_WAITING) {
-          NotificationManager.IMPORTANCE_HIGH
-        } else {
-          NotificationManager.IMPORTANCE_LOW
+        val (chName, importance) = when (channel) {
+          PushNotificationsPolicy.CHANNEL_WAITING ->
+            (if (zh) "需要你处理 / 异常" else "Needs attention & errors") to NotificationManager.IMPORTANCE_HIGH
+          PushNotificationsPolicy.CHANNEL_HQ ->
+            (if (zh) "HQ 主动动态" else "HQ highlights") to NotificationManager.IMPORTANCE_DEFAULT
+          else ->
+            (if (zh) "任务完成" else "Completed turns") to NotificationManager.IMPORTANCE_LOW
         }
         manager.createNotificationChannel(NotificationChannel(channel, chName, importance))
       }
@@ -318,6 +318,7 @@ class GtmuxMessagingService : FirebaseMessagingService() {
       val nonce = UUID.randomUUID().toString()
       val tapPayload = JSONObject()
         .put("pane", pane)
+        .put("kind", kind)
         .put("server", server)
         .put("serverId", serverId)
         .put("sessionId", sessionId)

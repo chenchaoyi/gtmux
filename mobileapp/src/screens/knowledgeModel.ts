@@ -312,6 +312,9 @@ export function actsFor(e: KnowledgeEntry): EntryAct[] {
     case 'hq':
     case 'machine':
     case 'repo':
+      if (e.sensitive || e.encrypted) {
+        return [{kind: 'land', id: e.id}, {kind: 'withdraw', id: e.id}, {kind: 'retire', id: e.id}];
+      }
       return [{kind: 'carry', id: e.id}, {kind: 'withdraw', id: e.id}, {kind: 'retire', id: e.id}];
     case 'everyone': {
       const acts: EntryAct[] = [];

@@ -5672,6 +5672,14 @@
       "TestNotificationsIsolationBadgeDismissRenudgeAndError"
     ]
   },
+  "internal/server/push_scope_test.go": {
+    "cases": [
+      "R1H-001"
+    ],
+    "selectors": [
+      "TestPush_RevokingADeviceDropsItsActivityToken"
+    ]
+  },
   "internal/server/push_test.go": {
     "cases": [
       "CHH-004",
@@ -5682,14 +5690,6 @@
       "TestOnTallyBadgeSync",
       "TestPushManagerRespectsNativeDshConsent",
       "TestDUX002PushRecoveryResetsConsecutiveFailures"
-    ]
-  },
-  "internal/server/push_scope_test.go": {
-    "cases": [
-      "R1H-001"
-    ],
-    "selectors": [
-      "TestPush_RevokingADeviceDropsItsActivityToken"
     ]
   },
   "internal/server/r1_hardening_test.go": {
@@ -7621,13 +7621,15 @@
   },
   "mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt": {
     "cases": [
-      "LAN-M04"
+      "LAN-M04",
+      "RMH-002"
     ],
     "selectors": [
       "channelAndAlertPolicySplitWaitingErrorFromDone",
       "zeroBadgeCancelsOnlyWaitingNotifications",
       "payloadAcceptanceIncludesErrorAndNativeSessions",
-      "tapNonceEvictionDropsOldestTimestampFirst"
+      "tapNonceEvictionDropsOldestTimestampFirst",
+      "hqHighlightPayloadsRouteToHqChannelWithOverviewFallback"
     ]
   },
   "mobileapp/e2e/__tests__/appstore-shots-ipad.test.ts": {
@@ -8406,6 +8408,26 @@
       "MRU-004 ChatView assigns unique keys to same-timestamp same-kind HQ act bursts without duplicate key warnings",
       "MRU-004 demoData uses HQ wording without banned supervisor or chief of staff terms",
       "MRU-004 RouteScreen, Composer, HQScreen, and ServersScreen controls meet 44pt touch target floor"
+    ]
+  },
+  "mobileapp/src/reliability/R1MobileAndroidHardening.test.tsx": {
+    "cases": [
+      "RMH-001",
+      "RMH-002",
+      "RMH-003",
+      "RMH-004",
+      "RMH-005",
+      "RMH-006",
+      "RMH-007"
+    ],
+    "selectors": [
+      "RMH-001 Demo Mode HQConsoleView passes client and onDiscussWithHQ to InsightsSheet and static report-only InsightsSheet disables filters without blanking",
+      "RMH-002 Android PushNotificationsPolicy and PushNotificationsModule persist and forward kind and support hq-highlight",
+      "RMH-003 InsightsSheet clears stale review across filters, clears loadedReport on 404, aborts on close/client switch, guards save across clients, and HQConsoleView resets insights on client change",
+      "RMH-004 KnowledgeSheet gates ActBar manual kbHeight to iOS and applies bottomInset to HQCalibrationSection on compact iOS only",
+      "RMH-005 Bottom safe-area insets are owned once across Composer, HQConsoleView, DetailView native-read-only, and KnowledgeEntryReader",
+      "RMH-006 knowledgeModel.actsFor gates carry on plaintext and returns land/withdraw/retire for sensitive or encrypted vault entries",
+      "RMH-007 P2 hardening: Android Back navigation, demoClient receipt keys, Composer leaks/fullCompose chips, UI-CRAFT SVG chevrons & padding, and DetailScreen timer cleanup"
     ]
   },
   "mobileapp/src/screens/AccessHistoryControls.test.tsx": {

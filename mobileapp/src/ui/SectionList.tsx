@@ -19,6 +19,7 @@ import {Agent, SectionKey, agentId} from '../api/types';
 import {Lang, statusLabel} from '../i18n';
 import {AgentRow} from './AgentRow';
 import {TestIds} from '../constants/testIds';
+import {DisclosureChevron} from './DisclosureChevron';
 import {Palette, Size, StatusColor, sections} from './theme';
 
 /**
@@ -233,13 +234,7 @@ function CollapseBar({
         <View style={[styles.line, {backgroundColor: pal.divider}]} />
         <Text style={[styles.hideShow, {color: pal.fg3}]}>{hideShow}</Text>
         <View style={[styles.arrowCircle, {borderColor: pal.divider}]}>
-          <Text
-            style={[
-              styles.arrow,
-              {color: pal.fg2, transform: [{rotate: collapsed ? '-90deg' : '0deg'}]},
-            ]}>
-            ▾
-          </Text>
+          <DisclosureChevron open={!collapsed} color={pal.fg2} />
         </View>
       </Pressable>
     </View>
@@ -299,5 +294,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  arrow: {fontSize: 13, lineHeight: 16, fontWeight: '700'},
 });
