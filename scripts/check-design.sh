@@ -306,8 +306,14 @@ fi
 #
 #      This is that check. A new resolver has to come here to get past it, which is a
 #      reviewer asking "should this one be reachable from a test?".
-resolvers=$(grep -rln 'os\.Getenv("HOME")\|os\.UserHomeDir()' --include='*.go' . 2>/dev/null \
-  | grep -v '_test\.go$' | grep -v '/node_modules/' | sed 's|^\./||' | sort -u)
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  resolvers=$(git ls-files -z --cached --others --exclude-standard -- '*.go' \
+    | xargs -0 grep -ln 'os\.Getenv("HOME")\|os\.UserHomeDir()' 2>/dev/null \
+    | grep -v '_test\.go$' | grep -v '/node_modules/' | sed 's|^\./||' | sort -u)
+else
+  resolvers=$(grep -rln 'os\.Getenv("HOME")\|os\.UserHomeDir()' --include='*.go' cmd internal relay 2>/dev/null \
+    | grep -v '_test\.go$' | grep -v '/node_modules/' | sed 's|^\./||' | sort -u)
+fi
 if [ "$resolvers" != "internal/state/state.go" ]; then
   note "these resolve \$HOME outside internal/state, so the test guard there cannot see them — route them through state.Home():"
   echo "$resolvers" | grep -v '^internal/state/state.go$' | sed 's/^/  /'

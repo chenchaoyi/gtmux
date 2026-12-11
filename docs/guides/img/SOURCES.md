@@ -17,7 +17,6 @@ Each line is `<file> ← <raw frame>`; `<l>` is `en` or `zh`, and each language'
 - `hq-supervisor-your-call-<l>.jpg` ← `<l>/03-hq.png`
 - `hq-supervisor-knowledge-<l>.jpg` ← `ipad-<l>/04-knowledge.png` (cropped)
 - `phone-and-web-approval-<l>.jpg` ← `<l>/02-terminal-approval.png`
-- `phone-and-web-usage-<l>.jpg` ← `<l>/05-usage.png`
 - `phone-and-web-servers-<l>.jpg` ← `<l>/06-servers.png`
 
 ## Native menu-bar captures (2026-10-08)

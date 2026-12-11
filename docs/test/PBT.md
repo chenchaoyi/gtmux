@@ -34,9 +34,9 @@ Before writing or expanding any `PBT-*` test, record its sealed design in `docs/
 
 ---
 
-## 3. Business-Readable Property Catalog (`PBT-001`–`PBT-030`)
+## 3. Business-Readable Property Catalog (`PBT-001`–`PBT-031`)
 
-All 31 PBT catalog entries (`PBT-001`–`PBT-030`, with `PBT-024` split across macOS and Workers) are organized by **7 product domains** so any stakeholder can audit what guarantees `gtmux` enforces end to end.
+All 32 PBT catalog entries (`PBT-001`–`PBT-031`, with `PBT-024` split across macOS and Workers) are organized by **7 product domains** so any stakeholder can audit what guarantees `gtmux` enforces end to end.
 
 ### Domain 1 · Terminal Control, Draft Safety & Session Restore
 
@@ -86,6 +86,7 @@ All 31 PBT catalog entries (`PBT-001`–`PBT-030`, with `PBT-024` split across m
 | **PBT-014** | L1 · `internal/usage/pbt_test.go` | **Never double-count or drop token usage across laptop sleep/wake or partial log flushes.** Reading session logs incrementally in arbitrary chunks produces the exact same daily token totals as a clean full scan from byte 0. | Incremental `updateDaily` across arbitrary random byte splits (including partial lines and >8-day clock sleep jumps) equals a single fresh `updateDaily` from byte 0 bit-for-bit across all retained days. |
 | **PBT-016** | L2 · `internal/state/pbt_test.go` | **Never let in-memory frame/CPU caches drift from disk or thrash disk during steady-state polling.** Cached reads match direct state across external edits, deletions, and clock jumps, while unchanged polls inside the 3s throttle window perform zero disk I/O. | `rapid.StateMachine`: (a) cached `PaneFrameWorking`/`PaneCPUWorking` match pure reference model across polls, clock jumps, external writes, and removals; (b) unchanged polls within 3s trigger 0 disk reads/writes; (c) mutations flush immediately (#2108). |
 | **PBT-017** | L1 · `internal/transcript/pbt_test.go` | **Never serve stale session titles/errors or re-read 256 KiB transcript tails unnecessarily.** Cached transcript metadata matches fresh disk reads bit-for-bit across rewrites, appends, and truncations, with zero cache misses on unchanged files. | `rapid.StateMachine`: (a) cached `AgySessionTitle`, `agyLastMessageError`, `lastMessageTimeInFile`, and `codexLastTurnEventIn` equal fresh reads across arbitrary mutations; (b) unchanged repeat reads add 0 `PerfFileReadMisses` (#2108). |
+| **PBT-031** | L1 · `internal/insights/pbt_test.go` | **Never double-count, drop, or drift Session Insights totals across incremental log growth, and never emit out-of-range rates.** Scanning session logs in arbitrary incremental chunks matches a clean cold rebuild bit-for-bit, and every percentage stays bounded in `[0, 1]`. | (a) Incremental `Sync` across arbitrary mid-session byte splits matches a cold full `Sync` on session/prompt/turn/token/correction/friction counts; (b) `cache_hit_rate`, `correction_rate`, `high_friction_rate`, and per-bucket rates stay finite and within `[0, 1]`. |
 
 ### Domain 6 · Mobile, Web & macOS Client Rendering & History Integrity
 
@@ -131,7 +132,7 @@ Running the Wave 3 PBT audit and generators uncovered and fixed **18 real defect
 | `cd mobileapp && npm run check` | Runs all Mobile/Web `fast-check` properties (`numRuns: 100` default) inside `jest --ci` | Every Mobile/Web PR |
 | `cd tunnel-worker && npm test` | Runs `tunnel-worker/test/pbt.spec.ts` inside Cloudflare Vitest runtime | Every Tunnel Worker PR |
 | `cd relay-worker && npm test` | Runs `relay-worker/test/pbt.spec.ts` via Node test runner | Every Relay Worker PR |
-| `cd macapp && swift test --filter UsageTimelinePBTTests` | Runs macOS Usage/Timeline/Chat PBT suite | Every macOS PR |
+| `cd macapp && swift test --filter "UsageTimelinePBTTests|ScreenshotPBTTests"` | Runs macOS Usage/Timeline/Chat and Modular Screenshot PBT suites | Every macOS PR |
 | `make test-pbt` | Fast local sweep of all Go + Mobile + Worker PBT suites | Fast local iteration on invariants |
 | `make test-pbt-deep` | Extended budget (`-rapid.checks=2000`, `go test -fuzz=... -fuzztime=15s`, `FAST_CHECK_NUM_RUNS=500`, plus Worker PBT suites) | Pre-release / exploratory deep sweeps |
 
