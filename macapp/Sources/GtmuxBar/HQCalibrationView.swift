@@ -13,7 +13,9 @@ struct HQCalibrationView: View {
     @State private var omissionHarm = "medium"
     @State private var omissionWhy = ""
     @State private var omissionNotice: String?
-    @State private var savingFeedbackID: String?
+    @State private var omissionError: String?
+    @State private var feedbackCaptureError: String?
+    @State private var savingFeedbackIDs: Set<String> = []
 
     private static let canonicalCategories = ["neglect", "momentum", "hygiene", "autonomy_upgrade", "general"]
 
@@ -35,7 +37,7 @@ struct HQCalibrationView: View {
                             categoriesSection(snap.categories, p: p)
                             omissionSection(categories: snap.categories, p: p)
                             recentFeedbackSection(snap.recentFeedback, p: p)
-                        } else {
+                        } else if store.calibrationError == nil {
                             emptyState(p)
                         }
                     }
@@ -47,9 +49,7 @@ struct HQCalibrationView: View {
         }
         .background(p.bg)
         .task {
-            if store.calibration == nil {
-                await store.loadCalibration()
-            }
+            await store.loadCalibration()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hq-calibration-view")
@@ -260,7 +260,7 @@ struct HQCalibrationView: View {
                         .font(HQTypography.caption.monospacedDigit())
                         .foregroundStyle(p.fg2)
                     if cat.omissions > 0 {
-                        Text(l10n.tr("· \(cat.omissions) omission", "· 漏报 \(cat.omissions)"))
+                        Text(Self.omissionCountText(cat.omissions, l10n: l10n))
                             .font(HQTypography.caption.monospacedDigit())
                             .foregroundStyle(Theme.Status.waiting)
                     }
@@ -280,12 +280,12 @@ struct HQCalibrationView: View {
                 }
                 Picker("", selection: selectionBinding) {
                     Text(l10n.tr("Auto", "自动")).tag("auto")
-                    Text(l10n.tr("Active", "积极")).tag("normal")
+                    Text(l10n.tr("Active", "保持提醒")).tag("normal")
                     Text(l10n.tr("Quiet", "静音")).tag("quiet")
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 184)
+                .frame(width: 210)
                 .disabled(store.calibrationBusyAbout != nil)
                 .accessibilityIdentifier("hq-calibration-mode-\(cat.about)")
             }
@@ -327,14 +327,20 @@ struct HQCalibrationView: View {
                     .pickerStyle(.menu)
                     .disabled(store.calibrationOmissionSubmitting)
 
-                    Picker(l10n.tr("Impact", "影响程度"), selection: $omissionHarm) {
-                        Text(l10n.tr("Low", "低")).tag("low")
-                        Text(l10n.tr("Medium", "中")).tag("medium")
-                        Text(l10n.tr("High", "高")).tag("high")
+                    HStack(spacing: 8) {
+                        Text(l10n.tr("Impact", "影响程度"))
+                            .font(HQTypography.caption)
+                            .foregroundStyle(p.fg2)
+                        Picker("", selection: $omissionHarm) {
+                            Text(l10n.tr("Low", "低")).tag("low")
+                            Text(l10n.tr("Medium", "中")).tag("medium")
+                            Text(l10n.tr("High", "高")).tag("high")
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .frame(maxWidth: 220)
+                        .disabled(store.calibrationOmissionSubmitting)
                     }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 210)
-                    .disabled(store.calibrationOmissionSubmitting)
                 }
 
                 TextField(
@@ -346,7 +352,12 @@ struct HQCalibrationView: View {
                 .accessibilityIdentifier("hq-calibration-omission-why")
 
                 HStack(spacing: 10) {
-                    if let notice = omissionNotice {
+                    if let err = omissionError {
+                        Text(err)
+                            .font(HQTypography.caption)
+                            .foregroundStyle(Theme.Status.errored)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if let notice = omissionNotice {
                         Text(notice)
                             .font(HQTypography.caption)
                             .foregroundStyle(Theme.Status.working)
@@ -360,6 +371,7 @@ struct HQCalibrationView: View {
                         let what = omissionWhat.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !what.isEmpty else { return }
                         omissionNotice = nil
+                        omissionError = nil
                         Task {
                             let ok = await store.reportCalibrationOmission(
                                 what: what,
@@ -371,6 +383,8 @@ struct HQCalibrationView: View {
                                 omissionWhat = ""
                                 omissionWhy = ""
                                 omissionNotice = l10n.tr("Recorded for HQ calibration.", "已记录漏报，将用于 HQ 校准。")
+                            } else {
+                                omissionError = store.calibrationError
                             }
                         }
                     }
@@ -422,6 +436,13 @@ struct HQCalibrationView: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
             }
+            if let captureErr = feedbackCaptureError {
+                Text(captureErr)
+                    .font(HQTypography.caption)
+                    .foregroundStyle(Theme.Status.errored)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("hq-calibration-capture-error")
+            }
             if items.isEmpty {
                 Text(l10n.tr(
                     "Dismissed suggestions, omissions, and annotated decisions will appear here.",
@@ -451,7 +472,7 @@ struct HQCalibrationView: View {
     @ViewBuilder
     private func feedbackRow(_ item: HQCalibrationFeedbackItem, p: Theme.Palette) -> some View {
         let saved = store.calibrationSavedFeedbackIDs.contains(item.id)
-        let busy = savingFeedbackID == item.id
+        let busy = savingFeedbackIDs.contains(item.id)
         let outcomeTint = feedbackOutcomeTint(item.outcome, p: p)
         let timestamp = (item.markedAt ?? 0) > 0 ? (item.markedAt ?? item.at) : item.at
 
@@ -506,15 +527,17 @@ struct HQCalibrationView: View {
 
             Button {
                 guard !saved, !busy else { return }
-                savingFeedbackID = item.id
+                savingFeedbackIDs.insert(item.id)
+                feedbackCaptureError = nil
                 let topic = (item.outcome == "taken") ? "best-practices" : "corrections"
                 let detail = [item.what, item.words ?? item.why ?? ""]
                     .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                     .filter { !$0.isEmpty }
                     .joined(separator: " — ")
                 Task {
-                    _ = await store.captureFeedbackToKB(topic: topic, lesson: detail, feedbackID: item.id)
-                    savingFeedbackID = nil
+                    let err = await store.captureFeedbackToKB(topic: topic, lesson: detail, feedbackID: item.id)
+                    savingFeedbackIDs.remove(item.id)
+                    feedbackCaptureError = err
                 }
             } label: {
                 HStack(spacing: 4) {
@@ -535,6 +558,13 @@ struct HQCalibrationView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+    }
+
+    static func omissionCountText(_ count: Int, l10n: L10n) -> String {
+        l10n.tr(
+            "· \(count) \(count == 1 ? "omission" : "omissions")",
+            "· 漏报 \(count)"
+        )
     }
 
     private func acceptanceSummary(_ cat: HQCalibrationCategory) -> String {

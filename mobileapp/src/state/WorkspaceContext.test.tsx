@@ -35,7 +35,15 @@ function mount(mode: 'compact' | 'regular') {
 test('routeFor spells the phone routes once', () => {
   expect(routeFor({kind: 'pane', agent: agent('%1'), openDiff: true})[0]).toBe('Detail');
   expect(routeFor({kind: 'pane', agent: agent('%1'), openDiff: true})[1]).toMatchObject({openDiff: true});
-  expect(routeFor({kind: 'hq', agent: agent('%6'), prefill: '%1 '})).toEqual(['HQ', {agent: agent('%6'), prefill: '%1 ', openResource: undefined}]);
+  const firstHQ = routeFor({kind: 'hq', agent: agent('%6'), prefill: '%1 '});
+  const secondHQ = routeFor({kind: 'hq', agent: agent('%6'), prefill: '%1 '});
+  expect(firstHQ).toEqual([
+    'HQ',
+    {agent: agent('%6'), prefill: {text: '%1 ', at: expect.any(Number)}, openResource: undefined},
+  ]);
+  expect((secondHQ[1].prefill as {at: number}).at).toBeGreaterThan(
+    (firstHQ[1].prefill as {at: number}).at,
+  );
   expect(routeFor({kind: 'panes'})[0]).toBe('Panes');
 });
 

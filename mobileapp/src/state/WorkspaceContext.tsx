@@ -83,6 +83,14 @@ interface Workspace {
 
 const Ctx = createContext<Workspace | null>(null);
 
+let routePrefillSeq = 0;
+
+function nextRoutePrefillAt(): number {
+  const next = Math.max(Date.now(), routePrefillSeq + 1);
+  routePrefillSeq = next;
+  return next;
+}
+
 /**
  * routeFor maps a selection to the compact shell's navigation, the ONE place the phone's
  * route names are spelled for an "open" action.
@@ -92,7 +100,14 @@ export function routeFor(sel: Selection): [Parameters<Navigate>[0], Record<strin
     case 'pane':
       return ['Detail', {agent: sel.agent, mode: sel.mode, openDiff: sel.openDiff}];
     case 'hq':
-      return ['HQ', {agent: sel.agent, prefill: sel.prefill, openResource: sel.openResource}];
+      return [
+        'HQ',
+        {
+          agent: sel.agent,
+          prefill: sel.prefill ? {text: sel.prefill, at: nextRoutePrefillAt()} : undefined,
+          openResource: sel.openResource,
+        },
+      ];
     case 'panes':
       return ['Panes', {}];
   }

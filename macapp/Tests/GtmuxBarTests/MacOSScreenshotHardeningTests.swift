@@ -323,4 +323,43 @@ final class MacOSScreenshotHardeningTests: XCTestCase {
         XCTAssertFalse(zh.isEmpty)
         XCTAssertNotEqual(en, zh)
     }
+
+    // MARK: - SUH-005: ScreenshotScrollSession deferred auto-scroll race guard & unconditional teardown stop
+
+    @MainActor func testSUH005_ScrollSessionAutoScrollGuardAndTeardownStop() throws {
+        guard let screen = NSScreen.screens.first else { throw XCTSkip("no display") }
+        let rect = CGRect(x: 0, y: 0, width: 320, height: 240)
+        let display = FrozenDisplay(
+            screen: screen, displayID: 1, bounds: rect, scale: 2,
+            image: solidImage(width: 640, height: 480)
+        )
+        let outURL = FileManager.default.temporaryDirectory.appendingPathComponent("suh005-\(UUID().uuidString).png")
+
+        // 1. Cancelling before the 180ms auto-scroll delay must prevent auto-scroll from starting.
+        let scroller1 = AutoScroller(areaQuartz: rect, accessibilityCheck: { true }, postWheel: { _, _ in true })
+        let session1 = ScreenshotScrollSession(display: display, localRect: rect, output: outURL, scroller: scroller1) { _ in }
+        session1.cancelCapture()
+        session1.startDeferredAutoScrollIfActive()
+        XCTAssertFalse(scroller1.isRunning, "Deferred auto-scroll must not start once stopping or finished")
+
+        // 2. tearDownWindows() unconditionally stops a running AutoScroller.
+        let scroller2 = AutoScroller(areaQuartz: rect, accessibilityCheck: { true }, postWheel: { _, _ in true })
+        let session2 = ScreenshotScrollSession(display: display, localRect: rect, output: outURL, scroller: scroller2) { _ in }
+        session2.startDeferredAutoScrollIfActive()
+        XCTAssertTrue(scroller2.isRunning)
+        session2.tearDownWindows()
+        XCTAssertFalse(scroller2.isRunning, "tearDownWindows() must stop AutoScroller unconditionally")
+
+        // 3. finish(_:) unconditionally stops a running AutoScroller and reports outcome once.
+        let scroller3 = AutoScroller(areaQuartz: rect, accessibilityCheck: { true }, postWheel: { _, _ in true })
+        var outcomes: [CaptureOutcome] = []
+        let session3 = ScreenshotScrollSession(display: display, localRect: rect, output: outURL, scroller: scroller3) {
+            outcomes.append($0)
+        }
+        session3.startDeferredAutoScrollIfActive()
+        XCTAssertTrue(scroller3.isRunning)
+        session3.finish(.cancelled)
+        XCTAssertFalse(scroller3.isRunning, "finish(_:) must stop AutoScroller unconditionally")
+        XCTAssertEqual(outcomes.count, 1)
+    }
 }

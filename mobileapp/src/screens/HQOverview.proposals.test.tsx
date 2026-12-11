@@ -4,6 +4,7 @@ import {Text, TouchableOpacity} from 'react-native';
 import type {HQCalibrationSnapshot, HQProposal} from '../api/hqWorkspace';
 import type {Agent} from '../api/types';
 import {demoHQMatter, demoHQWorkspace} from '../ui/demoHQWorkspace';
+import {makeDemoClient} from '../ui/demoClient';
 import {paletteFor} from '../ui/theme';
 import {HQOverview} from './HQOverview';
 import {HQWorkspaceView} from './HQWorkspaceView';
@@ -455,4 +456,178 @@ test('UDC-007 HQOverview renders Blocking before HQ Suggestions with optional di
   expect(onSaveToKB).toHaveBeenCalledWith(snapshot.recent_feedback[0]);
 
   act(() => calTree.unmount());
+});
+
+test('SUH-008 HQOverview preserves dismiss reason on failed/busy action, keeps Tune HQ reachable at 0 proposals, removes duplicate iPad header, and uses canonical ZH Active toggle label', async () => {
+  const now = 2_000_000;
+  const data = demoHQWorkspace(false, now);
+  data.overview.proposals = sampleProposals(now).slice(0, 2);
+  let shouldSucceed = false;
+  const onProposalAct = jest.fn(async () => shouldSucceed);
+  const onOpenCalibration = jest.fn();
+
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <HQOverview
+        data={data}
+        pal={paletteFor('light')}
+        zh={false}
+        wide={true}
+        onMatter={jest.fn()}
+        onProposalAct={onProposalAct}
+        onOpenCalibration={onOpenCalibration}
+      />,
+    );
+  });
+
+  // Duplicate "Current matters" header is absent on wide iPad overview.
+  const wideText = tree.root
+    .findAllByType(Text)
+    .map(n => [n.props.children].flat(Infinity).join(''))
+    .join(' ');
+  expect(wideText).toContain('Following');
+  expect(wideText).not.toContain('Current matters');
+
+  // Open reason input and type a dismiss reason.
+  act(() => {
+    tree.root
+      .findByProps({testID: 'hq-proposal-reason-toggle-prop-l2-rev'})
+      .props.onPress();
+  });
+  act(() => {
+    tree.root
+      .findByProps({testID: 'hq-proposal-reason-prop-l2-rev'})
+      .props.onChangeText('Hold until after nightly build');
+  });
+
+  // When onProposalAct returns false (failure), dismiss reason stays open and preserved.
+  await act(async () => {
+    await tree.root
+      .findByProps({testID: 'hq-proposal-act-prop-l2-rev-dismiss'})
+      .props.onPress();
+  });
+  expect(onProposalAct).toHaveBeenCalledWith(
+    data.overview.proposals[0],
+    'dismiss',
+    'Hold until after nightly build',
+  );
+  expect(
+    tree.root.findByProps({testID: 'hq-proposal-reason-prop-l2-rev'}).props.value,
+  ).toBe('Hold until after nightly build');
+
+  // When another proposal is busy, Dismiss does not discard the typed reason.
+  act(() => {
+    tree.update(
+      <HQOverview
+        data={data}
+        pal={paletteFor('light')}
+        zh={false}
+        wide={true}
+        busyProposalId="prop-l4-irrev"
+        onMatter={jest.fn()}
+        onProposalAct={onProposalAct}
+        onOpenCalibration={onOpenCalibration}
+      />,
+    );
+  });
+  await act(async () => {
+    await tree.root
+      .findByProps({testID: 'hq-proposal-act-prop-l2-rev-dismiss'})
+      .props.onPress();
+  });
+  expect(
+    tree.root.findByProps({testID: 'hq-proposal-reason-prop-l2-rev'}).props.value,
+  ).toBe('Hold until after nightly build');
+
+  // When action succeeds (returns true), reason clears and input closes.
+  shouldSucceed = true;
+  act(() => {
+    tree.update(
+      <HQOverview
+        data={data}
+        pal={paletteFor('light')}
+        zh={false}
+        wide={true}
+        busyProposalId={null}
+        onMatter={jest.fn()}
+        onProposalAct={onProposalAct}
+        onOpenCalibration={onOpenCalibration}
+      />,
+    );
+  });
+  await act(async () => {
+    await tree.root
+      .findByProps({testID: 'hq-proposal-act-prop-l2-rev-dismiss'})
+      .props.onPress();
+  });
+  expect(tree.root.findAllByProps({testID: 'hq-proposal-reason-prop-l2-rev'})).toHaveLength(0);
+
+  // Even when proposals.length === 0, Tune HQ remains reachable.
+  const emptyData = demoHQWorkspace(false, now);
+  emptyData.overview.proposals = [];
+  act(() => {
+    tree.update(
+      <HQOverview
+        data={emptyData}
+        pal={paletteFor('light')}
+        zh={false}
+        wide={true}
+        onMatter={jest.fn()}
+        onProposalAct={onProposalAct}
+        onOpenCalibration={onOpenCalibration}
+      />,
+    );
+  });
+  const tuneBtn = tree.root.findByProps({testID: 'hq-open-calibration'});
+  act(() => tuneBtn.props.onPress());
+  expect(onOpenCalibration).toHaveBeenCalledTimes(1);
+  act(() => tree.unmount());
+
+  // Canonical ZH Active toggle label matches the 3-way Auto / Active / Quiet copy.
+  const calSnap: HQCalibrationSnapshot = {
+    window_days: 30,
+    tally: {given: 1, taken: 1, declined: 0, moot: 0, open: 0, omissions: 0},
+    categories: [
+      {
+        about: 'neglect',
+        given: 1,
+        taken: 1,
+        declined: 0,
+        moot: 0,
+        open: 0,
+        effectiveMode: 'normal',
+      },
+    ],
+    recent_feedback: [],
+  };
+  let zhCalTree!: renderer.ReactTestRenderer;
+  act(() => {
+    zhCalTree = renderer.create(
+      <HQCalibrationSection
+        snapshot={calSnap}
+        nowSecs={now}
+        pal={paletteFor('dark')}
+        zh={true}
+        onOverride={jest.fn()}
+        onReportOmission={jest.fn()}
+      />,
+    );
+  });
+  const normalBtnText = zhCalTree.root
+    .findByProps({testID: 'hq-calibration-override-neglect-normal'})
+    .findAllByType(Text)
+    .map(n => n.props.children)
+    .join('');
+  expect(normalBtnText).toBe('保持提醒');
+  act(() => zhCalTree.unmount());
+
+  // demoClient increments category omissions and generates unique IDs on back-to-back calls.
+  const demo = makeDemoClient('en');
+  const firstOm = await demo.hqCalibrationOmission({what: 'Missed CI red', about: 'neglect', harm: 'high'});
+  const secondOm = await demo.hqCalibrationOmission({what: 'Missed deploy hang', about: 'neglect', harm: 'medium'});
+  expect(firstOm.id).not.toBe(secondOm.id);
+  const neglectCat = secondOm.snapshot.categories.find(c => c.about === 'neglect');
+  expect(neglectCat?.omissions).toBeGreaterThanOrEqual(2);
+  demo.dispose();
 });

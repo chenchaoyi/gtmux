@@ -66,7 +66,9 @@ struct MultilineMessageField: NSViewRepresentable {
             let targetRange = NSRange(location: targetLocation, length: 0)
             note.setSelectedRange(targetRange)
             if moveToEnd {
-                note.moveCaretToEndOnFocus = true
+                if note.focusPending || note.window?.firstResponder !== note {
+                    note.moveCaretToEndOnFocus = true
+                }
                 note.scrollCaretToVisible(targetRange)
                 DispatchQueue.main.async { [weak note] in
                     guard let note, !note.hasMarkedText() else { return }
@@ -81,7 +83,9 @@ struct MultilineMessageField: NSViewRepresentable {
             if note.selectedRange().location == 0 {
                 let endRange = NSRange(location: (note.string as NSString).length, length: 0)
                 note.setSelectedRange(endRange)
-                note.moveCaretToEndOnFocus = true
+                if note.focusPending || note.window?.firstResponder !== note {
+                    note.moveCaretToEndOnFocus = true
+                }
                 note.scrollCaretToVisible(endRange)
             }
         }
@@ -102,7 +106,14 @@ struct MultilineMessageField: NSViewRepresentable {
         init(_ parent: MultilineMessageField) { self.parent = parent }
         func textDidChange(_ notification: Notification) {
             guard let note = notification.object as? NSTextView, note.isEditable else { return }
+            (note as? MessageTextView)?.moveCaretToEndOnFocus = false
             parent.text = note.string
+        }
+        func textViewDidChangeSelection(_ notification: Notification) {
+            guard let note = notification.object as? MessageTextView else { return }
+            if note.window?.firstResponder === note {
+                note.moveCaretToEndOnFocus = false
+            }
         }
     }
 }
@@ -118,19 +129,21 @@ class MessageTextView: NSTextView {
         scrollRangeToVisible(range)
     }
     func focusIfNeeded() {
-        if isEditable, focusPending, let window, window.makeFirstResponder(self) {
-            focusPending = false
+        if isEditable, focusPending, let window {
             let shouldMoveToEnd = moveCaretToEndOnFocus || (!string.isEmpty && selectedRange().location == 0)
-            moveCaretToEndOnFocus = false
-            if shouldMoveToEnd && !hasMarkedText() {
-                let endRange = NSRange(location: (string as NSString).length, length: 0)
-                setSelectedRange(endRange)
-                scrollCaretToVisible(endRange)
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, !self.hasMarkedText() else { return }
-                    let latestEnd = (self.string as NSString).length
-                    if self.selectedRange().location == latestEnd {
-                        self.scrollCaretToVisible(NSRange(location: latestEnd, length: 0))
+            if window.makeFirstResponder(self) {
+                focusPending = false
+                moveCaretToEndOnFocus = false
+                if shouldMoveToEnd && !hasMarkedText() {
+                    let endRange = NSRange(location: (string as NSString).length, length: 0)
+                    setSelectedRange(endRange)
+                    scrollCaretToVisible(endRange)
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self, !self.hasMarkedText() else { return }
+                        let latestEnd = (self.string as NSString).length
+                        if self.selectedRange().location == latestEnd {
+                            self.scrollCaretToVisible(NSRange(location: latestEnd, length: 0))
+                        }
                     }
                 }
             }

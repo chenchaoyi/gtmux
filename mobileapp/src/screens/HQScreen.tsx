@@ -18,6 +18,7 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {Agent} from '../api/types';
 import {Debug} from '../debug';
 import {ApiError, type CommandPayload, DigestRow, HQBoard, HQEvent, InsightsReport, isAuthError, KnowledgeIndex, SendPayload, TranscriptTurn, UsageReport} from '../api/client';
+import type {HQCalibrationOmissionRequest, HQCalibrationOverrideRequest} from '../api/hqWorkspace';
 import {useAgents} from '../state/AgentsContext';
 import {createReadTask, startReadPolling, useScreenFocused} from '../state/readTask';
 import {useApp} from '../state/AppContext';
@@ -256,11 +257,17 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
     entries: [], topics: [], promotions: {pending: 0}, candidates: {pending: 0},
   });
   const [knowledgeOpen, setKnowledgeOpen] = useState(openResource?.page === 'knowledge');
+  const [knowledgeTabOverride, setKnowledgeTabOverride] = useState<{tab?: 'knowledge' | 'calibration'; at?: number} | null>(() =>
+    openResource?.page === 'knowledge' ? {tab: openResource.tab, at: openResource.at} : null,
+  );
   useEffect(() => {
     if (!openResource) return;
     setBoardOpen(openResource.page === 'board');
     setUsageOpen(openResource.page === 'usage');
     setKnowledgeOpen(openResource.page === 'knowledge');
+    setKnowledgeTabOverride(
+      openResource.page === 'knowledge' ? {tab: openResource.tab, at: openResource.at} : null,
+    );
     setInsightsOpen(openResource.page === 'insights');
   }, [openResource]);
   const [knowledgeOpenAt, setKnowledgeOpenAt] = useState<{id: string; at: number} | null>(null);
@@ -269,6 +276,8 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
     () =>
       KeyBus.on('sheet.close', () => {
         setKnowledgeOpen(false);
+        setKnowledgeOpenAt(null);
+        setKnowledgeTabOverride(null);
         setBoardOpen(false);
         setUsageOpen(false);
         setInsightsOpen(false);
@@ -946,6 +955,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
       const a = agents.find(x => x.pane_id === link.id && x.role !== 'supervisor' && x.source !== 'native');
       if (a) select({kind: 'pane', agent: a});
     } else {
+      setKnowledgeTabOverride(null);
       setKnowledgeOpenAt({id: link.id, at: Date.now()});
       setKnowledgeOpen(true);
     }
@@ -1064,6 +1074,18 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
   );
   const loadKnowledgeHistory = useCallback(
     (id: string, signal?: AbortSignal) => client.hqKnowledgeHistory(id, signal),
+    [client],
+  );
+  const loadCalibrationFn = useCallback(
+    (signal?: AbortSignal) => client.hqCalibration(signal),
+    [client],
+  );
+  const onOverrideCalibrationFn = useCallback(
+    (req: HQCalibrationOverrideRequest) => client.hqCalibrationOverride(req),
+    [client],
+  );
+  const onReportOmissionFn = useCallback(
+    (req: HQCalibrationOmissionRequest) => client.hqCalibrationOmission(req),
     [client],
   );
   const [hqLiveFull, setHqLiveFull] = useState(false);
@@ -1268,7 +1290,11 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
             onOpenBoard={() => setBoardOpen(true)}
             knowledgeValue={knowledgeValue(knowledge, zh)}
             pending={doorsPending}
-            onOpenKnowledge={() => setKnowledgeOpen(true)}
+            onOpenKnowledge={() => {
+              setKnowledgeOpenAt(null);
+              setKnowledgeTabOverride(null);
+              setKnowledgeOpen(true);
+            }}
             pal={pal}
             zh={zh}
           />
@@ -1360,9 +1386,14 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
         nowSecs={now}
         pal={pal}
         zh={zh}
-        initialTab={openResource?.page === 'knowledge' ? openResource.tab : undefined}
-        initialTabAt={openResource?.page === 'knowledge' ? openResource.at : undefined}
-        onClose={() => {setKnowledgeOpen(false); if (openResource?.page === 'knowledge') onResourceExit?.('overview');}}
+        initialTab={knowledgeTabOverride?.tab}
+        initialTabAt={knowledgeTabOverride?.at}
+        onClose={() => {
+          setKnowledgeOpen(false);
+          setKnowledgeOpenAt(null);
+          setKnowledgeTabOverride(null);
+          if (openResource?.page === 'knowledge') onResourceExit?.('overview');
+        }}
         onRefreshIndex={demo ? undefined : () => {
           setDoorsFailed(p => ({...p, knowledge: false}));
           client.hqKnowledge().then(setKnowledge).catch(() => setDoorsFailed(p => ({...p, knowledge: true})));
@@ -1372,22 +1403,22 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
         loadEntry={(id, signal, opts) => client.hqKnowledgeEntry(id, signal, opts)}
         searchEntries={demo ? undefined : searchKnowledgeEntries}
         loadCalibration={
-          typeof client.hqCalibration === 'function'
-            ? signal => client.hqCalibration(signal)
-            : undefined
+          typeof client.hqCalibration === 'function' ? loadCalibrationFn : undefined
         }
         onOverrideCalibration={
           typeof client.hqCalibrationOverride === 'function'
-            ? req => client.hqCalibrationOverride(req)
+            ? onOverrideCalibrationFn
             : undefined
         }
         onReportOmission={
           typeof client.hqCalibrationOmission === 'function'
-            ? req => client.hqCalibrationOmission(req)
+            ? onReportOmissionFn
             : undefined
         }
         onAskHQ={demo ? undefined : text => {
           setKnowledgeOpen(false);
+          setKnowledgeOpenAt(null);
+          setKnowledgeTabOverride(null);
           setZone('console');
           onResourceExit?.('console');
           setPrefill({text, at: nextPrefillAt()});

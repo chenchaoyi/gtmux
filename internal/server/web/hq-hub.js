@@ -594,14 +594,20 @@
       ta.focus();
     }
     if (!ta) return false;
-    if ((!ta.value || !String(ta.value).trim()) && text != null) {
+    var hasExisting = !!(ta.value && String(ta.value).trim());
+    var inserted = false;
+    var preservedExisting = false;
+    if (!hasExisting && text != null) {
       ta.value = String(text);
+      inserted = true;
       if (typeof ta.dispatchEvent === 'function') {
         try {
           var ev = typeof Event === 'function' ? new Event('input', {bubbles: true}) : {type: 'input', bubbles: true};
           ta.dispatchEvent(ev);
         } catch (e) {}
       }
+    } else if (hasExisting && text != null && String(text).trim()) {
+      preservedExisting = true;
     }
     function placeCaretAtEnd() {
       if (ta.isConnected === false) return;
@@ -630,7 +636,7 @@
       : (typeof setTimeout === 'function' ? setTimeout : null);
     if (raf) raf(placeCaretAtEnd);
     if (defer) defer(placeCaretAtEnd, 0);
-    return true;
+    return { inserted: inserted, preservedExisting: preservedExisting };
   }
 
   function boardRefreshPrompt(zh) {
@@ -1660,14 +1666,17 @@
     if (candidates.length > 0) {
       var details = makeEl(doc, 'details', 'hq-kb-candidates');
       details.setAttribute('data-testid', 'hq-kb-candidates');
-      details.appendChild(
+      var candSummary = makeEl(doc, 'summary', 'hq-kb-candidates-summary');
+      candSummary.appendChild(makeBoardChevron(doc, 14));
+      candSummary.appendChild(
         makeEl(
           doc,
-          'summary',
-          'hq-kb-candidates-summary',
+          'span',
+          'hq-kb-candidates-summary-label',
           zh ? '待提炼线索 (' + candidates.length + ')' : 'Pending captures (' + candidates.length + ')'
         )
       );
+      details.appendChild(candSummary);
       var candList = makeEl(doc, 'div', 'hq-kb-candidates-list');
       candidates.forEach(function (c) {
         if (!c) return;
@@ -3406,7 +3415,7 @@
         seg.setAttribute('aria-label', t(zh, 'Proactivity override for ', '主动度覆盖：') + about);
         [
           { mode: 'auto', label: t(zh, 'Auto', '自动') },
-          { mode: 'normal', label: t(zh, 'Active', '保持活跃') },
+          { mode: 'normal', label: t(zh, 'Active', '保持提醒') },
           { mode: 'quiet', label: t(zh, 'Quiet', '静音') },
         ].forEach(function (item) {
           var isOn = activeKey === item.mode;
@@ -3431,9 +3440,12 @@
     root.appendChild(catSec);
 
     var omSec = makeEl(doc, 'section', 'hq-cal-section');
+    var omDraft = opts.omissionDraft && typeof opts.omissionDraft === 'object' ? opts.omissionDraft : null;
     var omDetails = makeEl(doc, 'details', 'hq-cal-omission-details');
     omDetails.setAttribute('data-testid', 'hq-cal-omission-details');
-    if (opts.omissionError) omDetails.setAttribute('open', '');
+    if (opts.omissionError || opts.omissionSubmitting || (omDraft && (omDraft.what || omDraft.why))) {
+      omDetails.setAttribute('open', '');
+    }
     var omSummary = makeEl(doc, 'summary', 'hq-cal-omission-summary');
     omSummary.setAttribute('data-testid', 'hq-cal-omission-toggle');
     omSummary.appendChild(makeBoardChevron(doc, 14));
@@ -3451,6 +3463,7 @@
     whatInput.placeholder = t(zh, 'What did HQ miss? (required)', 'HQ 漏报了什么？（必填）');
     whatInput.setAttribute('aria-label', t(zh, 'What did HQ miss', '漏报内容'));
     whatInput.setAttribute('data-testid', 'hq-cal-omission-what');
+    whatInput.value = omDraft && omDraft.what != null ? String(omDraft.what) : '';
     whatInput.disabled = !!opts.omissionSubmitting;
     omForm.appendChild(whatInput);
 
@@ -3460,6 +3473,9 @@
       if (c && c.about && aboutChoices.indexOf(c.about) < 0) aboutChoices.push(c.about);
     });
     if (aboutChoices.indexOf('general') < 0) aboutChoices.push('general');
+    var initialAbout = omDraft && omDraft.about ? String(omDraft.about).trim() : '';
+    if (initialAbout && aboutChoices.indexOf(initialAbout) < 0) aboutChoices.push(initialAbout);
+    if (!initialAbout) initialAbout = aboutChoices[0] || 'neglect';
 
     var aboutWrap = makeEl(doc, 'label', 'hq-cal-field');
     aboutWrap.appendChild(makeEl(doc, 'span', 'hq-cal-field-label', t(zh, 'Category', '分类')));
@@ -3469,9 +3485,10 @@
     aboutChoices.forEach(function (key) {
       var opt = makeEl(doc, 'option', '', calibrationCategoryLabel(key, zh) + ' (' + key + ')');
       opt.value = key;
+      if (key === initialAbout) opt.selected = true;
       aboutSel.appendChild(opt);
     });
-    aboutSel.value = aboutChoices[0] || 'neglect';
+    aboutSel.value = initialAbout;
     aboutWrap.appendChild(aboutSel);
     selectRow.appendChild(aboutWrap);
 
@@ -3480,6 +3497,9 @@
     var harmSel = makeEl(doc, 'select', 'hq-cal-select');
     harmSel.setAttribute('data-testid', 'hq-cal-omission-harm');
     harmSel.disabled = !!opts.omissionSubmitting;
+    var initialHarm = omDraft && (omDraft.harm === 'low' || omDraft.harm === 'medium' || omDraft.harm === 'high')
+      ? omDraft.harm
+      : 'medium';
     [
       { value: 'low', label: t(zh, 'Low', '低') },
       { value: 'medium', label: t(zh, 'Medium', '中') },
@@ -3487,10 +3507,10 @@
     ].forEach(function (h) {
       var opt = makeEl(doc, 'option', '', h.label);
       opt.value = h.value;
-      if (h.value === 'medium') opt.selected = true;
+      if (h.value === initialHarm) opt.selected = true;
       harmSel.appendChild(opt);
     });
-    harmSel.value = 'medium';
+    harmSel.value = initialHarm;
     harmWrap.appendChild(harmSel);
     selectRow.appendChild(harmWrap);
     omForm.appendChild(selectRow);
@@ -3500,8 +3520,31 @@
     whyInput.placeholder = t(zh, 'Why it mattered or expected behavior (optional)…', '影响或期望的提醒方式（可选）…');
     whyInput.setAttribute('aria-label', t(zh, 'Why it mattered', '补充说明'));
     whyInput.setAttribute('data-testid', 'hq-cal-omission-why');
+    whyInput.value = omDraft && omDraft.why != null ? String(omDraft.why) : '';
     whyInput.disabled = !!opts.omissionSubmitting;
     omForm.appendChild(whyInput);
+
+    function syncOmissionDraft() {
+      var next = {
+        what: String(whatInput.value || ''),
+        about: String(aboutSel.value || ''),
+        harm: String(harmSel.value || 'medium'),
+        why: String(whyInput.value || ''),
+      };
+      if (omDraft) {
+        omDraft.what = next.what;
+        omDraft.about = next.about;
+        omDraft.harm = next.harm;
+        omDraft.why = next.why;
+      }
+      if (typeof opts.onOmissionDraftChange === 'function') {
+        opts.onOmissionDraftChange(next);
+      }
+    }
+    whatInput.oninput = syncOmissionDraft;
+    aboutSel.onchange = syncOmissionDraft;
+    harmSel.onchange = syncOmissionDraft;
+    whyInput.oninput = syncOmissionDraft;
 
     var omErr = makeEl(doc, 'p', 'hq-cal-form-error', opts.omissionError ? String(opts.omissionError) : '');
     omErr.setAttribute('role', 'alert');
@@ -3591,8 +3634,9 @@
         if (item.what) {
           card.appendChild(makeEl(doc, 'div', 'hq-cal-fb-what', String(item.what)));
         }
-        if (item.words) {
-          card.appendChild(makeEl(doc, 'p', 'hq-cal-fb-words', '“' + String(item.words) + '”'));
+        var fbWords = String(item.words || item.why || '').trim();
+        if (fbWords) {
+          card.appendChild(makeEl(doc, 'p', 'hq-cal-fb-words', '“' + fbWords + '”'));
         }
 
         if (typeof opts.onSaveToKB === 'function') {

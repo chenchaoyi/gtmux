@@ -256,6 +256,10 @@ private struct HQProposalRow: View {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    private var submittedNote: String? {
+        showNote ? trimmedNote : nil
+    }
+
     private var categoryTint: Color {
         switch proposal.category {
         case "neglect": return Theme.Status.errored
@@ -380,7 +384,7 @@ private struct HQProposalRow: View {
 
             HQActionLayout {
                 Button {
-                    onAct("approve", trimmedNote)
+                    onAct("approve", submittedNote)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "checkmark")
@@ -395,7 +399,7 @@ private struct HQProposalRow: View {
                 .accessibilityIdentifier("hq-proposal-approve-\(proposal.id)")
 
                 Button {
-                    onAct("defer", trimmedNote)
+                    onAct("defer", submittedNote)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "clock")
@@ -410,7 +414,7 @@ private struct HQProposalRow: View {
                 .accessibilityIdentifier("hq-proposal-defer-\(proposal.id)")
 
                 Button {
-                    onAct("dismiss", trimmedNote)
+                    onAct("dismiss", submittedNote)
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "xmark")
@@ -426,7 +430,7 @@ private struct HQProposalRow: View {
 
                 if proposal.allowsStandingAuto {
                     Button {
-                        onAct("always", trimmedNote)
+                        onAct("always", submittedNote)
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "bolt.shield")

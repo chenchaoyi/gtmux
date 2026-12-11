@@ -180,7 +180,7 @@ export interface HQOverviewDecisions {
 export interface HQPresenceSnapshot {
   state?: string;
   updated_at?: number;
-  source?: string;
+  state_since?: number;
 }
 export interface HQProposalsResponse {
   proposals: HQProposal[];

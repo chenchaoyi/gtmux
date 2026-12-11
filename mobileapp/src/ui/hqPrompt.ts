@@ -32,6 +32,46 @@ export function buildHQStructuredPrompt(
   return `${quoted.join('\n')}\n\n${prompt}`;
 }
 
+export interface InsightsReviewPromptParams {
+  scope?: string;
+  reviewID?: string;
+  headline?: string;
+  friction?: string[];
+  actions?: string[];
+  zh: boolean;
+}
+
+export function buildInsightsReviewPrompt({
+  scope,
+  reviewID,
+  headline,
+  friction,
+  actions,
+  zh,
+}: InsightsReviewPromptParams): string {
+  const meta = [reviewID?.trim(), scope?.trim()].filter(Boolean).join(' · ');
+  const cleanHeadline = headline?.trim();
+  const cleanFriction = (friction ?? []).map(item => item.trim()).filter(Boolean);
+  const cleanActions = (actions ?? []).map(item => item.trim()).filter(Boolean);
+  const sep = zh ? '；' : '; ';
+
+  if (zh) {
+    const header = `**【会话洞察 · 深度复盘】**${meta ? `（${meta}）` : ''}`;
+    const lines: string[] = [];
+    if (cleanHeadline) lines.push(cleanHeadline);
+    if (cleanFriction.length > 0) lines.push(`主要摩擦：${cleanFriction.join(sep)}`);
+    if (cleanActions.length > 0) lines.push(`可执行建议：${cleanActions.join(sep)}`);
+    return buildHQStructuredPrompt(header, lines, '我的想法 / 问题：');
+  }
+
+  const header = `**[Session Insights · Coaching Review]**${meta ? ` (${meta})` : ''}`;
+  const lines: string[] = [];
+  if (cleanHeadline) lines.push(cleanHeadline);
+  if (cleanFriction.length > 0) lines.push(`Key friction: ${cleanFriction.join(sep)}`);
+  if (cleanActions.length > 0) lines.push(`Suggested actions: ${cleanActions.join(sep)}`);
+  return buildHQStructuredPrompt(header, lines, 'My thoughts / question: ');
+}
+
 export interface InsightsRecommendationPromptParams {
   scope?: string;
   topic?: string;

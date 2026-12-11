@@ -36,10 +36,7 @@ struct HQWorkspaceView: View {
                         workspace: store,
                         onOverview: { store.select(.overview) },
                         onAskHQ: { prompt in
-                            if !store.prepareExistingWorkReview(body: prompt) {
-                                NSPasteboard.general.clearContents()
-                                NSPasteboard.general.setString(prompt, forType: .string)
-                            }
+                            store.prepareExistingWorkReview(body: prompt)
                         }
                     )
                 } else if store.readPhase == .loading {
@@ -59,6 +56,40 @@ struct HQWorkspaceView: View {
                     detailBody(headerLimit: max(140, bounds.size.height * 0.42))
                 }
                 if store.selection.showsComposer {
+                    if store.occupiedDraftNotice, store.selection == .conversation {
+                        Divider()
+                        HStack(spacing: 10) {
+                            Image(systemName: "doc.on.clipboard")
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                            Text(l10n.tr(
+                                "Kept your existing draft — copied the new prompt to clipboard.",
+                                "已保留原有草稿，新内容已复制到剪贴板。"
+                            ))
+                            .font(HQTypography.caption)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
+                            Button {
+                                store.clearOccupiedDraftNotice()
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 22, height: 22)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(l10n.tr("Dismiss notice", "关闭提示"))
+                            .accessibilityIdentifier("hq-occupied-draft-dismiss")
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color.accentColor.opacity(0.08))
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("hq-occupied-draft-banner")
+                    }
                     Divider()
                     HQWorkspaceComposer(l10n: l10n, store: store)
                 }

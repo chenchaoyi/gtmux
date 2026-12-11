@@ -844,21 +844,26 @@ extension HQWorkspaceTests {
             .font(HQTypography.body).environment(\.markdownTypography, .workspace))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 480), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false; window.contentView = host; window.orderFront(nil)
-        let resizeDuringEntry = Task { @MainActor in
-            do { try await Task.sleep(nanoseconds: 25_000_000) } catch { return }
-            window.setContentSize(NSSize(width: 760, height: 430))
-        }
-        defer { resizeDuringEntry.cancel(); window.close(); store.stop() }
+        defer { window.close(); store.stop() }
         func scrollView(_ view: NSView) -> NSScrollView? {
             if let s = view as? NSScrollView, (s.documentView?.bounds.height ?? 0) > s.contentView.bounds.height + 100 { return s }
             for child in view.subviews { if let found = scrollView(child) { return found } }
             return nil
         }
+        host.layoutSubtreeIfNeeded()
+        // Deterministically resize once entry reveal has actually started rather than racing an arbitrary sleep.
+        for _ in 0..<100 {
+            if revealsStarted > 0 { break }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertGreaterThan(revealsStarted, 0, "Entry reveal must start before testing resize during entry")
+        window.setContentSize(NSSize(width: 760, height: 430))
+        host.layoutSubtreeIfNeeded()
         var scroll: NSScrollView?
         for _ in 0..<100 {
-            host.layoutSubtreeIfNeeded(); scroll = scrollView(host)
+            scroll = scrollView(host)
             if scroll != nil, tailIsVisible, entrySettled { break }
-            try await Task.sleep(nanoseconds: 20_000_000)
+            try await Task.sleep(nanoseconds: 25_000_000)
         }
         let scroller = try XCTUnwrap(scroll)
         XCTAssertTrue(tailIsVisible, "Already-loaded content must reveal the actual tail marker")
@@ -919,11 +924,15 @@ extension HQWorkspaceTests {
             try await Task.sleep(nanoseconds: 5_000_000)
         }
         XCTAssertGreaterThan(revealsStarted, previousStarts, "The cancellation must exercise an active entry request")
+        // Flush iteration 0's initial scroll before cancelling so a queued layout pass
+        // does not commit scrollTo("tail") after the user scrolls back to history.
+        host.layoutSubtreeIfNeeded()
         NotificationCenter.default.post(name: NSScrollView.didLiveScrollNotification, object: scroller)
         try XCTUnwrap(navigation).scrollTo("message-0", anchor: .top)
+        host.layoutSubtreeIfNeeded()
         for _ in 0..<100 {
-            host.layoutSubtreeIfNeeded()
             if !tailIsVisible, entrySettled { break }
+            host.layoutSubtreeIfNeeded()
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         XCTAssertFalse(tailIsVisible, "A live scroll cannot be undone by the entry stabilizer")
@@ -931,12 +940,124 @@ extension HQWorkspaceTests {
         entrySettled = false
         store.select(.conversation); try await settled(store)
         for _ in 0..<100 {
-            host.layoutSubtreeIfNeeded()
             if tailIsVisible, entrySettled { break }
+            host.layoutSubtreeIfNeeded()
             try await Task.sleep(nanoseconds: 20_000_000)
         }
         XCTAssertTrue(tailIsVisible, "Clicking the selected conversation again must reveal the latest record")
         XCTAssertTrue(fake.actions.isEmpty)
+    }
+
+    func testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader() async throws {
+        let fake = WorkspaceFake()
+        fake.page = { _, _, _ in
+            var detail: HQWorkspaceDetail = decodeWorkspace(detailFixture)
+            detail.messages = (0..<50).map { i in
+                HQWorkspaceMessage(
+                    id: "message-\(i)", speaker: "hq", kind: "reply",
+                    body: "Reply \(i): synthetic body for viewport shrink anchoring verification.",
+                    at: Int64(1792190000 + i), seq: UInt64(i + 1)
+                )
+            }
+            return detail
+        }
+        let store = HQWorkspaceStore(client: fake)
+        store.select(.conversation)
+        try await settled(store)
+
+        var navigation: ScrollViewProxy?
+        var tailIsVisible = false
+        var entrySettled = false
+        let host = NSHostingView(
+            rootView: HQWorkspaceConversationView(l10n: .shared, store: store, scrollObserver: { proxy, visible, settled in
+                navigation = proxy
+                tailIsVisible = visible
+                entrySettled = settled
+            })
+            .font(HQTypography.body)
+            .environment(\.markdownTypography, .workspace)
+        )
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 480),
+            styleMask: [.borderless], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.close(); store.stop() }
+
+        host.layoutSubtreeIfNeeded()
+        for _ in 0..<100 {
+            if tailIsVisible, entrySettled { break }
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        XCTAssertTrue(tailIsVisible, "Initial open must settle at the tail")
+        XCTAssertTrue(entrySettled)
+
+        // Shrink the viewport well past the 36pt tail tolerance after settle; a tail follower must stay at tail.
+        window.setContentSize(NSSize(width: 740, height: 320))
+        host.layoutSubtreeIfNeeded()
+        for _ in 0..<80 {
+            if tailIsVisible { break }
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(tailIsVisible, "Shrinking the viewport while following tail must keep the tail anchored")
+
+        // Scroll up to history, then shrink again; history reading position must not be pulled to tail.
+        try XCTUnwrap(navigation).scrollTo("message-0", anchor: .top)
+        for _ in 0..<80 {
+            if !tailIsVisible { break }
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        XCTAssertFalse(tailIsVisible, "Viewer must leave tail before testing history preservation on shrink")
+
+        window.setContentSize(NSSize(width: 680, height: 260))
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertFalse(tailIsVisible, "Shrinking the viewport while reading history must not jump back to tail")
+    }
+
+    func testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner() async throws {
+        NativeUIProbe.prepareAccessibility()
+        let fake = WorkspaceFake()
+        let store = HQWorkspaceStore(client: fake, resources: HQResourceStore(read: { _ in nil }))
+        store.select(.conversation)
+        try await settled(store)
+        store.draft = "Existing unsent draft"
+        store.select(.overview)
+        try await settled(store)
+
+        let pb = NSPasteboard.withUniqueName()
+        defer { pb.releaseGlobally() }
+        let prepared = store.prepareExistingWorkReview(body: "Fresh prompt from resource", pasteboard: pb)
+        XCTAssertFalse(prepared)
+        XCTAssertEqual(store.selection, .conversation)
+        XCTAssertEqual(store.draft, "Existing unsent draft")
+        XCTAssertTrue(store.occupiedDraftNotice)
+        XCTAssertEqual(pb.string(forType: .string), "Fresh prompt from resource")
+
+        let host = NSHostingView(rootView: HQWorkspaceView(l10n: .shared, store: store))
+        let window = NSWindow(
+            contentRect: NSRect(x: 100, y: 100, width: 920, height: 640),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.close(); store.stop() }
+
+        try await Task.sleep(nanoseconds: 150_000_000)
+        host.layoutSubtreeIfNeeded()
+        XCTAssertNotNil(
+            NativeUIProbe.find("hq-occupied-draft-banner", in: host),
+            "Occupied-draft inline banner must render above the composer"
+        )
+        let dismiss = try XCTUnwrap(NativeUIProbe.find("hq-occupied-draft-dismiss", in: host))
+        XCTAssertTrue(dismiss.accessibilityPerformPress())
+        try await Task.sleep(nanoseconds: 80_000_000)
+        XCTAssertFalse(store.occupiedDraftNotice)
+        XCTAssertNil(NativeUIProbe.find("hq-occupied-draft-banner", in: host))
     }
 }
 

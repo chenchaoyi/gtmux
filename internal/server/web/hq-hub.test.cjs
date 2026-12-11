@@ -1625,7 +1625,7 @@ test('HPX-002 Web HQ prefill uses unified structured prompts across Insights, Bo
     raf: fn => rafQueue.push(fn),
     defer: fn => deferQueue.push(fn),
   });
-  assert.equal(ok, true);
+  assert.deepEqual(ok, { inserted: true, preservedExisting: false });
   assert.equal(expanded, true);
   assert.equal(inputEvents, 1);
   assert.equal(ta.value, longPrompt);
@@ -1661,7 +1661,8 @@ test('HPX-002 Web HQ prefill uses unified structured prompts across Insights, Bo
   ta.selectionEnd = 0;
   ta.scrollTop = 0;
   ta.scrollHeight = 120;
-  hqHub.applyComposerPrefill(composer, 'Should not overwrite', { raf: () => {}, defer: () => {} });
+  const preserved = hqHub.applyComposerPrefill(composer, 'Should not overwrite', { raf: () => {}, defer: () => {} });
+  assert.deepEqual(preserved, { inserted: false, preservedExisting: true });
   assert.equal(ta.value, existing);
   assert.equal(ta.selectionStart, existing.length);
   assert.equal(ta.selectionEnd, existing.length);
@@ -1674,4 +1675,109 @@ test('HPX-002 Web HQ prefill uses unified structured prompts across Insights, Bo
   assert.match(appSrc, /onDiscussHQ:\s*function\s*\(promptText\)\s*\{\s*sheet\.restoreFocus\s*=\s*false;\s*sheet\.el\.close\(\);/);
   assert.match(appSrc, /applyComposerPrefill\(paneComposer,\s*text\)/);
   assert.match(appSrc, /knowledgeWriteUpPrompt\(n,\s*ZH\)/);
+});
+
+test('SUH-001 Web calibration panel preserves omissionDraft across failure re-renders, falls back to item.why, and uses canonical ZH toggle label', () => {
+  const doc = fakeDoc();
+  const now = 1760000000;
+  const snapshot = {
+    tally: { given: 5, taken: 3, declined: 1, moot: 0, open: 0, omissions: 1 },
+    categories: [
+      { about: 'neglect', given: 3, taken: 2, declined: 1, omissions: 0, takenRate: 0.667, hasRate: true, effectiveMode: 'normal', userOverride: 'normal' },
+    ],
+    recent_feedback: [
+      {
+        id: 'om-why-1',
+        about: 'hygiene',
+        what: 'Missed stale worktree warning',
+        why: 'Blocked release branch cleanup',
+        outcome: 'omission',
+        harmTier: 'high',
+        markedAt: now - 120,
+      },
+    ],
+  };
+
+  // 1. Omission draft populates inputs, keeps disclosure open on failure, and syncs edits.
+  const draftUpdates = [];
+  const draft = {
+    what: 'Missed staging deploy failure',
+    about: 'hygiene',
+    harm: 'high',
+    why: 'Delayed QA signoff',
+  };
+  const failedPanel = hqHub.renderCalibrationPanel(doc, snapshot, {
+    zh: false,
+    nowSec: now,
+    omissionError: 'Could not record omission. Please retry.',
+    omissionDraft: draft,
+    onOmissionDraftChange: next => draftUpdates.push(next),
+  });
+  const nodes = collect(failedPanel);
+  const omDetails = nodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-details');
+  assert.equal(omDetails.attrs.open, '', 'omission details must remain open on submission error');
+  const omWhat = nodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-what');
+  const omAbout = nodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-about');
+  const omHarm = nodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-harm');
+  const omWhy = nodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-why');
+  assert.equal(omWhat.value, 'Missed staging deploy failure');
+  assert.equal(omAbout.value, 'hygiene');
+  assert.equal(omHarm.value, 'high');
+  assert.equal(omWhy.value, 'Delayed QA signoff');
+
+  omWhat.value = 'Updated missed alert';
+  omWhat.oninput();
+  assert.equal(draft.what, 'Updated missed alert');
+  assert.equal(draftUpdates.length, 1);
+  assert.equal(draftUpdates[0].what, 'Updated missed alert');
+
+  // 2. Empty draft after successful submit resets inputs and leaves disclosure collapsed.
+  const resetPanel = hqHub.renderCalibrationPanel(doc, snapshot, {
+    zh: false,
+    nowSec: now,
+    omissionDraft: { what: '', about: '', harm: 'medium', why: '' },
+  });
+  const resetNodes = collect(resetPanel);
+  assert.equal(resetNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-details').attrs.open, undefined);
+  assert.equal(resetNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-what').value, '');
+  assert.equal(resetNodes.find(n => n.attrs['data-testid'] === 'hq-cal-omission-why').value, '');
+
+  // 3. Recent feedback falls back to item.why when item.words is absent.
+  assert.match(allText(failedPanel), /Blocked release branch cleanup/);
+
+  // 4. ZH toggle uses canonical 保持提醒 label (never legacy 保持活跃).
+  const zhPanel = hqHub.renderCalibrationPanel(doc, snapshot, { zh: true, nowSec: now });
+  const zhText = allText(zhPanel);
+  assert.match(zhText, /保持提醒/);
+  assert.doesNotMatch(zhText, /保持活跃/);
+});
+
+test('SUH-002 Web HQ Hub pending captures summary renders 14px SVG chevron and applyComposerPrefill reports preservedExisting', () => {
+  const doc = fakeDoc();
+  const kbTree = hqHub.renderKnowledgeIndex(doc, {
+    entries: [],
+    topics: [],
+    candidate_items: [{ topic: 'pitfalls', lesson: 'Check worktree before push', at: 1760000000 }],
+  }, { zh: false, nowSec: 1760000100 });
+  const candSummary = collect(kbTree).find(n => n.tagName === 'SUMMARY' && n.className === 'hq-kb-candidates-summary');
+  assert.ok(candSummary, 'expected .hq-kb-candidates-summary element');
+  const chev = collect(candSummary).find(n => n.tagName === 'SVG' && n.attrs['class'] === 'hq-board-chevron');
+  assert.ok(chev && Number(chev.attrs.width) >= 14 && Number(chev.attrs.height) >= 14, 'pending captures summary must render >= 14px SVG chevron');
+  assert.match(allText(candSummary), /Pending captures \(1\)/);
+
+  // applyComposerPrefill returns false without composer/textarea, and structured flags otherwise.
+  assert.equal(hqHub.applyComposerPrefill(null, 'hi'), false);
+  assert.equal(hqHub.applyComposerPrefill({ el: {} }, 'hi'), false);
+  const ta = { value: '', isConnected: true, focus() {}, setSelectionRange() {}, dispatchEvent() {} };
+  const composer = { input: ta, focus() {} };
+  assert.deepEqual(
+    hqHub.applyComposerPrefill(composer, 'First draft', { raf: () => {}, defer: () => {} }),
+    { inserted: true, preservedExisting: false }
+  );
+  assert.equal(ta.value, 'First draft');
+  assert.deepEqual(
+    hqHub.applyComposerPrefill(composer, 'Second draft', { raf: () => {}, defer: () => {} }),
+    { inserted: false, preservedExisting: true }
+  );
+  assert.equal(ta.value, 'First draft');
 });

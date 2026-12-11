@@ -5725,7 +5725,8 @@
       "CQL-003",
       "SDH-002",
       "PMU-002",
-      "SWK-003"
+      "SWK-003",
+      "SUH-001"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -5779,7 +5780,8 @@
       "CQL-003 Collapsed Web .chat-live auto-sizes to fit .live-bg-list without clipping background task rows and reserves matching bottom padding on .conversation-main",
       "activity counts repeated tools and renders ordered plain-text details",
       "PMU-002 Web style.css spans single or odd trailing .profile-field full width without dangling borders",
-      "SWK-003 Web renders gtmux system wake turns as muted system-wake-row without human bubble or avatar"
+      "SWK-003 Web renders gtmux system wake turns as muted system-wake-row without human bubble or avatar",
+      "SUH-001 Web app unwraps omission snapshot, preserves omissionDraft on failure, routes Save to KB directly to best-practices/corrections with why fallback, and keeps KB subtabs on load error"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -5856,7 +5858,9 @@
       "SBP-002",
       "PHP5-004",
       "UDC-005",
-      "HPX-002"
+      "HPX-002",
+      "SUH-001",
+      "SUH-002"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -5872,7 +5876,9 @@
       "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
       "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high",
       "UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls",
-      "HPX-002 Web HQ prefill uses unified structured prompts across Insights, Board, Knowledge, and Matter plus end-cursor/scroll and dialog focus handoff"
+      "HPX-002 Web HQ prefill uses unified structured prompts across Insights, Board, Knowledge, and Matter plus end-cursor/scroll and dialog focus handoff",
+      "SUH-001 Web calibration panel preserves omissionDraft across failure re-renders, falls back to item.why, and uses canonical ZH toggle label",
+      "SUH-002 Web HQ Hub pending captures summary renders 14px SVG chevron and applyComposerPrefill reports preservedExisting"
     ]
   },
   "internal/server/web/hq-insights.test.cjs": {
@@ -5904,14 +5910,16 @@
     "cases": [
       "HITL-007",
       "HCS-005",
-      "CHO-002"
+      "CHO-002",
+      "SUH-002"
     ],
     "selectors": [
       "HITL-007 Web briefing distinguishes stale silent open matter from active working matter in EN and ZH",
       "HITL-007 Web renderMatterDetail renders briefing, confirmation-gated closure prefill, and collapsed withdrawn decisions",
       "HITL-007 Web read-only mode disables HITL prefill actions when HQ composer is unavailable",
       "HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels",
-      "CHO-002 Web hq-matter classifies external-held open matter with active execution participant as Following"
+      "CHO-002 Web hq-matter classifies external-held open matter with active execution participant as Following",
+      "SUH-002 Web renderMatterList collapsible On hold summary renders 14px SVG chevron"
     ]
   },
   "internal/server/web/maximize-layout.test.cjs": {
@@ -5981,7 +5989,8 @@
       "WUH-003",
       "WUH-004",
       "WUH-005",
-      "WUH-006"
+      "WUH-006",
+      "SUH-002"
     ],
     "selectors": [
       "WUH-001 desktop kb-workspace exit, board wikilink tab switch, and vault/cross-server KB retirement & async guards",
@@ -5989,7 +5998,8 @@
       "WUH-003 workbench renderTree memoization/focus, terminal-keys grid memoization & document Escape, and conversation-map zero-height guard",
       "WUH-004 keyboard shortcuts, resize retention, cmdk IME Enter guard, wb-panes SVG retention, and HQ Hub Open fallback",
       "WUH-005 KB Copy in-place update via copyText, document 507 storage_full, gate remotesProbeTimer cleanup, pollConversation catch guard, and hidden pane resize guard",
-      "WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards"
+      "WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
+      "SUH-002 Web UI Craft hardening: mobile bar wrap, single-row composer flex basis, symmetric mobile dialog-head padding, SVG summary disclosures, and prefill preserved-draft notice"
     ]
   },
   "internal/server/webui_test.go": {
@@ -6676,6 +6686,14 @@
       "testCurrentQuestionRemainsUsableWhileConversationReadWaits"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/HQConversationScrollIntentTests.swift": {
+    "cases": [
+      "SUH-003"
+    ],
+    "selectors": [
+      "testSUH003_ScopedScrollIntentIgnoresSiblingScrollViews"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift": {
     "cases": [
       "INS-004",
@@ -6812,17 +6830,20 @@
   },
   "macapp/Tests/GtmuxBarTests/HQPrefillPromptTests.swift": {
     "cases": [
-      "HPX-001"
+      "HPX-001",
+      "SUH-004"
     ],
     "selectors": [
-      "testHPX001StructuredPromptFormatAndCaretAtEnd"
+      "testHPX001StructuredPromptFormatAndCaretAtEnd",
+      "testSUH004_StaleMoveCaretFlagDoesNotYankManualEditsOnRefocus"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift": {
     "cases": [
       "PHP2-005",
       "PHP5-004",
-      "UDC-006"
+      "UDC-006",
+      "SUH-004"
     ],
     "selectors": [
       "testProposalDecodingWithAndWithoutProposalsField",
@@ -6832,7 +6853,10 @@
       "testStoreActOnProposalErrorHandling",
       "testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow",
       "testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper",
-      "testUDC006CalibrationModelsAndDecisionsCounts"
+      "testUDC006CalibrationModelsAndDecisionsCounts",
+      "testSUH004_ActOnProposalRefreshesCachedCalibrationAndToolbarRefreshTargetsCalibration",
+      "testSUH004_SidebarKnowledgeClickResetsCalibrationTabAndCalibrationCopyPolish",
+      "testSUH004_HiddenProposalNoteIsNotSubmittedOnAction"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
@@ -6866,11 +6890,14 @@
   "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
     "cases": [
       "SBP-004",
-      "HPX-001"
+      "HPX-001",
+      "SUH-003"
     ],
     "selectors": [
       "testAllResourceEntrancesReuseWindowAndPreserveAllDraftScopes",
-      "testResourceDestinationsFitCompactAndWideWorkspaceInBothAppearances"
+      "testResourceDestinationsFitCompactAndWideWorkspaceInBothAppearances",
+      "testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader",
+      "testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner"
     ]
   },
   "macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift": {
@@ -6898,7 +6925,8 @@
       "MSH-001",
       "MSH-002",
       "MSH-003",
-      "MSH-004"
+      "MSH-004",
+      "SUH-005"
     ],
     "selectors": [
       "testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions",
@@ -6909,7 +6937,8 @@
       "testMSH004_HQWorkspaceStoreCachesConversationRowsAcrossDraftTyping",
       "testMSH004_MarksViewMosaicTileCacheInvalidatesOnMoveAndBlockWidthChange",
       "testMSH004_MultiMonitorHQWindowPreservesSecondaryDisplayAndRecentersOffscreen",
-      "testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters"
+      "testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters",
+      "testSUH005_ScrollSessionAutoScrollGuardAndTeardownStop"
     ]
   },
   "macapp/Tests/GtmuxBarTests/MarkdownTests.swift": {
@@ -7122,7 +7151,8 @@
       "SOF-003",
       "SOF-004",
       "SSF-003",
-      "SSF-004"
+      "SSF-004",
+      "SUH-005"
     ],
     "selectors": [
       "testSMU003_AutoClickCapturesWindowDragCapturesAreaSpacePanTabAndScroll",
@@ -7131,7 +7161,8 @@
       "testSOF003_TopModePillClearsCameraNotchAndMeasuresChineseHintsWithoutClipping",
       "testSOF004_LiveColorHexFollowsCrosshairAndKeyCCopiesToPasteboard",
       "testSSF003_FocusPolicySKeyRoutingAndScrollHandoffProtectMenubarWindows",
-      "testSSF004_ScrollOverlayAndControlBarPanelsAreNonActivatingAndStayVisibleWhenInactive"
+      "testSSF004_ScrollOverlayAndControlBarPanelsAreNonActivatingAndStayVisibleWhenInactive",
+      "testSUH005_StatusBarWindowsExcludedFromUserAppWindowCheckAndKeyRepeatsIgnored"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotSourceMappingTests.swift": {
@@ -8347,13 +8378,15 @@
     "cases": [
       "PHP2-005",
       "PHP5-004",
-      "UDC-007"
+      "UDC-007",
+      "SUH-008"
     ],
     "selectors": [
       "PHP2-005 HQOverview renders non-blocking Proposals separately from Needs Input and hides Always allow on irreversible or L3/L4 proposals",
       "PHP2-005 HQWorkspaceView dispatches client.hqProposalAct and refreshes overview",
       "PHP5-004 HQOverview renders calm High impact badge strictly for high harm_tier proposals",
-      "UDC-007 HQOverview renders Blocking before HQ Suggestions with optional dismiss reason, and HQCalibrationSection triggers override, omission, and Save to KB"
+      "UDC-007 HQOverview renders Blocking before HQ Suggestions with optional dismiss reason, and HQCalibrationSection triggers override, omission, and Save to KB",
+      "SUH-008 HQOverview preserves dismiss reason on failed/busy action, keeps Tune HQ reachable at 0 proposals, removes duplicate iPad header, and uses canonical ZH Active toggle label"
     ]
   },
   "mobileapp/src/screens/HQOverview.test.tsx": {
@@ -8460,10 +8493,13 @@
   "mobileapp/src/screens/HQWorkspaceView.test.tsx": {
     "cases": [
       "CPH-003",
-      "HPX-003"
+      "HPX-003",
+      "SUH-007",
+      "SUH-008"
     ],
     "selectors": [
-      "conversation page pauses periodic workspace polling until returning to overview"
+      "conversation page pauses periodic workspace polling until returning to overview",
+      "SUH-007 & SUH-008 iPad SplitShell navigationIdentity rotation does not clobber simultaneous incoming prefill or resource, and repeated prefill nonces trigger cleanly"
     ]
   },
   "mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx": {
@@ -8491,14 +8527,16 @@
   "mobileapp/src/screens/InsightsSheet.test.tsx": {
     "cases": [
       "INS-004",
-      "INS2-004"
+      "INS2-004",
+      "SUH-006"
     ],
     "selectors": [
       "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
       "iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization",
       "renders clean empty state, unsupported state, and handles timeframe switch and refresh",
       "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",
-      "INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)"
+      "INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)",
+      "SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ"
     ]
   },
   "mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx": {
@@ -8565,7 +8603,9 @@
       "KBCARRIER-REVISION",
       "KRD-003",
       "KRD-004",
-      "KBS-005"
+      "KBS-005",
+      "SUH-006",
+      "SUH-008"
     ],
     "selectors": [
       "landing preserves the viewed revision even when the entry changes during confirmation",
@@ -8589,7 +8629,9 @@
       "withdrawing asks why and sends it; everyone opens the issue instead of carrying",
       "knowledge navigation and search expose readable actions",
       "an in-flight write cannot be submitted twice, and completion keeps the entry open",
-      "search results render through a virtualized FlatList with expected entry rows"
+      "search results render through a virtualized FlatList with expected entry rows",
+      "SUH-006 calibration load does not abort or refetch across parent re-renders with unstable callbacks and surfaces 404/401/403 cleanly",
+      "SUH-008 KnowledgeSheet ignores stale openAt on reopen, respects wide={split} on narrow Split View, and localizes Save-to-KB toast"
     ]
   },
   "mobileapp/src/screens/KnowledgeSheet.topicVisuals.test.tsx": {
@@ -9150,10 +9192,12 @@
   },
   "mobileapp/src/state/WorkspaceContext.test.tsx": {
     "cases": [
-      "DAH-001"
+      "DAH-001",
+      "SUH-007"
     ],
     "selectors": [
-      "inlineSelection keeps selection in state without navigating and separates initialize from select"
+      "inlineSelection keeps selection in state without navigating and separates initialize from select",
+      "routeFor spells the phone routes once"
     ]
   },
   "mobileapp/src/state/activityItems.test.ts": {
@@ -9493,6 +9537,14 @@
       "pending photo reading blocks button Return and captured callbacks until all photos stage",
       "cancel error and rejection release photo reading while preserving the existing draft",
       "a successful send removes only its snapshot and preserves a file returned during upload"
+    ]
+  },
+  "mobileapp/src/ui/Composer.prefill.test.tsx": {
+    "cases": [
+      "SUH-007"
+    ],
+    "selectors": [
+      "SUH-007 preserves end-caret across intermediate 0,0 selection commits, cancels focus timers on blur/panel open, protects non-empty drafts, and places end-caret in fullCompose"
     ]
   },
   "mobileapp/src/ui/Composer.readonly-draft.test.tsx": {
@@ -9997,11 +10049,13 @@
   },
   "mobileapp/src/ui/hqPrompt.test.ts": {
     "cases": [
-      "HPX-003"
+      "HPX-003",
+      "SUH-006"
     ],
     "selectors": [
       "buildHQStructuredPrompt prefixes header and every split non-empty line, preserves trailing space on prompt, and safely quotes multi-line inputs",
-      "places caret at end via selection & setSelection, releases lock on selection change, re-focuses after iOS pageSheet dismissal, and handles repeat identical prefill"
+      "places caret at end via selection & setSelection, releases lock on selection change, re-focuses after iOS pageSheet dismissal, and handles repeat identical prefill",
+      "SUH-006 buildInsightsReviewPrompt formats EN and ZH review-level Discuss with HQ prompts"
     ]
   },
   "mobileapp/src/ui/markdown.test.ts": {

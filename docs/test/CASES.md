@@ -6,8 +6,8 @@ The catalogue covers 1835 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4531 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3014 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4539 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3027 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 176 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1163,6 +1163,14 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SCV-003 | Every response sets Cache-Control: no-store; every error returns application/json {"error":"..."} with the right HTTP status (400/403/405/500/501). |
 | SCV-004 | Help catalogs expose calibration and --expire-stale/--days; --expire-stale outside HQ home fails with gate error; --days=3 parses cleanly; extra positional args return non-zero without duplicate Go flag stderr spam; override prints canonical normalized about -> mode. |
 | SCV-005 | Exact-commit pass succeeds without walking; verified release-metadata-only and non-Android commits resolve to the passing ancestor; any unverified Android-touching commit or failed CI raises DeliveryError. |
+| SUH-001 | Omission success unwraps .snapshot and updates tally/categories/recent_feedback; failure preserves typed what/why draft; Save to KB sends best-practices for taken and corrections for declined/omission without calling invalid preferences topic; occupied prefill preserves existing draft and reports preservedExisting; ZH normal label reads 保持提醒. |
+| SUH-002 | Mobile header wraps/clamps within 390px; .cx-input uses flex: 1 1 0; .hq-kb-candidates-summary and .hq-matters-group-summary render 14px SVG chevrons instead of bare browser markers; mobile .dialog-head has symmetric vertical padding. |
+| SUH-003 | Conversation stays anchored at tail across viewport shrink; sibling scroll notifications do not cancel reveal; occupied draft sets store notice banner and copies prompt to pasteboard cleanly. |
+| SUH-004 | Calibration reloads after actOnProposal and refreshCurrent(); hidden proposal notes are not forwarded; concurrent saves track IDs independently; stale moveCaretToEndOnFocus does not jump caret from middle; ZH Active label reads 保持提醒. |
+| SUH-005 | Status-bar window alone does not count as another visible app window; cancelling before 180ms never starts AutoScroller; key-repeat events do not oscillate modes. |
+| SUH-006 | Calibration loads once without abort storm; Insights fetches once per (days, agent) query instead of looping; Review-level Discuss with HQ calls onDiscussWithHQ with buildInsightsReviewPrompt; 404/403 renders localized unsupported/auth state instead of fake 0/0/0/0 empty snapshot. |
+| SUH-007 | End-caret survives intermediate 0,0 commit; cancelled timers never steal focus after blur/modal open; non-empty draft is preserved with notice instead of silently overwritten; repeated identical prefill triggers cleanly via nonce. |
+| SUH-008 | Typed dismiss reason survives error/busy; Tune HQ remains reachable at 0 proposals; iPad rotation does not clobber active page/prefill/resource; reopened KnowledgeSheet does not jump back to stale knowledgeOpenAt; ZH Active toggle reads 保持提醒. |
 | SPR-001 | Zero pane, usage, or transcript probes execute while inside the pacing window; probes run once the window expires. |
 | SPR-002 | Static OS version and pmset capability probes each run at most once across all 5 calls, and live sleep-disabled readback runs once per Current() call rather than twice. |
 | SPR-003 | Repeated calls against unchanged files trigger zero additional file reads/parses; file modifications immediately invalidate the cache and return updated values. |

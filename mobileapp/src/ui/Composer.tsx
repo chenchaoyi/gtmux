@@ -316,16 +316,102 @@ export const Composer = React.memo(function Composer({
   const [text, setText] = useState('');
   const textRef = useRef(text);
   textRef.current = text;
-  // One-shot selection override applied when a prefill lands, then cleared immediately
-  // on selection change / edit / settle so user cursor movement is never locked.
+  // One-shot selection override applied when a prefill lands, then cleared once
+  // selection reaches the target caret or after user interaction / settle.
   const [pendingSelection, setPendingSelection] = useState<{start: number; end: number} | undefined>(undefined);
   const pendingSelectionRef = useRef<{start: number; end: number} | undefined>(undefined);
+  const prefillSettledRef = useRef(true);
+  const lastAppliedPrefillRef = useRef<string | null>(null);
+  const [blockedPrefill, setBlockedPrefill] = useState<{text: string; at: number} | null>(null);
+  const focusTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const blockingPanelOpenRef = useRef(false);
+  const fullComposeInputRef = useRef<TextInput>(null);
+  const [fullComposeSelection, setFullComposeSelection] = useState<{start: number; end: number} | undefined>(undefined);
+  const fullComposeSelectionRef = useRef<{start: number; end: number} | undefined>(undefined);
+  const fullComposeSettledRef = useRef(true);
   const clearPendingSelection = useCallback(() => {
+    prefillSettledRef.current = true;
     if (pendingSelectionRef.current !== undefined) {
       pendingSelectionRef.current = undefined;
       setPendingSelection(undefined);
     }
   }, []);
+  const clearFullComposeSelection = useCallback(() => {
+    fullComposeSettledRef.current = true;
+    if (fullComposeSelectionRef.current !== undefined) {
+      fullComposeSelectionRef.current = undefined;
+      setFullComposeSelection(undefined);
+    }
+  }, []);
+  const handleSelectionChange = useCallback(
+    (e?: {nativeEvent?: {selection?: {start: number; end: number}}}) => {
+      const pending = pendingSelectionRef.current;
+      if (!pending) return;
+      const sel = e?.nativeEvent?.selection;
+      if (!sel) {
+        clearPendingSelection();
+        return;
+      }
+      // Native TextInput often emits an intermediate {0, 0} commit right after a
+      // controlled prefill value update; preserve the end-caret target until it lands
+      // at the target or the user interacts after settle.
+      if (
+        sel.start === 0 &&
+        sel.end === 0 &&
+        pending.end > 0 &&
+        !prefillSettledRef.current
+      ) {
+        return;
+      }
+      clearPendingSelection();
+    },
+    [clearPendingSelection],
+  );
+  const handleFullComposeSelectionChange = useCallback(
+    (e?: {nativeEvent?: {selection?: {start: number; end: number}}}) => {
+      const pending = fullComposeSelectionRef.current;
+      if (!pending) return;
+      const sel = e?.nativeEvent?.selection;
+      if (!sel) {
+        clearFullComposeSelection();
+        return;
+      }
+      if (
+        sel.start === 0 &&
+        sel.end === 0 &&
+        pending.end > 0 &&
+        !fullComposeSettledRef.current
+      ) {
+        return;
+      }
+      clearFullComposeSelection();
+    },
+    [clearFullComposeSelection],
+  );
+  const scheduleFocusTimer = useCallback((fn: () => void, ms: number) => {
+    const id = setTimeout(() => {
+      focusTimersRef.current.delete(id);
+      fn();
+    }, ms);
+    focusTimersRef.current.add(id);
+    return id;
+  }, []);
+  const cancelFocusTimers = useCallback(() => {
+    for (const id of focusTimersRef.current) {
+      clearTimeout(id);
+    }
+    focusTimersRef.current.clear();
+    prefillSettledRef.current = true;
+  }, []);
+  useEffect(() => () => cancelFocusTimers(), [cancelFocusTimers]);
+  useEffect(() => {
+    const hideEvents: Array<'keyboardWillHide' | 'keyboardDidHide'> =
+      Platform.OS === 'ios' ? ['keyboardWillHide', 'keyboardDidHide'] : ['keyboardDidHide'];
+    const subs = hideEvents.map(ev => Keyboard.addListener(ev, cancelFocusTimers));
+    return () => {
+      subs.forEach(s => s.remove());
+    };
+  }, [cancelFocusTimers]);
   // Restoring a draft must never race the typing it is restoring: if the load
   // lands after the first keystroke it would wipe it, so it only applies while
   // the box is still untouched.
@@ -342,9 +428,11 @@ export const Composer = React.memo(function Composer({
   useEffect(() => {
     if (!composeRequest) return;
     setComposing(true);
-    const timer = setTimeout(() => inputRef.current?.focus(), 50);
-    return () => clearTimeout(timer);
-  }, [composeRequest]);
+    scheduleFocusTimer(() => {
+      if (!blockingPanelOpenRef.current) inputRef.current?.focus();
+    }, 50);
+    return () => cancelFocusTimers();
+  }, [composeRequest, scheduleFocusTimer, cancelFocusTimers]);
   const keyBlocked = terminalKeys.busy || terminalKeys.uncertain;
   const [keysOpen, setKeysOpen] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
@@ -386,6 +474,7 @@ export const Composer = React.memo(function Composer({
       });
   }, [lang, onLoadCommands]);
   const openCommands = (tab: 'commands' | 'skills' = 'commands', initialQuery = '') => {
+    cancelFocusTimers();
     setCommandsTab(tab);
     setCommandsInitialQuery(initialQuery);
     setCommandsOpen(true);
@@ -410,7 +499,9 @@ export const Composer = React.memo(function Composer({
         setText('');
       }
       setComposing(true);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      scheduleFocusTimer(() => {
+        if (!blockingPanelOpenRef.current) inputRef.current?.focus();
+      }, 50);
       return;
     }
     const composerArgs = trimmed && !isTriggerToken ? trimmed : '';
@@ -464,7 +555,9 @@ export const Composer = React.memo(function Composer({
       setText('');
     }
     setComposing(true);
-    setTimeout(() => inputRef.current?.focus(), 50);
+    scheduleFocusTimer(() => {
+      if (!blockingPanelOpenRef.current) inputRef.current?.focus();
+    }, 50);
   };
   const removeSelectedSkill = (slug: string) => {
     setSelectedSkills(cur => cur.filter(s => s.slug !== slug));
@@ -475,7 +568,7 @@ export const Composer = React.memo(function Composer({
     focusAfterKeys.current = false;
     inputRef.current?.focus();
   };
-  const openKeys = () => { focusAfterKeys.current = inputRef.current?.isFocused() ?? false; Keyboard.dismiss(); terminalKeys.refresh(); setKeysOpen(true); };
+  const openKeys = () => { cancelFocusTimers(); focusAfterKeys.current = inputRef.current?.isFocused() ?? false; Keyboard.dismiss(); terminalKeys.refresh(); setKeysOpen(true); };
   const closeKeys = () => setKeysOpen(false);
   useEffect(() => {
     setKeysOpen(false);
@@ -488,51 +581,74 @@ export const Composer = React.memo(function Composer({
     setSelectedSkills([]);
     setSelectedCommand(null);
   }, [keyTarget]);
+  const applyPrefillText = useCallback(
+    (nextText: string) => {
+      cancelFocusTimers();
+      setBlockedPrefill(null);
+      typed.current = true; // a hand-off outranks a stored draft
+      dirtyRef.current = true;
+      textRef.current = nextText;
+      lastAppliedPrefillRef.current = nextText;
+      setText(nextText);
+      const end = nextText.length;
+      const nextSel = {start: end, end};
+      pendingSelectionRef.current = nextSel;
+      prefillSettledRef.current = false;
+      setPendingSelection(nextSel);
+      // The field only exists while composing. A hand-off into the resting key row filled
+      // a box nobody could see (simulator, 2026-09-14), so open the box first.
+      setComposing(true);
+      const applyCaret = (
+        input: (TextInput & {setSelection?: (start: number, end: number) => void}) | null,
+      ) => {
+        if (!input || blockingPanelOpenRef.current) return;
+        input.focus();
+        input.setSelection?.(end, end);
+      };
+      // Focus immediately if no sheet is dismissing, then re-ensure focus and end-caret
+      // placement once an iOS pageSheet dismissal (~350ms) finishes.
+      scheduleFocusTimer(() => {
+        applyCaret(
+          inputRef.current as (TextInput & {setSelection?: (start: number, end: number) => void}) | null,
+        );
+      }, 60);
+      const settleMs = Platform.OS === 'ios' ? 380 : 120;
+      scheduleFocusTimer(() => {
+        prefillSettledRef.current = true;
+        if (blockingPanelOpenRef.current) return;
+        const input = inputRef.current as (TextInput & {setSelection?: (start: number, end: number) => void}) | null;
+        if (input && !input.isFocused?.()) {
+          applyCaret(input);
+          scheduleFocusTimer(() => {
+            clearPendingSelection();
+          }, 60);
+        } else if (pendingSelectionRef.current) {
+          input?.setSelection?.(end, end);
+          clearPendingSelection();
+        }
+      }, settleMs);
+    },
+    [cancelFocusTimers, clearPendingSelection, scheduleFocusTimer],
+  );
   const prefillText = prefill?.text;
   const prefillAt = prefill?.at;
   useEffect(() => {
     if (!prefillText) return;
-    typed.current = true; // a hand-off outranks a stored draft
-    dirtyRef.current = true;
-    textRef.current = prefillText;
-    setText(prefillText);
-    const end = prefillText.length;
-    const nextSel = {start: end, end};
-    pendingSelectionRef.current = nextSel;
-    setPendingSelection(nextSel);
-    // The field only exists while composing. A hand-off into the resting key row filled
-    // a box nobody could see (simulator, 2026-09-14), so open the box first.
-    setComposing(true);
-    const applyCaret = (input: (TextInput & {setSelection?: (start: number, end: number) => void}) | null) => {
-      if (!input) return;
-      input.focus();
-      input.setSelection?.(end, end);
-    };
-    // Focus immediately if no sheet is dismissing, then re-ensure focus and end-caret
-    // placement once an iOS pageSheet dismissal (~350ms) finishes.
-    let clearId: ReturnType<typeof setTimeout> | undefined;
-    const fastId = setTimeout(() => {
-      applyCaret(inputRef.current as (TextInput & {setSelection?: (start: number, end: number) => void}) | null);
-    }, 60);
-    const settleMs = Platform.OS === 'ios' ? 380 : 120;
-    const settleId = setTimeout(() => {
-      const input = inputRef.current as (TextInput & {setSelection?: (start: number, end: number) => void}) | null;
-      if (input && !input.isFocused?.()) {
-        applyCaret(input);
-        clearId = setTimeout(() => {
-          clearPendingSelection();
-        }, 60);
-      } else if (pendingSelectionRef.current) {
-        input?.setSelection?.(end, end);
-        clearPendingSelection();
-      }
-    }, settleMs);
+    const existing = textRef.current;
+    const hasProtectedDraft =
+      existing.trim().length > 0 &&
+      existing !== prefillText &&
+      existing !== lastAppliedPrefillRef.current;
+    if (hasProtectedDraft) {
+      setBlockedPrefill({text: prefillText, at: prefillAt ?? Date.now()});
+      setComposing(true);
+      return;
+    }
+    applyPrefillText(prefillText);
     return () => {
-      clearTimeout(fastId);
-      clearTimeout(settleId);
-      if (clearId !== undefined) clearTimeout(clearId);
+      cancelFocusTimers();
     };
-  }, [prefillAt, prefillText, clearPendingSelection]);
+  }, [prefillAt, prefillText, applyPrefillText, cancelFocusTimers]);
   const restored = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!restore || restored.current === restore.at) return;
@@ -547,9 +663,11 @@ export const Composer = React.memo(function Composer({
       });
     }
     setComposing(true);
-    const timer = setTimeout(() => inputRef.current?.focus(), 50);
-    return () => clearTimeout(timer);
-  }, [restore]);
+    scheduleFocusTimer(() => {
+      if (!blockingPanelOpenRef.current) inputRef.current?.focus();
+    }, 50);
+    return () => cancelFocusTimers();
+  }, [restore, scheduleFocusTimer, cancelFocusTimers]);
   // Staged attachments (iMessage-style): picked/edited but NOT uploaded yet. They
   // upload on SEND, together with the typed text — never on pick. `sending` guards
   // the upload; `progress` is the per-attachment fraction; `sendError` surfaces a
@@ -609,6 +727,9 @@ export const Composer = React.memo(function Composer({
       typed.current = false;
       dirtyRef.current = false;
       textRef.current = '';
+      lastAppliedPrefillRef.current = null;
+      setBlockedPrefill(null);
+      cancelFocusTimers();
       clearPendingSelection();
       setText('');
       setAttachments([]);
@@ -630,7 +751,7 @@ export const Composer = React.memo(function Composer({
     return () => {
       alive = false;
     };
-  }, [draftKey, demo, clearPendingSelection]);
+  }, [draftKey, demo, clearPendingSelection, cancelFocusTimers]);
   // Persisted a beat after you stop typing, not per keystroke: a draft only has
   // to survive leaving the screen, and this runs only when the user actually edited.
   useEffect(() => {
@@ -688,6 +809,32 @@ export const Composer = React.memo(function Composer({
   // keeps the terminal full-height and stops an accidental tap from popping the
   // keyboard. Any action that needs the field (snippets/history/attach) opens it.
   const [composing, setComposing] = useState(false);
+  blockingPanelOpenRef.current = fullCompose || keysOpen || commandsOpen || attachOpen;
+  useEffect(() => {
+    if (fullCompose || keysOpen || commandsOpen || attachOpen || !composing) {
+      cancelFocusTimers();
+    }
+  }, [fullCompose, keysOpen, commandsOpen, attachOpen, composing, cancelFocusTimers]);
+  useEffect(() => {
+    if (!fullCompose) {
+      clearFullComposeSelection();
+      return;
+    }
+    const end = textRef.current.length;
+    const nextSel = {start: end, end};
+    fullComposeSelectionRef.current = nextSel;
+    fullComposeSettledRef.current = false;
+    setFullComposeSelection(nextSel);
+    const id = setTimeout(() => {
+      fullComposeSettledRef.current = true;
+      const input = fullComposeInputRef.current as
+        | (TextInput & {setSelection?: (start: number, end: number) => void})
+        | null;
+      input?.setSelection?.(end, end);
+      clearFullComposeSelection();
+    }, 60);
+    return () => clearTimeout(id);
+  }, [fullCompose, clearFullComposeSelection]);
   // A control key may have no visible effect until the remote pane redraws (or at all,
   // for navigation at a boundary). Keep a short in-place acknowledgement after release.
   // This confirms the LOCAL tap; server failures still use the parent's SendFailedBar.
@@ -832,6 +979,9 @@ export const Composer = React.memo(function Composer({
     dirtyRef.current = false;
     typed.current = false;
     textRef.current = '';
+    lastAppliedPrefillRef.current = null;
+    setBlockedPrefill(null);
+    cancelFocusTimers();
     clearPendingSelection();
     setText('');
     setSelectedSkills([]);
@@ -1270,6 +1420,37 @@ export const Composer = React.memo(function Composer({
         </ScrollView>
       )}
       {readingPhotos && <Text testID="composer-photo-reading" accessibilityLiveRegion="polite" style={{color: pal.fg2, fontSize: 12, lineHeight: 18, marginHorizontal: 12, marginBottom: 4}}>{lang === 'zh' ? '正在读取照片…' : 'Reading photos…'}</Text>}
+      {blockedPrefill && (
+        <View
+          testID="composer-prefill-notice"
+          style={[styles.prefillNotice, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+          <Text style={[styles.prefillNoticeText, {color: pal.fg2}]}>
+            {lang === 'zh'
+              ? '已保留当前草稿，未覆盖你正在输入的内容。'
+              : 'Kept your current draft instead of replacing it.'}
+          </Text>
+          <View style={styles.prefillNoticeActions}>
+            <TouchableOpacity
+              testID="composer-prefill-replace"
+              accessibilityRole="button"
+              onPress={() => applyPrefillText(blockedPrefill.text)}
+              style={[styles.prefillNoticeBtn, {backgroundColor: pal.bg, borderColor: ACCENT}]}>
+              <Text style={[styles.prefillNoticeBtnText, {color: ACCENT}]}>
+                {lang === 'zh' ? '替换草稿' : 'Replace draft'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              testID="composer-prefill-dismiss"
+              accessibilityRole="button"
+              onPress={() => setBlockedPrefill(null)}
+              style={[styles.prefillNoticeBtn, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
+              <Text style={[styles.prefillNoticeBtnText, {color: pal.fg2}]}>
+                {lang === 'zh' ? '保留' : 'Keep'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
       {sendError && <Text style={[styles.sendError, {color: StatusColor.waiting}]}>{sendError}</Text>}
       {draftOnly && !enabled && <Text testID="composer-draft-only" style={{color: pal.fg2, fontSize: 12, lineHeight: 18, paddingHorizontal: 16, paddingBottom: 6}}>
         {lang === 'zh' ? '会话未关联，暂不能发送。可以先写草稿。' : 'Conversation not linked. You can draft, but cannot send yet.'}
@@ -1278,7 +1459,7 @@ export const Composer = React.memo(function Composer({
         <TouchableOpacity
           testID={TestIds.composer.attach}
           accessibilityLabel={lang === 'zh' ? '添加附件' : 'Add attachment'}
-          onPress={() => {if (!photoReadInFlight.current && !sendInFlight.current) setAttachOpen(true);}}
+          onPress={() => {if (!photoReadInFlight.current && !sendInFlight.current) {cancelFocusTimers(); setAttachOpen(true);}}}
           disabled={!enabled || sending || readingPhotos || !onUpload}
           style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
           <Text allowFontScaling={false} style={[styles.attachText, {color: pal.fg2}]}>+</Text>
@@ -1299,9 +1480,11 @@ export const Composer = React.memo(function Composer({
         testID={TestIds.composer.input}
         value={text}
         selection={pendingSelection}
-        onSelectionChange={clearPendingSelection}
+        onSelectionChange={handleSelectionChange}
+        onBlur={cancelFocusTimers}
         onChangeText={t => {
           clearPendingSelection();
+          if (t.length === 0) lastAppliedPrefillRef.current = null;
           typed.current = true;
           dirtyRef.current = true;
           textRef.current = t;
@@ -1353,7 +1536,10 @@ export const Composer = React.memo(function Composer({
       />
       {/* expand to the full-screen editor for long messages */}
       <TouchableOpacity
-        onPress={() => setFullCompose(true)}
+        onPress={() => {
+          cancelFocusTimers();
+          setFullCompose(true);
+        }}
         testID={TestIds.composer.expand}
         accessibilityRole="button"
         accessibilityLabel={lang === 'zh' ? '展开编辑' : 'Expand editor'}
@@ -1545,8 +1731,15 @@ export const Composer = React.memo(function Composer({
                 </View>
               )}
               <TextInput
+                ref={fullComposeInputRef}
+                testID="composer-full-input"
                 value={text}
+                selection={fullComposeSelection}
+                onSelectionChange={handleFullComposeSelectionChange}
                 onChangeText={t => {
+                  clearPendingSelection();
+                  clearFullComposeSelection();
+                  if (t.length === 0) lastAppliedPrefillRef.current = null;
                   typed.current = true;
                   dirtyRef.current = true;
                   textRef.current = t;
@@ -1680,4 +1873,28 @@ const styles = StyleSheet.create({
   slashFooterBtn: {borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 10, paddingVertical: 5},
   slashHintText: {fontSize: 12, fontWeight: '600'},
   sendError: {fontSize: 12, fontWeight: '600', marginTop: 8, marginLeft: 2},
+  prefillNotice: {
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  prefillNoticeText: {fontSize: 12, lineHeight: 17, flex: 1, minWidth: 160},
+  prefillNoticeActions: {flexDirection: 'row', alignItems: 'center', gap: 8},
+  prefillNoticeBtn: {
+    minHeight: 36,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  prefillNoticeBtnText: {fontSize: 12, fontWeight: '600'},
 });

@@ -197,4 +197,64 @@ import XCTest
         XCTAssertEqual(note.selectedRange().location, (replacement as NSString).length)
         XCTAssertEqual(note.selectedRange().length, 0)
     }
+
+    // SUH-004: Manual cursor placement and editing clear stale moveCaretToEndOnFocus so refocusing keeps user caret.
+    func testSUH004_StaleMoveCaretFlagDoesNotYankManualEditsOnRefocus() async throws {
+        final class HostState: ObservableObject {
+            @Published var text = ""
+            @Published var focusKey = "matter-a/0"
+        }
+        struct HostView: View {
+            @ObservedObject var state: HostState
+            var body: some View {
+                MultilineMessageField(
+                    text: $state.text,
+                    label: "HQ",
+                    help: "Send",
+                    canSend: { !state.text.isEmpty },
+                    onSend: {},
+                    focusKey: state.focusKey
+                )
+                .frame(width: 460, height: 84)
+            }
+        }
+
+        let state = HostState()
+        let hosting = NSHostingController(rootView: HostView(state: state))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 120),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentViewController = hosting
+        window.orderFront(nil)
+        window.displayIfNeeded()
+        defer { window.close() }
+
+        try await Task.sleep(nanoseconds: 80_000_000)
+        hosting.view.layoutSubtreeIfNeeded()
+        let note = try XCTUnwrap(NativeUIProbe.views(MessageTextView.self, in: hosting.view).first)
+
+        // Make the composer first responder before updating text programmatically (simulating live editing/prefill).
+        XCTAssertTrue(window.makeFirstResponder(note))
+        state.text = "Hello world"
+        try await HQChoiceTestSupport.waitUntil { note.string == "Hello world" }
+        XCTAssertFalse(
+            note.moveCaretToEndOnFocus,
+            "An already-focused composer without focusPending must not leave moveCaretToEndOnFocus armed"
+        )
+
+        // User moves the caret into the middle of the text and edits; flag must stay cleared.
+        note.moveCaretToEndOnFocus = true
+        note.setSelectedRange(NSRange(location: 5, length: 0))
+        NotificationCenter.default.post(name: NSTextView.didChangeSelectionNotification, object: note)
+        XCTAssertFalse(note.moveCaretToEndOnFocus)
+
+        // Bumping focusKey (e.g. clicking Add Guidance) must not yank the caret from offset 5 to the end.
+        state.focusKey = "matter-a/1"
+        try await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertEqual(note.selectedRange().location, 5)
+    }
 }

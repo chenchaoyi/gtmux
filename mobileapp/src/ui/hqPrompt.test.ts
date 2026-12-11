@@ -9,6 +9,7 @@ import {
   buildHQStructuredPrompt,
   buildHumanInputReplyPrompt,
   buildInsightsRecommendationPrompt,
+  buildInsightsReviewPrompt,
   buildKnowledgeRefinePrompt,
   buildKnowledgeWriteupPrompt,
   buildMatterAskPrompt,
@@ -171,6 +172,38 @@ describe('HPX-003 hqPrompt canonical structured builders', () => {
     expect(askHQPromptForPane('%12', 'en')).toBe(buildPaneAskPrompt({paneID: '%12', zh: false}));
     expect(askHQPromptForPane('%12', 'zh')).toBe(buildPaneAskPrompt({paneID: '%12', zh: true}));
   });
+
+  test('SUH-006 buildInsightsReviewPrompt formats EN and ZH review-level Discuss with HQ prompts', () => {
+    const en = buildInsightsReviewPrompt({
+      reviewID: 'rev-42',
+      scope: 'last 30d',
+      headline: 'Grounded prompts lowered rework.',
+      friction: ['Retry loops on tsc', 'Vague follow-ups'],
+      actions: ['Attach file paths'],
+      zh: false,
+    });
+    assertStructuredShape(en);
+    expect(en).toContain('> **[Session Insights · Coaching Review]** (rev-42 · last 30d)');
+    expect(en).toContain('> Grounded prompts lowered rework.');
+    expect(en).toContain('> Key friction: Retry loops on tsc; Vague follow-ups');
+    expect(en).toContain('> Suggested actions: Attach file paths');
+    expect(en.endsWith('\n\nMy thoughts / question: ')).toBe(true);
+
+    const zh = buildInsightsReviewPrompt({
+      reviewID: 'rev-42',
+      scope: '近 30 天',
+      headline: '带文件路径的指令显著降低返工。',
+      friction: ['编译命令重复重试'],
+      actions: ['先附具体路径与报错'],
+      zh: true,
+    });
+    assertStructuredShape(zh);
+    expect(zh).toContain('> **【会话洞察 · 深度复盘】**（rev-42 · 近 30 天）');
+    expect(zh).toContain('> 带文件路径的指令显著降低返工。');
+    expect(zh).toContain('> 主要摩擦：编译命令重复重试');
+    expect(zh).toContain('> 可执行建议：先附具体路径与报错');
+    expect(zh.endsWith('\n\n我的想法 / 问题：')).toBe(true);
+  });
 });
 
 describe('HPX-003 Composer prefill caret placement, sheet-dismiss focus, and repeat prefill', () => {
@@ -280,6 +313,14 @@ describe('HPX-003 Composer prefill caret placement, sheet-dismiss focus, and rep
           prefill: {text: promptText, at: 101},
         }),
       );
+    });
+
+    // Non-empty edited draft is protected until the user chooses to replace it.
+    expect(tree.root.findByType(TextInput).props.value).toBe('edited draft');
+    expect(tree.root.findByProps({testID: 'composer-prefill-notice'})).toBeTruthy();
+
+    act(() => {
+      tree.root.findByProps({testID: 'composer-prefill-replace'}).props.onPress();
     });
 
     const input2 = tree.root.findByType(TextInput);

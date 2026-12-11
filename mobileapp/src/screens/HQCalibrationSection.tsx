@@ -36,7 +36,7 @@ const OVERRIDE_MODES: Array<{
   zh: string;
 }> = [
   { mode: 'auto', en: 'Auto', zh: '自动' },
-  { mode: 'normal', en: 'Active', zh: '提醒' },
+  { mode: 'normal', en: 'Active', zh: '保持提醒' },
   { mode: 'quiet', en: 'Quiet', zh: '静音' },
 ];
 
@@ -143,10 +143,17 @@ function harmLabel(tier: HQProposalHarmTier, zh: boolean): string {
   }
 }
 
+export type HQCalibrationErrorKind =
+  | 'unsupported'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'error';
+
 export interface HQCalibrationSectionProps {
   snapshot: HQCalibrationSnapshot | null;
   loading?: boolean;
   error?: string | null;
+  errorKind?: HQCalibrationErrorKind | null;
   nowSecs?: number;
   pal: Palette;
   zh: boolean;
@@ -168,6 +175,7 @@ export function HQCalibrationSection({
   snapshot,
   loading = false,
   error,
+  errorKind,
   nowSecs,
   pal,
   zh,
@@ -205,9 +213,14 @@ export function HQCalibrationSection({
     return list;
   }, [snapshot?.categories]);
 
+  const controlsDisabled =
+    errorKind === 'unsupported' ||
+    errorKind === 'unauthorized' ||
+    errorKind === 'forbidden';
+
   const handleSubmitOmission = async () => {
     const trimmedWhat = what.trim();
-    if (!trimmedWhat || submittingOmission) return;
+    if (!trimmedWhat || submittingOmission || controlsDisabled) return;
     const trimmedWhy = why.trim();
     const payload: HQCalibrationOmissionRequest = {
       what: trimmedWhat,
@@ -232,6 +245,109 @@ export function HQCalibrationSection({
         <Text style={[styles.mutedText, { color: pal.fg2 }]}>
           {t('Loading HQ calibration…', '正在加载 HQ 调教数据…')}
         </Text>
+      </View>
+    );
+  }
+
+  if (!snapshot && controlsDisabled) {
+    const stateTitle =
+      errorKind === 'unsupported'
+        ? t('HQ Calibration unavailable', '当前服务器暂不支持 HQ 调教')
+        : errorKind === 'unauthorized'
+        ? t('Pairing required', '需要重新配对')
+        : t('Owner access required', '需要所有者权限');
+    const stateBody =
+      error ||
+      (errorKind === 'unsupported'
+        ? t(
+            'Upgrade gtmux on the connected host to v1.0.255 or later to tune HQ proactivity and feedback.',
+            '请将所连接主机上的 gtmux 升级到 v1.0.255 及以上，以使用 HQ 主动度调教与反馈校准。',
+          )
+        : errorKind === 'unauthorized'
+        ? t(
+            'Pairing is no longer accepted. Pair again in Settings to access HQ Calibration.',
+            '配对凭据已失效，请前往「设置」重新配对后再使用 HQ 调教。',
+          )
+        : t(
+            'HQ Calibration is only available on an owner connection.',
+            'HQ 调教仅对所有者设备开放。',
+          ));
+    return (
+      <View testID="hq-calibration-section" style={styles.loadState}>
+        <View
+          testID={
+            errorKind === 'unsupported'
+              ? 'hq-calibration-unsupported'
+              : 'hq-calibration-auth-error'
+          }
+          style={[
+            styles.stateCard,
+            { backgroundColor: pal.surface, borderColor: pal.divider },
+          ]}
+        >
+          <Text style={[styles.stateTitle, { color: pal.fg }]}>
+            {stateTitle}
+          </Text>
+          <Text style={[styles.mutedText, { color: pal.fg2 }]}>
+            {stateBody}
+          </Text>
+          {onRefresh && (
+            <TouchableOpacity
+              testID="hq-calibration-retry"
+              accessibilityRole="button"
+              onPress={onRefresh}
+              style={[
+                styles.retryBtn,
+                styles.stateRetryBtn,
+                { borderColor: pal.divider, backgroundColor: pal.bg },
+              ]}
+            >
+              <Text style={[styles.retryText, { color: pal.fg }]}>
+                {t('Retry', '重试')}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  if (!snapshot && error) {
+    return (
+      <View testID="hq-calibration-section" style={styles.loadState}>
+        <View
+          testID="hq-calibration-error"
+          style={[
+            styles.stateCard,
+            { backgroundColor: pal.surface, borderColor: ERRORED_COLOR },
+          ]}
+        >
+          <Text
+            accessibilityRole="alert"
+            style={[styles.stateTitle, { color: pal.fg }]}
+          >
+            {t('Could not load HQ calibration', '无法加载 HQ 调教数据')}
+          </Text>
+          <Text style={[styles.mutedText, { color: ERRORED_COLOR }]}>
+            {error}
+          </Text>
+          {onRefresh && (
+            <TouchableOpacity
+              testID="hq-calibration-retry"
+              accessibilityRole="button"
+              onPress={onRefresh}
+              style={[
+                styles.retryBtn,
+                styles.stateRetryBtn,
+                { borderColor: pal.divider, backgroundColor: pal.bg },
+              ]}
+            >
+              <Text style={[styles.retryText, { color: pal.fg }]}>
+                {t('Retry', '重试')}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     );
   }
@@ -361,7 +477,7 @@ export function HQCalibrationSection({
                 : null;
             const modeBadge = effectiveModeDisplay(cat.effectiveMode, pal, zh);
             const selectedMode = currentOverrideMode(cat);
-            const busy = busyCategory === cat.about;
+            const busy = busyCategory === cat.about || controlsDisabled;
             return (
               <View
                 key={cat.about}
@@ -462,9 +578,10 @@ export function HQCalibrationSection({
         <TouchableOpacity
           testID="hq-calibration-omission-toggle"
           accessibilityRole="button"
-          accessibilityState={{ expanded: omissionOpen }}
+          accessibilityState={{ expanded: omissionOpen, disabled: controlsDisabled }}
+          disabled={controlsDisabled}
           onPress={() => setOmissionOpen(o => !o)}
-          style={styles.omissionHead}
+          style={[styles.omissionHead, controlsDisabled && styles.btnDisabled]}
         >
           <View style={styles.omissionHeadText}>
             <Text style={[styles.omissionTitle, { color: pal.fg }]}>
@@ -609,14 +726,14 @@ export function HQCalibrationSection({
             <TouchableOpacity
               testID="hq-calibration-omission-submit"
               accessibilityRole="button"
-              disabled={!what.trim() || submittingOmission}
+              disabled={!what.trim() || submittingOmission || controlsDisabled}
               onPress={() => {
                 handleSubmitOmission().catch(() => {});
               }}
               style={[
                 styles.submitBtn,
                 { backgroundColor: BRAND },
-                (!what.trim() || submittingOmission) && styles.btnDisabled,
+                (!what.trim() || submittingOmission || controlsDisabled) && styles.btnDisabled,
               ]}
             >
               <Text style={styles.submitBtnText}>
@@ -719,15 +836,15 @@ export function HQCalibrationSection({
                       <TouchableOpacity
                         testID={`hq-calibration-save-kb-${item.id}`}
                         accessibilityRole="button"
-                        disabled={isSaved || isSaving}
+                        disabled={isSaved || isSaving || controlsDisabled}
                         onPress={() => onSaveToKB(item)}
                         style={[
                           styles.saveKbBtn,
                           {
-                            backgroundColor: isSaved ? pal.bg : pal.bg,
+                            backgroundColor: pal.bg,
                             borderColor: isSaved ? pal.divider : BRAND,
                           },
-                          (isSaved || isSaving) && styles.btnDisabled,
+                          (isSaved || isSaving || controlsDisabled) && styles.btnDisabled,
                         ]}
                       >
                         <Text
@@ -763,6 +880,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
   },
+  stateCard: {
+    width: '100%',
+    maxWidth: 460,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: 10,
+  },
+  stateTitle: { fontSize: 16, fontWeight: '700' },
+  stateRetryBtn: { alignSelf: 'flex-start', marginTop: 4 },
   scrollContent: {
     padding: 16,
     paddingBottom: 40,

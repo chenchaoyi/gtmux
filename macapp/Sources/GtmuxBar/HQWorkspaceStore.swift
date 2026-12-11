@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 
@@ -25,6 +26,7 @@ final class HQWorkspaceStore: ObservableObject {
     @Published private(set) var calibrationBusyAbout: String? = nil
     @Published private(set) var calibrationOmissionSubmitting = false
     @Published private(set) var calibrationSavedFeedbackIDs: Set<String> = []
+    @Published private(set) var occupiedDraftNotice = false
     @Published private(set) var delivering = false
     @Published private(set) var refreshSerial = 0
     @Published private(set) var conversationRevealSerial = 0
@@ -124,6 +126,7 @@ final class HQWorkspaceStore: ObservableObject {
         }
         drafts[selection] = draft
         selection = target
+        occupiedDraftNotice = false
         updateResourceLifecycle()
         draft = drafts[target] ?? ""
         oldMessages = []
@@ -151,20 +154,33 @@ final class HQWorkspaceStore: ObservableObject {
     }
 
     func refreshCurrent() {
-        if selection.resourcePage != nil { resources.refresh() }
-        else { refresh() }
+        if selection == .resource(.knowledge), resources.knowledgeNavigation.sectionTab == .calibration {
+            Task { await loadCalibration() }
+        } else if selection.resourcePage != nil {
+            resources.refresh()
+        } else {
+            refresh()
+        }
+    }
+
+    func clearOccupiedDraftNotice() {
+        occupiedDraftNotice = false
     }
 
     // Prepare a global request for review, never submit it from an empty-state button.
     // Keep both the current scope's draft and any existing global draft intact.
     @discardableResult
-    func prepareExistingWorkReview(body: String) -> Bool {
+    func prepareExistingWorkReview(body: String, pasteboard: NSPasteboard = .general) -> Bool {
         let globalDraft = selection == .conversation ? draft : (drafts[.conversation] ?? "")
         select(.conversation)
         guard globalDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            pasteboard.clearContents()
+            pasteboard.setString(body, forType: .string)
+            occupiedDraftNotice = true
             composerFocusSerial &+= 1
             return false
         }
+        occupiedDraftNotice = false
         draft = body
         composerFocusSerial &+= 1
         return true
@@ -393,6 +409,7 @@ final class HQWorkspaceStore: ObservableObject {
             self.retrySubmission = nil
             if self.selection == origin {
                 self.draft = ""
+                self.occupiedDraftNotice = false
                 if origin == .newTask, let id = action.id { self.select(.matter(id)) }
             }
             self.refresh()
@@ -436,6 +453,9 @@ final class HQWorkspaceStore: ObservableObject {
                 refreshSerial += 1
             }
             actingProposalId = nil
+            if calibration != nil {
+                Task { await self.loadCalibration() }
+            }
             if selection.scope != nil {
                 refresh()
             }
@@ -501,10 +521,13 @@ final class HQWorkspaceStore: ObservableObject {
 
     @discardableResult
     func captureFeedbackToKB(topic: String, lesson: String, feedbackID: String? = nil) async -> String? {
+        calibrationError = nil
         let cleanTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanLesson = lesson.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanTopic.isEmpty, !cleanLesson.isEmpty else {
-            return L10n.shared.tr("Topic and lesson are required.", "需要主题与经验内容。")
+            let message = L10n.shared.tr("Topic and lesson are required.", "需要主题与经验内容。")
+            calibrationError = message
+            return message
         }
         let err: String? = await withCheckedContinuation { cont in
             resources.perform(.capture(topic: cleanTopic, lesson: cleanLesson), reason: "", l10n: L10n.shared) { errorText in

@@ -161,8 +161,14 @@ export function HQWorkspaceView(
     setFailed(true);
   }, []);
   const handleProposalAct = useCallback(
-    async (proposal: HQProposal, action: HQProposalAction, reason?: string) => {
-      if (busyProposalId || typeof client.hqProposalAct !== 'function') return;
+    async (
+      proposal: HQProposal,
+      action: HQProposalAction,
+      reason?: string,
+    ): Promise<boolean> => {
+      if (busyProposalId || typeof client.hqProposalAct !== 'function') {
+        return false;
+      }
       const actClient = client;
       const trimmedReason = reason?.trim();
       setBusyProposalId(proposal.id);
@@ -173,19 +179,21 @@ export function HQWorkspaceView(
           action,
           ...(trimmedReason ? { reason: trimmedReason } : {}),
         });
-        if (!mountedRef.current || clientRef.current !== actClient) return;
+        if (!mountedRef.current || clientRef.current !== actClient) return false;
         retry.current();
+        return true;
       } catch (error) {
-        if (!mountedRef.current || clientRef.current !== actClient) return;
+        if (!mountedRef.current || clientRef.current !== actClient) return false;
         if (isAuthError(error)) {
           clearPrivate();
-          return;
+          return false;
         }
         setProposalError(
           zh
             ? '暂时无法处理该建议，请重试。'
             : 'Could not update proposal. Please retry.',
         );
+        return false;
       } finally {
         if (mountedRef.current && clientRef.current === actClient) {
           setBusyProposalId(null);
@@ -250,67 +258,72 @@ export function HQWorkspaceView(
       setInsightsCache(null);
     }
   }, [boardCache, insightsCache, client]);
-  const prevIncomingRef = useRef<{
-    text?: string;
-    at?: number;
-    openResource?: HQResourceRequest;
-  }>({
+  // Combine scope reset and incoming prefill/resource navigation into a single ordered
+  // effect so rotating navigationIdentity on iPad SplitShell in the same commit as a new
+  // prefill or openResource never clobbers the incoming destination back to overview.
+  const prevNavRef = useRef({
+    client,
+    navigationIdentity,
+    initialMatterId: props.initialMatterId,
     text: incomingPrefillText,
     at: incomingPrefillAt,
     openResource: props.openResource,
   });
   useEffect(() => {
-    const prev = prevIncomingRef.current;
+    const prev = prevNavRef.current;
+    const scopeChanged =
+      prev.client !== client ||
+      prev.navigationIdentity !== navigationIdentity ||
+      prev.initialMatterId !== props.initialMatterId;
     const prefillChanged =
       incomingPrefillText !== prev.text || incomingPrefillAt !== prev.at;
     const resourceChanged = props.openResource !== prev.openResource;
-    prevIncomingRef.current = {
+    prevNavRef.current = {
+      client,
+      navigationIdentity,
+      initialMatterId: props.initialMatterId,
       text: incomingPrefillText,
       at: incomingPrefillAt,
       openResource: props.openResource,
     };
-    if (!prefillChanged && !resourceChanged) return;
-    if (prefillChanged && incomingPrefillText) {
+    const hasIncomingPrefill = prefillChanged && !!incomingPrefillText;
+    const hasIncomingResource = resourceChanged && !!props.openResource;
+    if (scopeChanged) {
+      setSelected(props.initialMatterId ?? null);
+      setBusyProposalId(null);
+      setProposalError(null);
+      setFailed(false);
+      if (!navigationCurrent) {
+        setNavigationOwner(navigationIdentity);
+        if (!hasIncomingPrefill && !hasIncomingResource) {
+          setPage('overview');
+          setPrefill(undefined);
+          setResource(undefined);
+        }
+      }
+    }
+    if (hasIncomingPrefill) {
       setPage('console');
       setPrefill({
         text: incomingPrefillText,
         at: incomingPrefillAt ?? nextPrefillAt(),
       });
       setResource(props.openResource);
-    } else if (resourceChanged && props.openResource) {
+    } else if (hasIncomingResource) {
       setPage('console');
       setPrefill(undefined);
       setResource(props.openResource);
     }
-  }, [incomingPrefillText, incomingPrefillAt, props.openResource, nextPrefillAt]);
-  const prevResetScopeRef = useRef({
+  }, [
     client,
+    navigationCurrent,
     navigationIdentity,
-    initialMatterId: props.initialMatterId,
-  });
-  useEffect(() => {
-    const prev = prevResetScopeRef.current;
-    const changed =
-      prev.client !== client ||
-      prev.navigationIdentity !== navigationIdentity ||
-      prev.initialMatterId !== props.initialMatterId;
-    prevResetScopeRef.current = {
-      client,
-      navigationIdentity,
-      initialMatterId: props.initialMatterId,
-    };
-    if (!changed) return;
-    setSelected(props.initialMatterId ?? null);
-    setBusyProposalId(null);
-    setProposalError(null);
-    setFailed(false);
-    if (!navigationCurrent) {
-      setNavigationOwner(navigationIdentity);
-      setPage('overview');
-      setPrefill(undefined);
-      setResource(undefined);
-    }
-  }, [client, navigationCurrent, navigationIdentity, props.initialMatterId]);
+    props.initialMatterId,
+    incomingPrefillText,
+    incomingPrefillAt,
+    props.openResource,
+    nextPrefillAt,
+  ]);
   useEffect(() => {
     if (!supported || !pollWorkspace) return;
     const task = createReadTask(
@@ -475,6 +488,7 @@ export function HQWorkspaceView(
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => {
+              setProposalError(null);
               setRefreshing(true);
               retry.current();
               resources.refresh.current();

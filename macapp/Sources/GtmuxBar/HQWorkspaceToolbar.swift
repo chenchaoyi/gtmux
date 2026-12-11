@@ -9,10 +9,16 @@ struct HQWorkspaceToolbar: View {
     var openTerminal: () -> Void
 
     private var loading: Bool {
+        if store.selection == .resource(.knowledge), resources.knowledgeNavigation.sectionTab == .calibration {
+            return store.calibrationLoading
+        }
         if let page = store.selection.resourcePage { return resources.refreshingPages.contains(page) }
         return store.loading
     }
     private var refreshing: Bool {
+        if store.selection == .resource(.knowledge), resources.knowledgeNavigation.sectionTab == .calibration {
+            return store.calibrationLoading && store.calibration != nil
+        }
         if let page = store.selection.resourcePage { return loading && resources.loadedPages.contains(page) }
         return loading && store.readPhase == .content
     }

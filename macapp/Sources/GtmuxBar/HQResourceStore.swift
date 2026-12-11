@@ -625,6 +625,19 @@ final class HQResourceStore: ObservableObject {
     /// this app writes itself is for the case where there was no CLI output at all, because
     /// the process never started.
     func perform(_ act: KnowledgeAct, reason: String, l10n: L10n, done: @escaping (String?) -> Void) {
+        if case let .capture(topic, lesson) = act {
+            let cleanTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanLesson = lesson.trimmingCharacters(in: .whitespacesAndNewlines)
+            let capture = self.captureKBCLI
+            DispatchQueue.global(qos: .userInitiated).async {
+                let err = capture(cleanTopic, cleanLesson)
+                DispatchQueue.main.async {
+                    if err == nil { self.refreshPage(.knowledge, queueIfBusy: true) }
+                    done(err)
+                }
+            }
+            return
+        }
         let reason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !act.needsReason || !reason.isEmpty else {
             done(l10n.tr("a reason is required", "理由必填"))

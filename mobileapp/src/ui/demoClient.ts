@@ -76,6 +76,7 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
   let phase: 'waiting' | 'working' | 'done' | 'declined' = 'waiting';
   let timer: ReturnType<typeof setTimeout> | undefined;
   let demoReview: InsightsReviewReport | undefined;
+  let demoOmissionSeq = 0;
   let demoCalibration: HQCalibrationSnapshot = {
     window_days: 30,
     tally: {given: 9, taken: 6, declined: 2, moot: 1, open: 0, omissions: 0},
@@ -544,9 +545,36 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
     },
     async hqCalibrationOmission(req) {
       const now = Math.floor(Date.now() / 1000);
-      const id = `demo-om-${now}`;
+      demoOmissionSeq += 1;
+      const id = `demo-om-${now}-${demoOmissionSeq}`;
       const about = (req.about ?? '').trim().toLowerCase() || 'general';
       const harm = req.harm ?? 'medium';
+      let matched = false;
+      const categories = demoCalibration.categories.map(c => {
+        if (c.about !== about) return {...c};
+        matched = true;
+        const wasThrottled = c.shouldThrottle || c.effectiveMode === 'throttled';
+        return {
+          ...c,
+          given: c.given + 1,
+          omissions: (c.omissions ?? 0) + 1,
+          ...(harm === 'high' ? {highHarmOmissions: (c.highHarmOmissions ?? 0) + 1} : {}),
+          ...(wasThrottled ? {shouldThrottle: false, throttleRecovered: true, effectiveMode: 'normal' as const} : {}),
+        };
+      });
+      if (!matched) {
+        categories.push({
+          about,
+          given: 1,
+          taken: 0,
+          declined: 0,
+          moot: 0,
+          open: 0,
+          omissions: 1,
+          ...(harm === 'high' ? {highHarmOmissions: 1} : {}),
+          effectiveMode: 'normal',
+        });
+      }
       demoCalibration = {
         ...demoCalibration,
         tally: {
@@ -554,6 +582,7 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
           given: demoCalibration.tally.given + 1,
           omissions: (demoCalibration.tally.omissions ?? 0) + 1,
         },
+        categories,
         recent_feedback: [
           {
             id,
