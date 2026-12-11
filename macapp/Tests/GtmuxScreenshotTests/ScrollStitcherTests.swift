@@ -232,4 +232,224 @@ final class ScrollStitcherTests: XCTestCase {
         let finalImage = await engine.stopAndCompose()
         XCTAssertNil(finalImage)
     }
+
+    /// Reads an RGBA pixel from a `CGImage` at top-left coordinates `(x, y)`.
+    private func rgbaPixels(of image: CGImage) -> [UInt8] {
+        let bpr = image.width * 4
+        var out = [UInt8](repeating: 0, count: image.height * bpr)
+        let ctx = CGContext(
+            data: &out,
+            width: image.width,
+            height: image.height,
+            bitsPerComponent: 8,
+            bytesPerRow: bpr,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return out
+    }
+
+    /// Renders a macOS-style window frame with a sticky top toolbar, light off-white content,
+    /// optional static textured left sidebar, and 24px dark rounded bottom window corners.
+    private func renderBrowserWindowViewport(
+        width: Int,
+        viewportHeight: Int,
+        scrollOffset: Int,
+        topToolbar: Int = 40,
+        leftSidebarWidth: Int = 0,
+        bottomCornerRadius: Int = 24,
+        contentSeed: Int = 0
+    ) -> CGImage {
+        let bytesPerRow = width * 4
+        var buf = [UInt8](repeating: 255, count: viewportHeight * bytesPerRow)
+
+        func setPixel(_ x: Int, _ y: Int, _ r: UInt8, _ g: UInt8, _ b: UInt8) {
+            let idx = y * bytesPerRow + x * 4
+            buf[idx] = r; buf[idx + 1] = g; buf[idx + 2] = b; buf[idx + 3] = 255
+        }
+
+        // Fill light off-white webpage backdrop.
+        for y in 0..<viewportHeight {
+            for x in 0..<width {
+                setPixel(x, y, 250, 249, 246)
+            }
+        }
+
+        // Paint scrolling main content inside [contentLeft ..< contentRight].
+        let contentLeft = leftSidebarWidth > 0 ? leftSidebarWidth + 56 : 36
+        let contentRight = width - 48
+        for y in topToolbar..<viewportHeight {
+            let contentY = scrollOffset + (y - topToolbar)
+            // Sparse text/chart rows simulating a rich article/diagram page on off-white background.
+            let lineBlock = contentY / 18
+            if (contentY % 18) < 10 {
+                let hash = ((lineBlock &* 2654435761) &+ (contentSeed &* 97)) & 0xFFFF
+                let barStart = contentLeft + (hash % max(1, (contentRight - contentLeft) / 2))
+                let barWidth = 90 + ((hash >> 3) % max(1, (contentRight - contentLeft) / 3))
+                let barEnd = min(contentRight, barStart + barWidth)
+                let r = UInt8(30 + (lineBlock * 41 + contentSeed * 29) % 150)
+                let g = UInt8(35 + (lineBlock * 67 + contentSeed * 17) % 140)
+                let b = UInt8(40 + (lineBlock * 89 + contentSeed * 53) % 140)
+                for x in barStart..<barEnd {
+                    let glyph = ((x + contentY * 3) % 11) < 5 ? UInt8(0) : UInt8(35)
+                    setPixel(x, y, r &+ glyph, g &+ glyph, b)
+                }
+            }
+        }
+
+        // Paint static textured left vertical-tab sidebar (does NOT scroll with main content).
+        if leftSidebarWidth > 0 {
+            for y in topToolbar..<viewportHeight {
+                for x in 0..<leftSidebarWidth {
+                    if x == leftSidebarWidth - 1 {
+                        setPixel(x, y, 160, 195, 208) // crisp 1px divider
+                    } else {
+                        setPixel(x, y, 184, 227, 242) // light-blue sidebar backdrop
+                    }
+                }
+                // Static vertical tab rows every 22px + bottom "+" button at viewportHeight - 48..<viewportHeight - 28.
+                if (y >= topToolbar + 12 && y < viewportHeight - 64 && (y % 22) < 6) {
+                    for x in 14..<(leftSidebarWidth - 18) {
+                        setPixel(x, y, 36, 58, 72)
+                    }
+                } else if y >= viewportHeight - 48 && y < viewportHeight - 28 {
+                    let mid = leftSidebarWidth / 2
+                    for x in (mid - 8)...(mid + 8) {
+                        setPixel(x, y, 32, 46, 58)
+                    }
+                }
+            }
+        }
+
+        // Paint sticky top browser toolbar.
+        for y in 0..<topToolbar {
+            for x in 0..<width {
+                setPixel(x, y, 225, 226, 228)
+            }
+        }
+
+        // Paint macOS-style dark rounded bottom-left and bottom-right window corner cutouts.
+        if bottomCornerRadius > 0 {
+            let r = Double(bottomCornerRadius)
+            for d in 0..<bottomCornerRadius {
+                let y = viewportHeight - 1 - d
+                let dy = r - Double(d) - 0.5
+                let inset = Int(ceil(r - sqrt(max(0, r * r - dy * dy))))
+                for x in 0..<min(inset, width) {
+                    setPixel(x, y, 12, 12, 14)
+                    setPixel(width - 1 - x, y, 12, 12, 14)
+                }
+            }
+        }
+
+        let provider = CGDataProvider(data: Data(buf) as CFData)!
+        return CGImage(
+            width: width, height: viewportHeight,
+            bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: bytesPerRow,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        )!
+    }
+
+    func testSSF001_ScrollStitcherEliminatesPeriodicBottomRoundedCornerNotches() throws {
+        let width = 600
+        let viewportHeight = 400
+        let stitcher = ScrollStitcher(maxHeight: 4000)
+
+        let deltas = [18, 23, 75, 140]
+        var offset = 0
+        XCTAssertEqual(
+            stitcher.append(renderBrowserWindowViewport(width: width, viewportHeight: viewportHeight, scrollOffset: 0, bottomCornerRadius: 24)),
+            .started
+        )
+        for delta in deltas {
+            offset += delta
+            let step = stitcher.append(renderBrowserWindowViewport(width: width, viewportHeight: viewportHeight, scrollOffset: offset, bottomCornerRadius: 24))
+            XCTAssertEqual(step, .scrolled(offset: delta), "must recover exact scroll step \(delta) even below corner radius")
+        }
+
+        let expectedHeight = viewportHeight + offset
+        XCTAssertEqual(stitcher.currentHeight, expectedHeight)
+        let composed = try XCTUnwrap(stitcher.compose())
+        XCTAssertEqual(composed.width, width)
+        XCTAssertEqual(composed.height, expectedHeight)
+
+        let pixels = rgbaPixels(of: composed)
+        let bpr = composed.width * 4
+        // Throughout the stitched interior (below toolbar, above the single final bottom corner cap),
+        // outer left/right edges must have ZERO dark corner cutout notches.
+        for y in 40..<(expectedHeight - 30) {
+            let leftIdx = y * bpr + 2 * 4
+            let rightIdx = y * bpr + (width - 3) * 4
+            XCTAssertGreaterThan(pixels[leftIdx], 180, "periodic dark notch leaked into left edge at y=\(y)")
+            XCTAssertGreaterThan(pixels[rightIdx], 180, "periodic dark notch leaked into right edge at y=\(y)")
+        }
+        // The single bottom cap at the very end preserves the final frame's rounded bottom corners.
+        let bottomLeft = (expectedHeight - 1) * bpr + 2 * 4
+        let bottomRight = (expectedHeight - 1) * bpr + (width - 3) * 4
+        XCTAssertLessThan(pixels[bottomLeft], 40)
+        XCTAssertLessThan(pixels[bottomRight], 40)
+    }
+
+    func testSSF002_FixedSidebarAndSparsePageRecoverExactOffsetsAndAvoidSidebarRepetition() throws {
+        let width = 800
+        let viewportHeight = 500
+        let sidebarW = 120
+        let stitcher = ScrollStitcher(maxHeight: 4000)
+
+        // Include prime/non-grid deltas (34, 67, 113) that previously fell inside coarse-sweep blind spots.
+        let deltas = [34, 67, 113]
+        var offset = 0
+        XCTAssertEqual(
+            stitcher.append(renderBrowserWindowViewport(width: width, viewportHeight: viewportHeight, scrollOffset: 0, topToolbar: 48, leftSidebarWidth: sidebarW)),
+            .started
+        )
+        for delta in deltas {
+            offset += delta
+            let step = stitcher.append(renderBrowserWindowViewport(width: width, viewportHeight: viewportHeight, scrollOffset: offset, topToolbar: 48, leftSidebarWidth: sidebarW))
+            XCTAssertEqual(step, .scrolled(offset: delta), "static left sidebar must not pollute offset matching for dy=\(delta)")
+        }
+
+        let expectedHeight = viewportHeight + offset
+        XCTAssertEqual(stitcher.currentHeight, expectedHeight)
+
+        // Negative control: unrelated non-scrolling main content with identical static sidebar & toolbar must be rejected.
+        let unrelated = renderBrowserWindowViewport(width: width, viewportHeight: viewportHeight, scrollOffset: 0, topToolbar: 48, leftSidebarWidth: sidebarW, contentSeed: 9)
+        XCTAssertEqual(stitcher.append(unrelated), .lost, "unrelated main content must not falsely match on static sidebar or sparse backdrop")
+        XCTAssertEqual(stitcher.currentHeight, expectedHeight)
+
+        let composed = try XCTUnwrap(stitcher.compose())
+        XCTAssertEqual(composed.width, width)
+        XCTAssertEqual(composed.height, expectedHeight)
+
+        let stitchedPx = rgbaPixels(of: composed)
+        let bpr = width * 4
+
+        // Verify main scrolling content across the stitched seam matches ground truth without doubled/sliced rows.
+        let truthViewport = renderBrowserWindowViewport(width: width, viewportHeight: viewportHeight, scrollOffset: offset, topToolbar: 48, leftSidebarWidth: sidebarW)
+        let truthPx = rgbaPixels(of: truthViewport)
+        for relY in 0..<(viewportHeight - 48 - 30) {
+            let stitchedY = 48 + offset + relY
+            let truthY = 48 + relY
+            for x in stride(from: sidebarW + 60, to: width - 52, by: 16) {
+                let si = stitchedY * bpr + x * 4
+                let ti = truthY * bpr + x * 4
+                XCTAssertEqual(stitchedPx[si], truthPx[ti], "main content mismatch at x=\(x), y=\(stitchedY)")
+                XCTAssertEqual(stitchedPx[si + 1], truthPx[ti + 1], "main content mismatch at x=\(x), y=\(stitchedY)")
+                XCTAssertEqual(stitchedPx[si + 2], truthPx[ti + 2], "main content mismatch at x=\(x), y=\(stitchedY)")
+            }
+        }
+
+        // Extended left sidebar rows below Frame 0 must be clean sidebar backdrop (no repeated dark tabs or "+" buttons).
+        for y in viewportHeight..<(expectedHeight - 30) {
+            for x in stride(from: 16, to: sidebarW - 16, by: 12) {
+                let i = y * bpr + x * 4
+                XCTAssertGreaterThan(stitchedPx[i], 150, "repeated dark sidebar item leaked at x=\(x), y=\(y)")
+                XCTAssertGreaterThan(stitchedPx[i + 1], 190, "expected clean sidebar backdrop at x=\(x), y=\(y)")
+                XCTAssertGreaterThan(stitchedPx[i + 2], 210, "expected clean sidebar backdrop at x=\(x), y=\(y)")
+            }
+        }
+    }
 }
