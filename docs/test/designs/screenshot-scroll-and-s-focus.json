@@ -1,0 +1,57 @@
+{
+  "id": "screenshot-scroll-and-s-focus",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent (gtmux fix executor, self-review)",
+    "date": "2026-12-11",
+    "decision": "Approve regression test design for scrolling capture rounded-corner seam stitching, fixed-sidebar/sparse-page offset accuracy, and S-key/scroll-entry menubar window focus isolation before test code",
+    "notes": "Targets two user-reported macOS screenshot regressions: (1) periodic dark corner notches, repeated fixed left sidebar, and doubled/sliced main content during scrolling capture; (2) pressing S or entering scroll capture jumping focus to other open Gtmux menubar windows."
+  },
+  "cases": [
+    {
+      "id": "SSF-001",
+      "layer": "L1",
+      "description": "ScrollStitcher eliminates periodic bottom rounded window corner notches across small and large scroll steps while preserving a single bottom cap",
+      "setup": "Synthetic Retina-style scrollable window frames with 24px dark rounded bottom-left and bottom-right corner cutouts, sticky top toolbar, and distinct scrolling interior rows.",
+      "action": "Append initial frame followed by multiple downward scroll frames with steps both smaller than the corner radius (e.g. 18px, 23px) and larger than it (e.g. 75px, 140px), then compose the stitched image.",
+      "expected": "Each step reports the exact downward scroll offset and stitched height; left and right outer edge pixels throughout the interior stitched rows contain zero dark corner cutouts from intermediate frames, while the single bottom cap at the very end preserves the final frame's bottom edge.",
+      "planned_files": [
+        "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift"
+      ]
+    },
+    {
+      "id": "SSF-002",
+      "layer": "L1",
+      "description": "ScrollStitcher isolates actively scrolling horizontal columns from fixed sidebars and sparse page margins so offset matching stays exact without repeating static sidebar chrome",
+      "setup": "Synthetic wide browser-style frames containing a static textured left vertical-tab sidebar (~15% width with distinct rows and a bottom button), a sticky top toolbar, and a sparse off-white main content pane with text/chart bands.",
+      "action": "Append frames scrolled by prime/non-grid offsets (including offsets that previously fell inside coarse-sweep blind spots, e.g. 34px, 67px, 113px) and a negative control frame with unrelated non-scrolling content, then inspect stitched main content rows and extended left sidebar rows.",
+      "expected": "Every valid scroll step recovers the exact pixel offset with zero doubled or sliced main content rows, unrelated non-scrolling frames are rejected as .lost instead of falsely matching on white space or static sidebar pixels, and appended rows below Frame 0 extend the static left sidebar cleanly without repeating sidebar items or bottom buttons.",
+      "planned_files": [
+        "macapp/Tests/GtmuxScreenshotTests/ScrollStitcherTests.swift"
+      ]
+    },
+    {
+      "id": "SSF-003",
+      "layer": "L1",
+      "description": "Screenshot selection activation policy, in-session S-key routing, and scroll-entry/cancel handoff never raise or jump to other open Gtmux menubar windows",
+      "setup": "ScreenshotFocusPolicy inputs covering active/inactive app states, presence/absence of other visible Gtmux windows, and event-tap availability; SelectionSession/SelectionView keyboard handling with S (including keyCode fallback and modifier guard) and scroll target resolution for external vs own windows.",
+      "action": "Evaluate ScreenshotFocusPolicy activation decisions, dispatch S key events (both directly and through the session key router when another Gtmux window is open), and resolve target app handoff for selectScrollWindow, selectScrollArea, and cancel.",
+      "expected": "When the app was inactive and a non-activating key tap is available, activation is skipped completely; when falling back without a tap while other Gtmux windows are open, activation avoids activateAllWindows; S toggles scroll mode without raising or focusing other Gtmux windows and ignores Command-modified S; entering scroll capture over an external window or cancelling resolves and yields/activates that target app before ordering out the selection overlay.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift"
+      ]
+    },
+    {
+      "id": "SSF-004",
+      "layer": "L1",
+      "description": "Scrolling capture frame and control bar panels are non-activating, non-key, non-main floating panels that stay visible while another app is active",
+      "setup": "Factory helpers constructing the scrolling capture border overlay panel and floating control bar panel in ScreenshotScrollOverlay.",
+      "action": "Instantiate both panels and inspect their styleMask, canBecomeKey, canBecomeMain, hidesOnDeactivate, isFloatingPanel, level, and collectionBehavior.",
+      "expected": "Both panels include .nonactivatingPanel and .borderless, return false for canBecomeKey and canBecomeMain, set hidesOnDeactivate = false and isFloatingPanel = true, use .floating level, and include .canJoinAllSpaces, .fullScreenAuxiliary, .stationary, and .ignoresCycle so showing or clicking scroll controls never activates Gtmux or jumps to other menubar windows.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotSelectorTests.swift"
+      ]
+    }
+  ],
+  "seal": "9de81570d063e9114cf27cf771c8b837f7ef48be86636a88466753f88c07c384"
+}
