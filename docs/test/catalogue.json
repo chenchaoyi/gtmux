@@ -64035,13 +64035,13 @@
       "sha256": "52d3e7a9c9001b4a2fc5b4bc6e881f51f83dcf32ece96c26b84fb9c5242e28ae"
     },
     "scripts/ci_test.py": {
-      "sha256": "a3740e17a494b7bfb5e83e03d56dcf9506ba1f3da13e1849d5fc69b156c54a67",
+      "sha256": "a24267d2e4cd1620b419e2bdbe679213c330c795242e3a56b6fb857f04ab2d4d",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
         {
           "id": "LEG-bb0f4dd7bc8b",
-          "line": 35,
+          "line": 36,
           "kind": "unittest",
           "name": "test_docs_only_and_mixed_changes",
           "dynamic": false,
@@ -64049,7 +64049,7 @@
         },
         {
           "id": "LEG-5e8793132c96",
-          "line": 215,
+          "line": 216,
           "kind": "unittest",
           "name": "test_shared_or_unknown_impact_is_full",
           "dynamic": true,
@@ -64057,7 +64057,7 @@
         },
         {
           "id": "LEG-7bbcfe8992be",
-          "line": 226,
+          "line": 227,
           "kind": "unittest",
           "name": "test_recognized_modules_include_consumers",
           "dynamic": false,
@@ -64065,7 +64065,7 @@
         },
         {
           "id": "LEG-bbdfd85a9000",
-          "line": 245,
+          "line": 246,
           "kind": "unittest",
           "name": "test_nul_parser_preserves_names_and_old_rename_path",
           "dynamic": true,
@@ -64073,7 +64073,7 @@
         },
         {
           "id": "LEG-30f2f4661935",
-          "line": 254,
+          "line": 255,
           "kind": "unittest",
           "name": "test_actual_git_rename_deletion_and_symlink",
           "dynamic": false,
@@ -64081,7 +64081,7 @@
         },
         {
           "id": "LEG-a0a184955335",
-          "line": 280,
+          "line": 281,
           "kind": "unittest",
           "name": "test_missing_refs_force_full_cli_outputs",
           "dynamic": false,
@@ -64089,7 +64089,7 @@
         },
         {
           "id": "LEG-513d57a7489a",
-          "line": 291,
+          "line": 292,
           "kind": "unittest",
           "name": "test_workflow_jobs_cannot_grow_outside_aggregation",
           "dynamic": false,
@@ -64097,7 +64097,7 @@
         },
         {
           "id": "LEG-1f71c99fb4dc",
-          "line": 303,
+          "line": 304,
           "kind": "unittest",
           "name": "test_unsigned_ios_preserves_arm64_target_and_verifies_products",
           "dynamic": false,
@@ -64105,7 +64105,7 @@
         },
         {
           "id": "LEG-2514a184abce",
-          "line": 315,
+          "line": 316,
           "kind": "unittest",
           "name": "test_android_package_is_built_once_and_both_devices_use_its_output",
           "dynamic": false,
@@ -64113,7 +64113,7 @@
         },
         {
           "id": "LEG-76200ceafcf2",
-          "line": 373,
+          "line": 374,
           "kind": "unittest",
           "name": "test_docs_can_skip_heavy_jobs_but_require_quality",
           "dynamic": false,
@@ -64121,7 +64121,7 @@
         },
         {
           "id": "LEG-ecfb4bf818ba",
-          "line": 379,
+          "line": 380,
           "kind": "unittest",
           "name": "test_missing_skipped_failed_cancelled_required_job_never_green",
           "dynamic": true,
@@ -64129,7 +64129,7 @@
         },
         {
           "id": "LEG-252965413bf3",
-          "line": 398,
+          "line": 399,
           "kind": "unittest",
           "name": "test_bad_plans_or_unselected_failure_are_rejected",
           "dynamic": false,
@@ -64137,7 +64137,7 @@
         },
         {
           "id": "LEG-8a6a845c7484",
-          "line": 408,
+          "line": 409,
           "kind": "unittest",
           "name": "test_mac_host_keeps_both_architectures_and_native_checks",
           "dynamic": false,
@@ -64153,84 +64153,93 @@
         },
         {
           "id": "MAP-1897df85f0b4",
-          "line": 51,
+          "line": 52,
           "kind": "reviewed-selector",
           "name": "test_harness_instructions_and_openspec_skills_are_policy_only",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         },
         {
           "id": "MAP-abc39513e700",
-          "line": 91,
+          "line": 92,
           "kind": "reviewed-selector",
           "name": "test_WFH_002_mobile_release_metadata_and_web_shared_boundaries",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         },
         {
           "id": "MAP-871c9155622c",
-          "line": 426,
+          "line": 427,
           "kind": "reviewed-selector",
           "name": "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         },
         {
           "id": "MAP-9986bcf32af7",
-          "line": 78,
+          "line": 79,
           "kind": "reviewed-selector",
           "name": "test_RWN_002_release_source_guard_scripts_are_policy_only",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         },
         {
           "id": "MAP-a24f6708dac6",
-          "line": 83,
+          "line": 84,
           "kind": "reviewed-selector",
           "name": "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         },
         {
           "id": "MAP-3aa7ae8dc30b",
-          "line": 458,
+          "line": 459,
           "kind": "reviewed-selector",
           "name": "test_ENG_001_workflow_timeouts_and_design_gates",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         },
         {
           "id": "MAP-658dfd5b9c96",
-          "line": 106,
+          "line": 107,
           "kind": "reviewed-selector",
           "name": "test_ARP_001_release_metadata_only_scope_and_fail_closed",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         },
         {
           "id": "MAP-27216ed77723",
-          "line": 486,
+          "line": 487,
           "kind": "reviewed-selector",
           "name": "test_ARP_003_release_and_ios_workflow_speedup_contracts",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         },
         {
           "id": "MAP-dd033e17e761",
-          "line": 506,
+          "line": 507,
           "kind": "reviewed-selector",
           "name": "test_CIH_001_web_shared_generators_and_workflow_hardening",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
+        },
+        {
+          "id": "MAP-4b42b673e1f3",
+          "line": 552,
+          "kind": "reviewed-selector",
+          "name": "test_XMF_001_resolve_xcode_minor_fallback_and_workflow_wiring",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001"
         }
       ]
     },

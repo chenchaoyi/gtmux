@@ -75,7 +75,7 @@ jobs:
       - name: Verify pinned ARM Mac toolchain
         run: |
           test "$(uname -m)" = arm64
-          test -d "$DEVELOPER_DIR"
+          source scripts/resolve-xcode.sh
           xcodebuild -version
       - name: Reuse a validated build when available
         id: reuse
@@ -161,7 +161,8 @@ jobs:
       - name: Verify pinned ARM Mac toolchain
         run: |
           test "$(uname -m)" = arm64
-          test -d "$DEVELOPER_DIR"
+          source scripts/resolve-xcode.sh
+          xcodebuild -version
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'

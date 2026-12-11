@@ -214,7 +214,7 @@ jobs:
 
       - name: Verify pinned Mac toolchain
         run: |
-          test -d "$DEVELOPER_DIR"
+          source ../workflow/scripts/resolve-xcode.sh
           xcodebuild -version
           xcrun swift --version
 

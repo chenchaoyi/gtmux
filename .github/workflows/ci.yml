@@ -63,6 +63,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'
+          check-latest: true
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -97,6 +98,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'
+          check-latest: true
           cache: true
 
       - name: gofmt check
@@ -193,6 +195,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'
+          check-latest: true
           cache: true
 
       # The CLI must stay cgo-free (only the menu-bar app uses cgo). Build both
@@ -534,7 +537,7 @@ jobs:
       - name: Runner space and SDK preflight
         run: |
           test "$(uname -m)" = arm64
-          test -d "$DEVELOPER_DIR"
+          source scripts/resolve-xcode.sh
           python3 -c 'import shutil; n=shutil.disk_usage(".").free; print(f"Available: {n/1024**3:.1f} GiB"); assert n >= 25*1024**3, "Insufficient space for native CI build"'
           xcodebuild -version
           xcodebuild -showsdks
@@ -665,7 +668,7 @@ jobs:
       - name: Verify pinned Mac toolchain
         run: |
           test "$(uname -m)" = arm64
-          test -d "$DEVELOPER_DIR"
+          source scripts/resolve-xcode.sh
           xcodebuild -version
           xcrun swift --version
 
@@ -675,6 +678,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'
+          check-latest: true
           cache: true
 
       # macapp/build.sh invokes Widget/build-extension.sh (universal arm64 + x86_64

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -547,6 +548,62 @@ class MacHostContractTests(unittest.TestCase):
         self.assertNotIn("set -euxo", cask_block)
         self.assertIn('sha256sum "$ZIP"', cask_block)
         self.assertNotIn("shasum -a 256", cask_block)
+
+    def test_XMF_001_resolve_xcode_minor_fallback_and_workflow_wiring(self):
+        root = Path(__file__).resolve().parents[1]
+        resolver = root / "scripts/resolve-xcode.sh"
+        self.assertTrue(resolver.is_file())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            apps = Path(tmp) / "Applications"
+            env_file = Path(tmp) / "github_env"
+            # 1. Exact pinned path wins without emitting a warning.
+            exact = apps / "Xcode_26.6.app/Contents/Developer"
+            exact.mkdir(parents=True)
+            env_file.write_text("", encoding="utf-8")
+            env = {
+                **os.environ,
+                "GTMUX_XCODE_APPS_DIR": str(apps),
+                "GTMUX_SKIP_XCODEBUILD": "1",
+                "DEVELOPER_DIR": str(exact),
+                "GITHUB_ENV": str(env_file),
+            }
+            res = subprocess.run(["bash", str(resolver)], env=env, capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertNotIn("::warning::", res.stdout)
+            self.assertIn(f"DEVELOPER_DIR={exact}\n", env_file.read_text(encoding="utf-8"))
+
+            # 2. Missing exact path falls back to newest matching point release with ::warning::.
+            shutil.rmtree(apps / "Xcode_26.6.app")
+            p1 = apps / "Xcode_26.6.1.app/Contents/Developer"
+            p2 = apps / "Xcode_26.6.2.app/Contents/Developer"
+            other = apps / "Xcode_26.5.9.app/Contents/Developer"
+            for d in (p1, p2, other):
+                d.mkdir(parents=True)
+            env_file.write_text("", encoding="utf-8")
+            res = subprocess.run(["bash", str(resolver)], env=env, capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("::warning::", res.stdout)
+            self.assertIn("Xcode_26.6.2.app/Contents/Developer", res.stdout)
+            self.assertIn(f"DEVELOPER_DIR={p2}\n", env_file.read_text(encoding="utf-8"))
+
+            # 3. Missing minor version fails closed.
+            shutil.rmtree(apps / "Xcode_26.6.1.app")
+            shutil.rmtree(apps / "Xcode_26.6.2.app")
+            res = subprocess.run(["bash", str(resolver)], env=env, capture_output=True, text=True)
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("no Xcode matching 26.6.x found", res.stderr)
+
+        # 4. All macOS/iOS workflow jobs wire resolve-xcode.sh alongside pinned DEVELOPER_DIR.
+        for wf_name, needle in (
+            (".github/workflows/ci.yml", "source scripts/resolve-xcode.sh"),
+            (".github/workflows/release.yml", "source ../workflow/scripts/resolve-xcode.sh"),
+            (".github/workflows/ios-test-delivery.yml", "source workflow/scripts/resolve-xcode.sh"),
+            (".github/workflows/ios-store-assets.yml", "source scripts/resolve-xcode.sh"),
+        ):
+            body = (root / wf_name).read_text(encoding="utf-8")
+            with self.subTest(workflow=wf_name):
+                self.assertIn(needle, body)
 
 
 if __name__ == "__main__":

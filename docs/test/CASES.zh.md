@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4517 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4518 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3002 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 176 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -1344,3 +1344,4 @@
 | WSC-002 | The exact limit is accepted, one byte over is refused, and a raw snapshot that fits but would grow past the cap on restore is refused before publication. For refused writes and the injected rename error, the saved file is byte-identical and staged files are removed. Restore preflight rejects the same growth overflow. Full export preserves the pre-existing archive when the transformation exceeds the new bound. |
 | WSC-003 | All archives validate, the workspace and note are preserved, selective migration stages only the selected personal requirements, and restores retain displaced bytes and mark pending delivery uncertain with an appended audit change. Production state and processes are outside the fixture. |
 | WSC-004 | Only the exact workspace records path has the 64 MiB cap. Each failure preserves the existing export, prior backup point and current home. Existing tests continue to cover the 128 MiB package budget and 10,000-entry checks. |
+| XMF-001 | Exact match succeeds with no warning; point-release fallback chooses Xcode_26.6.2.app, prints ::warning::, and writes DEVELOPER_DIR to GITHUB_ENV; missing minor exits non-zero; all macOS/iOS jobs in ci.yml, release.yml, ios-test-delivery.yml, and ios-store-assets.yml invoke resolve-xcode.sh. |

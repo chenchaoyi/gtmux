@@ -1,0 +1,24 @@
+{
+  "id": "xcode-minor-fallback",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-11",
+    "decision": "Approve XMF-001 covering Xcode minor-version fallback helper (scripts/resolve-xcode.sh) and workflow wiring across ci.yml, release.yml, ios-test-delivery.yml, and ios-store-assets.yml before modifying scripts/ci_test.py",
+    "notes": "Exact pinned Xcode path is always preferred first; when a GitHub macOS runner rolls a point release (e.g. Xcode_26.6.1.app), scripts/resolve-xcode.sh selects the newest matching minor version, emits ::warning::, exports DEVELOPER_DIR to GITHUB_ENV, and fails closed if no matching minor exists."
+  },
+  "cases": [
+    {
+      "id": "XMF-001",
+      "layer": "G",
+      "description": "scripts/resolve-xcode.sh prefers the exact pinned DEVELOPER_DIR, falls back to the newest matching minor Xcode point release with a ::warning:: and GITHUB_ENV export when absent, fails closed if no matching minor exists, and is wired into all macOS/iOS CI and release workflows",
+      "setup": "Temporary fake Applications directory containing exact Xcode_26.6.app, point-release-only Xcode_26.6.1.app + Xcode_26.6.2.app, or mismatched Xcode_26.5.app, plus temporary GITHUB_ENV file and workflow YAML files.",
+      "action": "Invoke scripts/resolve-xcode.sh against each directory scenario and inspect workflow YAML files for resolve-xcode.sh wiring alongside pinned DEVELOPER_DIR.",
+      "expected": "Exact match succeeds with no warning; point-release fallback chooses Xcode_26.6.2.app, prints ::warning::, and writes DEVELOPER_DIR to GITHUB_ENV; missing minor exits non-zero; all macOS/iOS jobs in ci.yml, release.yml, ios-test-delivery.yml, and ios-store-assets.yml invoke resolve-xcode.sh.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    }
+  ],
+  "seal": "8b905f5fa4c19819c011b00ba96a6367269e1491ab992a2fe2be7f6c0ff611eb"
+}
