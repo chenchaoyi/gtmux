@@ -50,6 +50,10 @@ type DeviceToken struct {
 	// ActivityStartToken is the iOS 17.2+ ActivityKit push-to-start token persisted per
 	// device so the server can start a Live Activity remotely even after app kill or restart.
 	ActivityStartToken string `json:"activityStartToken,omitempty"`
+	// SnoozeUntil is the Unix timestamp (seconds) until which visible alert pushes
+	// are suppressed for this token. Persisted in push-tokens.json so snooze survives
+	// `gtmux serve` restarts and resumes automatically once expired.
+	SnoozeUntil int64 `json:"snooze_until,omitempty"`
 }
 
 // originMaster marks a token registered with the serve's own token; see DeviceToken.Origin.
@@ -198,8 +202,21 @@ type PushManager struct {
 	// format returns the copy AND how many numbered choices the pane offers, so the
 	// quick-reply category can have that many buttons. -1 = unknown (no counting).
 	format     func(Alert) (title, body string, options int)
-	serverName string // this Mac's name → notification subtitle (WHICH server)
-	serverID   string // stable short server scope for collapse-id, thread-id, and routing
+	serverName string           // this Mac's name → notification subtitle (WHICH server)
+	serverID   string           // stable short server scope for collapse-id, thread-id, and routing
+	now        func() time.Time // optional clock override for deterministic tests; defaults to time.Now
+}
+
+func (p *PushManager) nowTime() time.Time {
+	if p != nil {
+		p.mu.Lock()
+		fn := p.now
+		p.mu.Unlock()
+		if fn != nil {
+			return fn()
+		}
+	}
+	return time.Now()
 }
 
 type actTokenQueue struct {
@@ -268,7 +285,8 @@ func NewPushManager(relay Relay, initial []DeviceToken, save func([]DeviceToken)
 }
 
 // Register adds or refreshes a device token and persists the set (preserving any
-// previously persisted ActivityStartToken for the same token when omitted).
+// previously persisted ActivityStartToken and active SnoozeUntil for the same owner
+// when omitted).
 func (p *PushManager) Register(d DeviceToken) {
 	if d.Token == "" {
 		return
@@ -276,14 +294,80 @@ func (p *PushManager) Register(d DeviceToken) {
 	if d.Platform == "" {
 		d.Platform = "ios"
 	}
+	nowUnix := p.nowTime().Unix()
 	p.mu.Lock()
-	if prev, ok := p.tokens[d.Token]; ok && d.ActivityStartToken == "" && prev.ActivityStartToken != "" {
-		d.ActivityStartToken = prev.ActivityStartToken
+	if prev, ok := p.tokens[d.Token]; ok {
+		if d.ActivityStartToken == "" && prev.ActivityStartToken != "" {
+			d.ActivityStartToken = prev.ActivityStartToken
+		}
+		if d.SnoozeUntil == 0 && prev.SnoozeUntil > nowUnix && prev.DeviceID == d.DeviceID && prev.Origin == d.Origin {
+			d.SnoozeUntil = prev.SnoozeUntil
+		}
 	}
 	p.tokens[d.Token] = d
 	gen, snap := p.persistSnapshotLocked()
 	p.mu.Unlock()
 	p.persist(gen, snap)
+}
+
+// Snooze sets or clears a host-side visible-alert snooze window on registered tokens
+// owned by the caller (matching DeviceID when non-empty, or Origin == "master" for
+// master-token callers). When token is non-empty, only that owned token is updated;
+// otherwise all registered tokens owned by the caller are updated. durationSec == 0
+// clears snooze immediately; positive values are clamped to maxPushSnoozeSec.
+// Persists atomically only when at least one token's SnoozeUntil changes.
+func (p *PushManager) Snooze(deviceID, origin, token string, durationSec int, now time.Time) (snoozeUntil int64, matched int) {
+	if p == nil {
+		return 0, 0
+	}
+	if deviceID == "" && origin != originMaster {
+		return 0, 0
+	}
+	if now.IsZero() {
+		now = p.nowTime()
+	}
+	var targetUntil int64
+	if durationSec > 0 {
+		if durationSec > maxPushSnoozeSec {
+			durationSec = maxPushSnoozeSec
+		}
+		targetUntil = now.Unix() + int64(durationSec)
+	}
+	p.mu.Lock()
+	changed := false
+	for tok, d := range p.tokens {
+		if token != "" && tok != token {
+			continue
+		}
+		owned := false
+		if deviceID != "" {
+			owned = d.DeviceID == deviceID
+		} else if origin == originMaster {
+			owned = d.Origin == originMaster
+		}
+		if !owned {
+			continue
+		}
+		matched++
+		if d.SnoozeUntil != targetUntil {
+			d.SnoozeUntil = targetUntil
+			p.tokens[tok] = d
+			changed = true
+		}
+	}
+	var gen uint64
+	var snap []DeviceToken
+	if changed {
+		gen, snap = p.persistSnapshotLocked()
+	}
+	p.mu.Unlock()
+	if changed {
+		p.persist(gen, snap)
+	}
+	if matched == 0 {
+		return 0, 0
+	}
+	return targetUntil, matched
 }
 
 // Unregister drops a device token — the phone has unpaired this Mac (removed the
@@ -996,7 +1080,7 @@ func (p *PushManager) dispatch(a Alert) {
 		}
 		promptID = prompt.PromptDigest(a.Pane, a.Since, cleanBody)
 	}
-	now := time.Now().Unix()
+	now := p.nowTime().Unix()
 	exp := now + 120
 	interruption := "passive"
 	if a.Kind == "waiting" || a.Kind == "error" {
@@ -1006,7 +1090,7 @@ func (p *PushManager) dispatch(a Alert) {
 	collapseID := p.alertCollapseID(a)
 	threadID := serverID
 	for _, d := range p.Tokens() {
-		if !d.wants(a.Kind) || !p.sendableToken(d) {
+		if !d.wants(a.Kind) || !p.sendableToken(d) || d.SnoozeUntil > now {
 			continue
 		}
 		if !p.alertStillCurrent(a) {
@@ -1212,6 +1296,7 @@ func (p *PushManager) copy(a Alert) (string, string, int) {
 const (
 	maxJSONControlBodyBytes = 64 << 10
 	maxPushTokenBytes       = 512
+	maxPushSnoozeSec        = 24 * 60 * 60
 )
 
 // handleRegister implements POST /api/push/register. 503 when push is unconfigured
@@ -1239,7 +1324,8 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	// Bind the token to the caller's OWN enrolled device (from the bearer token, not
 	// the body — a caller can't claim another device's id), or mark it as the serve's
 	// own token's. Neither field is taken from the body: a caller can't claim either.
-	d.DeviceID, d.Origin = "", ""
+	// SnoozeUntil is also cleared from the body; only /api/push/snooze mutates it.
+	d.DeviceID, d.Origin, d.SnoozeUntil = "", "", 0
 	if s.deps.Enroll != nil {
 		if dev, ok := s.deps.Enroll.DeviceByToken(bearerToken(r)); ok {
 			d.DeviceID = dev.ID
@@ -1288,6 +1374,77 @@ func (s *Server) handleUnregister(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
+// handlePushSnooze implements POST /api/push/snooze — temporarily suppress visible
+// alert pushes for caller-owned registered tokens while keeping silent badge syncs,
+// silent dismissals, and Live Activity updates active. Owner-only (403 for guests).
+func (s *Server) handlePushSnooze(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Method != http.MethodPost {
+		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
+		return
+	}
+	if !s.fullOnly(w, r) {
+		return
+	}
+	if s.deps.Push == nil {
+		writeJSON(w, http.StatusServiceUnavailable, errBody("push not configured"))
+		return
+	}
+	var req struct {
+		DurationSec *int    `json:"duration_sec"`
+		Token       *string `json:"token"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONControlBodyBytes))
+	if err := dec.Decode(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, errBody("request body too large"))
+			return
+		}
+		writeJSON(w, http.StatusBadRequest, errBody("invalid snooze request"))
+		return
+	}
+	if err := dec.Decode(&struct{}{}); err != io.EOF {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, errBody("request body too large"))
+			return
+		}
+		writeJSON(w, http.StatusBadRequest, errBody("invalid snooze request"))
+		return
+	}
+	if req.DurationSec == nil || *req.DurationSec < 0 || *req.DurationSec > maxPushSnoozeSec {
+		writeJSON(w, http.StatusBadRequest, errBody("invalid snooze duration"))
+		return
+	}
+	tok := ""
+	if req.Token != nil {
+		if *req.Token == "" || len(*req.Token) > maxPushTokenBytes {
+			writeJSON(w, http.StatusBadRequest, errBody("invalid token"))
+			return
+		}
+		tok = *req.Token
+	}
+	devID, origin := "", ""
+	if s.deps.Enroll != nil {
+		if dev, ok := s.deps.Enroll.DeviceByToken(bearerToken(r)); ok {
+			devID = dev.ID
+		}
+	}
+	if devID == "" && callerScope(r.Context()) == scopeMaster {
+		origin = originMaster
+	}
+	until, matched := s.deps.Push.Snooze(devID, origin, tok, *req.DurationSec, time.Time{})
+	lg.Act("act.push.snooze", actorOf(r.Context()), "push", diag.OK, "updated push notification snooze",
+		"duration_sec", *req.DurationSec, "matched", matched, "snooze_until", until)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok":           true,
+		"snooze_until": until,
+		"duration_sec": *req.DurationSec,
+		"matched":      matched,
+	})
+}
+
 // handleTokens implements GET /api/push/tokens — MASTER only. Returns the registered
 // push tokens REDACTED (a short prefix only, never the full secret) with their device
 // binding, so the Mac's own CLI can inspect + clean up the store. A device/guest is 403.
@@ -1312,14 +1469,20 @@ func (s *Server) handleTokens(w http.ResponseWriter, r *http.Request) {
 		Env         string   `json:"env,omitempty"`
 		Kinds       []string `json:"kinds,omitempty"`
 		Origin      string   `json:"origin,omitempty"`
-		Paused      bool     `json:"paused,omitempty"` // kept, but nothing is sent to it now
+		Paused      bool     `json:"paused,omitempty"`       // kept, but nothing is sent to it now
+		SnoozeUntil int64    `json:"snooze_until,omitempty"` // active snooze expiry (omitted when 0 or expired)
 	}
+	nowUnix := s.deps.Push.nowTime().Unix()
 	out := make([]row, 0)
 	for _, d := range s.deps.Push.Tokens() {
 		// Paused = nothing is sent to it now: unattributed, or bound to a share link or a
 		// device no longer on the roster. The same check every send makes.
+		snoozeUntil := int64(0)
+		if d.SnoozeUntil > nowUnix {
+			snoozeUntil = d.SnoozeUntil
+		}
 		out = append(out, row{DeviceID: d.DeviceID, TokenPrefix: redactToken(d.Token), Platform: d.Platform, Env: d.Env, Kinds: d.Kinds,
-			Origin: d.Origin, Paused: !s.deps.Push.sendableToken(d)})
+			Origin: d.Origin, Paused: !s.deps.Push.sendableToken(d), SnoozeUntil: snoozeUntil})
 	}
 	// Live Activity registrations, reported ALONGSIDE the device tokens rather than
 	// mixed in: they are a different thing with a different lifetime, and the reason

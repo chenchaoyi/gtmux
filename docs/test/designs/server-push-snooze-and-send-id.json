@@ -1,0 +1,47 @@
+{
+  "id": "server-push-snooze-and-send-id",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-12",
+    "decision": "Add host-side persisted push snooze (POST /api/push/snooze + mobile SNOOZE_30M integration with 404/405 legacy fallback) and bounded in-flight duplicate send_id coalescing in internal/app/serve.go",
+    "notes": "Self-reviewed by the agent implementation owner before modifying test files (not independent peer/user approval). Covers Go server + HTTP push snooze, mobile client + RootPushListener SNOOZE_30M failover/fallback, and Go -race in-flight send_id coalescing with caller context cancellation and panic safety."
+  },
+  "cases": [
+    {
+      "id": "PSS-001",
+      "layer": "L2",
+      "description": "Go server POST /api/push/snooze and PushManager.Snooze persist per-token snooze windows, suppress visible alerts until expiry, preserve silent badge/dismiss and Live Activity pushes, and enforce owner and per-device isolation",
+      "setup": "Create PushManager and Server test fixtures with an injected deterministic clock, fake relay, persistence callback, master token, two paired devices (A and B), and a guest share link.",
+      "action": "Register device tokens for master, device A, and device B; issue POST /api/push/snooze for valid durations, duration_sec=0 clear, invalid negative/>86400/missing/malformed/oversized bodies, non-POST methods, guest callers, and cross-device snooze attempts targeting another device's token; trigger waiting/done/error alerts, HQ highlight pushes, silent badge sync, silent dismiss, Live Activity updates, PushManager reload from persisted snapshot, token re-registration, GET /api/push/tokens inspection, and clock advance past snooze_until.",
+      "expected": "Owner snooze returns 200 with ok=true, snooze_until, duration_sec, and matched count, persists SnoozeUntil across reload and re-register, suppresses visible alert pushes (waiting/done/error and hq-highlight) while keeping silent badge, silent dismiss, and Live Activity updates flowing, and automatically resumes visible alerts once clock advances past snooze_until; duration_sec=0 clears snooze immediately; negative, >86400, missing duration_sec, empty/>512B token, or malformed JSON return 400, oversized body returns 413, non-POST returns 405, and guest returns 403 without mutating state; device A cannot snooze device B's tokens (matched=0 even when guessing B's token); and GET /api/push/tokens exposes snooze_until only while active.",
+      "planned_files": [
+        "internal/server/push_snooze_test.go"
+      ]
+    },
+    {
+      "id": "PSS-002",
+      "layer": "L2",
+      "description": "Mobile GtmuxClient.snoozePush and App RootPushListener SNOOZE_30M use host-side POST /api/push/snooze with alt-URL failover, cancel legacy timers on success, stop on authoritative 4xx, and fall back to legacy unregister+timer only on 404/405",
+      "setup": "Configure Jest fetch mocks for GtmuxClient.snoozePush and render App RootPushListener with paired server primary + alt URLs, mocked push token lookup, and fake timers.",
+      "action": "Call GtmuxClient.snoozePush across 200 ok, 404/405 unsupported, and 401/403/500 responses; trigger SNOOZE_30M in RootPushListener across (1) 200 ok (including cancelling an earlier legacy snooze timer), (2) primary network failure with alt URL 200 ok, (3) 404/405 legacy fallback surviving mac null->non-null transition, and (4) authoritative 403/401/400 refusal.",
+      "expected": "GtmuxClient.snoozePush posts duration_sec and optional token to /api/push/snooze and reports unsupported=true only on 404/405; on 200 ok RootPushListener cancels any legacy timer without calling setServerPushEnabled(false) or scheduling a JS timer; on network/5xx failure it fails over to alt URLs; on 404/405 it falls back to legacy setServerPushEnabled(false) plus 30m restore timer; and on authoritative 400/401/403 it stops trying alts cleanly without unregistering push.",
+      "planned_files": [
+        "mobileapp/src/api/client.test.ts",
+        "mobileapp/src/reliability/MobileReliabilityP1.test.tsx"
+      ]
+    },
+    {
+      "id": "PSI-001",
+      "layer": "L2",
+      "description": "Bounded in-flight duplicate send_id coalescing in internal/app/serve.go shares the single underlying send outcome across concurrent retries, respects caller context cancellation, and cleans up cleanly on failure or panic",
+      "setup": "Isolate phoneReceipts and phoneSending state and inject a synchronized sendToPaneObservedFunc barrier in internal/app tests under go test -race, plus wire server.New with SendWithModeContext for HTTP POST /api/send.",
+      "action": "Launch concurrent sendToPaneWithReceiptCoreContext and HTTP POST /api/send requests carrying the same (pane, send_id) across (1) primary success, (2) primary error followed by a fresh retry with the same send_id, (3) waiting duplicate whose caller context cancels while primary is still blocked, (4) primary panic releasing waiting duplicate, and (5) lookupPhoneSendStatus observing an active inFlightPhoneSend entry.",
+      "expected": "Concurrent duplicates wait on the primary in-flight entry and receive the exact same InputReceipt while the underlying pane send runs exactly once; on primary failure waiting duplicates receive the exact error and a subsequent retry executes fresh; a canceled waiting duplicate returns ctx.Err() promptly while the primary completes normally without goroutine or map leaks; a primary panic wakes waiting duplicates with an error and removes the in-flight entry; and lookupPhoneSendStatus continues reporting in_flight while active.",
+      "planned_files": [
+        "internal/app/phone_delivery_receipt_test.go"
+      ]
+    }
+  ],
+  "seal": "0f1c55163becba0588cb809c64e40cbf0c9ed33825b07ded3e40b39e9d580d00"
+}

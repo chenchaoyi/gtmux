@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1884 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1885 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4608 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3103 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3111 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1258,6 +1258,9 @@
 | SMR-002 | External 5% device does not trigger battery-low while InternalBattery-0 is 80%; StaleAfter is 300s and guard uses 300s stale / 900s boot grace. |
 | SMR-003 | Two lapses followed by StateOn keep state.json intact and send zero notifications; three consecutive lapses clear state.json and notify once; guard exit writes a servermode.exit diagnostic event. |
 | SMR-004 | First button maps to quitKeepingServerMode, second button maps to turnOffAndQuit, third maps to cancel. |
+| PSS-001 | Owner snooze returns 200 with ok=true, snooze_until, duration_sec, and matched count, persists SnoozeUntil across reload and re-register, suppresses visible alert pushes (waiting/done/error and hq-highlight) while keeping silent badge, silent dismiss, and Live Activity updates flowing, and automatically resumes visible alerts once clock advances past snooze_until; duration_sec=0 clears snooze immediately; negative, >86400, missing duration_sec, empty/>512B token, or malformed JSON return 400, oversized body returns 413, non-POST returns 405, and guest returns 403 without mutating state; device A cannot snooze device B's tokens (matched=0 even when guessing B's token); and GET /api/push/tokens exposes snooze_until only while active. |
+| PSS-002 | GtmuxClient.snoozePush posts duration_sec and optional token to /api/push/snooze and reports unsupported=true only on 404/405; on 200 ok RootPushListener cancels any legacy timer without calling setServerPushEnabled(false) or scheduling a JS timer; on network/5xx failure it fails over to alt URLs; on 404/405 it falls back to legacy setServerPushEnabled(false) plus 30m restore timer; and on authoritative 400/401/403 it stops trying alts cleanly without unregistering push. |
+| PSI-001 | Concurrent duplicates wait on the primary in-flight entry and receive the exact same InputReceipt while the underlying pane send runs exactly once; on primary failure waiting duplicates receive the exact error and a subsequent retry executes fresh; a canceled waiting duplicate returns ctx.Err() promptly while the primary completes normally without goroutine or map leaks; a primary panic wakes waiting duplicates with an error and removes the in-flight entry; and lookupPhoneSendStatus continues reporting in_flight while active. |
 | SMA-001 | Only a local interactive TTY without SSH environment variables selects sudo; non-TTY and SSH sessions route to osascript so remote headless sessions remain refused. |
 | SMA-002 | Case 1 returns ErrNoAuth; Case 2 returns ErrPrivilegedFailed with sentinel stripped; Case 3 returns nil error with clean payload output free of the sentinel. |
 | SID-001 | Only a narrowly parsed display-only notification override is newly admitted. Arguments remain byte-for-byte unchanged at launch; provider/home/remote/profile/headless/unknown configuration remains native. Help admission consumes config values and still sees later subcommands. No permission, auth, proxy or user configuration change. |

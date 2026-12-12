@@ -1321,12 +1321,17 @@
   "internal/app/phone_delivery_receipt_test.go": {
     "cases": [
       "MSD-002",
-      "USU-001"
+      "USU-001",
+      "PSI-001"
     ],
     "selectors": [
       "TestMSD002PhoneInputOptsIntoDirectUserDeliveryAndKeepsDraftProtection",
       "TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry",
-      "TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight"
+      "TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight",
+      "TestPSI001InFlightDuplicateSendIDCoalescesSuccessSingleExecution",
+      "TestPSI001InFlightDuplicateSendIDPropagatesFailureAndAllowsFreshRetry",
+      "TestPSI001InFlightDuplicateWaiterRespectsContextCancelAndHTTPThreading",
+      "TestPSI001InFlightPrimaryPanicReleasesWaitersAndCleansMap"
     ]
   },
   "internal/app/phone_send_failure_test.go": {
@@ -5923,6 +5928,15 @@
       "TestPush_RevokingADeviceDropsItsActivityToken"
     ]
   },
+  "internal/server/push_snooze_test.go": {
+    "cases": [
+      "PSS-001"
+    ],
+    "selectors": [
+      "TestPSS001PushSnoozeSuppressesAlertsPersistsAndResumesOnExpiry",
+      "TestPSS001PushSnoozeClearValidationGuestAndDeviceIsolation"
+    ]
+  },
   "internal/server/push_test.go": {
     "cases": [
       "CHH-004",
@@ -8465,7 +8479,8 @@
       "KBS-005",
       "MRU-003",
       "MRU-004",
-      "R3H-002"
+      "R3H-002",
+      "PSS-002"
     ],
     "selectors": [
       "usage accepts a real empty report but keeps refusals, bad bodies and network failures",
@@ -8473,7 +8488,8 @@
       "hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified",
       "MRU-003 theme returns null when offline fetch rejects",
       "MRU-003 sendStatus returns unknown immediately when signal is already aborted",
-      "R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations"
+      "R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations",
+      "PSS-002 POSTs duration_sec and optional token to /api/push/snooze and reports unsupported on 404/405"
     ]
   },
   "mobileapp/src/api/conversation.test.ts": {
@@ -8779,7 +8795,8 @@
   "mobileapp/src/reliability/MobileReliabilityP1.test.tsx": {
     "cases": [
       "MRU-001",
-      "MRU-002"
+      "MRU-002",
+      "PSS-002"
     ],
     "selectors": [
       "MRU-001 AgentsProvider unmount preserves Live Activities on server switch",
@@ -8789,7 +8806,8 @@
       "MRU-002 DetailScreen catches rejected runCommandResult and ignores stale identity or unmount",
       "MRU-002 HQScreen catches rejected runCommandResult and ignores stale identity or unmount",
       "MRU-002 LiveTerminalModal preserves cols and cursor across initialText updates during polling",
-      "MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload"
+      "MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload",
+      "PSS-002 RootPushListener SNOOZE_30M uses host-side /api/push/snooze with alt failover, cancels legacy timers, and stops on authoritative 4xx"
     ]
   },
   "mobileapp/src/reliability/MobileReliabilityP2.test.tsx": {

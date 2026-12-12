@@ -457,6 +457,40 @@ describe('unregisterPush', () => {
   });
 });
 
+describe('snoozePush', () => {
+  it('PSS-002 POSTs duration_sec and optional token to /api/push/snooze and reports unsupported on 404/405', async () => {
+    fetchMock.mockResolvedValueOnce(okJson({ok: true, snooze_until: 1700001800, duration_sec: 1800, matched: 1}, true, 200));
+    const res = await client().snoozePush(1800, 'apns-token-abc');
+    expect(res).toEqual({ok: true, status: 200, snoozeUntil: 1700001800, matched: 1});
+
+    const [url, init] = call();
+    expect(url).toBe(`${BASE}/api/push/snooze`);
+    expect(init?.method).toBe('POST');
+    const headers = init?.headers as any;
+    expect(headers.Authorization).toBe(AUTH);
+    expect(headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init?.body as string)).toEqual({duration_sec: 1800, token: 'apns-token-abc'});
+
+    // Omit token when not passed.
+    fetchMock.mockResolvedValueOnce(okJson({ok: true, snooze_until: 0, duration_sec: 0, matched: 2}, true, 200));
+    const clearRes = await client().snoozePush(0);
+    expect(clearRes).toEqual({ok: true, status: 200, snoozeUntil: 0, matched: 2});
+    expect(JSON.parse(call(1)[1]?.body as string)).toEqual({duration_sec: 0});
+
+    // Older servers return 404 or 405 -> unsupported: true.
+    fetchMock.mockResolvedValueOnce(okJson({error: 'not found'}, false, 404));
+    expect(await client().snoozePush(1800)).toEqual({ok: false, status: 404, unsupported: true});
+    fetchMock.mockResolvedValueOnce(okJson({error: 'method not allowed'}, false, 405));
+    expect(await client().snoozePush(1800)).toEqual({ok: false, status: 405, unsupported: true});
+
+    // Authoritative 403 and transient 500 are not flagged unsupported.
+    fetchMock.mockResolvedValueOnce(okJson({error: 'forbidden'}, false, 403));
+    expect(await client().snoozePush(1800)).toEqual({ok: false, status: 403});
+    fetchMock.mockResolvedValueOnce(okJson({error: 'boom'}, false, 500));
+    expect(await client().snoozePush(1800)).toEqual({ok: false, status: 500});
+  });
+});
+
 // owner-remote-admin: the management methods (owner/full callers). The parsing
 // splits + token extraction are what could drift against the server, so pin them.
 describe('owner-remote-admin management', () => {

@@ -53,6 +53,7 @@ var Catalog = []CatalogEntry{
 	{"act.remotes", []string{"remotes", "serve"}},
 	{"act.push.forget", []string{"devices", "serve"}},
 	{"act.push.register", []string{"serve"}},
+	{"act.push.snooze", []string{"serve"}},
 	{"act.reap", []string{"reap"}},
 	{"act.reap.snooze", []string{"reap"}},
 	{"act.relay", []string{"relay"}},

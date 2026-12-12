@@ -4886,33 +4886,69 @@
       "cases": [
         {
           "id": "MAP-7a5ae9fb2039",
-          "line": 10,
+          "line": 19,
           "kind": "reviewed-selector",
           "name": "TestMSD002PhoneInputOptsIntoDirectUserDeliveryAndKeepsDraftProtection",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-002,USU-001"
+          "design": "MSD-002,USU-001,PSI-001"
         },
         {
           "id": "MAP-308489bd281c",
-          "line": 20,
+          "line": 29,
           "kind": "reviewed-selector",
           "name": "TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-002,USU-001"
+          "design": "MSD-002,USU-001,PSI-001"
         },
         {
           "id": "MAP-4fe389e221e9",
-          "line": 50,
+          "line": 59,
           "kind": "reviewed-selector",
           "name": "TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSD-002,USU-001"
+          "design": "MSD-002,USU-001,PSI-001"
+        },
+        {
+          "id": "MAP-984dfeaa6769",
+          "line": 114,
+          "kind": "reviewed-selector",
+          "name": "TestPSI001InFlightDuplicateSendIDCoalescesSuccessSingleExecution",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MSD-002,USU-001,PSI-001"
+        },
+        {
+          "id": "MAP-2b8bfea3fd44",
+          "line": 173,
+          "kind": "reviewed-selector",
+          "name": "TestPSI001InFlightDuplicateSendIDPropagatesFailureAndAllowsFreshRetry",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MSD-002,USU-001,PSI-001"
+        },
+        {
+          "id": "MAP-f7023ce9ca13",
+          "line": 230,
+          "kind": "reviewed-selector",
+          "name": "TestPSI001InFlightDuplicateWaiterRespectsContextCancelAndHTTPThreading",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MSD-002,USU-001,PSI-001"
+        },
+        {
+          "id": "MAP-cc49ef166d15",
+          "line": 308,
+          "kind": "reviewed-selector",
+          "name": "TestPSI001InFlightPrimaryPanicReleasesWaitersAndCleansMap",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MSD-002,USU-001,PSI-001"
         }
       ],
-      "sha256": "ebd4ded7010777c28afa734e360e06768c0a3703926ef1d1e9b988f15fe23b17"
+      "sha256": "a6b139a198d43b3306bbc7153495475d85fa17c5698b480154c7275ab9df386e"
     },
     "internal/app/phonedraft_test.go": {
       "sha256": "a3c9a2d11f34be9b9f4a653e730d673b52671c5b1cd1d1f666ae8906c9cac3ea",
@@ -45354,7 +45390,7 @@
       "sha256": "eea663cfc633c71c1a79e2aa74a900891d5260792eda5a0f2f36541af0ec65eb"
     },
     "mobileapp/src/api/client.test.ts": {
-      "sha256": "343e128d813cd4f93720e434c4f9d16555cf320bf362ebe2ad4680d4c7f1fece",
+      "sha256": "b756bd7eab9c270dbe2fd6117ca9f9305ab4ad5a756c0d5be8578c958eef3b71",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -45648,7 +45684,7 @@
         },
         {
           "id": "LEG-21b9e9d05499",
-          "line": 463,
+          "line": 497,
           "kind": "it",
           "name": "shareConfig GETs /api/share/config with bearer and defaults missing fields",
           "dynamic": false,
@@ -45656,7 +45692,7 @@
         },
         {
           "id": "LEG-efdb2d6336a9",
-          "line": 474,
+          "line": 508,
           "kind": "it",
           "name": "setShareEnabled POSTs {enabled} and returns r.ok",
           "dynamic": false,
@@ -45664,7 +45700,7 @@
         },
         {
           "id": "LEG-7185040d1798",
-          "line": 484,
+          "line": 518,
           "kind": "it",
           "name": "devices splits the roster into guest LINKS and paired DEVICES by scope",
           "dynamic": false,
@@ -45672,7 +45708,7 @@
         },
         {
           "id": "LEG-1bc87a3ec68a",
-          "line": 503,
+          "line": 537,
           "kind": "it",
           "name": "shareNew POSTs {label, view, input}",
           "dynamic": false,
@@ -45680,7 +45716,7 @@
         },
         {
           "id": "LEG-5976f06d03ee",
-          "line": 511,
+          "line": 545,
           "kind": "it",
           "name": "shareSet POSTs {id, view, input} for one link",
           "dynamic": false,
@@ -45688,7 +45724,7 @@
         },
         {
           "id": "LEG-3694a2234059",
-          "line": 521,
+          "line": 555,
           "kind": "it",
           "name": "a refused share write throws ApiError with the status",
           "dynamic": false,
@@ -45696,7 +45732,7 @@
         },
         {
           "id": "LEG-d83e526a2a25",
-          "line": 537,
+          "line": 571,
           "kind": "it",
           "name": "revokeShare POSTs /api/devices/revoke {id}",
           "dynamic": false,
@@ -45704,7 +45740,7 @@
         },
         {
           "id": "LEG-89964f3d1082",
-          "line": 546,
+          "line": 580,
           "kind": "it",
           "name": "shareLink GETs a link by id (encoded) and brings back its short code",
           "dynamic": false,
@@ -45712,7 +45748,7 @@
         },
         {
           "id": "LEG-381d541e9978",
-          "line": 556,
+          "line": 590,
           "kind": "it",
           "name": "shareLink accepts a Mac that has no codes yet",
           "dynamic": false,
@@ -45720,7 +45756,7 @@
         },
         {
           "id": "LEG-fea0bedede4a",
-          "line": 561,
+          "line": 595,
           "kind": "it",
           "name": "shareLink returns null on a non-ok (e.g. unknown id → 404)",
           "dynamic": false,
@@ -45728,7 +45764,7 @@
         },
         {
           "id": "LEG-96976654de67",
-          "line": 569,
+          "line": 603,
           "kind": "it",
           "name": "returns a valid empty list but does not turn failures into one",
           "dynamic": false,
@@ -45736,7 +45772,7 @@
         },
         {
           "id": "LEG-7c60e8a3d5e9",
-          "line": 585,
+          "line": 619,
           "kind": "it",
           "name": "sends only a name and stable request id to the authenticated owner endpoint",
           "dynamic": false,
@@ -45744,7 +45780,7 @@
         },
         {
           "id": "LEG-65c02b6a15c7",
-          "line": 594,
+          "line": 628,
           "kind": "it",
           "name": "bounds a stalled request and reports uncertainty without automatic replay",
           "dynamic": false,
@@ -45752,7 +45788,7 @@
         },
         {
           "id": "LEG-8b01e7cd666a",
-          "line": 610,
+          "line": 644,
           "kind": "it",
           "name": "distinguishes unsupported, unauthorized, duplicate and uncertain outcomes",
           "dynamic": false,
@@ -45760,7 +45796,7 @@
         },
         {
           "id": "LEG-4cb060004322",
-          "line": 631,
+          "line": 665,
           "kind": "test.each()",
           "name": "%s throws on 500, 502, 503 and a non-JSON 200",
           "dynamic": true,
@@ -45768,7 +45804,7 @@
         },
         {
           "id": "LEG-2e01274e68ea",
-          "line": 639,
+          "line": 673,
           "kind": "test.each()",
           "name": "%s reads 404 (no endpoint) and 401/403 (refused) as nothing there",
           "dynamic": true,
@@ -45776,7 +45812,7 @@
         },
         {
           "id": "LEG-54d6ee5cc541",
-          "line": 645,
+          "line": 679,
           "kind": "test",
           "name": "a real answer is passed through",
           "dynamic": false,
@@ -45784,7 +45820,7 @@
         },
         {
           "id": "LEG-ba055ce2a03b",
-          "line": 680,
+          "line": 714,
           "kind": "test",
           "name": "an answer is passed through",
           "dynamic": false,
@@ -45792,7 +45828,7 @@
         },
         {
           "id": "LEG-c99d4a022339",
-          "line": 685,
+          "line": 719,
           "kind": "test.each()",
           "name": "HTTP %i reads as %s",
           "dynamic": true,
@@ -45800,7 +45836,7 @@
         },
         {
           "id": "LEG-2e7031d71aa7",
-          "line": 689,
+          "line": 723,
           "kind": "test",
           "name": "no answer at all is unreachable",
           "dynamic": false,
@@ -45808,7 +45844,7 @@
         },
         {
           "id": "LEG-ad962a5e541b",
-          "line": 698,
+          "line": 732,
           "kind": "test",
           "name": "a list is returned as it came",
           "dynamic": false,
@@ -45816,7 +45852,7 @@
         },
         {
           "id": "LEG-910386fefd8f",
-          "line": 702,
+          "line": 736,
           "kind": "test",
           "name": "a non-OK answer throws an ApiError with its status",
           "dynamic": false,
@@ -45824,7 +45860,7 @@
         },
         {
           "id": "LEG-6dce04ac4548",
-          "line": 708,
+          "line": 742,
           "kind": "test",
           "name": "a body that is not a list throws",
           "dynamic": false,
@@ -45832,7 +45868,7 @@
         },
         {
           "id": "LEG-c7c5dc59fb9b",
-          "line": 715,
+          "line": 749,
           "kind": "it",
           "name": "reads exact desktop identity with validators and cancellation",
           "dynamic": false,
@@ -45840,7 +45876,7 @@
         },
         {
           "id": "LEG-96892c51033d",
-          "line": 725,
+          "line": 759,
           "kind": "it",
           "name": "does not disguise denied, unavailable or malformed reads as empty history",
           "dynamic": false,
@@ -45848,7 +45884,7 @@
         },
         {
           "id": "LEG-976f9309bebf",
-          "line": 736,
+          "line": 770,
           "kind": "it.each()",
           "name": "preserves pane transcript denial %s for cache retirement",
           "dynamic": true,
@@ -45856,7 +45892,7 @@
         },
         {
           "id": "LEG-91bbb203b611",
-          "line": 741,
+          "line": 775,
           "kind": "it.each()",
           "name": "%s does not turn 503 into an empty snapshot",
           "dynamic": true,
@@ -45864,7 +45900,7 @@
         },
         {
           "id": "LEG-8550a44008d5",
-          "line": 747,
+          "line": 781,
           "kind": "it",
           "name": "forwards a pane read abort signal",
           "dynamic": false,
@@ -45872,7 +45908,7 @@
         },
         {
           "id": "LEG-385f675bad92",
-          "line": 756,
+          "line": 790,
           "kind": "it",
           "name": "keeps 304 transcript validation out of failure logs and marks recovery",
           "dynamic": false,
@@ -45880,7 +45916,7 @@
         },
         {
           "id": "LEG-c4fc7dfe019a",
-          "line": 772,
+          "line": 806,
           "kind": "it",
           "name": "distinguishes lifecycle cancellation from a marked request deadline",
           "dynamic": false,
@@ -45888,7 +45924,7 @@
         },
         {
           "id": "LEG-cb6f2b3b89b0",
-          "line": 788,
+          "line": 822,
           "kind": "it",
           "name": "retains real HTTP and network failures",
           "dynamic": false,
@@ -45896,7 +45932,7 @@
         },
         {
           "id": "LEG-afc18c7de6c8",
-          "line": 803,
+          "line": 837,
           "kind": "it",
           "name": "passes the opaque cursor and abort signal without changing the credential",
           "dynamic": false,
@@ -45904,7 +45940,7 @@
         },
         {
           "id": "LEG-6f24e96b6c95",
-          "line": 815,
+          "line": 849,
           "kind": "it",
           "name": "encodes full IDs and checks the server applied every requested filter",
           "dynamic": false,
@@ -45912,7 +45948,7 @@
         },
         {
           "id": "LEG-086c48859c1b",
-          "line": 829,
+          "line": 863,
           "kind": "test",
           "name": "rejects malformed access summaries rather than displaying impossible counts",
           "dynamic": false,
@@ -45920,7 +45956,7 @@
         },
         {
           "id": "LEG-cfa6c83eb160",
-          "line": 837,
+          "line": 871,
           "kind": "test",
           "name": "baseline access history requires external provenance even without user filters",
           "dynamic": false,
@@ -45928,7 +45964,7 @@
         },
         {
           "id": "LEG-6a7c237f80a9",
-          "line": 854,
+          "line": 888,
           "kind": "it",
           "name": "records repeated failed push registration through one sampled request lane",
           "dynamic": false,
@@ -45936,7 +45972,7 @@
         },
         {
           "id": "LEG-2f3b0eeda951",
-          "line": 870,
+          "line": 904,
           "kind": "it",
           "name": "keeps one origin failure open while another push registration succeeds",
           "dynamic": false,
@@ -45944,7 +45980,7 @@
         },
         {
           "id": "LEG-8ccb7662710b",
-          "line": 893,
+          "line": 927,
           "kind": "test",
           "name": "participant profile encodes message identity and guards optional chain shape",
           "dynamic": false,
@@ -45952,7 +45988,7 @@
         },
         {
           "id": "LEG-304c34b359cb",
-          "line": 903,
+          "line": 937,
           "kind": "test",
           "name": "HQ workspace distinguishes old servers, unread responses and revoked credentials",
           "dynamic": false,
@@ -45960,7 +45996,7 @@
         },
         {
           "id": "LEG-962740acbb95",
-          "line": 912,
+          "line": 946,
           "kind": "test",
           "name": "trace history requires a page response and distinguishes pane from external session",
           "dynamic": false,
@@ -45968,12 +46004,12 @@
         },
         {
           "id": "MAP-0d65b1b0bf00",
-          "line": 653,
+          "line": 687,
           "kind": "reviewed-selector",
           "name": "usage accepts a real empty report but keeps refusals, bad bodies and network failures",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
         },
         {
           "id": "MAP-2b86bce5e2ac",
@@ -45982,43 +46018,52 @@
           "name": "rejects a body that is not an array",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
         },
         {
           "id": "MAP-33cc6813ca02",
-          "line": 924,
+          "line": 958,
           "kind": "reviewed-selector",
           "name": "hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
         },
         {
           "id": "MAP-b1b53e951f62",
-          "line": 956,
+          "line": 990,
           "kind": "reviewed-selector",
           "name": "MRU-003 theme returns null when offline fetch rejects",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
         },
         {
           "id": "MAP-39f2ff39bbcf",
-          "line": 961,
+          "line": 995,
           "kind": "reviewed-selector",
           "name": "MRU-003 sendStatus returns unknown immediately when signal is already aborted",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
         },
         {
           "id": "MAP-83d7e8ba39c5",
-          "line": 968,
+          "line": 1002,
           "kind": "reviewed-selector",
           "name": "R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
+        },
+        {
+          "id": "MAP-6e80021de7d9",
+          "line": 461,
+          "kind": "reviewed-selector",
+          "name": "PSS-002 POSTs duration_sec and optional token to /api/push/snooze and reports unsupported on 404/405",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
         }
       ]
     },
@@ -82809,78 +82854,87 @@
       "cases": [
         {
           "id": "MAP-5e9f06bdc885",
-          "line": 176,
+          "line": 179,
           "kind": "reviewed-selector",
           "name": "MRU-001 AgentsProvider unmount preserves Live Activities on server switch",
           "dynamic": false,
           "layer": "L1",
-          "design": "MRU-001,MRU-002"
+          "design": "MRU-001,MRU-002,PSS-002"
         },
         {
           "id": "MAP-569e0f6a5818",
-          "line": 199,
+          "line": 202,
           "kind": "reviewed-selector",
           "name": "MRU-001 HQWorkspaceView cold hq:matter deep-link survives initial mount without reset",
           "dynamic": false,
           "layer": "L1",
-          "design": "MRU-001,MRU-002"
+          "design": "MRU-001,MRU-002,PSS-002"
         },
         {
           "id": "MAP-28fd4042b2b7",
-          "line": 231,
+          "line": 234,
           "kind": "reviewed-selector",
           "name": "MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS",
           "dynamic": false,
           "layer": "L1",
-          "design": "MRU-001,MRU-002"
+          "design": "MRU-001,MRU-002,PSS-002"
         },
         {
           "id": "MAP-c500c5e1f2ec",
-          "line": 272,
+          "line": 275,
           "kind": "reviewed-selector",
           "name": "MRU-001 App keeps RootPushListener mounted across mac null and non-null and reads latest lang",
           "dynamic": false,
           "layer": "L1",
-          "design": "MRU-001,MRU-002"
+          "design": "MRU-001,MRU-002,PSS-002"
         },
         {
           "id": "MAP-4fc6992d89b8",
-          "line": 338,
+          "line": 343,
           "kind": "reviewed-selector",
           "name": "MRU-002 DetailScreen catches rejected runCommandResult and ignores stale identity or unmount",
           "dynamic": false,
           "layer": "L1",
-          "design": "MRU-001,MRU-002"
+          "design": "MRU-001,MRU-002,PSS-002"
         },
         {
           "id": "MAP-cf95991b912c",
-          "line": 398,
+          "line": 403,
           "kind": "reviewed-selector",
           "name": "MRU-002 HQScreen catches rejected runCommandResult and ignores stale identity or unmount",
           "dynamic": false,
           "layer": "L1",
-          "design": "MRU-001,MRU-002"
+          "design": "MRU-001,MRU-002,PSS-002"
         },
         {
           "id": "MAP-e4a0861c2990",
-          "line": 445,
+          "line": 450,
           "kind": "reviewed-selector",
           "name": "MRU-002 LiveTerminalModal preserves cols and cursor across initialText updates during polling",
           "dynamic": false,
           "layer": "L1",
-          "design": "MRU-001,MRU-002"
+          "design": "MRU-001,MRU-002,PSS-002"
         },
         {
           "id": "MAP-55c6ce0d6165",
-          "line": 501,
+          "line": 506,
           "kind": "reviewed-selector",
           "name": "MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload",
           "dynamic": false,
           "layer": "L1",
-          "design": "MRU-001,MRU-002"
+          "design": "MRU-001,MRU-002,PSS-002"
+        },
+        {
+          "id": "MAP-f2a85633972d",
+          "line": 572,
+          "kind": "reviewed-selector",
+          "name": "PSS-002 RootPushListener SNOOZE_30M uses host-side /api/push/snooze with alt failover, cancels legacy timers, and stops on authoritative 4xx",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MRU-001,MRU-002,PSS-002"
         }
       ],
-      "sha256": "5dcf28ff9041673e13a35a5de9e6266211ef33c31d85dc71dc7b9cd70728b12f"
+      "sha256": "c16e6d0fdc9a64dab508bd5a63e389ecab2ea815a5cdfaa06fc7dffa321873fd"
     },
     "mobileapp/src/reliability/MobileReliabilityP2.test.tsx": {
       "layer": "L1",
@@ -84320,6 +84374,31 @@
         }
       ],
       "sha256": "2e8c19d08455e5b81283baaa4d074de2690226eb7290a9a13834d349aa2be198"
+    },
+    "internal/server/push_snooze_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-76ec15850f80",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestPSS001PushSnoozeSuppressesAlertsPersistsAndResumesOnExpiry",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PSS-001"
+        },
+        {
+          "id": "MAP-9d97831b6e5e",
+          "line": 218,
+          "kind": "reviewed-selector",
+          "name": "TestPSS001PushSnoozeClearValidationGuestAndDeviceIsolation",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PSS-001"
+        }
+      ],
+      "sha256": "8d71cfe9c7c015209cbda8f5e56e10968e4c75cc059b0fd7c1c0abd6d442d7be"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
