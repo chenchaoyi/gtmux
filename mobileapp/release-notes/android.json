@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.258",
+    "en": [
+      "More reliable Android notifications & previews: reply actions and notification cleanup stay dependable across long delays or clock shifts, foreground push alerts appear as expected on Radar and Settings, and in-app web previews handle custom headers, ports, and display scaling cleanly.",
+      "Safer multi-server switching & smoother Codex dispatch: switching or removing remote servers isolates cached state cleanly, pairing codes work directly when adding remotes, and bridged Codex sends avoid false delivery warnings."
+    ],
+    "zh": [
+      "Android 通知与内置预览更可靠：通知快捷回复与状态清理在延迟或时钟波动下保持稳定，停留在雷达或设置页时不再误拦截前台推送，应用内网页预览更好适配端口校验与字体缩放。",
+      "多机切换更安全、Codex 发送更顺畅：切换或移除远程主机时彻底隔离旧缓存，支持直接凭配对码添加远程主机，并减少桥接 Codex 发送误报。"
+    ]
+  },
+  {
     "version": "1.0.257",
     "en": [
       "Android HQ highlight notifications & smoother sheets: Android now accepts and routes HQ highlight pushes directly to the target matter or proposal, Demo Mode unlocks full Session Insights exploration, keyboard and safe-area spacing stay clean in calibration and chat views, and hardware Back unwinds open sheets cleanly.",
