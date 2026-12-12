@@ -6089,7 +6089,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -6142,7 +6142,8 @@
       "SWK-003",
       "SUH-001",
       "R3H-002",
-      "C2MW-007"
+      "C2MW-007",
+      "MWU-005"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -6198,7 +6199,8 @@
       "PMU-002 Web style.css spans single or odd trailing .profile-field full width without dangling borders",
       "SWK-003 Web renders gtmux system wake turns as muted system-wake-row without human bubble or avatar",
       "SUH-001 Web app unwraps omission snapshot, preserves omissionDraft on failure, routes Save to KB directly to best-practices/corrections with why fallback, and keeps KB subtabs on load error",
-      "R3H-002 Web isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations"
+      "R3H-002 Web isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations",
+      "MWU-005 markdown explicit links reject credentialed HTTP(S) URLs and malformed schemes while keeping valid links"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -6391,7 +6393,7 @@
       "R1WM-004 KB Workspace preserves editor and capture DOM nodes in place and gates encrypted vault carry",
       "R1WM-005 Session Tools preserves dedup & skips hidden polls, pollConversation skips hidden polls, and KB errors stay visible",
       "R1WM-006 offline/read-only HQ keeps workspace open with notice, applyLanguagePref refreshes views, and remote dialogs use forms + DELETE errors",
-      "R1WM-007 UI Craft §1 and §2 SVG disclosure chevrons, no raw Unicode › pseudo-elements, and 44px mobile tab targets"
+      "R1WM-007 UI Craft \u00a71 and \u00a72 SVG disclosure chevrons, no raw Unicode \u203a pseudo-elements, and 44px mobile tab targets"
     ]
   },
   "internal/server/web/session-header.test.cjs": {
@@ -6442,7 +6444,8 @@
       "WUH-004",
       "WUH-005",
       "WUH-006",
-      "SUH-002"
+      "SUH-002",
+      "MWU-004"
     ],
     "selectors": [
       "WUH-001 desktop kb-workspace exit, board wikilink tab switch, and vault/cross-server KB retirement & async guards",
@@ -6450,8 +6453,9 @@
       "WUH-003 workbench renderTree memoization/focus, terminal-keys grid memoization & document Escape, and conversation-map zero-height guard",
       "WUH-004 keyboard shortcuts, resize retention, cmdk IME Enter guard, wb-panes SVG retention, and HQ Hub Open fallback",
       "WUH-005 KB Copy in-place update via copyText, document 507 storage_full, gate remotesProbeTimer cleanup, pollConversation catch guard, and hidden pane resize guard",
-      "WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
-      "SUH-002 Web UI Craft hardening: mobile bar wrap, single-row composer flex basis, symmetric mobile dialog-head padding, SVG summary disclosures, and prefill preserved-draft notice"
+      "WUH-006 UI Craft \u00a72 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
+      "SUH-002 Web UI Craft hardening: mobile bar wrap, single-row composer flex basis, symmetric mobile dialog-head padding, SVG summary disclosures, and prefill preserved-draft notice",
+      "MWU-004 512 KB document preview trims split multi-byte UTF-8 tails cleanly and shows bilingual truncation banner"
     ]
   },
   "internal/server/webui_test.go": {
@@ -7109,6 +7113,14 @@
       "testSWK003_SystemWakeTurnsNeverRenderAsHuman"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/DesktopConversationTests.swift": {
+    "cases": [
+      "MWU-001"
+    ],
+    "selectors": [
+      "testMWU001_PollingStateCadenceNotificationsAndObserverCleanup"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift": {
     "cases": [
       "HND-008",
@@ -7711,7 +7723,8 @@
       "SCW-003",
       "DCC-004",
       "SMU-003",
-      "MSH-003"
+      "MSH-003",
+      "MWU-003"
     ],
     "selectors": [
       "testStatusLineSaysWhatHappened",
@@ -7721,7 +7734,8 @@
       "testSingleKeysChooseToolsAndColours",
       "testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences",
       "testTitleBarCarriesCopyAndSave",
-      "testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile"
+      "testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile",
+      "testMWU003_CanvasHandleResizePrioritySingleUndoZeroDeltaAndCancel"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift": {
@@ -7825,12 +7839,14 @@
   },
   "macapp/Tests/GtmuxScreenshotTests/AnnotationEngineTests.swift": {
     "cases": [
-      "SMU-001"
+      "SMU-001",
+      "MWU-002"
     ],
     "selectors": [
       "testSMU001_SelectHitTestMoveRestyleDeleteAndUndoRedo",
       "testSMU001_CropAndOpaqueRedactPreserveCoveredPixels",
-      "testSMU001_AnnotationPreferencesPersistAcrossLoads"
+      "testSMU001_AnnotationPreferencesPersistAcrossLoads",
+      "testMWU002_ResizeHandlesGeometryBoundsClampingEndpointsAndUndoRedo"
     ]
   },
   "macapp/Tests/GtmuxScreenshotTests/ScreenshotPBTTests.swift": {
@@ -8040,7 +8056,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -9222,7 +9238,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -9629,7 +9645,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -10417,7 +10433,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]

@@ -807,6 +807,39 @@ test('markdown links only allow web and email destinations', () => {
   assert.deepEqual(nodes.filter(n => n.href).map(n => n.href), ['https://example.org']);
 });
 
+test('MWU-005 markdown explicit links reject credentialed HTTP(S) URLs and malformed schemes while keeping valid links', () => {
+  const h = harness({});
+  const longValid = 'https://example.org/' + 'x'.repeat(5000);
+  const root = h.api.mdRender([
+    '[secret](https://user:pass@example.org/private)',
+    '[user-only](https://alice@example.org/profile)',
+    '[pass-only](http://:pw@localhost:8080/admin)',
+    '[angle-cred](<https://user:pass@example.org/p>)',
+    '[bad-mail](mailto:not-an-email)',
+    '[at-in-path](https://example.org/user@name?k=a@b)',
+    '[local-port](http://localhost:8080/status)',
+    '[valid-mail](mailto:ops@example.org)',
+    `[long-ok](${longValid})`,
+  ].join(' '));
+  const nodes = descendants(root);
+  const anchors = nodes.filter(n => n.tagName === 'a');
+  assert.deepEqual(anchors.map(n => n.href), [
+    'https://example.org/user@name?k=a@b',
+    'http://localhost:8080/status',
+    'mailto:ops@example.org',
+    longValid,
+  ]);
+  for (const a of anchors) {
+    assert.equal(a.target, '_blank');
+    assert.equal(a.rel, 'noopener noreferrer');
+  }
+  const text = nodes.filter(n => n.tagName === 'text').map(n => n.textContent).join(' ');
+  for (const label of ['secret', 'user-only', 'pass-only', 'angle-cred', 'bad-mail']) {
+    assert.ok(text.includes(label), `rejected link label "${label}" must remain visible as plain text`);
+  }
+  assert.equal(nodes.some(n => n.href && /user:pass|alice@|:pw@/.test(n.href)), false);
+});
+
 test('CUA-003 web markdown recognizes autolinks and bare HTTP(S) URLs while preserving safety and preview boundaries', () => {
   const h = harness({});
   const install = 'https://builds.ccy.dev/install/ba9e2b4fae23e01d4184c814bbef4550247d4b1813f3cd49874a7c9c438e7518';

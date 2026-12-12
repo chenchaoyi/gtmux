@@ -824,4 +824,80 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertLessThanOrEqual(fit.height, viewport.height)
         XCTAssertEqual(fit.width / fit.height, 1.5, accuracy: 0.001)
     }
+
+    func testMWU003_CanvasHandleResizePrioritySingleUndoZeroDeltaAndCancel() {
+        let doc = ScreenshotDocument(image: blankImage(width: 200, height: 150), pointSize: CGSize(width: 200, height: 150))
+        let rect = Annotation(.rect(CGRect(x: 20, y: 20, width: 60, height: 40)), color: .red, width: .medium)
+        let arrow = Annotation(.arrow(from: CGPoint(x: 110, y: 30), to: CGPoint(x: 170, y: 90)), color: .orange, width: .medium)
+        let counter = doc.counter(at: CGPoint(x: 40, y: 120), color: .blue, width: .medium)
+        doc.add(rect)
+        doc.add(arrow)
+        doc.add(counter)
+
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        doc.undoManager = undo
+
+        let model = ScreenshotEditorModel(doc: doc, captureFile: URL(fileURLWithPath: "/tmp/none.png"), target: nil)
+        model.tool = .select
+        model.selectedID = rect.id
+        let canvas = AnnotationCanvasView(model: model, displaySize: CGSize(width: 200, height: 150))
+
+        // Dragging bottomRight corner of selected rect resizes instead of moving, without pushing per-frame undos.
+        canvas.beginSelectDrag(at: CGPoint(x: 80, y: 60))
+        canvas.updateSelectDrag(to: CGPoint(x: 100, y: 75))
+        canvas.updateSelectDrag(to: CGPoint(x: 120, y: 90))
+        XCTAssertEqual(canvas.marks.movingPreview?.resizableRect, CGRect(x: 20, y: 20, width: 100, height: 70))
+        XCTAssertEqual(doc.items.first(where: { $0.id == rect.id })?.resizableRect, CGRect(x: 20, y: 20, width: 60, height: 40))
+        XCTAssertFalse(undo.canUndo, "Intermediate drag frames must not pollute undo history")
+
+        // Release commits a single undoable snapshot.
+        undo.beginUndoGrouping()
+        canvas.endSelectDrag()
+        undo.endUndoGrouping()
+        XCTAssertNil(canvas.marks.movingPreview)
+        XCTAssertEqual(doc.items.first(where: { $0.id == rect.id })?.resizableRect, CGRect(x: 20, y: 20, width: 100, height: 70))
+        XCTAssertTrue(undo.canUndo)
+
+        undo.undo()
+        XCTAssertEqual(doc.items.first(where: { $0.id == rect.id })?.resizableRect, CGRect(x: 20, y: 20, width: 60, height: 40))
+        XCTAssertFalse(undo.canUndo, "One undo must revert the entire resize drag")
+        undo.redo()
+        XCTAssertEqual(doc.items.first(where: { $0.id == rect.id })?.resizableRect, CGRect(x: 20, y: 20, width: 100, height: 70))
+
+        // Zero-delta click/release on a handle does not add an undo snapshot.
+        undo.removeAllActions()
+        canvas.beginSelectDrag(at: CGPoint(x: 120, y: 90))
+        canvas.endSelectDrag()
+        XCTAssertFalse(undo.canUndo)
+
+        // Selected arrow drags its exact endpoint handle while keeping the other end anchored.
+        model.selectedID = arrow.id
+        canvas.beginSelectDrag(at: CGPoint(x: 170, y: 90))
+        canvas.updateSelectDrag(to: CGPoint(x: 185, y: 110))
+        undo.beginUndoGrouping()
+        canvas.endSelectDrag()
+        undo.endUndoGrouping()
+        XCTAssertEqual(doc.items.first(where: { $0.id == arrow.id })?.kind,
+                       .arrow(from: CGPoint(x: 110, y: 30), to: CGPoint(x: 185, y: 110)))
+
+        // Cancelling an active resize drag reverts preview without mutating the document or deselecting.
+        canvas.beginSelectDrag(at: CGPoint(x: 185, y: 110))
+        canvas.updateSelectDrag(to: CGPoint(x: 140, y: 140))
+        XCTAssertNotNil(canvas.marks.movingPreview)
+        canvas.cancelOperation(nil)
+        XCTAssertNil(canvas.marks.movingPreview)
+        XCTAssertEqual(model.selectedID, arrow.id)
+        XCTAssertEqual(doc.items.first(where: { $0.id == arrow.id })?.kind,
+                       .arrow(from: CGPoint(x: 110, y: 30), to: CGPoint(x: 185, y: 110)))
+
+        // Render selection chrome for rect (4 corners), arrow (2 endpoints), and counter (dashed box only).
+        for sid in [rect.id, arrow.id, counter.id] {
+            model.selectedID = sid
+            let rep = canvas.marks.bitmapImageRepForCachingDisplay(in: canvas.marks.bounds)
+            XCTAssertNotNil(rep)
+            if let rep { canvas.marks.cacheDisplay(in: canvas.marks.bounds, to: rep) }
+        }
+        XCTAssertTrue(counter.resizeHandles.isEmpty)
+    }
 }

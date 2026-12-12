@@ -132,4 +132,106 @@ final class AnnotationEngineTests: XCTestCase {
         XCTAssertEqual(loaded, saved)
         XCTAssertEqual(AnnotationColor.allCases.count, 6)
     }
+
+    func testMWU002_ResizeHandlesGeometryBoundsClampingEndpointsAndUndoRedo() {
+        let img = makeTestImage(width: 400, height: 300)
+        let doc = ScreenshotDocument(image: img, pointSize: CGSize(width: 200, height: 150))
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        doc.undoManager = undo
+
+        let baseRect = CGRect(x: 20, y: 20, width: 60, height: 40)
+        let rect = Annotation(.rect(baseRect), color: .red, width: .medium)
+        let ellipse = Annotation(.ellipse(baseRect), color: .blue, width: .medium)
+        let highlight = Annotation(.highlight(baseRect), color: .yellow, width: .medium)
+        let mosaic = Annotation(.mosaic(baseRect), color: .red, width: .medium)
+        let redact = Annotation(.redact(baseRect), color: .red, width: .medium)
+        let arrow = Annotation(.arrow(from: CGPoint(x: 100, y: 30), to: CGPoint(x: 160, y: 80)), color: .orange, width: .medium)
+        let straightLine = Annotation(.path([CGPoint(x: 10, y: 100), CGPoint(x: 90, y: 120)]), color: .green, width: .medium)
+        let freehand = Annotation(.path([CGPoint(x: 10, y: 10), CGPoint(x: 25, y: 20), CGPoint(x: 40, y: 15)]), color: .ink, width: .medium)
+        let text = Annotation(.text("Label", at: CGPoint(x: 30, y: 100)), color: .red, width: .medium)
+        let counter = doc.counter(at: CGPoint(x: 120, y: 120), color: .blue, width: .medium)
+
+        // Bounds-based marks expose 4 corner handles; 2-point directional marks expose start/end; others expose none.
+        for mark in [rect, ellipse, highlight, mosaic, redact] {
+            XCTAssertEqual(mark.resizeHandles.map(\.handle), [.topLeft, .topRight, .bottomLeft, .bottomRight])
+            XCTAssertEqual(mark.resizableRect, baseRect)
+        }
+        XCTAssertEqual(arrow.resizeHandles.map(\.handle), [.start, .end])
+        XCTAssertNil(arrow.resizableRect)
+        XCTAssertEqual(straightLine.resizeHandles.map(\.handle), [.start, .end])
+        XCTAssertTrue(freehand.resizeHandles.isEmpty)
+        XCTAssertTrue(text.resizeHandles.isEmpty)
+        XCTAssertTrue(counter.resizeHandles.isEmpty)
+
+        // Handle hit-testing finds exact corners/endpoints and rejects distant points.
+        XCTAssertEqual(rect.hitTestHandle(CGPoint(x: 20, y: 20)), .topLeft)
+        XCTAssertEqual(rect.hitTestHandle(CGPoint(x: 80, y: 20)), .topRight)
+        XCTAssertEqual(rect.hitTestHandle(CGPoint(x: 20, y: 60)), .bottomLeft)
+        XCTAssertEqual(rect.hitTestHandle(CGPoint(x: 80, y: 60)), .bottomRight)
+        XCTAssertNil(rect.hitTestHandle(CGPoint(x: 50, y: 40)))
+        XCTAssertEqual(arrow.hitTestHandle(CGPoint(x: 100, y: 30)), .start)
+        XCTAssertEqual(arrow.hitTestHandle(CGPoint(x: 160, y: 80)), .end)
+        XCTAssertNil(counter.hitTestHandle(CGPoint(x: 120, y: 120)))
+
+        // Opposite-corner anchoring + bounds clamping + minimum extent + edge-crossing normalization.
+        let grown = rect.resized(handle: .bottomRight, to: CGPoint(x: 130, y: 100), clampedTo: doc.bounds)
+        XCTAssertEqual(grown.resizableRect, CGRect(x: 20, y: 20, width: 110, height: 80))
+
+        let clampedOut = rect.resized(handle: .bottomRight, to: CGPoint(x: 500, y: 400), clampedTo: doc.bounds)
+        XCTAssertEqual(clampedOut.resizableRect, CGRect(x: 20, y: 20, width: 180, height: 130))
+
+        let topLeftMoved = rect.resized(handle: .topLeft, to: CGPoint(x: 10, y: 5), clampedTo: doc.bounds)
+        XCTAssertEqual(topLeftMoved.resizableRect, CGRect(x: 10, y: 5, width: 70, height: 55))
+
+        // Dragging onto anchor enforces minimumResizeExtent (never 0x0).
+        let collapsed = rect.resized(handle: .bottomRight, to: CGPoint(x: 20, y: 20), clampedTo: doc.bounds)
+        let collapsedRect = try! XCTUnwrap(collapsed.resizableRect)
+        XCTAssertGreaterThanOrEqual(collapsedRect.width, Annotation.minimumResizeExtent)
+        XCTAssertGreaterThanOrEqual(collapsedRect.height, Annotation.minimumResizeExtent)
+
+        // Dragging past opposite edge normalizes cleanly into a positive-size rect.
+        let flipped = rect.resized(handle: .bottomRight, to: CGPoint(x: 5, y: 5), clampedTo: doc.bounds)
+        XCTAssertEqual(flipped.resizableRect, CGRect(x: 5, y: 5, width: 15, height: 15))
+
+        // Non-finite targets leave the mark untouched.
+        XCTAssertEqual(rect.resized(handle: .bottomRight, to: CGPoint(x: CGFloat.nan, y: 50), clampedTo: doc.bounds), rect)
+
+        // Arrow and 2-point line resize endpoints cleanly and clamp to bounds without collapsing to zero length.
+        let movedArrowEnd = arrow.resized(handle: .end, to: CGPoint(x: 250, y: 200), clampedTo: doc.bounds)
+        XCTAssertEqual(movedArrowEnd.kind, .arrow(from: CGPoint(x: 100, y: 30), to: CGPoint(x: 200, y: 150)))
+        let movedArrowStart = arrow.resized(handle: .start, to: CGPoint(x: -10, y: 10), clampedTo: doc.bounds)
+        XCTAssertEqual(movedArrowStart.kind, .arrow(from: CGPoint(x: 0, y: 10), to: CGPoint(x: 160, y: 80)))
+        let minArrow = arrow.resized(handle: .end, to: CGPoint(x: 100, y: 30), clampedTo: doc.bounds)
+        if case let .arrow(from, to) = minArrow.kind {
+            XCTAssertGreaterThanOrEqual(hypot(to.x - from.x, to.y - from.y), ScreenshotDocument.minimumDrag)
+        } else {
+            XCTFail("Expected arrow after minimum-length clamp")
+        }
+
+        let movedLine = straightLine.resized(handle: .start, to: CGPoint(x: 30, y: 140), clampedTo: doc.bounds)
+        XCTAssertEqual(movedLine.kind, .path([CGPoint(x: 30, y: 140), CGPoint(x: 90, y: 120)]))
+
+        // Non-resizable marks are unchanged by resize.
+        XCTAssertEqual(freehand.resized(handle: .bottomRight, to: CGPoint(x: 100, y: 100), clampedTo: doc.bounds), freehand)
+        XCTAssertEqual(text.resized(handle: .bottomRight, to: CGPoint(x: 100, y: 100), clampedTo: doc.bounds), text)
+        XCTAssertEqual(counter.resized(handle: .bottomRight, to: CGPoint(x: 100, y: 100), clampedTo: doc.bounds), counter)
+
+        // Document resize commits a single undoable action and supports undo/redo.
+        undo.beginUndoGrouping()
+        doc.add(rect)
+        undo.endUndoGrouping()
+        undo.removeAllActions()
+
+        undo.beginUndoGrouping()
+        doc.resize(id: rect.id, handle: .topRight, to: CGPoint(x: 140, y: 10))
+        undo.endUndoGrouping()
+        XCTAssertEqual(doc.items.first?.resizableRect, CGRect(x: 20, y: 10, width: 120, height: 50))
+        XCTAssertTrue(undo.canUndo)
+
+        undo.undo()
+        XCTAssertEqual(doc.items.first?.resizableRect, baseRect)
+        undo.redo()
+        XCTAssertEqual(doc.items.first?.resizableRect, CGRect(x: 20, y: 10, width: 120, height: 50))
+    }
 }

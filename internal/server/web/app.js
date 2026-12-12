@@ -7566,11 +7566,32 @@
         objectURL = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
         var pdf = el('a', 'document-pdf', T('Preview PDF in browser', '在浏览器中预览 PDF')); pdf.href = objectURL; pdf.target = '_blank'; pdf.rel = 'noopener noreferrer'; sheet.body.appendChild(pdf);
       } else if (file.kind === 'markdown' || file.kind === 'text') {
-        var text = new TextDecoder().decode(bytes.slice(0, 512 * 1024));
+        var truncated = bytes.length > MAX_DOCUMENT_PREVIEW_BYTES;
+        var previewBytes = truncated ? trimIncompleteUtf8Tail(bytes.subarray(0, MAX_DOCUMENT_PREVIEW_BYTES)) : bytes;
+        var text = new TextDecoder().decode(previewBytes);
+        if (truncated) {
+          var notice = el('p', 'document-preview-note document-truncated-note', T('Preview truncated to 512 KB.', '预览已截断至 512 KB。'));
+          notice.setAttribute('role', 'status');
+          sheet.body.appendChild(notice);
+        }
         sheet.body.appendChild(file.kind === 'markdown' ? mdRender(text) : el('pre', 'document-text', text));
       } else { unavailable('unsupported'); }
     }
     preview().catch(function (error) { unavailable(['forbidden', 'unpublished', 'unsupported', 'storage_full'].includes(error.message) ? error.message : 'failed'); });
+  }
+  var MAX_DOCUMENT_PREVIEW_BYTES = 512 * 1024;
+  // Drop a split trailing multi-byte UTF-8 sequence before decoding a byte-sliced preview.
+  function trimIncompleteUtf8Tail(bytes) {
+    if (!bytes || !bytes.length) return bytes;
+    var len = bytes.length, i = len - 1, minIndex = Math.max(0, len - 4);
+    while (i > minIndex && (bytes[i] & 0xc0) === 0x80) i--;
+    var lead = bytes[i], expected = 0;
+    if ((lead & 0x80) === 0) expected = 1;
+    else if ((lead & 0xe0) === 0xc0) expected = 2;
+    else if ((lead & 0xf0) === 0xe0) expected = 3;
+    else if ((lead & 0xf8) === 0xf0) expected = 4;
+    else return bytes;
+    return len - i < expected ? bytes.subarray(0, i) : bytes;
   }
   // Inspect PNG/JPEG dimensions before allowing a decoder to allocate the bitmap.
   function rasterType(bytes) {
@@ -7716,7 +7737,12 @@
           el = document.createElement('button'); el.type = 'button'; el.className = 'conversation-file';
           el.innerHTML = uiIcon('file'); var filename = document.createElement('span'); filename.appendChild(mdInline(m[1], null, depth + 1, true)); el.appendChild(filename); el.title = T('Open file: ', '打开文件：') + m[1];
           (function (path, scope) { el.onclick = function () { showConversationDocument(path, scope); }; })(reference, context);
-        } else { el = document.createElement(!inLink && (/^https?:\/\//i.test(reference) || /^mailto:/i.test(reference)) ? 'a' : 'span'); if (!inLink && (/^https?:\/\//i.test(reference) || /^mailto:/i.test(reference))) { el.href = reference; el.target = '_blank'; el.rel = 'noopener noreferrer'; } el.appendChild(mdInline(m[1], null, depth + 1, true)); }
+        } else {
+          var safeLink = !inLink && (mdValidHttpUrl(reference, 16384) || mdValidMailto(reference));
+          el = document.createElement(safeLink ? 'a' : 'span');
+          if (safeLink) { el.href = reference; el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+          el.appendChild(mdInline(m[1], null, depth + 1, true));
+        }
       }
       else { el = document.createElement(best.kind === 'b' ? 'strong' : best.kind === 'del' ? 'del' : 'em'); el.appendChild(mdInline(m[1], context, depth + 1, inLink, cutAtEnd && best.idx + best.len >= rest.length)); }
       frag.appendChild(el);

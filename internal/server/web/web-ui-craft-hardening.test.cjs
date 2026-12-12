@@ -292,6 +292,7 @@ function createAppHarness(opts = {}) {
       setupRail,
       labelChrome,
       showConversationDocument,
+      trimIncompleteUtf8Tail,
       pollConversation,
       ensureTerm,
       renderServerSwitcher,
@@ -999,4 +1000,125 @@ test('SUH-002 Web UI Craft hardening: mobile bar wrap, single-row composer flex 
   assert.doesNotMatch(appSource, /postCapture\(['"]preferences['"]\)/, 'Save to KB must not post invalid preferences topic');
   assert.match(appSource, /Kept your existing draft in the composer\./);
   assert.match(appSource, /已保留输入框中的原有草稿。/);
+});
+
+test('MWU-004 512 KB document preview trims split multi-byte UTF-8 tails cleanly and shows bilingual truncation banner', async () => {
+  const crypto = require('node:crypto');
+  const hUnit = createAppHarness({});
+  const trim = hUnit.api.trimIncompleteUtf8Tail;
+
+  // Empty, ASCII, and complete multi-byte sequences stay intact.
+  assert.equal(trim(new Uint8Array(0)).length, 0);
+  const ascii = new TextEncoder().encode('hello');
+  assert.deepEqual(Array.from(trim(ascii)), Array.from(ascii));
+  const full2 = new TextEncoder().encode('aé'); // 2-byte UTF-8
+  assert.deepEqual(Array.from(trim(full2)), Array.from(full2));
+  assert.equal(new TextDecoder().decode(trim(full2.subarray(0, full2.length - 1))), 'a');
+  const full3 = new TextEncoder().encode('ab中'); // 3-byte UTF-8
+  assert.deepEqual(Array.from(trim(full3)), Array.from(full3));
+  assert.equal(new TextDecoder().decode(trim(full3.subarray(0, full3.length - 1))), 'ab');
+  assert.equal(new TextDecoder().decode(trim(full3.subarray(0, full3.length - 2))), 'ab');
+  const full4 = new TextEncoder().encode('ok🚀'); // 4-byte UTF-8
+  assert.deepEqual(Array.from(trim(full4)), Array.from(full4));
+  assert.equal(new TextDecoder().decode(trim(full4.subarray(0, full4.length - 1))), 'ok');
+  assert.equal(new TextDecoder().decode(trim(full4.subarray(0, full4.length - 2))), 'ok');
+  assert.equal(new TextDecoder().decode(trim(full4.subarray(0, full4.length - 3))), 'ok');
+  // 4 stray continuation bytes are returned safely without infinite loops.
+  const stray = new Uint8Array([0x80, 0x80, 0x80, 0x80]);
+  assert.deepEqual(Array.from(trim(stray)), Array.from(stray));
+
+  // Stream a >512 KB UTF-8 file where the 512 KB boundary splits a 3-byte CJK character and a 4-byte emoji.
+  const limit = 512 * 1024;
+  async function openPayload(bytes, kind, language) {
+    const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+    const docId = 'a'.repeat(32);
+    const h = createAppHarness({
+      language,
+      fetch: async url => {
+        if (url.includes('/api/artifacts/resolve')) {
+          return {
+            ok: true,
+            status: 200,
+            headers: { get: () => null },
+            json: async () => ({
+              id: docId,
+              sha256,
+              name: kind === 'markdown' ? 'big.md' : 'big.txt',
+              kind,
+              media_type: kind === 'markdown' ? 'text/markdown' : 'text/plain',
+              bytes: bytes.length,
+              created_at: 1700000000,
+              source: '/tmp/big.' + (kind === 'markdown' ? 'md' : 'txt'),
+              session_id: 'sess-1',
+            }),
+          };
+        }
+        if (url.includes('/api/artifacts/content')) {
+          let sent = false;
+          return {
+            ok: true,
+            status: 200,
+            headers: { get: () => null },
+            body: {
+              getReader() {
+                return {
+                  async read() {
+                    if (sent) return { done: true, value: undefined };
+                    sent = true;
+                    return { done: false, value: bytes };
+                  },
+                  async cancel() {},
+                  releaseLock() {},
+                };
+              },
+            },
+          };
+        }
+        return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ all: true }) };
+      },
+    });
+    h.api.setToken('tok-doc');
+    h.api.setShare({ known: true, all: true, input: true });
+    h.api.showConversationDocument('/tmp/big.' + (kind === 'markdown' ? 'md' : 'txt'), { session_id: 'sess-1', home_id: '' }, false);
+    const dlg = h.body.querySelector('.conversation-document');
+    for (let i = 0; i < 100; i++) {
+      await new Promise(resolve => setTimeout(resolve, 2));
+      if (!/Opening file|正在打开文件/.test(allText(dlg))) break;
+    }
+    return dlg;
+  }
+
+  // Split 3-byte '中' across the 512 KB mark (en-US, text).
+  const split3 = Buffer.concat([Buffer.alloc(limit - 1, 0x61), Buffer.from('中tail', 'utf8')]);
+  const dlgEn = await openPayload(new Uint8Array(split3), 'text', 'en-US');
+  assert.ok(dlgEn);
+  const noticeEn = walk(dlgEn).find(n => (n.className || '').includes('document-truncated-note'));
+  assert.ok(noticeEn, 'truncated EN preview must render .document-truncated-note');
+  assert.equal(noticeEn.attrs.role, 'status');
+  assert.equal(noticeEn.textContent, 'Preview truncated to 512 KB.');
+  const preEn = walk(dlgEn).find(n => n.className === 'document-text');
+  assert.ok(preEn);
+  assert.equal(preEn.textContent.length, limit - 1);
+  assert.equal(preEn.textContent.includes('\uFFFD'), false, 'truncated UTF-8 preview must not contain U+FFFD');
+
+  // Split 4-byte '🚀' across the 512 KB mark (zh-CN, markdown).
+  const split4 = Buffer.concat([Buffer.alloc(limit - 2, 0x62), Buffer.from('🚀end', 'utf8')]);
+  const dlgZh = await openPayload(new Uint8Array(split4), 'markdown', 'zh-CN');
+  assert.ok(dlgZh);
+  const noticeZh = walk(dlgZh).find(n => (n.className || '').includes('document-truncated-note'));
+  assert.ok(noticeZh, 'truncated ZH preview must render .document-truncated-note');
+  assert.equal(noticeZh.attrs.role, 'status');
+  assert.equal(noticeZh.textContent, '预览已截断至 512 KB。');
+  assert.equal(allText(dlgZh).includes('\uFFFD'), false, 'truncated markdown preview must not contain U+FFFD');
+
+  // Non-truncated file <= 512 KB omits the truncation notice banner.
+  const small = new TextEncoder().encode('hello 世界 🚀');
+  const dlgSmall = await openPayload(small, 'text', 'en-US');
+  assert.ok(dlgSmall);
+  assert.equal(walk(dlgSmall).some(n => (n.className || '').includes('document-truncated-note')), false);
+  const preSmall = walk(dlgSmall).find(n => n.className === 'document-text');
+  assert.equal(preSmall.textContent, 'hello 世界 🚀');
+
+  // UI-CRAFT §1 symmetric vertical padding on .document-truncated-note.
+  assert.match(cssSource, /\.document-truncated-note\s*\{[^}]*padding:\s*8px\s+12px/);
 });
