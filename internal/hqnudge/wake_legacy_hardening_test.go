@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/driver"
+	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -530,4 +531,187 @@ func TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored(t *testing.T) {
 	if legacyUncertainCount() != 1 {
 		t.Fatalf("orphaned dead-session .legacy-uncertain must remain preserved on disk, got %d", legacyUncertainCount())
 	}
+}
+
+// HQWTTL-001: Auto-retire stale cross-session and exhausted .legacy-uncertain wake files
+// after legacyUncertainRetireTTL (24h), audit via DropExpiredDeadSession, prune orphaned
+// attempt records, and clear issueUnknownLegacyInput in ReadHealth while preserving
+// fresh (<24h) dead-session files and active-session rescuable files.
+func TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL(t *testing.T) {
+	hasLegacyIssue := func(h Health) bool {
+		for _, iss := range h.Issues {
+			if iss.Reason == issueUnknownLegacyInput {
+				return true
+			}
+		}
+		return false
+	}
+
+	t.Run("rotated_session_retires_after_24h_and_clears_health", func(t *testing.T) {
+		f, _ := seedStrandedLegacyUncertain(t)
+		initialHealth := ReadHealth(f.io().nowNano() / int64(time.Second))
+		if initialHealth.Uncertain != 1 || !hasLegacyIssue(initialHealth) {
+			t.Fatalf("precondition: expected Uncertain=1 and %s, got %+v", issueUnknownLegacyInput, initialHealth)
+		}
+
+		rotated := f.io()
+		rotated.identity = func(string) string { return strings.Repeat("b", 32) }
+		captures := 0
+		rotated.capture = func(pane string) string {
+			captures++
+			return f.capture(pane)
+		}
+		rotated.captureColor = func(pane string) string {
+			captures++
+			return f.capture(pane)
+		}
+
+		// Before 24h TTL: preserved on disk with zero tmux captures; health still flags it.
+		f.nano += int64(legacyUncertainRetireTTL - time.Minute)
+		drain(rotated, "%hq")
+		if captures != 0 || legacyUncertainCount() != 1 {
+			t.Fatalf("before 24h TTL must preserve dead-session file with 0 captures: captures=%d uncertain=%d",
+				captures, legacyUncertainCount())
+		}
+		if got := auditRecords(t, events.AuditEventWakeDropped); len(got) != 0 {
+			t.Fatalf("expected 0 dropped audits before TTL, got %v", got)
+		}
+		preHealth := ReadHealth(rotated.nowNano() / int64(time.Second))
+		if preHealth.Uncertain != 1 || !hasLegacyIssue(preHealth) {
+			t.Fatalf("expected %s to remain before TTL, got %+v", issueUnknownLegacyInput, preHealth)
+		}
+
+		// Past 24h TTL: auto-retired with 0 captures, audited, attempt JSON removed, health cleared.
+		f.nano += int64(2 * time.Minute)
+		drain(rotated, "%hq")
+		if captures != 0 {
+			t.Fatalf("TTL retirement must not spin tmux captures, got %d", captures)
+		}
+		if legacyUncertainCount() != 0 {
+			t.Fatalf("expected dead-session .legacy-uncertain retired after 24h, got %d", legacyUncertainCount())
+		}
+		if files, err := os.ReadDir(attemptsDir()); err == nil && len(files) != 0 {
+			t.Fatalf("expected orphaned attempt record removed after TTL retirement, left=%d", len(files))
+		}
+		dropped := auditRecords(t, events.AuditEventWakeDropped)
+		if len(dropped) != 1 || !strings.HasPrefix(dropped[0].Summary, events.DropExpiredDeadSession+": ") {
+			t.Fatalf("expected 1 %s audit record, got %+v", events.DropExpiredDeadSession, dropped)
+		}
+		postHealth := ReadHealth(rotated.nowNano() / int64(time.Second))
+		if postHealth.Uncertain != 0 || hasLegacyIssue(postHealth) || len(postHealth.Issues) != 0 {
+			t.Fatalf("expected ReadHealth cleared after retiring last dead-session wake, got %+v", postHealth)
+		}
+	})
+
+	t.Run("different_pane_retires_after_24h", func(t *testing.T) {
+		f, _ := seedStrandedLegacyUncertain(t)
+		f.nano += int64(legacyUncertainRetireTTL + time.Minute)
+		captures := 0
+		x := f.io()
+		x.capture = func(pane string) string {
+			captures++
+			return f.capture(pane)
+		}
+		x.captureColor = func(pane string) string {
+			captures++
+			return f.capture(pane)
+		}
+		drain(x, "%other")
+		if captures != 0 || legacyUncertainCount() != 0 {
+			t.Fatalf("expected different-pane dead-session file retired with 0 captures: captures=%d uncertain=%d",
+				captures, legacyUncertainCount())
+		}
+		dropped := auditRecords(t, events.AuditEventWakeDropped)
+		if len(dropped) != 1 || !strings.HasPrefix(dropped[0].Summary, events.DropExpiredDeadSession+": ") {
+			t.Fatalf("expected 1 %s audit record, got %+v", events.DropExpiredDeadSession, dropped)
+		}
+		postHealth := ReadHealth(x.nowNano() / int64(time.Second))
+		if postHealth.Uncertain != 0 || hasLegacyIssue(postHealth) {
+			t.Fatalf("expected ReadHealth cleared after different-pane retirement, got %+v", postHealth)
+		}
+	})
+
+	t.Run("exhausted_active_session_retires_after_24h", func(t *testing.T) {
+		f, _ := seedStrandedLegacyUncertain(t)
+		for i := 0; i < legacyRescueMaxAttempts; i++ {
+			f.nano += int64(5 * time.Minute)
+			drain(f.io(), "%hq")
+		}
+		if legacyUncertainCount() != 1 {
+			t.Fatalf("precondition: expected 1 exhausted .legacy-uncertain, got %d", legacyUncertainCount())
+		}
+		f.nano += int64(legacyUncertainRetireTTL + time.Minute)
+		drain(f.io(), "%hq")
+		if legacyUncertainCount() != 0 {
+			t.Fatalf("expected exhausted .legacy-uncertain retired after 24h, got %d", legacyUncertainCount())
+		}
+		dropped := auditRecords(t, events.AuditEventWakeDropped)
+		if len(dropped) != 1 || !strings.HasPrefix(dropped[0].Summary, events.DropExpiredDeadSession+": ") {
+			t.Fatalf("expected 1 %s audit record, got %+v", events.DropExpiredDeadSession, dropped)
+		}
+		postHealth := ReadHealth(f.io().nowNano() / int64(time.Second))
+		if postHealth.Uncertain != 0 || hasLegacyIssue(postHealth) {
+			t.Fatalf("expected ReadHealth cleared after exhausted retirement, got %+v", postHealth)
+		}
+	})
+
+	t.Run("active_session_rescuable_not_retired_past_24h", func(t *testing.T) {
+		f, _ := seedStrandedLegacyUncertain(t)
+		f.nano += int64(legacyUncertainRetireTTL + time.Hour)
+		if retired := retireStaleLegacyUncertain(f.io(), "%hq"); retired != 0 || legacyUncertainCount() != 1 {
+			t.Fatalf("active-session rescuable .legacy-uncertain must NOT be retired: retired=%d uncertain=%d",
+				retired, legacyUncertainCount())
+		}
+		// Transient empty tmux identity probe must also preserve same-pane rescuable file.
+		transient := f.io()
+		transient.identity = func(string) string { return "" }
+		if retired := retireStaleLegacyUncertain(transient, "%hq"); retired != 0 || legacyUncertainCount() != 1 {
+			t.Fatalf("transient empty identity probe must NOT retire rescuable file: retired=%d uncertain=%d",
+				retired, legacyUncertainCount())
+		}
+		health := ReadHealth(f.io().nowNano() / int64(time.Second))
+		if health.Uncertain != 1 || !hasLegacyIssue(health) {
+			t.Fatalf("expected health to keep reporting active rescuable file, got %+v", health)
+		}
+	})
+
+	t.Run("mixed_queue_retires_only_expired_dead_session_keeps_health_for_active", func(t *testing.T) {
+		f, _ := seedStrandedLegacyUncertain(t)
+		nowSec := f.io().nowNano() / int64(time.Second)
+		oldSince := nowSec - int64((legacyUncertainRetireTTL+time.Hour)/time.Second)
+		oldBase := "1699900000000000000-9-deadbeefdeadbeefdeadbeefdeadbeef.p0.txt"
+		oldParked := filepath.Join(queueDir(), oldBase+legacyUncertainSuffix)
+		oldLine := "» ◆ gtmux·waiting  old:0.0 (%99) │ stale dead session"
+		if err := state.WritePrivateFile(oldParked, []byte(oldLine)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := writeAttempt(attemptRecord{
+			ID:      "#dead01",
+			Payload: oldLine + " · #dead01",
+			Since:   oldSince,
+			Entries: []string{identityOf(oldBase)},
+			Pane:    "%old",
+			Target:  strings.Repeat("c", 32),
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if retired := retireStaleLegacyUncertain(f.io(), "%hq"); retired != 1 {
+			t.Fatalf("expected exactly 1 expired dead-session wake retired, got %d", retired)
+		}
+		if _, err := os.Lstat(oldParked); !os.IsNotExist(err) {
+			t.Fatalf("expected expired dead-session file removed, err=%v", err)
+		}
+		if legacyUncertainCount() != 1 {
+			t.Fatalf("expected active-session .legacy-uncertain preserved, got %d", legacyUncertainCount())
+		}
+		dropped := auditRecords(t, events.AuditEventWakeDropped)
+		if len(dropped) != 1 || !strings.Contains(dropped[0].Summary, "stale dead session") {
+			t.Fatalf("expected drop audit for expired dead-session file only, got %+v", dropped)
+		}
+		health := ReadHealth(f.io().nowNano() / int64(time.Second))
+		if health.Uncertain != 1 || !hasLegacyIssue(health) {
+			t.Fatalf("expected %s to stay active while active .legacy-uncertain remains, got %+v", issueUnknownLegacyInput, health)
+		}
+	})
 }

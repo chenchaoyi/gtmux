@@ -90,3 +90,36 @@ func TestC2HQ008_AuditWakeDroppedOutcomes(t *testing.T) {
 		}
 	}
 }
+
+// HQWTTL-001: DropExpiredDeadSession journals a routine expired-dead-session wake drop
+// and logs act.wake.dropped at diag.OK.
+func TestHQWTTL001_DropExpiredDeadSessionOutcome(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().Unix()
+
+	AuditWakeDropped(DropExpiredDeadSession, "» ◆ gtmux·waiting  old:0.0 (%9) │ stale", now)
+
+	b, err := os.ReadFile(filepath.Join(state.LogsDir(), time.Now().Format("2006-01-02")+".jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		if line == "" {
+			continue
+		}
+		var rec diag.Entry
+		if err := json.Unmarshal([]byte(line), &rec); err != nil {
+			t.Fatalf("unmarshal log line %q: %v", line, err)
+		}
+		if rec.Event == "act.wake.dropped" && rec.Attrs["reason"] == DropExpiredDeadSession {
+			found = true
+			if rec.Outcome != diag.OK {
+				t.Fatalf("DropExpiredDeadSession outcome = %q, want %q", rec.Outcome, diag.OK)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("expected act.wake.dropped record for %q", DropExpiredDeadSession)
+	}
+}

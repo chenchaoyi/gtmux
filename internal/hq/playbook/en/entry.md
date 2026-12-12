@@ -37,4 +37,4 @@ Read the relevant file when its trigger applies. Paths are relative to the HQ ho
 | Startup or reset, wake pull, missed wake, status, rotation | [Startup and wake](RUNBOOKS/startup.md) |
 | New dispatch, follow-up send, stalled worker, resource or reclaim action | [Dispatch and reclaim](RUNBOOKS/dispatch.md) |
 | Workspace message, unassigned evidence, user input, report, goal ownership or close | [Workspace](RUNBOOKS/workspace.md) |
-| Knowledge consult, correction, crash, recurrence, distill or self-check | [Maintenance and knowledge](RUNBOOKS/maintenance.md) |
+| Knowledge consult, vault, insights, correction, crash, recurrence, distill or self-check | [Maintenance and knowledge](RUNBOOKS/maintenance.md) |

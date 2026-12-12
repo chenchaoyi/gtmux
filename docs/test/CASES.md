@@ -6,8 +6,8 @@ The catalogue covers 1884 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4601 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3102 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4603 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3103 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -699,6 +699,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HWA-014 | One submission per fresh batch, no replays or lost acknowledgement. Full or expired active proofs are retained with exact receipt provenance in a bounded private archive and independently discoverable. |
 | HWA-015 | One durable delivery audit for this batch, with no input mutation. Clean up the retained receipt only after observing the matching audit. |
 | HWA-019 | The initial held wake and the draft are protected. One terminal wake reaches the verified idle fixture after its deadline, exact ownership is retained, and no workspace authority is invented. |
+| HQWTTL-001 | Fresh (<24h) dead-session `.legacy-uncertain` files stay on disk with zero tmux captures, `Pending()`/`PendingFor()`/`hasActiveRecoveryState()` remain false, and `ReadHealth()` still reports `Uncertain: 1` and `terminal-submission-unknown`. Once age reaches/exceeds 24h, dead-session and exhausted `.legacy-uncertain` files are removed with zero tmux captures, audited via `events.AuditWakeDropped(events.DropExpiredDeadSession, ...)` with `diag.OK` outcome, their orphaned attempt JSON records are removed, and `ReadHealth()` reports `Uncertain: 0` with `terminal-submission-unknown` cleared even without a subsequent confirmed wake delivery. Active-session rescuable `.legacy-uncertain` files are never retired; in a mixed queue, only the expired dead-session file is retired while `terminal-submission-unknown` stays active until no `.legacy-uncertain` files remain. |
+| HQWTTL-002 | `hqPlaybookVersion >= 88` with registered matching fingerprint; both EN and ZH `maintenance.md` stay under 8 KiB with exact anchor parity and document `gtmux insights --json` and `gtmux insights review` (periodic coaching, weekly distill/self-check, wake/boilerplate exclusion, secret/PII and private project name redaction), `gtmux knowledge vault status`, `--sensitive` local vault secret boundaries (never paste plaintext secrets into `notes/board.md`, ordinary knowledge entries, or unencrypted logs), and `gtmux knowledge show <id> --reveal` (explicitly needed for an authorized local task only, never echo revealed secrets into summaries, relays, or Git); EN and ZH `entry.md` point vault and insights triggers to `RUNBOOKS/maintenance.md` within budget. |
 | HWA-016 | Pending work is preserved until an eligible idle composer. Exact terminal input reaches the identified fixture; the same authorized actions, ownership, durable continuation and no-replay checks still pass. |
 | WST-001 | Archived non-cursor IDs are recorded in ArchivedObservations while IntentAttempt-referenced IDs stay in Reconciliations; cursor-bounded event-* IDs below ObservationCursors['events'] do not bloat ArchivedObservations; re-ingesting archived IDs produces 0 new Reconciliations and 0 pending items. |
 | WST-002 | Rescanning historical relays after compaction triggers 0 records.json writes, 0 re-ingested reconciliations, and 0 pending items; the brand-new relay report is ingested immediately as pending. |

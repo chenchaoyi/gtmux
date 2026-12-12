@@ -37,4 +37,4 @@
 | 启动或重置、唤醒拉取、丢唤醒、状态询问、轮换 | [启动与唤醒](RUNBOOKS/startup.md) |
 | 新派发、跟进发送、执行停滞、资源处置或回收 | [派发与回收](RUNBOOKS/dispatch.md) |
 | 工作台指令、未归属证据、用户待决、报告、责任分配或收口 | [工作台](RUNBOOKS/workspace.md) |
-| 查知识、纠正、崩溃、复发、蒸馏或自检 | [维护与知识](RUNBOOKS/maintenance.md) |
+| 查知识、加密库、复盘洞察、纠正、崩溃、复发、蒸馏或自检 | [维护与知识](RUNBOOKS/maintenance.md) |
