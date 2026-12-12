@@ -552,9 +552,13 @@ func KnowledgeEntryWithReveal(id string, reveal bool) (KnowledgeEntryFull, bool)
 	if op.Alt != nil {
 		altBody = op.Alt.Body
 	}
+	sources := op.Sources
+	memory := op.Memory
 	if !reveal && (op.Sensitive || HasEncryptedContent(op)) {
 		body = ""
 		altBody = ""
+		sources = nil
+		memory = nil
 	} else if HasEncryptedContent(op) {
 		if revealed, decErr := revealEntry(op); decErr == nil {
 			body = revealed.Body
@@ -576,8 +580,8 @@ func KnowledgeEntryWithReveal(id string, reveal bool) (KnowledgeEntryFull, bool)
 		Body:              body,
 		AltBody:           altBody,
 		VaultLocked:       vaultLocked,
-		Sources:           op.Sources,
-		Memory:            op.Memory,
+		Sources:           sources,
+		Memory:            memory,
 		Backlinks:         graph.backlinks[op.ID],
 		Links:             graph.outgoing[op.ID],
 	}, true

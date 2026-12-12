@@ -1,6 +1,7 @@
 package hq
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -50,10 +51,13 @@ func TestPHQ004_MatterNeglectSelectionCooldownAndCoalescing(t *testing.T) {
 		t.Fatalf("selectNeglectedMatters = %+v, want [m-stale, m-audit]", got)
 	}
 	line := formatMatterNeglectLine(got)
-	for _, want := range []string{"gtmux·matter·neglect", "2 matter(s)", "m-stale(stale)", "m-audit(closure-audit)", "gtmux hq workspace overview --json"} {
+	for _, want := range []string{"gtmux·matter·neglect", "2 matter(s)", "m-stale(stale)", "m-audit(closure-audit)", "gtmux hq workspace list --overview --json"} {
 		if !strings.Contains(line, want) {
 			t.Fatalf("neglect wake line missing %q: %s", want, line)
 		}
+	}
+	if strings.Contains(line, "workspace overview") {
+		t.Fatalf("neglect wake line must not emit phantom command: %s", line)
 	}
 }
 
@@ -97,5 +101,90 @@ func TestPHQ004_HorizonBriefSlotQuietSuppressionAndZeroChangeGate(t *testing.T) 
 		if !strings.Contains(line, want) {
 			t.Fatalf("horizon brief line missing %q: %s", want, line)
 		}
+	}
+}
+
+// C2HQ-002: selectNeglectedMattersFromDB scans ALL non-terminal matters directly via
+// hqworkspace.Matters + ProjectMatter so 4th+ oldest stale or closure-audit matters
+// are never hidden behind BuildOverview's Top-3 per-bucket cap.
+func TestC2HQ002_FullMatterNeglectAndHorizonScanBeyondTop3OverviewCap(t *testing.T) {
+	now := int64(1_800_000_000)
+	db := hqworkspace.Empty()
+
+	// 3 newer fresh open unheld matters (fill Overview.Following Top-3).
+	for i := 1; i <= 3; i++ {
+		id := fmt.Sprintf("m-fresh-%d", i)
+		ts := now - int64(i*60)
+		db.Matters[id] = hqworkspace.Matter{
+			ID: id, Title: id, State: "open", CreatedAt: ts, UpdatedAt: ts, AssessmentAt: ts,
+		}
+	}
+	// 2 older stale open unheld matters (4th and 5th -> dropped from Overview.Following).
+	for i := 1; i <= 2; i++ {
+		id := fmt.Sprintf("m-stale-old-%d", i)
+		ts := now - int64(72+i)*3600
+		db.Matters[id] = hqworkspace.Matter{
+			ID: id, Title: id, State: "open", CreatedAt: ts, UpdatedAt: ts, AssessmentAt: ts,
+		}
+	}
+
+	// 3 newer fresh held matters (fill Overview.OnHold Top-3).
+	for i := 1; i <= 3; i++ {
+		id := fmt.Sprintf("m-held-fresh-%d", i)
+		ts := now - int64(i*120)
+		db.Matters[id] = hqworkspace.Matter{
+			ID: id, Title: id, State: "open", CreatedAt: ts, UpdatedAt: ts, AssessmentAt: ts,
+			Responsibility: &hqworkspace.Responsibility{
+				StepID: "s1", Action: "wait", AuthorityRef: "events:1",
+				Hold: &hqworkspace.GoalHold{Kind: "external", SourceRef: "ci", Condition: "wait", NextCheck: now + 3600, Since: ts},
+			},
+		}
+	}
+	// 2 older closure-audit held matters (4th and 5th -> dropped from Overview.OnHold).
+	for i := 1; i <= 2; i++ {
+		id := fmt.Sprintf("m-audit-old-%d", i)
+		ts := now - int64(10+i)*86400
+		db.Matters[id] = hqworkspace.Matter{
+			ID: id, Title: id, State: "open", CreatedAt: ts, UpdatedAt: ts, AssessmentAt: ts,
+			Responsibility: &hqworkspace.Responsibility{
+				StepID: "s1", Action: "wait", AuthorityRef: "events:1",
+				Hold: &hqworkspace.GoalHold{Kind: "external", SourceRef: "ci", Condition: "wait", NextCheck: now + 3600, Since: ts, Extensions: 3},
+			},
+		}
+	}
+
+	// Terminal old matter -> must remain excluded.
+	oldTerm := now - 20*86400
+	db.Matters["m-completed-old"] = hqworkspace.Matter{
+		ID: "m-completed-old", Title: "Done", State: "completed", CreatedAt: oldTerm, UpdatedAt: oldTerm, AssessmentAt: oldTerm,
+	}
+
+	// Confirm BuildOverview itself actually hides the 4th+ matters (the blind spot).
+	ov := hqworkspace.BuildOverview(db, now)
+	if got := len(selectNeglectedMatters(ov, nil, now, 0)); got != 0 {
+		t.Fatalf("expected Top-3 BuildOverview to miss all 4 older neglected matters, got %d", got)
+	}
+
+	// Direct full-matter scan MUST catch all 4 older neglected matters (and skip terminal).
+	allDue := selectNeglectedMattersFromDB(db, nil, now, 0)
+	gotIDs := map[string]bool{}
+	for _, it := range allDue {
+		gotIDs[it.MatterID] = true
+	}
+	for _, want := range []string{"m-stale-old-1", "m-stale-old-2", "m-audit-old-1", "m-audit-old-2"} {
+		if !gotIDs[want] {
+			t.Errorf("selectNeglectedMattersFromDB missed %q; got %+v", want, gotIDs)
+		}
+	}
+	if len(allDue) != 4 {
+		t.Fatalf("selectNeglectedMattersFromDB len = %d, want 4 (%+v)", len(allDue), gotIDs)
+	}
+
+	// Cooldown suppresses a recently notified matter while keeping others due.
+	withCooldown := selectNeglectedMattersFromDB(db, map[string]int64{
+		"m-stale-old-1": now - 3600,
+	}, now, matterNeglectCooldown)
+	if len(withCooldown) != 3 {
+		t.Fatalf("withCooldown len = %d, want 3", len(withCooldown))
 	}
 }

@@ -211,3 +211,36 @@ func TestResourceWarnProbe_KeepsAWorsenedWarningAndOnlyAConfirmedHint(t *testing
 		})
 	}
 }
+
+// C2HQ-007: resourceWarnProbe and usageWarnProbe must check exact hqwake.ClassOf(line)
+// so unrelated wake classes whose summary mentions "resource·warn" or "usage·warn" are
+// never falsely dropped as superseded even when resources/usage are currently healthy.
+func TestC2HQ007_WarnProbesIgnoreUnrelatedWakeClassesMentioningWarnStrings(t *testing.T) {
+	// Machine is completely healthy -> a genuine resource·warn would be dropped.
+	answerResource(t, sampled(120, 40, ""))
+
+	unrelated := []string{
+		hqwake.Line(hqwake.ClassDone, "dev:0.0 (%7)", "fixed resource·warn probe bug"),
+		hqwake.Line(hqwake.ClassGoalChanged, "dev:0.0 (%7)", "harden usage·warn revalidation"),
+		hqwake.Line(hqwake.ClassWaiting, "dev:0.0 (%7)", "approve resource·warn & usage·warn PR"),
+		hqwake.Line(hqwake.ClassAsks, "dev:0.0 (%7)", "should usage·warn drop?"),
+		hqwake.Line(hqwake.ClassTick, "seq 1-5", "1 resource·warn · 1 usage·warn"),
+	}
+	for _, line := range unrelated {
+		if keep, out := resourceWarnProbe(line); !keep || out != line {
+			t.Errorf("resourceWarnProbe falsely modified/dropped unrelated line %q: keep=%v out=%q", line, keep, out)
+		}
+		if keep, out := usageWarnProbe(line); !keep || out != line {
+			t.Errorf("usageWarnProbe falsely modified/dropped unrelated line %q: keep=%v out=%q", line, keep, out)
+		}
+		if keep, out := probeForTest(line); !keep || out != line {
+			t.Errorf("probeForTest falsely modified/dropped unrelated line %q: keep=%v out=%q", line, keep, out)
+		}
+	}
+
+	// Sanity: a genuine resource·warn still drops when the machine is healthy.
+	realResource := resourceWarnLine(resource.Report{Machine: sampled(1, 99, "disk critical · 1GB free")})
+	if keep, _ := resourceWarnProbe(realResource); keep {
+		t.Fatalf("expected genuine resource·warn to drop on healthy machine")
+	}
+}

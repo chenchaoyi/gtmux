@@ -92,9 +92,11 @@ type CompactionReport struct {
 	ArchivedChanges          int      `json:"archived_changes"`
 	ArchivedReconciliations  int      `json:"archived_reconciliations"`
 	ArchivedAssessments      int      `json:"archived_assessments"`
+	PrunedProposals          int      `json:"pruned_proposals,omitempty"`
 	RemainingChanges         int      `json:"remaining_changes"`
 	RemainingReconciliations int      `json:"remaining_reconciliations"`
 	RemainingAssessments     int      `json:"remaining_assessments"`
+	RemainingProposals       int      `json:"remaining_proposals,omitempty"`
 	ManifestPath             string   `json:"manifest_path,omitempty"`
 	Shards                   []string `json:"shards,omitempty"`
 }
@@ -142,19 +144,24 @@ func (s *Store) Compact(now int64, policy CompactionPolicy) (CompactionReport, e
 		RemainingChanges:         len(d.Changes),
 		RemainingReconciliations: len(d.Reconciliations),
 		RemainingAssessments:     len(d.Assessments),
+		RemainingProposals:       len(d.Proposals),
 	}
-	if len(plan.changes) == 0 && len(plan.reconciliations) == 0 && len(plan.assessments) == 0 {
+	if len(plan.changes) == 0 && len(plan.reconciliations) == 0 && len(plan.assessments) == 0 && len(plan.prunedProposals) == 0 {
 		return rep, nil
 	}
 
-	archivesRoot := filepath.Join(s.dir, ArchivesDirName)
-	writtenShards, err := writeArchiveShards(archivesRoot, plan)
-	if err != nil {
-		return rep, err
-	}
-	manifestPath, err := updateArchiveManifest(archivesRoot, now, d.Revision, plan, writtenShards)
-	if err != nil {
-		return rep, err
+	var manifestPath string
+	var writtenShards []string
+	if len(plan.changes) > 0 || len(plan.reconciliations) > 0 || len(plan.assessments) > 0 {
+		archivesRoot := filepath.Join(s.dir, ArchivesDirName)
+		writtenShards, err = writeArchiveShards(archivesRoot, plan)
+		if err != nil {
+			return rep, err
+		}
+		manifestPath, err = updateArchiveManifest(archivesRoot, now, d.Revision, plan, writtenShards)
+		if err != nil {
+			return rep, err
+		}
 	}
 
 	// Prune only after every archive shard and manifest.json are synced on disk.
@@ -174,7 +181,10 @@ func (s *Store) Compact(now int64, policy CompactionPolicy) (CompactionReport, e
 	for _, a := range plan.assessments {
 		delete(d.Assessments, a.ID)
 	}
-	detail := fmt.Sprintf("changes=%d reconciliations=%d assessments=%d", len(plan.changes), len(plan.reconciliations), len(plan.assessments))
+	for _, pid := range plan.prunedProposals {
+		delete(d.Proposals, pid)
+	}
+	detail := fmt.Sprintf("changes=%d reconciliations=%d assessments=%d proposals=%d", len(plan.changes), len(plan.reconciliations), len(plan.assessments), len(plan.prunedProposals))
 	changed(&d, now, "compact", "", ArchivesDirName, detail)
 	if err := s.write(d, os.Rename); err != nil {
 		return rep, err
@@ -187,9 +197,11 @@ func (s *Store) Compact(now int64, policy CompactionPolicy) (CompactionReport, e
 		ArchivedChanges:          len(plan.changes),
 		ArchivedReconciliations:  len(plan.reconciliations),
 		ArchivedAssessments:      len(plan.assessments),
+		PrunedProposals:          len(plan.prunedProposals),
 		RemainingChanges:         len(d.Changes),
 		RemainingReconciliations: len(d.Reconciliations),
 		RemainingAssessments:     len(d.Assessments),
+		RemainingProposals:       len(d.Proposals),
 		ManifestPath:             manifestPath,
 		Shards:                   writtenShards,
 	}, nil
@@ -199,6 +211,30 @@ type compactionPlan struct {
 	changes         []Change
 	reconciliations []archivedReconciliationRecord
 	assessments     []archivedAssessmentRecord
+	prunedProposals []string
+}
+
+func isTerminalOrExpiredProposal(p Proposal, now int64) bool {
+	if p.ExpiresAt > 0 && now >= p.ExpiresAt {
+		return true
+	}
+	switch p.Status {
+	case ProposalStatusApproved, ProposalStatusDismissed, ProposalStatusAlwaysAllowed, ProposalStatusExpired:
+		return true
+	default:
+		return false
+	}
+}
+
+func proposalRetentionTimestamp(p Proposal) int64 {
+	ts := p.CreatedAt
+	if p.DecidedAt > ts {
+		ts = p.DecidedAt
+	}
+	if p.ExpiresAt > 0 && (p.Status == ProposalStatusExpired || p.DecidedAt == 0) && p.ExpiresAt > ts {
+		ts = p.ExpiresAt
+	}
+	return ts
 }
 
 func isTerminalReconciliationState(st string) bool {
@@ -332,6 +368,22 @@ func planCompaction(d Database, now int64, p CompactionPolicy) compactionPlan {
 	for _, c := range assList {
 		plan.assessments = append(plan.assessments, archivedAssessmentRecord{ID: c.id, Receipt: c.a})
 	}
+
+	// 4. Prune terminal or expired proposals older than the hot window (respecting MinProtectedAgeSec).
+	propCutoff := now - p.HotChangesMaxAgeSec
+	for id, prop := range d.Proposals {
+		if !isTerminalOrExpiredProposal(prop, now) {
+			continue
+		}
+		ts := proposalRetentionTimestamp(prop)
+		if ts > protectedCutoff && p.MinProtectedAgeSec > 0 {
+			continue
+		}
+		if ts <= propCutoff {
+			plan.prunedProposals = append(plan.prunedProposals, id)
+		}
+	}
+	sort.Strings(plan.prunedProposals)
 	return plan
 }
 

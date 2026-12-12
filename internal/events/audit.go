@@ -187,16 +187,20 @@ func batchTag(payload string) string {
 }
 
 // AuditWakeDropped journals one dropped wake line with its reason
-// (DropEvicted / DropUnconfirmed / DropSuperseded).
+// (DropEvicted / DropUnconfirmed / DropSuperseded / DropQueueFull / DropExpiredOffline).
 func AuditWakeDropped(reason, line string, now int64) {
 	id := auditAppend(Record{
 		Event:   AuditEventWakeDropped,
 		Summary: reason + ": " + auditLine(line, auditWakeMax),
 	}, now)
-	// Unconfirmed means the channel failed; eviction and supersession are choices.
+	// Unconfirmed means the channel failed; superseded and expired-offline are clean
+	// housekeeping; eviction and queue-full are capacity refusals.
 	outcome, key := diag.Refused, "reason"
-	if reason == DropUnconfirmed {
+	switch reason {
+	case DropUnconfirmed:
 		outcome, key = diag.Failed, "error"
+	case DropSuperseded, DropExpiredOffline:
+		outcome, key = diag.OK, "reason"
 	}
 	diag.For("hq").Act("act.wake.dropped", "system", "hq", outcome, "a wake was not delivered",
 		key, reason, "bytes", len(line), "op_id", id)

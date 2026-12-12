@@ -109,6 +109,8 @@ func diskHygieneSweep(now int64) {
 			return !strings.HasPrefix(file, "seen-")
 		})
 	}
+	// Prune stale per-matter neglect dedup markers older than 14 days.
+	_ = pruneDir(state.StorePath("matter-neglect"), markerMaxAge, noSizeCap, nowT, nil)
 	// Prune expired, unheld L2 action-lease metadata files under action-leases/.
 	pruneStaleActionLeases(nowT)
 	// 4) dead Codex frontend socket dirs, retired frontend receipts, and stale orphan

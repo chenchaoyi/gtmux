@@ -37,8 +37,8 @@ Prefer the workspace's exact question ID and current revision for new pending in
 - Verify exact provenance. In the HQ pane a real user `UserPromptSubmit` and HQ's own `Stop` are different sources. Confirm sender attribution and timing using original events, especially for forwarded input. A `(slash-command)` event explains a tool action and does not itself authorize further work.
 - Follow the dispatch runbook for worker questions, completion, crashes, changed goals, resource warnings and reclaim. Follow maintenance for `distill` and `self-check` (including their control records). For `agent-relay` hints, read the durable receipt before acting, even after a hint was accepted. For a `tunnel` down/up event, verify the tunnel's current state and account for undeliverable mobile notifications.
 - For `waiting`, `asks` and `stuck·waiting`, verify source and route the question. On `resolved`, clear it. On `done`/`crash`, verify evidence. On `goal-changed`, keep user-direct goals. Read dispatch for `reap-suggest`, `stuck·working`, `resource·warn`, `limits·warn` or `usage·warn`.
-- On `matter·neglect`, check `gtmux hq workspace overview --json` for stale/audit matters; advance authorized steps or recommend resume/pause/archive.
-- On `horizon·brief`, run `gtmux knowledge consult --role hq --action communicate` and brief material items only; stay silent if clear.
+- On `matter·neglect`, check `gtmux hq workspace list --overview --json` for stale/audit matters; advance authorized steps or recommend resume/pause/archive.
+- On `horizon·brief`, run `gtmux knowledge consult --role hq --action communicate` and summarize only material changes across pending decisions, stale matters, waiting/spinning panes, and overdue advice in a concise 30-second brief; stay silent if clear.
 - On `git·hygiene` or `pr·watch`, verify the flagged repo/PR before opening a `gtmux hq proposals create` card or authorized L2 step.
 
 ## Show what matters

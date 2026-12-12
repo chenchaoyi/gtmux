@@ -1,6 +1,7 @@
 package hqnudge
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -120,5 +122,81 @@ func TestCollapseStaleOnStartAuditsAndPreservesProtected(t *testing.T) {
 	}
 	if audited != len(expiredTransient) {
 		t.Errorf("audited DropExpiredOffline records = %d, want %d", audited, len(expiredTransient))
+	}
+}
+
+// C2HQ-008: Proactive standing wake classes (matter·neglect, horizon·brief, git·hygiene,
+// pr·watch, stuck·working) collapse when offline-expired, and neither CollapseStaleOnStart
+// nor retireObsoleteRetries emits duplicate diag.Refused wake logs.
+func TestC2HQ008_OfflineCollapseProactiveClassesAndCleanDiagOutcomes(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	if err := state.MkdirAll(queueDir(), 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	nowSec := int64(1_800_000_000)
+	nowNano := nowSec * int64(time.Second)
+	expiredNano := nowNano - int64(3*time.Hour)
+
+	proactive := []string{
+		hqwake.Line(hqwake.ClassMatterNeglect, "2 matter(s)", "m1(stale)"),
+		hqwake.Line(hqwake.ClassHorizonBrief, "morning", "stale-matters:2"),
+		hqwake.Line(hqwake.ClassGitHygiene, "1 finding(s)", "dirty worktree"),
+		hqwake.Line(hqwake.ClassPRWatch, "1 PR finding(s)", "CI red"),
+		hqwake.Line(hqwake.ClassStuckWorking, "dev:0.0 (%9)", "working 25m"),
+	}
+	for i, line := range proactive {
+		name := fmt.Sprintf("%019d-100-p%d.p%d.txt", expiredNano+int64(i+1), i, hqwake.PriorityOf(line))
+		if err := state.WritePrivateFile(filepath.Join(queueDir(), name), []byte(line)); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got := CollapseStaleOnStart(nowNano, 2*time.Hour)
+	if got != len(proactive) {
+		t.Fatalf("CollapseStaleOnStart collapsed %d proactive wakes, want %d", got, len(proactive))
+	}
+
+	// Also exercise retireObsoleteRetries for superseded retries.
+	baseRetry := fmt.Sprintf("%019d-100-op99.p1.k-done-_9.txt", nowNano)
+	retryFile := retryName(baseRetry, retryState{Number: 1, At: nowNano, Target: strings.Repeat("a", 32)})
+	if err := state.WritePrivateFile(filepath.Join(queueDir(), retryFile), []byte(hqwake.Line(hqwake.ClassDone, "%9", "old retry"))); err != nil {
+		t.Fatal(err)
+	}
+	retireObsoleteRetries(".k-done-_9", nowNano)
+
+	b, err := os.ReadFile(filepath.Join(state.LogsDir(), time.Now().Format("2006-01-02")+".jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	expiredOK := 0
+	supersededOK := 0
+	for _, raw := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		if raw == "" {
+			continue
+		}
+		var rec diag.Entry
+		if err := json.Unmarshal([]byte(raw), &rec); err != nil {
+			t.Fatalf("unmarshal log line %q: %v", raw, err)
+		}
+		reason, _ := rec.Attrs["reason"].(string)
+		if reason == events.DropExpiredOffline {
+			if rec.Outcome != diag.OK {
+				t.Errorf("expired-offline emitted non-OK diag record: %s", raw)
+			}
+			expiredOK++
+		}
+		if reason == events.DropSuperseded {
+			if rec.Outcome != diag.OK {
+				t.Errorf("superseded emitted non-OK diag record: %s", raw)
+			}
+			supersededOK++
+		}
+	}
+	if expiredOK != len(proactive) {
+		t.Errorf("expected exactly %d clean expired-offline diag records (no duplicates), got %d", len(proactive), expiredOK)
+	}
+	if supersededOK != 1 {
+		t.Errorf("expected exactly 1 clean superseded diag record (no duplicates), got %d", supersededOK)
 	}
 }

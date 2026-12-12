@@ -74,9 +74,12 @@ and optional matter; report needs id/kind/body and optional matter/reply_to/stat
 Reports return projection:pending-reconciliation; state is a proposal, never a transition.
 update with body or state requires the nonzero current matter revision; resolve current questions explicitly first.
 reconcile lists due observations and assessment receipts without consuming or executing them.
-claim needs observation_id; assess needs id/observation_id/generation/matter/revision/decision/body.
-Ordinary decisions are noted|no-followup|transition|deferred|conflict|responsibility.
-Unassigned or ambiguous triage needs a review_ref citation and handoff, no-followup or deferred.
+claim needs observation_id; assess needs id/observation_id/generation/decision/body (plus matter/revision when required).
+Decisions depend on observation.kind:
+  - triage-unassigned:* / triage-ambiguous:*: requires review_ref; supports handoff (needs current matter/revision), or no-followup / deferred (must omit matter and revision).
+  - relay-inbox / relay-fetched: allows no-followup (reviewed unbound inbox receipt), noted, deferred, or conflict; must NOT pass review_ref or handoff.
+  - ordinary assigned relay-report/messages/events: use noted|transition|deferred|conflict (no no-followup, no review_ref/handoff).
+  - goal-followup: ordinary goal follow-up assessment (responsibility, transition, or deferred; noted/conflict only when nothing is owed; no no-followup or review_ref/handoff).
 Handoff needs an exact execution association, current matter and revision. Its handoff_id identifies
 the goal follow-up. It does not grant authority. Deferred needs future next_check; transition needs state.
 responsibility is an explicit current-revision HQ decision, only on a goal-followup observation.
@@ -125,6 +128,10 @@ func cmdHQWorkspace(args []string) int {
 	stdin := false
 	overview := false
 	stored := false
+	if verb == "overview" {
+		verb = "list"
+		overview = true
+	}
 	rest := []string{}
 	badFlag := func(en, zh string) int {
 		i18n.Sae("gtmux hq workspace: "+en, "gtmux hq workspace："+zh)

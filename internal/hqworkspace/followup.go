@@ -695,11 +695,9 @@ func (s *Store) EvaluateHoldTriggers(now int64, eval func(m Matter, h GoalHold) 
 			r := *m.Responsibility
 			r.Hold = &h
 			m.Responsibility = &r
-			m.UpdatedAt = now
-			m.Revision++
-			d.Matters[item.matterID] = m
-			d.Revision++
 			changed(d, now, "hold-trigger-fired", m.ID, h.TriggerKind, item.evidence)
+			saveMatter(d, m, now)
+			syncGoal(d, d.Matters[m.ID], now)
 			firedCount++
 		}
 		return nil

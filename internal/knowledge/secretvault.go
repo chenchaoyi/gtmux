@@ -484,14 +484,33 @@ func VaultStatus() VaultStatusReport {
 }
 
 // InitVault initializes a fresh X25519 vault key if none exists yet.
+// It fails closed if loadVaultIdentity returns a non-not-found error (for example
+// a locked Keychain or corrupt keyfile), if .vault.pub exists or cannot be read,
+// or if the ledger already contains encrypted entries.
 func InitVault() (VaultStatusReport, bool, error) {
 	var created bool
 	err := withKnowledgeLock(func() error {
-		if _, _, err := loadVaultIdentity(); err == nil {
+		if id, _, err := loadVaultIdentity(); err == nil {
+			if _, statErr := os.Stat(vaultPubPath()); errors.Is(statErr, os.ErrNotExist) {
+				_ = state.MkdirAll(Dir(), 0o700)
+				_ = writeVaultFile(vaultPubPath(), []byte(id.Recipient().String()+"\n"))
+			}
 			return nil
+		} else if !errors.Is(err, ErrVaultKeyUnavailable) {
+			return err
 		}
-		if b, err := os.ReadFile(vaultPubPath()); err == nil && strings.TrimSpace(string(b)) != "" {
+		if b, err := os.ReadFile(vaultPubPath()); err == nil {
+			if strings.TrimSpace(string(b)) == "" {
+				return fmt.Errorf("corrupt vault public key at %s: empty", vaultPubPath())
+			}
 			return fmt.Errorf("vault public key already exists at %s, but private key is unreachable; import your recovery key with `gtmux knowledge vault import-key`", vaultPubPath())
+		} else if !os.IsNotExist(err) {
+			return fmt.Errorf("read vault public key %s: %w", vaultPubPath(), err)
+		}
+		if _, hasEnc, err := firstEncryptedBodyInLedger(); err != nil {
+			return fmt.Errorf("inspect ledger before initializing vault: %w", err)
+		} else if hasEnc {
+			return fmt.Errorf("ledger already contains encrypted entries, but vault key is unavailable; import your recovery key with `gtmux knowledge vault import-key`")
 		}
 		id, err := age.GenerateX25519Identity()
 		if err != nil {

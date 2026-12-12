@@ -66,7 +66,7 @@ var currentResource = radar.CurrentResource
 // what a healthy machine looks like: it used to drop a live alarm, and a recovered red
 // was delivered as red (%12, 2026-10-06).
 func resourceWarnProbe(line string) (bool, string) {
-	if !strings.Contains(line, hqwake.ClassResourceWarn) {
+	if hqwake.ClassOf(line) != hqwake.ClassResourceWarn {
 		return true, line // not ours
 	}
 	rep := currentResource()
@@ -119,7 +119,7 @@ var wakePaneRe = regexp.MustCompile(`\((%\d+)\)`)
 // so every step that cannot be established with certainty delivers: no pane id in the
 // line, no session recorded for that pane, no usage snapshot — all pass through.
 func usageWarnProbe(line string) (bool, string) {
-	if !strings.Contains(line, hqwake.ClassUsageWarn) {
+	if hqwake.ClassOf(line) != hqwake.ClassUsageWarn {
 		return true, line // not ours
 	}
 	head, stale, ok := splitWakeTail(line)

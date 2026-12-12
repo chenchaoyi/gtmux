@@ -3,6 +3,7 @@ package hqworkspace
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -150,5 +151,147 @@ func TestSCV002OverviewDecisionsBlockingCountNotCappedAtThree(t *testing.T) {
 	}
 	if ov.Decisions.BlockingCount != 5 || ov.Decisions.SuggestionsCount != 2 || ov.Decisions.TotalCount != 7 {
 		t.Fatalf("expected Decisions={5,2,7}, got %+v", ov.Decisions)
+	}
+}
+
+// C2HQ-008: Proposals refuse duplicate IDs, enforce byte-length caps, record contiguous
+// Changes entries, and prune old terminal/expired proposals during Store.Compact.
+func TestC2HQ008_ProposalDuplicateCapsChangesAndCompaction(t *testing.T) {
+	store := New(t.TempDir())
+	now := int64(1_800_000_000)
+
+	// Length caps in ValidateProposalInput.
+	base := ProposalInput{
+		Category:       ProposalCategoryHygiene,
+		Summary:        "Clean merged branch",
+		WhyNow:         "Merged 2d ago",
+		ProposedAction: "git branch -d old",
+	}
+	oversized := []struct {
+		name string
+		mut  func(*ProposalInput)
+	}{
+		{"id", func(in *ProposalInput) { in.ID = strings.Repeat("a", MaxProposalIDBytes+1) }},
+		{"project", func(in *ProposalInput) { in.Project = strings.Repeat("p", MaxProposalRefFieldBytes+1) }},
+		{"summary", func(in *ProposalInput) { in.Summary = strings.Repeat("s", MaxProposalSummaryBytes+1) }},
+		{"why_now", func(in *ProposalInput) { in.WhyNow = strings.Repeat("w", MaxProposalDetailBytes+1) }},
+		{"proposed_action", func(in *ProposalInput) { in.ProposedAction = strings.Repeat("x", MaxProposalDetailBytes+1) }},
+		{"evidence_count", func(in *ProposalInput) {
+			in.EvidenceRefs = make([]string, MaxProposalEvidenceRefs+1)
+			for i := range in.EvidenceRefs {
+				in.EvidenceRefs[i] = fmt.Sprintf("ref:%d", i)
+			}
+		}},
+		{"evidence_len", func(in *ProposalInput) { in.EvidenceRefs = []string{strings.Repeat("e", MaxProposalEvidenceBytes+1)} }},
+	}
+	for _, tc := range oversized {
+		in := base
+		tc.mut(&in)
+		if err := ValidateProposalInput(in); err == nil {
+			t.Errorf("ValidateProposalInput accepted oversized %s", tc.name)
+		}
+	}
+
+	// Duplicate ID must fail with ErrConflict without overwriting existing proposal.
+	first, err := store.CreateProposal(ProposalInput{
+		ID:             "prop-fixed-1",
+		Category:       ProposalCategoryHygiene,
+		Summary:        "Original summary",
+		WhyNow:         "Original why",
+		ProposedAction: "echo first",
+	}, now-10*86400)
+	if err != nil {
+		t.Fatalf("first CreateProposal: %v", err)
+	}
+	if _, err := store.CreateProposal(ProposalInput{
+		ID:             "prop-fixed-1",
+		Category:       ProposalCategoryMomentum,
+		Summary:        "Overwrite attempt",
+		WhyNow:         "Should fail",
+		ProposedAction: "echo second",
+	}, now-9*86400); !errors.Is(err, ErrConflict) {
+		t.Fatalf("duplicate CreateProposal err = %v, want ErrConflict", err)
+	}
+	d, err := store.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Proposals[first.ID].Summary != "Original summary" {
+		t.Fatalf("duplicate CreateProposal overwrote original: %+v", d.Proposals[first.ID])
+	}
+
+	// Dismiss the old proposal (>7d ago) and add an expired old proposal, a recent
+	// dismissed proposal (<24h), an active open proposal, and an active deferred proposal.
+	if _, err := store.ActProposal(ProposalActInput{ID: first.ID, Action: ProposalActionDismiss, Reason: "old"}, now-9*86400); err != nil {
+		t.Fatalf("dismiss old: %v", err)
+	}
+	if _, err := store.CreateProposal(ProposalInput{
+		ID: "prop-expired-old", Category: ProposalCategoryNeglect,
+		Summary: "Old expired", WhyNow: "stale", ProposedAction: "archive",
+		ExpiresAt: now - 8*86400,
+	}, now-15*86400); err != nil {
+		t.Fatalf("create old expired: %v", err)
+	}
+	if _, err := store.CreateProposal(ProposalInput{
+		ID: "prop-recent-dismissed", Category: ProposalCategoryHygiene,
+		Summary: "Recent dismissed", WhyNow: "now", ProposedAction: "noop",
+	}, now-3600); err != nil {
+		t.Fatalf("create recent dismissed: %v", err)
+	}
+	if _, err := store.ActProposal(ProposalActInput{ID: "prop-recent-dismissed", Action: ProposalActionDismiss}, now-1800); err != nil {
+		t.Fatalf("dismiss recent: %v", err)
+	}
+	if _, err := store.CreateProposal(ProposalInput{
+		ID: "prop-active-open", Category: ProposalCategoryMomentum,
+		Summary: "Active open", WhyNow: "now", ProposedAction: "go",
+		ExpiresAt: now + 86400,
+	}, now-12*86400); err != nil {
+		t.Fatalf("create active open: %v", err)
+	}
+	if _, err := store.CreateProposal(ProposalInput{
+		ID: "prop-active-deferred", Category: ProposalCategoryMomentum,
+		Summary: "Active deferred", WhyNow: "now", ProposedAction: "later",
+		ExpiresAt: now + 86400,
+	}, now-12*86400); err != nil {
+		t.Fatalf("create active deferred: %v", err)
+	}
+	if _, err := store.ActProposal(ProposalActInput{ID: "prop-active-deferred", Action: ProposalActionDefer, DeferSec: 7200}, now-10*86400); err != nil {
+		t.Fatalf("defer active: %v", err)
+	}
+
+	// Verify contiguous Changes recorded for every proposal create/act.
+	beforeCompact, err := store.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, ch := range beforeCompact.Changes {
+		if ch.Seq != uint64(i+1) {
+			t.Fatalf("Changes[%d].Seq = %d, want contiguous %d", i, ch.Seq, i+1)
+		}
+	}
+	if uint64(len(beforeCompact.Changes)) != beforeCompact.Revision {
+		t.Fatalf("len(Changes)=%d != Revision=%d", len(beforeCompact.Changes), beforeCompact.Revision)
+	}
+
+	rep, err := store.Compact(now, DefaultCompactionPolicy())
+	if err != nil {
+		t.Fatalf("Compact: %v", err)
+	}
+	if !rep.Compacted || rep.PrunedProposals != 2 {
+		t.Fatalf("Compact report = %+v, want Compacted=true PrunedProposals=2", rep)
+	}
+	afterCompact, err := store.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, gone := range []string{"prop-fixed-1", "prop-expired-old"} {
+		if _, ok := afterCompact.Proposals[gone]; ok {
+			t.Errorf("old terminal/expired proposal %s should have been pruned", gone)
+		}
+	}
+	for _, keep := range []string{"prop-recent-dismissed", "prop-active-open", "prop-active-deferred"} {
+		if _, ok := afterCompact.Proposals[keep]; !ok {
+			t.Errorf("active or recent proposal %s must survive compaction", keep)
+		}
 	}
 }

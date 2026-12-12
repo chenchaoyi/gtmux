@@ -96,7 +96,6 @@ func CollapseStaleOnStart(nowNano int64, maxAge time.Duration) int {
 			continue
 		}
 		events.AuditWakeDropped(events.DropExpiredOffline, line, nowSec)
-		wakeStage("act.wake.dropped", path, "", diag.Refused, events.DropExpiredOffline)
 		collapsed++
 		byClass[hqwake.ClassOf(line)]++
 	}
@@ -131,7 +130,12 @@ func isCollapsibleOfflineWake(line string) bool {
 		hqwake.ClassReapSuggest,
 		hqwake.ClassResourceWarn,
 		hqwake.ClassLimitsWarn,
-		hqwake.ClassUsageWarn:
+		hqwake.ClassUsageWarn,
+		hqwake.ClassMatterNeglect,
+		hqwake.ClassHorizonBrief,
+		hqwake.ClassGitHygiene,
+		hqwake.ClassPRWatch,
+		hqwake.ClassStuckWorking:
 		return true
 	}
 	return false

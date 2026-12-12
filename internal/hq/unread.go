@@ -345,7 +345,7 @@ func unreadSensorFor(pane string, now int64) {
 	cfg := hqwake.Load()
 	v, next := unreadDecide(now, latest, wm, readUnreadState(),
 		cfg.UnreadDebounceSec, cfg.UnreadRepeatSec)
-	if v == unreadEvaluate && hqnudge.Pending() {
+	if v == unreadEvaluate && hqnudge.PendingFor(pane) {
 		// A knock is already queued and has not landed (a half-typed draft, a pane in
 		// copy-mode). Adding a second line tells HQ nothing new — it will pull when the
 		// first one lands. State is deliberately left untouched, so this fires immediately

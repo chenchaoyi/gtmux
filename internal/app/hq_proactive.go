@@ -158,12 +158,21 @@ func hqProposalCreateWithAdvice(in hqworkspace.ProposalInput, now int64) (hqwork
 	if err := hqworkspace.ValidateProposalInput(in); err != nil {
 		return hqworkspace.Proposal{}, err
 	}
+	createdAdviceID := ""
 	if strings.TrimSpace(in.AdviceID) == "" {
 		if advID, err := advice.GiveWithHarm(in.Summary, in.WhyNow, in.Category, in.HarmTier, now); err == nil && advID != "" {
 			in.AdviceID = advID
+			createdAdviceID = advID
 		}
 	}
-	return workspaceStore().CreateProposal(in, now)
+	prop, err := workspaceStore().CreateProposal(in, now)
+	if err != nil {
+		if createdAdviceID != "" {
+			_, _ = advice.MarkIfOpen(createdAdviceID, advice.Moot, "proposal creation failed", now)
+		}
+		return hqworkspace.Proposal{}, err
+	}
+	return prop, nil
 }
 
 func hqProposalActWithFeedback(req server.HQProposalActRequest, now int64) (hqProposalActResult, error) {

@@ -130,3 +130,51 @@ func TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard(t *testing
 		}
 	}
 }
+
+// C2HQ-001 & C2HQ-003: Playbook v87 replaces phantom workspace overview command, fixes
+// the `driver` -> `drive` typo, documents the observation.kind assess matrix in both
+// EN and ZH, and closes EN/ZH parity gaps in startup.md and maintenance.md.
+func TestC2HQ001_003_PlaybookV87CommandContractAndParity(t *testing.T) {
+	if hqPlaybookVersion < 87 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 87", hqPlaybookVersion)
+	}
+	for _, lang := range []string{"en", "zh"} {
+		startupDoc := playbookText(lang, "startup.md")
+		if !strings.Contains(startupDoc, "`gtmux hq workspace list --overview --json`") {
+			t.Errorf("playbook %s/startup.md missing `gtmux hq workspace list --overview --json`", lang)
+		}
+		if strings.Contains(startupDoc, "workspace overview") {
+			t.Errorf("playbook %s/startup.md still contains phantom `workspace overview` command", lang)
+		}
+		wsDoc := playbookText(lang, "workspace.md")
+		if strings.Contains(wsDoc, "`driver`") {
+			t.Errorf("playbook %s/workspace.md still contains `driver` typo instead of `drive`", lang)
+		}
+		for _, token := range []string{
+			"`drive`",
+			"`observation.kind`",
+			"`triage-unassigned:*`",
+			"`triage-ambiguous:*`",
+			"`relay-inbox`",
+			"`relay-fetched`",
+			"`relay-report`",
+			"`goal-followup`",
+		} {
+			if !strings.Contains(wsDoc, token) {
+				t.Errorf("playbook %s/workspace.md missing %s", lang, token)
+			}
+		}
+	}
+	enStartup := playbookText("en", "startup.md")
+	for _, token := range []string{"30-second", "pending decisions", "stale matters", "waiting/spinning panes", "overdue advice"} {
+		if !strings.Contains(enStartup, token) {
+			t.Errorf("playbook en/startup.md missing horizon brief parity token %q", token)
+		}
+	}
+	enMaint := playbookText("en", "maintenance.md")
+	for _, token := range []string{"same-scope overlap", ">90d unreinforced drift"} {
+		if !strings.Contains(enMaint, token) {
+			t.Errorf("playbook en/maintenance.md missing preference-drift parity token %q", token)
+		}
+	}
+}

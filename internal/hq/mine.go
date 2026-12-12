@@ -120,18 +120,27 @@ func runMinePass(o mine.Options) (mine.Report, error) {
 	return runMinePassWithCap(o, 0)
 }
 
+// appendMinedCandidate appends one mined candidate to the knowledge spool.
+// A variable so tests can inject spool write failures.
+var appendMinedCandidate = knowledge.AppendCandidate
+
 func runMinePassWithCap(o mine.Options, candidateCap int) (mine.Report, error) {
 	o.MachineHeads = machineHeads()
+	if !o.DryRun {
+		o.OnCandidates = func(rep mine.Report) error {
+			candidates := capAutoMinedCandidates(rep.Candidates, candidateCap)
+			seq := events.CurrentSeq()
+			for _, c := range candidates {
+				if err := appendMinedCandidate(spoolFromMined(c, rep.At, seq)); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}
 	rep, err := mine.Run(mineDir(), o)
 	if err != nil || o.DryRun {
 		return rep, err
-	}
-	candidates := capAutoMinedCandidates(rep.Candidates, candidateCap)
-	seq := events.CurrentSeq()
-	for _, c := range candidates {
-		if err := knowledge.AppendCandidate(spoolFromMined(c, rep.At, seq)); err != nil {
-			return rep, err
-		}
 	}
 	// A recurring error the ledger already holds keeps counting on its entry: the miner
 	// reports the increment, the ledger's `hit` op records it. A signature nobody filed

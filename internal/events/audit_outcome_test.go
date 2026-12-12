@@ -1,9 +1,15 @@
 package events
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
+	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 // A refusal is not a failure. The draft guard declining to type into a pane that holds
@@ -36,5 +42,51 @@ func TestSendOutcomeKeepsItsSentences(t *testing.T) {
 	}
 	if out, msg := sendOutcome("landed"); out != diag.OK || msg != "typed into a pane" {
 		t.Errorf("landed → %q, %q", out, msg)
+	}
+}
+
+// C2HQ-008: AuditWakeDropped logs routine supersession and offline expiry at diag.OK,
+// capacity drops at diag.Refused, and unconfirmed channel failure at diag.Failed.
+func TestC2HQ008_AuditWakeDroppedOutcomes(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().Unix()
+
+	wantByReason := map[string]string{
+		DropSuperseded:     diag.OK,
+		DropExpiredOffline: diag.OK,
+		DropEvicted:        diag.Refused,
+		DropQueueFull:      diag.Refused,
+		DropUnconfirmed:    diag.Failed,
+	}
+	for reason := range wantByReason {
+		AuditWakeDropped(reason, "» · gtmux·tick │ test "+reason, now)
+	}
+
+	b, err := os.ReadFile(filepath.Join(state.LogsDir(), time.Now().Format("2006-01-02")+".jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		if line == "" {
+			continue
+		}
+		var rec diag.Entry
+		if err := json.Unmarshal([]byte(line), &rec); err != nil {
+			t.Fatalf("unmarshal log line %q: %v", line, err)
+		}
+		if rec.Event != "act.wake.dropped" {
+			continue
+		}
+		key, _ := rec.Attrs["reason"].(string)
+		if key == "" {
+			key, _ = rec.Attrs["error"].(string)
+		}
+		seen[key] = rec.Outcome
+	}
+	for reason, want := range wantByReason {
+		if got := seen[reason]; got != want {
+			t.Errorf("AuditWakeDropped(%q) outcome = %q, want %q (seen=%v)", reason, got, want, seen)
+		}
 	}
 }

@@ -295,7 +295,7 @@ func deliverKeyedAt(x io, pane, key, msg string, dueNano int64) {
 // queued nudge lands even with no further Deliver call. No-op on a drafted box or an
 // empty queue.
 func Drain(pane string) {
-	if pane != "" && (hasPending() || hasConfirmedLegacyAttempt(prod, pane)) {
+	if pane != "" && (hasPendingFor(prod, pane) || hasConfirmedLegacyAttempt(prod, pane)) {
 		withHQInput(func() { drain(prod, pane) })
 	}
 }
@@ -315,14 +315,14 @@ func withHQInput(work func()) {
 }
 
 func drain(x io, pane string) {
-	if pane == "" || (!hasPending() && !hasConfirmedLegacyAttempt(x, pane)) {
+	if pane == "" || (!hasPendingFor(x, pane) && !hasConfirmedLegacyAttempt(x, pane)) {
 		return // cheap gate: skip the capture/sleep when nothing is queued
 	}
 	defer hqpane.CacheScope()()
 	if !agentUp(x, pane) {
 		return // held until the agent holds the pane (agentUp)
 	}
-	if wakeBusy(x, pane) && !hasActiveRecoveryState() {
+	if wakeBusy(x, pane) && !hasActiveRecoveryState(x, pane) {
 		return // avoid holding hqinput across two-frame boxEmpty while HQ is mid-turn with nothing to settle
 	}
 	repairStranded(x, pane)               // a stranded batch is finished BEFORE the draft-guard sees it
@@ -334,10 +334,14 @@ func drain(x io, pane string) {
 	}
 }
 
+// findHQPane resolves the active HQ pane on demand when legacy-uncertain files exist.
+// A variable so tests can stand in for hqpane.Find without a live tmux server.
+var findHQPane = hqpane.Find
+
 // hasActiveRecoveryState reports whether any in-flight claim, parked draft,
-// rescuable attempt, native intent, or repair state requires settlement even
-// while HQ is busy executing a turn.
-func hasActiveRecoveryState() bool {
+// rescuable attempt for the active HQ pane/target, native intent, or repair state
+// requires settlement even while HQ is busy executing a turn.
+func hasActiveRecoveryState(x io, pane string) bool {
 	queue := readQueue()
 	for _, e := range queue {
 		n := e.Name()
@@ -345,7 +349,7 @@ func hasActiveRecoveryState() bool {
 			return true
 		}
 	}
-	if hasActionableLegacyAttempt(queue) {
+	if hasActionableLegacyAttempt(x, pane, queue) {
 		return true
 	}
 	entries, err := os.ReadDir(nativeIntentDir())
@@ -365,11 +369,17 @@ func hasActiveRecoveryState() bool {
 // Pending reports whether any nudge is queued behind a draft. Cheap (a dir scan, no
 // tmux) so callers can gate the more expensive Drain (which captures the pane) on it.
 // A stranded claim counts as pending — otherwise the gate would hide the very entries
-// the orphan reclaim exists to rescue. Terminal/exhausted .legacy-uncertain files do
-// not count as pending so they cannot suppress the unread sensor or spin drain.
-func Pending() bool { return hasPending() }
+// the orphan reclaim exists to rescue. Terminal/exhausted or dead-session
+// .legacy-uncertain files do not count as pending so they cannot suppress the unread
+// sensor or spin drain.
+func Pending() bool { return hasPendingFor(prod, "") }
 
-func hasPending() bool {
+// PendingFor reports whether any nudge or actionable legacy attempt for pane is pending.
+func PendingFor(pane string) bool { return hasPendingFor(prod, pane) }
+
+func hasPending() bool { return hasPendingFor(prod, "") }
+
+func hasPendingFor(x io, pane string) bool {
 	queue := readQueue()
 	hasLegacyUncertain := false
 	for _, e := range queue {
@@ -381,7 +391,13 @@ func hasPending() bool {
 			hasLegacyUncertain = true
 		}
 	}
-	return hasLegacyUncertain && hasActionableLegacyAttempt(queue)
+	if !hasLegacyUncertain {
+		return false
+	}
+	if pane == "" {
+		pane = findHQPane()
+	}
+	return hasActionableLegacyAttempt(x, pane, queue)
 }
 
 // readQueue is used by the active producers and drainer. Health inspection

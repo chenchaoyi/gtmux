@@ -22,11 +22,23 @@ import (
 //	errors.json  — signature → count, distinct sessions, first/last seen, emitted-at
 //	passes.jsonl — one line per pass
 type ledger struct {
-	Sources  map[string]sourceMark
-	Emitted  map[string]bool
-	Errors   map[string]*errorTally
-	Projects map[string]*projectTally
-	Passes   []passMark
+	Sources      map[string]sourceMark
+	Emitted      map[string]bool
+	EmittedOrder []string
+	Errors       map[string]*errorTally
+	Projects     map[string]*projectTally
+	Passes       []passMark
+}
+
+func (l *ledger) markEmitted(id string) {
+	if id == "" || l.Emitted[id] {
+		return
+	}
+	if l.Emitted == nil {
+		l.Emitted = map[string]bool{}
+	}
+	l.Emitted[id] = true
+	l.EmittedOrder = append(l.EmittedOrder, id)
 }
 
 type projectTally struct {
@@ -76,7 +88,7 @@ func loadLedger(dir string) (*ledger, error) {
 		return nil, err
 	}
 	for _, id := range ids {
-		l.Emitted[id] = true
+		l.markEmitted(id)
 	}
 	if err := readJSON(filepath.Join(dir, "errors.json"), &l.Errors); err != nil {
 		return nil, err
@@ -132,38 +144,68 @@ func lockMineDir(dir string) (func(), error) {
 }
 
 func (l *ledger) boundedEmittedIDs() []string {
+	ordered := make([]string, 0, len(l.Emitted))
+	seen := make(map[string]bool, len(l.Emitted))
+	for _, id := range l.EmittedOrder {
+		if l.Emitted[id] && !seen[id] {
+			seen[id] = true
+			ordered = append(ordered, id)
+		}
+	}
+	if len(seen) < len(l.Emitted) {
+		var extra []string
+		for id := range l.Emitted {
+			if !seen[id] {
+				extra = append(extra, id)
+			}
+		}
+		sort.Strings(extra)
+		ordered = append(ordered, extra...)
+	}
+
 	var activeErrIDs []string
 	var otherIDs []string
-	for id := range l.Emitted {
+	for _, id := range ordered {
 		if e, ok := l.Errors[id]; ok && e.EmittedAt != 0 {
 			activeErrIDs = append(activeErrIDs, id)
 		} else {
 			otherIDs = append(otherIDs, id)
 		}
 	}
-	sort.Strings(activeErrIDs)
-	sort.Strings(otherIDs)
-	if len(activeErrIDs)+len(otherIDs) > maxEmittedIDs {
-		keepOther := maxEmittedIDs - len(activeErrIDs)
-		if keepOther <= 0 {
-			otherIDs = nil
-			if len(activeErrIDs) > maxEmittedIDs {
-				activeErrIDs = activeErrIDs[len(activeErrIDs)-maxEmittedIDs:]
-			}
-		} else if len(otherIDs) > keepOther {
-			otherIDs = otherIDs[len(otherIDs)-keepOther:]
-		}
-		l.Emitted = make(map[string]bool, len(activeErrIDs)+len(otherIDs))
-		for _, id := range activeErrIDs {
-			l.Emitted[id] = true
-		}
+	if len(ordered) <= maxEmittedIDs {
+		l.EmittedOrder = ordered
+		return ordered
+	}
+
+	dropped := map[string]bool{}
+	keepOther := maxEmittedIDs - len(activeErrIDs)
+	if keepOther <= 0 {
 		for _, id := range otherIDs {
-			l.Emitted[id] = true
+			dropped[id] = true
+		}
+		if len(activeErrIDs) > maxEmittedIDs {
+			for _, id := range activeErrIDs[:len(activeErrIDs)-maxEmittedIDs] {
+				dropped[id] = true
+			}
+		}
+	} else if len(otherIDs) > keepOther {
+		for _, id := range otherIDs[:len(otherIDs)-keepOther] {
+			dropped[id] = true
 		}
 	}
-	ids := append(activeErrIDs, otherIDs...)
-	sort.Strings(ids)
-	return ids
+
+	kept := make([]string, 0, maxEmittedIDs)
+	nextEmitted := make(map[string]bool, maxEmittedIDs)
+	for _, id := range ordered {
+		if dropped[id] {
+			continue
+		}
+		kept = append(kept, id)
+		nextEmitted[id] = true
+	}
+	l.Emitted = nextEmitted
+	l.EmittedOrder = kept
+	return kept
 }
 
 func (l *ledger) save(dir string) error {

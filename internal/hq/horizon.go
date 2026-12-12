@@ -119,8 +119,7 @@ func horizonBriefSweep(now time.Time, gather func() []radar.Pane) {
 
 	var c horizonCounts
 	if db, err := hqworkspace.New(state.HQHome()).Read(); err == nil && len(db.Matters) > 0 {
-		ov := hqworkspace.BuildOverview(db, nowSec)
-		c.StaleMatters = len(selectNeglectedMatters(ov, nil, nowSec, 0))
+		c.StaleMatters = len(selectNeglectedMattersFromDB(db, nil, nowSec, 0))
 	}
 	for _, p := range gather() {
 		if p.PaneID == hq {
