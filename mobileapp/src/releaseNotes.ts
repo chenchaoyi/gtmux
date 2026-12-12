@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.258',
+    en: [
+      '- More reliable notifications and Live Activities across iPhone, iPad, and Android: foreground push alerts now appear as expected while browsing Radar or Settings, iOS Live Activities stay cleanly separated across Macs that share a display name, and Android reply actions and notification cleanup stay reliable even across long delays or clock shifts.',
+      '- Rock-solid multi-server switching and macOS security: switching, removing, or signing out of a remote server in Web and macOS now cleanly clears stale pane drafts and caches so messages never land on the wrong host, remote terminal handoff is hardened, and macOS notification rendering and screenshot editing stay smooth and crash-free.',
+      '- Smoother Codex dispatch, pairing, and HQ follow-ups: bridged Codex sends recover cleanly without false delivery warnings, pairing codes work directly when adding remote servers, quota-aware routing ignores expired limits, and HQ tracks all open matters accurately without getting stuck after session rotations.',
+    ],
+    zh: [
+      '- iPhone、iPad 与 Android 通知与锁屏实时活动更稳健：在雷达或设置页停留时不再误拦截前台推送提醒，iOS 锁屏实时活动可准确区分同名宿主机避免串台，Android 端通知快捷回复与状态清理在延迟或时钟波动下也更可靠。',
+      '- 多机切换与 macOS 安全体验全面加固：在 Web 或 macOS 上切换、移除远程主机或登出时自动清理旧会话草稿与缓存，杜绝跨机误发；加固远程终端拉起安全边界，并优化 macOS 通知渲染与截图编辑流畅度。',
+      '- Codex 发送、远程配对与 HQ 事项跟进更顺畅：修复桥接 Codex 发送偶发误报与状态抖动，支持直接凭配对码添加远程主机，路由决策自动跳过过期配额，HQ 全面跟进所有待办事项且会话轮换后不再卡滞。',
+    ],
+  },
+  {
     version: '1.0.257',
     en: [
       '- Tighter privacy, push, and HQ reliability across all surfaces: revoking a paired device now ends its Live Activity immediately, Session Insights redacts project names and friction details before coaching reviews, Vault keys refuse accidental overwrites, encrypted Vault items no longer expose invalid instruction actions, and HQ wakes recover smoothly across transient tmux hiccups.',
