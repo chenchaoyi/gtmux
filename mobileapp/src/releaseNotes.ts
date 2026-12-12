@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.257',
+    en: [
+      '- Tighter privacy, push, and HQ reliability across all surfaces: revoking a paired device now ends its Live Activity immediately, Session Insights redacts project names and friction details before coaching reviews, Vault keys refuse accidental overwrites, encrypted Vault items no longer expose invalid instruction actions, and HQ wakes recover smoothly across transient tmux hiccups.',
+      '- Smoother iPhone, iPad, and Android interactions: Android now receives and routes HQ highlight notifications directly to the right matter or proposal, Demo Mode supports full Session Insights exploration, keyboard and safe-area spacing stay clean in compact calibration and chat views, and Android Back unwinds open sheets step by step.',
+      '- Sharper Web and macOS workspace polish: fixed expanded composer Enter/Escape handling, prevented accidental double-taps on Workbench approval cards, kept Knowledge editor focus and IME composition intact across background refreshes, blocked stale Insights review races across Web/macOS/Mobile, and refined disclosure chevrons and touch targets across narrow screens.',
+    ],
+    zh: [
+      '- 全端隐私安全、推送与 HQ 稳定性全面加固：撤销配对设备时立即结束对应锁屏实时活动；会话洞察生成复盘前对项目名与摩擦明细全字段脱敏；密库密钥导入防止意外覆盖、加密条目收紧操作边界；HQ 唤醒与存储分类更稳健，消除误报。',
+      '- iPhone、iPad 与 Android 交互更顺手：Android 端支持接收并直达 HQ 精选摘要通知；演示模式开放完整会话洞察体验；修复窄屏调教表单键盘遮挡与底部安全区重复留白；Android 物理返回键按层级逐层收起弹层。',
+      '- Web 与 macOS 工作区更利落：修复展开编辑器回车/ESC 冲突与工作台审批连点问题，知识库后台刷新不再打断编辑焦点与输入法拼写，三端彻底消除洞察复盘切筛竞态，并统一优化折叠图标与窄屏触控体验。',
+    ],
+  },
+  {
     version: '1.0.256',
     en: [
       '- Smoother HQ Calibration & Insights across iPhone, iPad, Web, and macOS: fixed background refetch loops in Mobile Calibration and Insights, fixed Web omission submission refresh and mobile header layout, added review-level "Discuss with HQ" on Mobile, unified Auto / Active / Quiet labels across all surfaces, and protected existing drafts with a clear notice when prefilling HQ messages.',
