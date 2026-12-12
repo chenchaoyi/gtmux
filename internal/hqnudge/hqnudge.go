@@ -295,7 +295,11 @@ func deliverKeyedAt(x io, pane, key, msg string, dueNano int64) {
 // queued nudge lands even with no further Deliver call. No-op on a drafted box or an
 // empty queue.
 func Drain(pane string) {
-	if pane != "" && (hasPendingFor(prod, pane) || hasConfirmedLegacyAttempt(prod, pane)) {
+	if pane == "" {
+		return
+	}
+	retireStaleLegacyUncertain(prod, pane)
+	if hasPendingFor(prod, pane) || hasConfirmedLegacyAttempt(prod, pane) {
 		withHQInput(func() { drain(prod, pane) })
 	}
 }
@@ -315,7 +319,11 @@ func withHQInput(work func()) {
 }
 
 func drain(x io, pane string) {
-	if pane == "" || (!hasPendingFor(x, pane) && !hasConfirmedLegacyAttempt(x, pane)) {
+	if pane == "" {
+		return
+	}
+	retireStaleLegacyUncertain(x, pane)
+	if !hasPendingFor(x, pane) && !hasConfirmedLegacyAttempt(x, pane) {
 		return // cheap gate: skip the capture/sleep when nothing is queued
 	}
 	defer hqpane.CacheScope()()

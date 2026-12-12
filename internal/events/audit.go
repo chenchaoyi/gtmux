@@ -86,6 +86,9 @@ const (
 	// DropExpiredOffline — an expired transient wake queued while HQ was offline was
 	// collapsed into one compact catch-up summary when HQ started.
 	DropExpiredOffline = "expired-offline"
+	// DropExpiredDeadSession — a .legacy-uncertain wake from a dead/rotated HQ
+	// session or with exhausted rescue budget was auto-retired after its bounded TTL.
+	DropExpiredDeadSession = "expired-dead-session"
 )
 
 // Audit summary budgets (bytes of rendered text, truncated rune-safe). A wake
@@ -187,19 +190,20 @@ func batchTag(payload string) string {
 }
 
 // AuditWakeDropped journals one dropped wake line with its reason
-// (DropEvicted / DropUnconfirmed / DropSuperseded / DropQueueFull / DropExpiredOffline).
+// (DropEvicted / DropUnconfirmed / DropSuperseded / DropQueueFull / DropExpiredOffline / DropExpiredDeadSession).
 func AuditWakeDropped(reason, line string, now int64) {
 	id := auditAppend(Record{
 		Event:   AuditEventWakeDropped,
 		Summary: reason + ": " + auditLine(line, auditWakeMax),
 	}, now)
-	// Unconfirmed means the channel failed; superseded and expired-offline are clean
-	// housekeeping; eviction and queue-full are capacity refusals.
+	// Unconfirmed means the channel failed; superseded, expired-offline, and
+	// expired-dead-session are clean housekeeping; eviction and queue-full are
+	// capacity refusals.
 	outcome, key := diag.Refused, "reason"
 	switch reason {
 	case DropUnconfirmed:
 		outcome, key = diag.Failed, "error"
-	case DropSuperseded, DropExpiredOffline:
+	case DropSuperseded, DropExpiredOffline, DropExpiredDeadSession:
 		outcome, key = diag.OK, "reason"
 	}
 	diag.For("hq").Act("act.wake.dropped", "system", "hq", outcome, "a wake was not delivered",

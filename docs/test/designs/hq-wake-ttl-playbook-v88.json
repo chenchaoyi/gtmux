@@ -1,0 +1,36 @@
+{
+  "id": "hq-wake-ttl-playbook-v88",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-12",
+    "decision": "Approve HQ wake TTL auto-retirement and Playbook v88 test design (HQWTTL-001 and HQWTTL-002) covering bounded 24h auto-retirement of stale cross-session and exhausted .legacy-uncertain wake files with audited DropExpiredDeadSession drops and ReadHealth issueUnknownLegacyInput clearing, plus bilingual EN/ZH on-demand Playbook v88 guidance for gtmux insights and gtmux knowledge vault / --reveal before modifying any test code",
+    "notes": "Self-reviewed by the agent implementation owner prior to editing tests (not independent user or peer approval). Covers CLI/Core/HQ wake delivery and bilingual EN/ZH Playbook v88; preserves #2173 C2HQ-004 invariants for fresh (<24h) dead-session files and never retires active-session rescuable files."
+  },
+  "cases": [
+    {
+      "id": "HQWTTL-001",
+      "layer": "L2",
+      "description": "Auto-retire stale cross-session and exhausted `.legacy-uncertain` wake files once age reaches `legacyUncertainRetireTTL` (24h), journal each retirement via `events.AuditWakeDropped(events.DropExpiredDeadSession, ...)` at `diag.OK`, remove the `.legacy-uncertain` file and orphaned attempt record, and clear `issueUnknownLegacyInput` in `ReadHealth()` when no `.legacy-uncertain` files remain, while preserving fresh (<24h) dead-session files and active-session rescuable files",
+      "setup": "Create isolated temp `HOME` environments using the injectable `fake.io()` clock (`f.nano`) and seed stranded `.legacy-uncertain` wake files + attempt records across: (a) rotated session target (`bbb...`) on `%hq` and different pane (`%other`) both before and past 24h TTL, (b) exhausted active-session `.legacy-uncertain` past 24h TTL, (c) active-session rescuable `.legacy-uncertain` matching active `(pane, target)` with remaining rescue budget past 24h TTL, and (d) mixed queue containing both an expired dead-session file and an active-session file; also exercise `AuditWakeDropped(DropExpiredDeadSession, ...)`.",
+      "action": "Invoke `drain` / `retireStaleLegacyUncertain` before (<24h) and after (>=24h) advancing the synthetic clock; inspect tmux capture counts, queue and `attemptsDir()` files, `events.jsonl` `gtmux:audit:wake-dropped` entries, diagnostic `act.wake.dropped` outcomes, and `ReadHealth()` output.",
+      "expected": "Fresh (<24h) dead-session `.legacy-uncertain` files stay on disk with zero tmux captures, `Pending()`/`PendingFor()`/`hasActiveRecoveryState()` remain false, and `ReadHealth()` still reports `Uncertain: 1` and `terminal-submission-unknown`. Once age reaches/exceeds 24h, dead-session and exhausted `.legacy-uncertain` files are removed with zero tmux captures, audited via `events.AuditWakeDropped(events.DropExpiredDeadSession, ...)` with `diag.OK` outcome, their orphaned attempt JSON records are removed, and `ReadHealth()` reports `Uncertain: 0` with `terminal-submission-unknown` cleared even without a subsequent confirmed wake delivery. Active-session rescuable `.legacy-uncertain` files are never retired; in a mixed queue, only the expired dead-session file is retired while `terminal-submission-unknown` stays active until no `.legacy-uncertain` files remain.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go",
+        "internal/events/audit_outcome_test.go"
+      ]
+    },
+    {
+      "id": "HQWTTL-002",
+      "layer": "L2",
+      "description": "Playbook v88 adds concise EN/ZH-mirrored on-demand guidance in `maintenance.md` (with minimal maintenance trigger pointer updates in `entry.md`) for `gtmux insights` and `gtmux knowledge vault` / `--reveal`, bumps `hqPlaybookVersion` to 88 with registered fingerprint, and preserves all entry/runbook size budgets and anchor parity",
+      "setup": "Inspect `hqPlaybookVersion`, `playbookFingerprints`, and shipped `internal/hq/playbook/{en,zh}/{entry,maintenance}.md`.",
+      "action": "Run playbook version, fingerprint, layout/budget (`entry <= 10 KiB`, `runbook <= 8 KiB`), EN/ZH anchor parity, and content checks for `gtmux insights` and `gtmux knowledge vault` / `--reveal`.",
+      "expected": "`hqPlaybookVersion >= 88` with registered matching fingerprint; both EN and ZH `maintenance.md` stay under 8 KiB with exact anchor parity and document `gtmux insights --json` and `gtmux insights review` (periodic coaching, weekly distill/self-check, wake/boilerplate exclusion, secret/PII and private project name redaction), `gtmux knowledge vault status`, `--sensitive` local vault secret boundaries (never paste plaintext secrets into `notes/board.md`, ordinary knowledge entries, or unencrypted logs), and `gtmux knowledge show <id> --reveal` (explicitly needed for an authorized local task only, never echo revealed secrets into summaries, relays, or Git); EN and ZH `entry.md` point vault and insights triggers to `RUNBOOKS/maintenance.md` within budget.",
+      "planned_files": [
+        "internal/hq/playbook_version_test.go"
+      ]
+    }
+  ],
+  "seal": "b0514443684316a13523d2e969b884792f0a68be185e724a595be8344b860a12"
+}

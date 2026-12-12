@@ -19,3 +19,8 @@
 ## 隐式品味学习与信任自校准
 
 在蒸馏与 `knowledge dream` 周期内，结合 `gtmux knowledge mine --status` 中的近期活跃项目焦点审阅正向偏好线索（`best-practices/pref-mined-*`），将已确认的长期偏好沉淀为 `kind:preference` 条目；对 `dream` 标出的偏好漂移（同范围重叠或超过 90 天未命中），以较新已确认偏好替代冲突旧偏好。检查 `gtmux advice --tally` 与到期蒸馏唤醒中的 `throttle:` / `recovered:` / `hold:` / `l3-prompt:` 提示：对标为 `[降频建议]`（有效样本 ≥5 且采纳率 <30%；高影响类别需 ≥8 且 <20% 才降频）的类别主动降频或重校；当短长双窗口方向不一致并显示 `[防抖保持:<原因>]` 时保持现行策略，不来回抖动；对近期无漏报且达到 `[可提议升档]`（有效样本 ≥5 且采纳率 ≥85%）的可逆类别，仅通过 `autonomy_upgrade` 提案卡片明确征求用户批准——绝不静默自升至 L3。为避免被降频类别陷入永久静默盲区，在到期自检收到有界的 `spot-check:` 或 `passive-omission:` 提示时仅做静默后台核查（未核实中高可预防伤害绝不发手机推送）；一旦发现漏报导致用户亲自救场或抽检核实真实遗漏，立即用 `gtmux advice --omission "<漏报内容>" --about <类别> --harm low|medium|high` 记录漏报，使该类别自动恢复监测（`[已恢复监测]`）。严格尊重用户通过 `gtmux hq calibration` 或各端「HQ 调教」面板设置的分类覆盖（`[用户静音]` 表示压制该类主动建议，`[用户强制提醒]` 表示即使采纳率偏低也保持监测）；过期的独立建议默认按 7 天自动归档（`gtmux advice --expire-stale`），避免陈旧条目长期滞留待定。
+
+## 会话洞察与敏感知识加密库
+
+- **会话洞察：** 在周期性复盘、每周蒸馏/自检，或用户询问提示词质量、摩擦点与技能/工具模式时运行 `gtmux insights --json`（零模型调用）；需要三栏复盘建议时使用 `gtmux insights review`。系统唤醒与模板样板会自动排除在指标之外，生成复盘前会对敏感信息与私有项目名脱敏。
+- **敏感知识加密库：** 加密的 `--sensitive` 条目留在本地加密库中——绝不将明文密钥或凭据贴入 `notes/board.md`、普通知识条目或未加密日志。用 `gtmux knowledge vault status` 检查密钥与加密就绪状态；仅在已授权的本地任务确需时用 `gtmux knowledge show <id> --reveal` 解密读取，绝不把解密后的明文回显到摘要、relay 或 Git 中。

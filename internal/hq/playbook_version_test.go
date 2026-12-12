@@ -178,3 +178,64 @@ func TestC2HQ001_003_PlaybookV87CommandContractAndParity(t *testing.T) {
 		}
 	}
 }
+
+// HQWTTL-002: Playbook v88 adds concise EN/ZH-mirrored on-demand guidance in
+// maintenance.md (and trigger pointers in entry.md) for gtmux insights and
+// gtmux knowledge vault / --reveal while preserving size budgets and anchor parity.
+func TestHQWTTL002_PlaybookV88InsightsAndVaultGuidance(t *testing.T) {
+	if hqPlaybookVersion < 88 {
+		t.Fatalf("hqPlaybookVersion = %d, want >= 88", hqPlaybookVersion)
+	}
+	for _, lang := range []string{"en", "zh"} {
+		maintDoc := playbookText(lang, "maintenance.md")
+		if len(maintDoc) > 8*1024 {
+			t.Errorf("playbook %s/maintenance.md exceeds 8 KiB budget: %d bytes", lang, len(maintDoc))
+		}
+		for _, token := range []string{
+			"`gtmux insights --json`",
+			"`gtmux insights review`",
+			"`--sensitive`",
+			"`gtmux knowledge vault status`",
+			"`gtmux knowledge show <id> --reveal`",
+			"`notes/board.md`",
+		} {
+			if !strings.Contains(maintDoc, token) {
+				t.Errorf("playbook %s/maintenance.md missing %s", lang, token)
+			}
+		}
+	}
+	enEntry := playbookText("en", "entry.md")
+	for _, token := range []string{"vault", "insights"} {
+		if !strings.Contains(enEntry, token) {
+			t.Errorf("playbook en/entry.md missing maintenance trigger pointer %q", token)
+		}
+	}
+	zhEntry := playbookText("zh", "entry.md")
+	for _, token := range []string{"加密库", "复盘洞察"} {
+		if !strings.Contains(zhEntry, token) {
+			t.Errorf("playbook zh/entry.md missing maintenance trigger pointer %q", token)
+		}
+	}
+	enMaint := playbookText("en", "maintenance.md")
+	for _, token := range []string{
+		"System wakes and boilerplate are excluded",
+		"private project names are redacted",
+		"never paste plaintext secrets",
+		"never echo revealed secrets",
+	} {
+		if !strings.Contains(enMaint, token) {
+			t.Errorf("playbook en/maintenance.md missing guidance phrase %q", token)
+		}
+	}
+	zhMaint := playbookText("zh", "maintenance.md")
+	for _, token := range []string{
+		"系统唤醒与模板样板会自动排除",
+		"私有项目名脱敏",
+		"绝不将明文密钥或凭据贴入",
+		"绝不把解密后的明文回显到摘要、relay 或 Git",
+	} {
+		if !strings.Contains(zhMaint, token) {
+			t.Errorf("playbook zh/maintenance.md missing guidance phrase %q", token)
+		}
+	}
+}

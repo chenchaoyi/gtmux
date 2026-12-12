@@ -2545,10 +2545,12 @@
   },
   "internal/events/audit_outcome_test.go": {
     "cases": [
-      "C2HQ-008"
+      "C2HQ-008",
+      "HQWTTL-001"
     ],
     "selectors": [
-      "TestC2HQ008_AuditWakeDroppedOutcomes"
+      "TestC2HQ008_AuditWakeDroppedOutcomes",
+      "TestHQWTTL001_DropExpiredDeadSessionOutcome"
     ]
   },
   "internal/events/audit_send_failure_test.go": {
@@ -3135,7 +3137,8 @@
       "KBHF-004",
       "PHQ-006",
       "C2HQ-001",
-      "C2HQ-003"
+      "C2HQ-003",
+      "HQWTTL-002"
     ],
     "selectors": [
       "TestChangingTheCharterBumpsTheVersion",
@@ -3143,7 +3146,8 @@
       "TestHSH003_PlaybookTeachesHQRecover",
       "TestKBHF004_PlaybookStructuredKBAuthoring",
       "TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard",
-      "TestC2HQ001_003_PlaybookV87CommandContractAndParity"
+      "TestC2HQ001_003_PlaybookV87CommandContractAndParity",
+      "TestHQWTTL002_PlaybookV88InsightsAndVaultGuidance"
     ]
   },
   "internal/hq/presence_test.go": {
@@ -3914,7 +3918,8 @@
       "HWR-005",
       "HRR-001",
       "CHQ-003",
-      "C2HQ-004"
+      "C2HQ-004",
+      "HQWTTL-001"
     ],
     "selectors": [
       "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
@@ -3924,7 +3929,8 @@
       "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry",
       "TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState",
       "TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive",
-      "TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored"
+      "TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored",
+      "TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL"
     ]
   },
   "internal/hqnudge/wake_reconcile_hardening_test.go": {
@@ -6083,7 +6089,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -6385,7 +6391,7 @@
       "R1WM-004 KB Workspace preserves editor and capture DOM nodes in place and gates encrypted vault carry",
       "R1WM-005 Session Tools preserves dedup & skips hidden polls, pollConversation skips hidden polls, and KB errors stay visible",
       "R1WM-006 offline/read-only HQ keeps workspace open with notice, applyLanguagePref refreshes views, and remote dialogs use forms + DELETE errors",
-      "R1WM-007 UI Craft \u00a71 and \u00a72 SVG disclosure chevrons, no raw Unicode \u203a pseudo-elements, and 44px mobile tab targets"
+      "R1WM-007 UI Craft §1 and §2 SVG disclosure chevrons, no raw Unicode › pseudo-elements, and 44px mobile tab targets"
     ]
   },
   "internal/server/web/session-header.test.cjs": {
@@ -6444,7 +6450,7 @@
       "WUH-003 workbench renderTree memoization/focus, terminal-keys grid memoization & document Escape, and conversation-map zero-height guard",
       "WUH-004 keyboard shortcuts, resize retention, cmdk IME Enter guard, wb-panes SVG retention, and HQ Hub Open fallback",
       "WUH-005 KB Copy in-place update via copyText, document 507 storage_full, gate remotesProbeTimer cleanup, pollConversation catch guard, and hidden pane resize guard",
-      "WUH-006 UI Craft \u00a72 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
+      "WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
       "SUH-002 Web UI Craft hardening: mobile bar wrap, single-row composer flex basis, symmetric mobile dialog-head padding, SVG summary disclosures, and prefill preserved-draft notice"
     ]
   },
@@ -8034,7 +8040,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
+      "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -9216,7 +9222,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default \u2014 it is read once, then it is just height",
+      "is closed by default — it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -9623,7 +9629,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
+      "folds by sliding, never by resizing — the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -10411,7 +10417,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane\u2019s different current runtime",
+      "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]

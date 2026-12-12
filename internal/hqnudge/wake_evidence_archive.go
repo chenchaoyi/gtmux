@@ -337,6 +337,7 @@ func pruneTerminalWakeEvidence(now time.Time) {
 		}
 		return eligible[i].name < eligible[j].name
 	})
+	prunedLegacy := false
 	for i, item := range eligible {
 		remaining := len(eligible) - i
 		aged := nowNano-item.modNano >= int64(terminalRetainedAge)
@@ -377,9 +378,24 @@ func pruneTerminalWakeEvidence(now time.Time) {
 		if err := appendTerminalArchive(rec); err != nil {
 			return
 		}
-		_ = os.Remove(fullPath)
+		if err := os.Remove(fullPath); err == nil && item.kind == "legacy-uncertain" {
+			prunedLegacy = true
+			if reconcileReason == "" && aged {
+				line := strings.TrimSpace(string(body))
+				if wake, wErr := readWakeLine(fullPath, body); wErr == nil && strings.TrimSpace(wake.Line) != "" {
+					line = strings.TrimSpace(wake.Line)
+				}
+				if line == "" {
+					line = "(unreadable: " + item.name + ")"
+				}
+				events.AuditWakeDropped(events.DropExpiredDeadSession, line, now.Unix())
+			}
+		}
 	}
 	pruneOrphanLegacyAttempts(now.Unix())
+	if prunedLegacy && !hasRemainingLegacyUncertain() {
+		noteLegacyUnknownSettled(nowNano)
+	}
 
 	intentFiles, err := os.ReadDir(nativeIntentDir())
 	if err != nil {

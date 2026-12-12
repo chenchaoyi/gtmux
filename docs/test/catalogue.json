@@ -12716,7 +12716,7 @@
       ]
     },
     "internal/events/audit_outcome_test.go": {
-      "sha256": "f05f1914895f1e00795d3b176fdf187e03761338ffaf98ac0c979ca9eb8255c3",
+      "sha256": "feb935feab262cf54c6e6ecc89b390d9d58f62c508c16060537f9230de099498",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -12743,7 +12743,16 @@
           "name": "TestC2HQ008_AuditWakeDroppedOutcomes",
           "dynamic": false,
           "layer": "L2",
-          "design": "C2HQ-008"
+          "design": "C2HQ-008,HQWTTL-001"
+        },
+        {
+          "id": "MAP-1fb842ee3970",
+          "line": 96,
+          "kind": "reviewed-selector",
+          "name": "TestHQWTTL001_DropExpiredDeadSessionOutcome",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2HQ-008,HQWTTL-001"
         }
       ]
     },
@@ -16981,7 +16990,7 @@
       ]
     },
     "internal/hq/playbook_version_test.go": {
-      "sha256": "88825877cf325b230b3b31f1ba2960a394d5e1f2e4af0c7fe1701158a6c083aa",
+      "sha256": "e546a38468dbe90b22074cda5f6fde3185b88d85c03189c1052d3689d5295e0e",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -17000,7 +17009,7 @@
           "name": "TestMER004_PlaybookTeachesRoutingAndGearShift",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003"
+          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
         },
         {
           "id": "MAP-add15a85d546",
@@ -17009,7 +17018,7 @@
           "name": "TestHSH003_PlaybookTeachesHQRecover",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003"
+          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
         },
         {
           "id": "MAP-3e5f422b2782",
@@ -17018,7 +17027,7 @@
           "name": "TestKBHF004_PlaybookStructuredKBAuthoring",
           "dynamic": false,
           "layer": "L2",
-          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003"
+          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
         },
         {
           "id": "MAP-a86f25fed66d",
@@ -17027,7 +17036,7 @@
           "name": "TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard",
           "dynamic": false,
           "layer": "L1",
-          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003"
+          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
         },
         {
           "id": "MAP-966b5aee99a9",
@@ -17036,7 +17045,16 @@
           "name": "TestC2HQ001_003_PlaybookV87CommandContractAndParity",
           "dynamic": false,
           "layer": "L1",
-          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003"
+          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
+        },
+        {
+          "id": "MAP-9f5a11ea146f",
+          "line": 185,
+          "kind": "reviewed-selector",
+          "name": "TestHQWTTL002_PlaybookV88InsightsAndVaultGuidance",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
         }
       ]
     },
@@ -78583,78 +78601,87 @@
       "cases": [
         {
           "id": "MAP-6db383f722b3",
-          "line": 16,
+          "line": 17,
           "kind": "reviewed-selector",
           "name": "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
         },
         {
           "id": "MAP-5a8e15fcf2ef",
-          "line": 68,
+          "line": 69,
           "kind": "reviewed-selector",
           "name": "TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
         },
         {
           "id": "MAP-0de23a043334",
-          "line": 133,
+          "line": 134,
           "kind": "reviewed-selector",
           "name": "TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
         },
         {
           "id": "MAP-9d0d35d23659",
-          "line": 188,
+          "line": 189,
           "kind": "reviewed-selector",
           "name": "TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
         },
         {
           "id": "MAP-715943631f97",
-          "line": 300,
+          "line": 301,
           "kind": "reviewed-selector",
           "name": "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
         },
         {
           "id": "MAP-d2aadfa0afb0",
-          "line": 420,
+          "line": 421,
           "kind": "reviewed-selector",
           "name": "TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
         },
         {
           "id": "MAP-e91522703232",
-          "line": 456,
+          "line": 457,
           "kind": "reviewed-selector",
           "name": "TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
         },
         {
           "id": "MAP-872a0698b660",
-          "line": 487,
+          "line": 488,
           "kind": "reviewed-selector",
           "name": "TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+        },
+        {
+          "id": "MAP-f63a637cb8df",
+          "line": 540,
+          "kind": "reviewed-selector",
+          "name": "TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
         }
       ],
-      "sha256": "5e6d2456d4459847cdc6e37a85bb1017bd16a42d47a7fef7f6a989ce5be97e39"
+      "sha256": "53c54275830a77d338b083aa32b635836343c4dba63b0d0edc40173fde97ef90"
     },
     "internal/hq/revive_brief_hardening_test.go": {
       "layer": "L1",

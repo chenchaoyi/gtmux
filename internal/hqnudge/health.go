@@ -120,6 +120,18 @@ func noteUnknownSettled(nowNano int64) {
 	}
 }
 
+func noteLegacyUnknownSettled(nowNano int64) {
+	var last int64
+	if issue, err := readIssue(issueUnknownLegacyInput); err == nil {
+		last = issue.LastAt
+	}
+	p := wakeHealthPath("legacy-unknown-settled")
+	sec := nowNano / int64(time.Second)
+	if last > 0 && sec > 0 && state.ReadInt64Marker(p) <= last {
+		diag.ReportStoreFailure("hq-wake-health", state.WriteInt64Marker(p, sec))
+	}
+}
+
 func effectiveStaleQueueSecs(now int64) int64 {
 	if pane := nativeWakeTarget(); pane != "" {
 		if info, err := os.Stat(state.ActivePath(pane)); err == nil {
@@ -170,6 +182,7 @@ func ReadHealth(now int64) Health {
 	confirmed := state.ReadInt64Marker(wakeHealthPath("confirmed"))
 	recovery := state.ReadInt64Marker(wakeHealthPath("recovery-scanned"))
 	unknownSettled := state.ReadInt64Marker(wakeHealthPath("unknown-settled"))
+	legacyUnknownSettled := state.ReadInt64Marker(wakeHealthPath("legacy-unknown-settled"))
 	for _, reason := range issueCodes {
 		i, err := readIssue(reason)
 		if errors.Is(err, os.ErrNotExist) {
@@ -193,7 +206,7 @@ func ReadHealth(now int64) Health {
 		case issueInputRefused, issueRetryExhausted:
 			clear = clear && out.Refused == 0
 		case issueUnknownLegacyInput:
-			clear = clear && legacyUncertain == 0
+			clear = (clear || legacyUnknownSettled > i.LastAt) && legacyUncertain == 0
 		case issueProofArchived:
 			clear = false // another wake's delivery does not prove an archived receipt
 		case issueUnknownInput:

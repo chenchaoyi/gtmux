@@ -335,7 +335,8 @@ MAP-ef188f69cbff,L2,reviewed implementation,internal/dispatchbridge/spool_capaci
 MAP-2139dd816fa1,L2,reviewed implementation,internal/dispatchbridge/spool_capacity_test.go,99,reviewed-selector,TestSPL014MissingCodexFrontendKeepsPriorOutcomeUnknown,False,"SPL-003,SPL-008,SPL-014,SPL-INCIDENT-004"
 MAP-3f6433329ad1,L2,reviewed implementation,internal/dispatchbridge/trust_gate_test.go,10,reviewed-selector,TestWTR004VisibleTrustNamesBlockerBeforePostStartTransport,False,WTR-004
 MAP-cdcf768bbc4e,L2,reviewed implementation,internal/dispatchbridge/trust_gate_test.go,19,reviewed-selector,TestWTR004NormalTransportStillRequiredAndHistoricalTrustIgnored,False,WTR-004
-MAP-76f54e51d4aa,L2,Go core / CLI / server,internal/events/audit_outcome_test.go,50,reviewed-selector,TestC2HQ008_AuditWakeDroppedOutcomes,False,C2HQ-008
+MAP-76f54e51d4aa,L2,Go core / CLI / server,internal/events/audit_outcome_test.go,50,reviewed-selector,TestC2HQ008_AuditWakeDroppedOutcomes,False,"C2HQ-008,HQWTTL-001"
+MAP-1fb842ee3970,L2,Go core / CLI / server,internal/events/audit_outcome_test.go,96,reviewed-selector,TestHQWTTL001_DropExpiredDeadSessionOutcome,False,"C2HQ-008,HQWTTL-001"
 MAP-650d47969b19,L2,go:internal,internal/events/audit_send_failure_test.go,15,reviewed-selector,TestC2GC002AuditSendFailureLogsUnredactedFailureCode,False,C2GC-002
 MAP-fcfe55a7a580,L2,Go core / CLI / server,internal/events/audit_test.go,180,reviewed-selector,TestAuditHQSelfHealAndSurveyEvents,False,HSH-005
 MAP-84dfd88c6ab3,L2,reviewed implementation,internal/events/hardening_test.go,12,reviewed-selector,TestCHH002_ConcurrentAppendAcrossRotationPreservesContiguousSequence,False,"CHH-002,CHH-003"
@@ -398,9 +399,9 @@ MAP-a223febc4970,L2,reviewed implementation,internal/hq/playbook_layout_test.go,
 MAP-16719f9f18d6,L2,reviewed implementation,internal/hq/playbook_layout_test.go,99,reviewed-selector,TestHQRunbookConflictKeepsEntryAndLocal,False,"HQIL-001,HQIL-002"
 MAP-e90ab47cf8fd,L2,reviewed implementation,internal/hq/playbook_layout_test.go,117,reviewed-selector,TestHQPlaybookLanguageParity,False,"HQIL-001,HQIL-002"
 MAP-e023eadb98e8,L2,reviewed implementation,internal/hq/playbook_layout_test.go,140,reviewed-selector,TestHQPlaybookGatesStayInTheEntry,False,"HQIL-001,HQIL-002"
-MAP-e48913552051,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,61,reviewed-selector,TestMER004_PlaybookTeachesRoutingAndGearShift,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003"
-MAP-add15a85d546,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,78,reviewed-selector,TestHSH003_PlaybookTeachesHQRecover,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003"
-MAP-3e5f422b2782,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,90,reviewed-selector,TestKBHF004_PlaybookStructuredKBAuthoring,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003"
+MAP-e48913552051,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,61,reviewed-selector,TestMER004_PlaybookTeachesRoutingAndGearShift,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
+MAP-add15a85d546,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,78,reviewed-selector,TestHSH003_PlaybookTeachesHQRecover,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
+MAP-3e5f422b2782,L2,Go core / CLI / server,internal/hq/playbook_version_test.go,90,reviewed-selector,TestKBHF004_PlaybookStructuredKBAuthoring,False,"HQIL-001,MER-004,HSH-003,KBHF-004,PHQ-006,C2HQ-001,C2HQ-003,HQWTTL-002"
 MAP-03b762469997,L2,go:internal,internal/hq/proactive_p2_pbt_test.go,9,reviewed-selector,TestPBT025_PresenceTotalClassificationAndActionLeaseDeterminism,False,"PBT-025,R3H-005"
 MAP-e8817c7bcb3e,L2,go:internal,internal/hq/proactive_p3_pbt_test.go,10,reviewed-selector,TestPBT026_Phase3OffPaneRadarAndConditionalHoldInvariants,False,"PBT-026,R3H-006"
 MAP-2377f7f4d44a,L2,go:internal,internal/hq/proactive_sensors_test.go,13,reviewed-selector,TestPHQ004_SpinWatchDecisionAndEpisodeRearm,False,"PHQ-004,C2HQ-001,C2HQ-002"

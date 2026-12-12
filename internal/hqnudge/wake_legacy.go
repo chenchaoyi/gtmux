@@ -13,11 +13,13 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
+	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqinput"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
 const legacyUncertainSuffix = ".legacy-uncertain"
+const legacyUncertainRetireTTL = 24 * time.Hour
 const enterRepairMaxAttempts = 2
 const enterRepairBackoff = 3 * time.Second
 const pasteSettlePolls = 6
@@ -780,4 +782,169 @@ func hasConfirmedLegacyAttempt(x io, pane string) bool {
 		}
 	}
 	return false
+}
+
+func legacyUncertainAgeNano(entry os.DirEntry, base string, att attemptRecord, hasAtt bool, nowNano int64) int64 {
+	created := int64(0)
+	if hasAtt && att.Since > 0 {
+		created = att.Since * int64(time.Second)
+	} else if due := dueOf(base); due > 0 {
+		created = due
+	}
+	if info, err := entry.Info(); err == nil {
+		modNano := info.ModTime().UnixNano()
+		if modNano <= nowNano && modNano > created {
+			// Measure retention from when the file was parked on disk when the
+			// filesystem mtime is newer than older/synthetic metadata.
+			created = modNano
+		} else if created <= 0 {
+			created = modNano
+		}
+	}
+	if created <= 0 || nowNano < created {
+		return 0
+	}
+	return nowNano - created
+}
+
+func hasRemainingLegacyUncertain() bool {
+	queue, err := inspectQueue()
+	if err != nil {
+		return true
+	}
+	for _, entry := range queue {
+		name := entry.Name()
+		if strings.HasSuffix(name, legacyUncertainSuffix) || attemptsOf(name) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// retireStaleLegacyUncertain removes dead/rotated cross-session and exhausted
+// .legacy-uncertain wake files once their age reaches legacyUncertainRetireTTL.
+// Active-session rescuable files matching the live HQ pane and target are kept.
+// Each retirement is audited via events.AuditWakeDropped(DropExpiredDeadSession)
+// and clears issueUnknownLegacyInput once no .legacy-uncertain entries remain.
+func retireStaleLegacyUncertain(x io, pane string) int {
+	queue, err := inspectQueue()
+	if err != nil || len(queue) == 0 {
+		return 0
+	}
+	activeSlots := map[string]bool{}
+	var uncertain []os.DirEntry
+	for _, entry := range queue {
+		name := entry.Name()
+		switch {
+		case strings.HasSuffix(name, sendingSuffix), strings.HasSuffix(name, stuckSuffix):
+			activeSlots[claimBase(name)] = true
+		case strings.HasSuffix(name, legacyUncertainSuffix):
+			uncertain = append(uncertain, entry)
+		}
+	}
+	if len(uncertain) == 0 {
+		return 0
+	}
+
+	nowNano := x.nowNano()
+	attemptsByEntry := readLegacyAttemptsByEntry()
+	targetProbed := false
+	target := ""
+	resolveTarget := func() string {
+		if !targetProbed {
+			targetProbed = true
+			if pane != "" {
+				target = wakeIdentity(x, pane)
+			}
+		}
+		return target
+	}
+
+	type candidate struct {
+		name   string
+		base   string
+		att    attemptRecord
+		hasAtt bool
+	}
+	var toRetire []candidate
+	for _, entry := range uncertain {
+		name := entry.Name()
+		base := strings.TrimSuffix(name, legacyUncertainSuffix)
+		if activeSlots[base] {
+			continue
+		}
+		att, hasAtt := attemptsByEntry[identityOf(base)]
+		if legacyUncertainAgeNano(entry, base, att, hasAtt, nowNano) < int64(legacyUncertainRetireTTL) {
+			continue
+		}
+		// Keep active-session rescuable entries matching the live pane/target; also
+		// hold if a same-pane probe returns empty instead of a proven target mismatch.
+		if hasAtt && att.RescueAttempts < legacyRescueMaxAttempts && validWakeTarget(att.Target) {
+			if pane == "" {
+				continue
+			}
+			if att.Pane == pane {
+				liveTarget := resolveTarget()
+				if !validWakeTarget(liveTarget) || liveTarget == att.Target {
+					continue
+				}
+			}
+		}
+		toRetire = append(toRetire, candidate{
+			name:   name,
+			base:   base,
+			att:    att,
+			hasAtt: hasAtt,
+		})
+	}
+	if len(toRetire) == 0 {
+		return 0
+	}
+
+	release, err := lockQueue()
+	if err != nil {
+		queueFailure(nowNano, err)
+		return 0
+	}
+	nowSec := nowNano / int64(time.Second)
+	retired := 0
+	for _, item := range toRetire {
+		fullPath := filepath.Join(queueDir(), item.name)
+		basePath := filepath.Join(queueDir(), item.base)
+		if _, err := os.Lstat(basePath + sendingSuffix); !errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if _, err := os.Lstat(basePath + stuckSuffix); !errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		line := ""
+		if b, err := readNativeBytes(fullPath); err == nil {
+			if wake, err := readWakeLine(fullPath, b); err == nil {
+				line = strings.TrimSpace(wake.Line)
+			}
+		}
+		if line == "" && item.hasAtt {
+			line = strings.TrimSpace(item.att.Payload)
+		}
+		if line == "" {
+			line = "(unreadable: " + item.name + ")"
+		}
+		if err := os.Remove(fullPath); err != nil {
+			if !errors.Is(err, os.ErrNotExist) {
+				queueFailure(nowNano, err)
+			}
+			continue
+		}
+		events.AuditWakeDropped(events.DropExpiredDeadSession, line, nowSec)
+		retired++
+	}
+	release()
+
+	if retired > 0 {
+		pruneOrphanLegacyAttempts(nowSec)
+		if !hasRemainingLegacyUncertain() {
+			noteLegacyUnknownSettled(nowNano)
+		}
+	}
+	return retired
 }
