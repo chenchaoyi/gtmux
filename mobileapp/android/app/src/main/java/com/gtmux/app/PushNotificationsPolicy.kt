@@ -5,6 +5,8 @@ object PushNotificationsPolicy {
   const val CHANNEL_DONE = "gtmux-done"
   const val CHANNEL_HQ = "gtmux-hq"
   const val CHANNEL_STATUS = "gtmux-status"
+  const val TAP_NONCE_MAX_AGE_MS = 24 * 60 * 60 * 1000L
+  const val TAP_NONCE_MAX_FUTURE_SKEW_MS = 5 * 60 * 1000L
 
   private val PANE_RE = Regex("%[0-9]+")
   private val AT_RE = Regex("\"at\"\\s*:\\s*(\\d+)")
@@ -49,6 +51,17 @@ object PushNotificationsPolicy {
   fun shouldCancelOnZeroBadge(tag: String?, server: String): Boolean {
     if (tag.isNullOrBlank() || server.isBlank()) return false
     return tag.startsWith("$server/waiting/")
+  }
+
+  fun isTapNonceFresh(createdAtMs: Long, nowMs: Long): Boolean {
+    if (createdAtMs <= 0L) return false
+    val ageMs = nowMs - createdAtMs
+    return ageMs in -TAP_NONCE_MAX_FUTURE_SKEW_MS..TAP_NONCE_MAX_AGE_MS
+  }
+
+  fun shouldCancelForRemovedOwner(tag: String?, owner: String): Boolean {
+    if (tag.isNullOrBlank() || owner.isBlank()) return false
+    return tag.startsWith("$owner/") || tag == "status:$owner"
   }
 
   fun evictOldestTapNonces(entries: Map<String, String>, maxKeep: Int = 63): List<String> {

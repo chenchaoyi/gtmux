@@ -10,12 +10,14 @@
   "download-worker/test/service.test.mjs": {
     "cases": [
       "WKH-005",
-      "WRH-004"
+      "WRH-004",
+      "C2MWK-007"
     ],
     "selectors": [
       "verifyEnvelope memoizes RSA-3072 CryptoKey per publicKey and evicts invalid keys",
       "standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs",
-      "exactKeys rejects comma-delimited key collisions and host lists trim surrounding whitespace"
+      "exactKeys rejects comma-delimited key collisions and host lists trim surrounding whitespace",
+      "mixed-case host config, head-first conditional GET without Range, 400 checksum mismatch, and randomized Range/ETag preconditions"
     ]
   },
   "internal/advice/advice_test.go": {
@@ -7879,14 +7881,27 @@
   "mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt": {
     "cases": [
       "LAN-M04",
-      "RMH-002"
+      "RMH-002",
+      "C2MWK-001"
     ],
     "selectors": [
       "channelAndAlertPolicySplitWaitingErrorFromDone",
       "zeroBadgeCancelsOnlyWaitingNotifications",
       "payloadAcceptanceIncludesErrorAndNativeSessions",
       "tapNonceEvictionDropsOldestTimestampFirst",
-      "hqHighlightPayloadsRouteToHqChannelWithOverviewFallback"
+      "hqHighlightPayloadsRouteToHqChannelWithOverviewFallback",
+      "tapNonceFreshnessAllows24HoursAndSmallNegativeClockSkew",
+      "removedOwnerCancelsBothAlertAndStatusNotifications"
+    ]
+  },
+  "mobileapp/android/app/src/test/java/com/gtmux/app/WebPreviewPolicyTest.kt": {
+    "cases": [
+      "C2MWK-002"
+    ],
+    "selectors": [
+      "filterHeadersEnforcesAllowlistAndRejectsCrLfInjection",
+      "parseTargetPortValidatesExplicitHttpPortRange",
+      "canonicalHostPortStaysSeparateFromDisplayTitle"
     ]
   },
   "mobileapp/e2e/__tests__/appstore-shots-ipad.test.ts": {
@@ -8251,14 +8266,16 @@
   },
   "mobileapp/scripts/deliver_mobile_package_test.py": {
     "cases": [
-      "MDH-001"
+      "MDH-001",
+      "C2MWK-008"
     ],
     "selectors": [
       "test_MDH_001_ios_wireless_install_succeeds_on_paired_device_and_prunes",
       "test_MDH_001_ios_unreachable_returns_remote_url_for_user_and_redacts_receipt",
       "test_MDH_001_android_ignores_emulators_and_uploads_remote_link_when_no_phone_attached",
       "test_MDH_001_android_installs_directly_on_physical_serial_and_rejects_emulator_target",
-      "test_MDH_001_expired_publication_relinks_existing_build_and_rejects_wide_dir_or_bad_sha"
+      "test_MDH_001_expired_publication_relinks_existing_build_and_rejects_wide_dir_or_bad_sha",
+      "test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match"
     ]
   },
   "mobileapp/scripts/delivery_source_test.py": {
@@ -8580,6 +8597,15 @@
       "supports path-prefixed shared tunnels with basePath while keeping dedicated origins empty"
     ]
   },
+  "mobileapp/src/push/activeTarget.test.tsx": {
+    "cases": [
+      "C2MWK-003"
+    ],
+    "selectors": [
+      "visibleNotificationPane gates active suppression on actual route and SplitShell reader visibility",
+      "WorkspacePushConsumer clears foreground suppression on Radar list and Settings and restores it on visible Detail/SplitShell"
+    ]
+  },
   "mobileapp/src/push/android.test.ts": {
     "cases": [
       "MRU-001"
@@ -8634,6 +8660,18 @@
     "selectors": [
       "PFR-004 a verified reported alternate is preferred without retrying a dead primary",
       "PFR-004 an unknown route is never attempted and background work cannot record route success"
+    ]
+  },
+  "mobileapp/src/reliability/C2MobileNativeHardening.test.ts": {
+    "cases": [
+      "C2MWK-005"
+    ],
+    "selectors": [
+      "HQMemory unlocks self.lock via defer around throwing replaceItemAt and moveItem calls",
+      "iOS NotificationService handles hq-highlight explicitly with cyan badge instead of done fallback",
+      "iOS WebPreviewController separates displayTitle from canonical targetHostPort",
+      "iOS AppDelegate chains dismissPane removal before fetchCompletionHandler and ends background task on drain",
+      "AndroidManifest declares fontScale and density configChanges on DocumentActivity and WebPreviewActivity"
     ]
   },
   "mobileapp/src/reliability/MobileReliabilityP1.test.tsx": {
@@ -9345,13 +9383,15 @@
     "cases": [
       "RSR-009",
       "PFR-002",
-      "P1C-002"
+      "P1C-002",
+      "C2MWK-004"
     ],
     "selectors": [
       "More is a menu: Disconnect only on the open Mac, Remove last",
       "PFR-002 genuine notification syncing stays in the existing two-line row",
       "PFR-002 a pending owner retries its own notification settings from More, with no guest action",
-      "P1C-002 ServersScreen discovers unpaired host remotes and imports via minted single-use enroll code"
+      "P1C-002 ServersScreen discovers unpaired host remotes and imports via minted single-use enroll code",
+      "onPick catches selectServer rejections without unhandled errors and alerts the user"
     ]
   },
   "mobileapp/src/screens/SessionDisplayParity.test.tsx": {
@@ -9622,10 +9662,12 @@
   },
   "mobileapp/src/state/AgentsContext.hardening.test.tsx": {
     "cases": [
-      "CPH-004"
+      "CPH-004",
+      "C2MWK-004"
     ],
     "selectors": [
-      "SSE unsubscribes immediately on error, stops retrying after confirmed 401/403, and survives transient inactive AppState"
+      "SSE unsubscribes immediately on error, stops retrying after confirmed 401/403, and survives transient inactive AppState",
+      "serverId host backfill guards unmount and retries after transient probe failures"
     ]
   },
   "mobileapp/src/state/AgentsContext.readState.test.tsx": {
@@ -9743,10 +9785,12 @@
   },
   "mobileapp/src/ui/AgentAvatar.test.tsx": {
     "cases": [
-      "ENG-003"
+      "ENG-003",
+      "C2MWK-004"
     ],
     "selectors": [
-      "jest.clearAllTimers()"
+      "jest.clearAllTimers()",
+      "switching agent or icon hint clears any in-flight retry timer from the previous icon"
     ]
   },
   "mobileapp/src/ui/AgentRow.test.tsx": {
@@ -11462,7 +11506,8 @@
     "cases": [
       "WKH-002",
       "WRH-001",
-      "R1H-010"
+      "R1H-010",
+      "C2MWK-006"
     ],
     "selectors": [
       "POST /direct/servers requires matching device secret to disclose current and code-reserved servers",
@@ -11470,14 +11515,16 @@
       "Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses",
       "reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls",
       "POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg",
-      "GET /direct/authfile and /direct/users require strict Bearer prefix"
+      "GET /direct/authfile and /direct/users require strict Bearer prefix",
+      "allowDirectIPRequest enforces /64 IPv6 sliding-window rate limits with MRU eviction and window recovery"
     ]
   },
   "tunnel-worker/test/lifecycle.spec.ts": {
     "cases": [
       "WKH-001",
       "WRH-001",
-      "R1H-010"
+      "R1H-010",
+      "C2MWK-006"
     ],
     "selectors": [
       "DirectRegistry SQLite coordinator serializes concurrent redeem, move, servers, authfile, and revoke without KV 429 loss",
@@ -11485,7 +11532,8 @@
       "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount",
       "entry fails closed with 503 when REG_SECRET is unset or empty and rejects mismatched x-gtmux-reg",
       "entry strips stale content-length and content-encoding headers when forwarding Direct POST bodies",
-      "entry rejects missing/malformed Bearer on direct GETs and invalid code/deviceId on direct POSTs before hitting DIRECT_REGISTRY DO"
+      "entry rejects missing/malformed Bearer on direct GETs and invalid code/deviceId on direct POSTs before hitting DIRECT_REGISTRY DO",
+      "entry offloads unauthenticated /direct/servers to KV, authenticates /direct/authfile at the edge, and rate-limits /direct/redeem and /direct/move per /64 IPv6 before hitting DO"
     ]
   },
   "tunnel-worker/test/pbt.spec.ts": {

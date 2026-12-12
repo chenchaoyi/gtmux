@@ -91,7 +91,7 @@ test('signature, exact asset schema and uploaded hashes fail closed', async () =
   assert.equal((await s.put('/publish/stable.json', Buffer.from(JSON.stringify(bad)))).status, 422);
   const extra = structuredClone(f.manifest); extra.assets['private.ipa'] = {sha256: 'a'.repeat(64), size: 1};
   assert.equal((await s.put('/publish/v1.2.3/manifest.json', signed(extra))).status, 422);
-  assert.equal((await s.put('/publish/v1.2.3/install.sh', f.contents['install.sh'], {'X-Artifact-SHA256': 'a'.repeat(64)})).status, 503);
+  assert.equal((await s.put('/publish/v1.2.3/install.sh', f.contents['install.sh'], {'X-Artifact-SHA256': 'a'.repeat(64)})).status, 400);
   assert.equal(s.env.RELEASES.writes, 0);
   await s.upload(f);
   s.env.RELEASES.objects.get('gtmux/v1.2.3/install.sh').bytes = Buffer.from('tampered');
@@ -243,4 +243,114 @@ test('exactKeys rejects comma-delimited key collisions and host lists trim surro
     assert.equal((await request('/gtmux/stable.json', {}, host)).status, 200, host);
   }
   assert.equal((await request('/gtmux/stable.json', {}, 'unlisted.example.com')).status, 404);
+});
+
+test('mixed-case host config, head-first conditional GET without Range, 400 checksum mismatch, and randomized Range/ETag preconditions', async () => {
+  const handler = createHandler({publicKey: pair.publicKey});
+  const env = {
+    PUBLISH_TOKEN: token,
+    PUBLISH_HOSTS: ' Downloads.CCY.Dev , ',
+    DOWNLOAD_HOSTS: ' Downloads.CCY.Dev , DOWNLOADS.CCY.PUB ',
+    RELEASES: new Bucket(),
+  };
+  const req = (path, init = {}, host = 'downloads.ccy.dev') => handler.fetch(new Request(`https://${host}${path}`, init), env);
+  const put = (path, body, headers = {}) => req(path, {
+    method: 'PUT',
+    body,
+    headers: {Authorization: `Bearer ${token}`, 'Content-Length': String(body.length), 'X-Artifact-SHA256': hash(body), ...headers},
+  });
+
+  const f = fixture('1.2.6');
+  // Checksum mismatch in immutablePut maps to HTTP 400 (never 503), with 0 writes.
+  const badSha = await put('/publish/v1.2.6/install.sh', f.contents['install.sh'], {'X-Artifact-SHA256': 'f'.repeat(64)});
+  assert.equal(badSha.status, 400);
+  assert.equal(env.RELEASES.writes, 0);
+
+  // Genuine R2 storage errors (non-checksum) still map to HTTP 503.
+  const realPut = env.RELEASES.put.bind(env.RELEASES);
+  env.RELEASES.put = async () => { throw new Error('R2 backend unavailable'); };
+  assert.equal((await put('/publish/v1.2.6/install.sh', f.contents['install.sh'])).status, 503);
+  env.RELEASES.put = realPut;
+
+  // Mixed-case PUBLISH_HOSTS / DOWNLOAD_HOSTS accept lowercased request URLs and reject unlisted hosts.
+  for (const [name, body] of Object.entries(f.contents)) {
+    assert.equal((await put(`/publish/v1.2.6/${name}`, body)).status, 200);
+  }
+  assert.equal((await put('/publish/v1.2.6/manifest.json', f.envelope)).status, 200);
+  assert.equal((await put('/publish/stable.json', f.envelope)).status, 200);
+  assert.equal((await req('/gtmux/stable.json', {}, 'downloads.ccy.pub')).status, 200);
+  assert.equal((await req('/gtmux/stable.json', {}, 'evil.ccy.dev')).status, 404);
+
+  // Conditional GET without Range checks head() first and returns 304/412 with 0 R2 get() calls.
+  const path = '/gtmux/v1.2.6/install.sh';
+  const full = f.contents['install.sh'];
+  const baseRes = await req(path);
+  const etag = baseRes.headers.get('ETag');
+  assert.equal(await baseRes.text(), full.toString());
+
+  env.RELEASES.heads = 0;
+  env.RELEASES.gets = 0;
+  assert.equal((await req(path, {headers: {'If-None-Match': etag}})).status, 304);
+  assert.equal((await req(path, {headers: {'If-None-Match': `W/${etag}`}})).status, 304);
+  assert.equal((await req(path, {headers: {'If-Modified-Since': 'Thu, 22 Oct 2026 00:00:00 GMT'}})).status, 304);
+  assert.equal((await req(path, {headers: {'If-Match': '"stale-etag"'}})).status, 412);
+  assert.equal((await req(path, {headers: {'If-Unmodified-Since': 'Wed, 21 Oct 2026 00:00:00 GMT'}})).status, 412);
+  assert.equal(env.RELEASES.heads, 5);
+  assert.equal(env.RELEASES.gets, 0, '304/412 conditional GET must never open an R2 get() body stream');
+
+  // Conditional GET whose precondition passes still returns 200 with full body.
+  env.RELEASES.heads = 0;
+  env.RELEASES.gets = 0;
+  const changed = await req(path, {headers: {'If-None-Match': '"old-etag"'}});
+  assert.equal(changed.status, 200);
+  assert.equal(await changed.text(), full.toString());
+  assert.equal(env.RELEASES.heads, 1);
+  assert.equal(env.RELEASES.gets, 1);
+
+  // Deterministic randomized property checks over Range, weak/strong ETag, and timestamp preconditions.
+  let seed = 0x51a7c0de;
+  const nextInt = max => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed % max;
+  };
+  for (let i = 0; i < 40; i++) {
+    const mode = nextInt(5);
+    if (mode === 0) {
+      const start = nextInt(full.length);
+      const end = start + nextInt(full.length - start + 8);
+      const res = await req(path, {headers: {Range: `bytes=${start}-${end}`}});
+      assert.equal(res.status, 206);
+      const expectedEnd = Math.min(end, full.length - 1);
+      assert.equal(res.headers.get('Content-Range'), `bytes ${start}-${expectedEnd}/${full.length}`);
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()), full.subarray(start, expectedEnd + 1));
+    } else if (mode === 1) {
+      const suffix = 1 + nextInt(full.length + 10);
+      const res = await req(path, {headers: {Range: `bytes=-${suffix}`}});
+      assert.equal(res.status, 206);
+      const expectedStart = Math.max(0, full.length - suffix);
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()), full.subarray(expectedStart));
+    } else if (mode === 2) {
+      const badStart = full.length + nextInt(20);
+      const res = await req(path, {headers: {Range: `bytes=${badStart}-`}});
+      assert.equal(res.status, 416);
+      assert.equal(res.headers.get('Content-Range'), `bytes */${full.length}`);
+    } else if (mode === 3) {
+      const useMatching = nextInt(2) === 0;
+      const ifNone = useMatching ? (nextInt(2) === 0 ? etag : `W/${etag}`) : `"miss-${i}"`;
+      const beforeGets = env.RELEASES.gets;
+      const res = await req(path, {headers: {'If-None-Match': ifNone}});
+      if (useMatching) {
+        assert.equal(res.status, 304);
+        assert.equal(env.RELEASES.gets, beforeGets);
+      } else {
+        assert.equal(res.status, 200);
+        assert.deepEqual(Buffer.from(await res.arrayBuffer()), full);
+      }
+    } else {
+      const matchesIfRange = nextInt(2) === 0;
+      const res = await req(path, {headers: {Range: 'bytes=0-3', 'If-Range': matchesIfRange ? etag : '"other"'}});
+      assert.equal(res.status, matchesIfRange ? 206 : 200);
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()), matchesIfRange ? full.subarray(0, 4) : full);
+    }
+  }
 });

@@ -79,6 +79,9 @@ interface Workspace {
    * it must not open anything. Null when the keyboard has not moved it. */
   cursor: string | null;
   setCursor: (id: string | null) => void;
+  /** Whether SplitShell currently displays the selected reader on screen (false when compact showList is active). */
+  inlineReaderVisible: boolean;
+  setInlineReaderVisible: (visible: boolean) => void;
 }
 
 const Ctx = createContext<Workspace | null>(null);
@@ -132,6 +135,7 @@ export function WorkspaceProvider({
   const [selection, setSelection] = useState<Selection | null>(null);
   const [selectionRevision, setSelectionRevision] = useState(0);
   const [cursor, setCursor] = useState<string | null>(null);
+  const [inlineReaderVisible, setInlineReaderVisible] = useState(false);
   const initialize = useCallback((sel: Selection) => {
     setSelection(current => current ?? sel);
   }, []);
@@ -152,8 +156,8 @@ export function WorkspaceProvider({
     [mode, navigate, inlineSelection, onInlineSelect],
   );
   const value = useMemo(
-    () => ({mode, selection, selectionRevision, initialize, select, cursor, setCursor}),
-    [mode, selection, selectionRevision, initialize, select, cursor],
+    () => ({mode, selection, selectionRevision, initialize, select, cursor, setCursor, inlineReaderVisible, setInlineReaderVisible}),
+    [mode, selection, selectionRevision, initialize, select, cursor, inlineReaderVisible],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

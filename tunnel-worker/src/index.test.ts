@@ -4,7 +4,19 @@
 //   node --experimental-strip-types --test src/index.test.ts
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
-import worker, { shouldReap, reconcileActiveCount, reapDevice, normalizeClientIP, type CFTunnel, type Env } from "./index.ts";
+import worker, {
+  shouldReap,
+  reconcileActiveCount,
+  reapDevice,
+  normalizeClientIP,
+  allowDirectIPRequest,
+  parseDirectIPRPM,
+  resetDirectRateLimit,
+  DIRECT_RATE_WINDOW_MS,
+  MAX_DIRECT_TRACKED_IPS,
+  type CFTunnel,
+  type Env,
+} from "./index.ts";
 
 const NOW = Date.parse("2026-08-01T00:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -582,5 +594,47 @@ test("GET /direct/authfile and /direct/users require strict Bearer prefix", asyn
       headers: { Authorization: "Bearer sync-secret-123" },
     }), env);
     assert.equal(ok.status, 200, `${path} rejected valid Bearer token`);
+  }
+});
+
+test("allowDirectIPRequest enforces /64 IPv6 sliding-window rate limits with MRU eviction and window recovery", () => {
+  resetDirectRateLimit();
+  try {
+    assert.equal(parseDirectIPRPM(undefined), 30);
+    assert.equal(parseDirectIPRPM("0"), 30);
+    assert.equal(parseDirectIPRPM("12"), 12);
+    assert.equal(parseDirectIPRPM("99999"), 10_000);
+
+    const t0 = 1_700_000_000_000;
+    const prefixA1 = normalizeClientIP("2001:db8:abcd:0001::1");
+    const prefixA2 = normalizeClientIP("2001:db8:abcd:0001:ffff::99");
+    const prefixB = normalizeClientIP("2001:db8:abcd:0002::1");
+    assert.equal(prefixA1, prefixA2);
+    assert.notEqual(prefixA1, prefixB);
+
+    // Same /64 prefix shares one budget; distinct /64 prefix stays independent.
+    assert.equal(allowDirectIPRequest(prefixA1, 2, t0), true);
+    assert.equal(allowDirectIPRequest(prefixA2, 2, t0 + 1_000), true);
+    assert.equal(allowDirectIPRequest(prefixA1, 2, t0 + 2_000), false);
+    assert.equal(allowDirectIPRequest(prefixB, 2, t0 + 2_000), true);
+
+    // After the 60s window elapses, the throttled /64 can proceed again.
+    assert.equal(allowDirectIPRequest(prefixA1, 2, t0 + DIRECT_RATE_WINDOW_MS + 1), true);
+
+    // Map saturation refreshes MRU order so an actively throttled IP cannot evade the cap.
+    resetDirectRateLimit();
+    const attacker = normalizeClientIP("198.51.100.77");
+    assert.equal(allowDirectIPRequest(attacker, 1, t0), true);
+    assert.equal(allowDirectIPRequest(attacker, 1, t0 + 100), false);
+    for (let i = 0; i < MAX_DIRECT_TRACKED_IPS; i++) {
+      // Refresh attacker mid-way so it stays newer than idle entries.
+      if (i === MAX_DIRECT_TRACKED_IPS - 10) {
+        assert.equal(allowDirectIPRequest(attacker, 1, t0 + 200), false);
+      }
+      allowDirectIPRequest(`10.0.${Math.floor(i / 256)}.${i % 256}`, 1, t0 + 150);
+    }
+    assert.equal(allowDirectIPRequest(attacker, 1, t0 + 300), false);
+  } finally {
+    resetDirectRateLimit();
   }
 });

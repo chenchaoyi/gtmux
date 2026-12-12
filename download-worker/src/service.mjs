@@ -30,7 +30,7 @@ function exactKeys(object, keys) {
   return true;
 }
 function parseHosts(raw) {
-  return (raw ?? '').split(',').map(host => host.trim()).filter(Boolean);
+  return (raw ?? '').split(',').map(host => host.trim().toLowerCase()).filter(Boolean);
 }
 function importVerifyKey(publicKey) {
   let pending = keyCache.get(publicKey);
@@ -104,11 +104,23 @@ async function authorized(request, expected) {
   for (let i = 0; i < aa.length; i++) diff |= aa[i] ^ bb[i];
   return diff === 0;
 }
+function isChecksumMismatch(error) {
+  if (!error || typeof error !== 'object') return false;
+  if (error.code === 10037) return true;
+  const msg = String(error.message ?? '');
+  return /\b10037\b/.test(msg) || /checksum/i.test(msg);
+}
 async function immutablePut(bucket, key, body, options) {
   let old = await bucket.head(key);
   if (!old) {
     const {expectedSize: _expectedSize, ...storageOptions} = options;
-    const put = await bucket.put(key, body, {...storageOptions, onlyIf: {etagDoesNotMatch: '*'}});
+    let put;
+    try {
+      put = await bucket.put(key, body, {...storageOptions, onlyIf: {etagDoesNotMatch: '*'}});
+    } catch (error) {
+      if (isChecksumMismatch(error)) fail(400, 'Artifact checksum mismatch');
+      throw error;
+    }
     if (put) return put;
     old = await bucket.head(key);
   }
@@ -200,6 +212,13 @@ async function readArtifact(request, env, key, alias = false, ctx = undefined) {
   const immutable = !alias && key !== 'gtmux/stable.json';
   const hasConditionals = ['If-Match', 'If-None-Match', 'If-Modified-Since', 'If-Unmodified-Since'].some(h => request.headers.has(h));
   if (request.method === 'GET' && !request.headers.has('Range')) {
+    if (hasConditionals) {
+      const head = await env.RELEASES.head(key);
+      if (!head) fail(404, 'Artifact not found');
+      const headHeaders = artifactHeaders(head, key, alias);
+      const headCond = preconditionStatus(request, head);
+      if (headCond) return response(null, headCond, headHeaders);
+    }
     const edgeCache = immutable && !hasConditionals ? globalThis.caches?.default : null;
     const cacheKey = edgeCache ? new Request(request.url, {method: 'GET'}) : null;
     if (edgeCache && cacheKey) {

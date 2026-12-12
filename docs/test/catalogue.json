@@ -165,7 +165,7 @@
       ]
     },
     "download-worker/test/service.test.mjs": {
-      "sha256": "d423d77a92bf3c69daee5ca419f3b390c5b265ddcf8554c0b607168d17f58a55",
+      "sha256": "0dd042ccfdaeed2d8f922ab78fac656c916dd21c6eed812a45d1f2446ff663e8",
       "layer": "L2",
       "stack": "Worker",
       "cases": [
@@ -232,7 +232,7 @@
           "name": "verifyEnvelope memoizes RSA-3072 CryptoKey per publicKey and evicts invalid keys",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-005,WRH-004"
+          "design": "WKH-005,WRH-004,C2MWK-007"
         },
         {
           "id": "MAP-43c4ce167e8d",
@@ -241,7 +241,7 @@
           "name": "standard GET uses one atomic R2 get without head or spurious TOCTOU 503 while caching only immutable 200 GETs",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-005,WRH-004"
+          "design": "WKH-005,WRH-004,C2MWK-007"
         },
         {
           "id": "MAP-626c77303652",
@@ -250,7 +250,16 @@
           "name": "exactKeys rejects comma-delimited key collisions and host lists trim surrounding whitespace",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-005,WRH-004"
+          "design": "WKH-005,WRH-004,C2MWK-007"
+        },
+        {
+          "id": "MAP-9ab0f6c210f2",
+          "line": 248,
+          "kind": "reviewed-selector",
+          "name": "mixed-case host config, head-first conditional GET without Range, 400 checksum mismatch, and randomized Range/ETag preconditions",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-005,WRH-004,C2MWK-007"
         }
       ]
     },
@@ -51010,7 +51019,7 @@
       "sha256": "0d0db6ccaec91d3d9c3052ad9be51c9ae2d006d1a9d139238574279d245c32c4"
     },
     "mobileapp/src/screens/ServersScreen.test.tsx": {
-      "sha256": "dcb9cc6230dc983d1e6cd6ccf7d769332f24b3bc54b2c30032fcd016780786a9",
+      "sha256": "a75b1413c3a1891bebb9fbe0c78e3b6cb3ecd4e73b3a0d134c3fec4b8db14052",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -51221,7 +51230,7 @@
           "name": "PFR-002 genuine notification syncing stays in the existing two-line row",
           "dynamic": false,
           "layer": "L2",
-          "design": "RSR-009,PFR-002,P1C-002"
+          "design": "RSR-009,PFR-002,P1C-002,C2MWK-004"
         },
         {
           "id": "MAP-0be071c6814e",
@@ -51230,7 +51239,7 @@
           "name": "PFR-002 a pending owner retries its own notification settings from More, with no guest action",
           "dynamic": false,
           "layer": "L2",
-          "design": "RSR-009,PFR-002,P1C-002"
+          "design": "RSR-009,PFR-002,P1C-002,C2MWK-004"
         },
         {
           "id": "MAP-4cebe1d381f5",
@@ -51239,7 +51248,16 @@
           "name": "P1C-002 ServersScreen discovers unpaired host remotes and imports via minted single-use enroll code",
           "dynamic": false,
           "layer": "L1",
-          "design": "RSR-009,PFR-002,P1C-002"
+          "design": "RSR-009,PFR-002,P1C-002,C2MWK-004"
+        },
+        {
+          "id": "MAP-e0da41a4357d",
+          "line": 517,
+          "kind": "reviewed-selector",
+          "name": "onPick catches selectServer rejections without unhandled errors and alerts the user",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "RSR-009,PFR-002,P1C-002,C2MWK-004"
         }
       ]
     },
@@ -55541,7 +55559,7 @@
       ]
     },
     "mobileapp/src/ui/AgentAvatar.test.tsx": {
-      "sha256": "a71b70f6db1a0a518b66365223d8929850663f91c41d9f9a5b37fc9788980394",
+      "sha256": "6d35f9e719b328201f301318f6d7b8064f48a7cb3f6eb48917631de0e474a7f2",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -55616,7 +55634,16 @@
           "name": "jest.clearAllTimers()",
           "dynamic": false,
           "layer": "L1",
-          "design": "ENG-003"
+          "design": "ENG-003,C2MWK-004"
+        },
+        {
+          "id": "MAP-b5e8f5fb23dd",
+          "line": 188,
+          "kind": "reviewed-selector",
+          "name": "switching agent or icon hint clears any in-flight retry timer from the previous icon",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ENG-003,C2MWK-004"
         }
       ]
     },
@@ -66842,13 +66869,13 @@
       ]
     },
     "tunnel-worker/src/index.test.ts": {
-      "sha256": "273cd21108c6b2fefa7023962c186c8104f603fabccdcb20717cc1f96de5d2c6",
+      "sha256": "9e34efd8dd909269b150c35fdd6c28fa8f5d52630b546b7c084653a614d137b1",
       "layer": "L2",
       "stack": "Worker",
       "cases": [
         {
           "id": "LEG-dd4c8d1decac",
-          "line": 18,
+          "line": 30,
           "kind": "test",
           "name": "provider null active timestamp means offline, not never connected",
           "dynamic": false,
@@ -66856,7 +66883,7 @@
         },
         {
           "id": "LEG-745abd24c186",
-          "line": 23,
+          "line": 35,
           "kind": "test",
           "name": "only explicitly never-run instances use the 24-hour grace",
           "dynamic": false,
@@ -66864,7 +66891,7 @@
         },
         {
           "id": "LEG-1f4ed81df174",
-          "line": 27,
+          "line": 39,
           "kind": "test",
           "name": "long-running healthy/degraded tunnels and live connections are never reaped",
           "dynamic": false,
@@ -66872,7 +66899,7 @@
         },
         {
           "id": "LEG-1850b98bf6b6",
-          "line": 34,
+          "line": 46,
           "kind": "test",
           "name": "missing, inconsistent, invalid and future fields fail closed",
           "dynamic": false,
@@ -66880,7 +66907,7 @@
         },
         {
           "id": "LEG-344fc4f354a2",
-          "line": 97,
+          "line": 109,
           "kind": "test",
           "name": "force repairs missing DNS and ingress without replacing identity or hostname",
           "dynamic": false,
@@ -66888,7 +66915,7 @@
         },
         {
           "id": "LEG-7a7aedb3122d",
-          "line": 110,
+          "line": 122,
           "kind": "test",
           "name": "force refuses another tunnel CNAME even within Cloudflare",
           "dynamic": false,
@@ -66896,7 +66923,7 @@
         },
         {
           "id": "LEG-e819fde3faa5",
-          "line": 116,
+          "line": 128,
           "kind": "test",
           "name": "force leaves a healthy DNS record in place",
           "dynamic": false,
@@ -66904,7 +66931,7 @@
         },
         {
           "id": "LEG-ba3a21b81aa9",
-          "line": 122,
+          "line": 134,
           "kind": "test",
           "name": "force refuses unrelated DNS before changing ingress",
           "dynamic": false,
@@ -66912,7 +66939,7 @@
         },
         {
           "id": "LEG-b484088c08c7",
-          "line": 129,
+          "line": 141,
           "kind": "test",
           "name": "`force reports ${stage} failure without creating a replacement`",
           "dynamic": true,
@@ -66920,7 +66947,7 @@
         },
         {
           "id": "LEG-8f31afc2544f",
-          "line": 139,
+          "line": 151,
           "kind": "test",
           "name": "force on an unregistered device does not provision new resources",
           "dynamic": false,
@@ -66928,7 +66955,7 @@
         },
         {
           "id": "LEG-5354afd4e4fa",
-          "line": 145,
+          "line": 157,
           "kind": "test",
           "name": "ordinary provisioning keeps the existing fast path",
           "dynamic": false,
@@ -66936,7 +66963,7 @@
         },
         {
           "id": "LEG-fe661f69ce11",
-          "line": 153,
+          "line": 165,
           "kind": "test",
           "name": "force must be boolean",
           "dynamic": false,
@@ -66944,7 +66971,7 @@
         },
         {
           "id": "LEG-a2051a7166fd",
-          "line": 159,
+          "line": 171,
           "kind": "test",
           "name": "recovery repairs in place and returns its own acknowledgement",
           "dynamic": false,
@@ -66952,7 +66979,7 @@
         },
         {
           "id": "LEG-7de5684dab78",
-          "line": 171,
+          "line": 183,
           "kind": "test",
           "name": "`recovery replaces a confirmed ${gone} tunnel with the same device identity`",
           "dynamic": true,
@@ -66960,7 +66987,7 @@
         },
         {
           "id": "LEG-308cc85648b7",
-          "line": 186,
+          "line": 198,
           "kind": "test",
           "name": "`recovery never replaces a ${gone} tunnel after a token error`",
           "dynamic": true,
@@ -66968,7 +66995,7 @@
         },
         {
           "id": "LEG-1304dee7da76",
-          "line": 194,
+          "line": 206,
           "kind": "test",
           "name": "a replacement without a usable token never overwrites the device registration",
           "dynamic": false,
@@ -66976,7 +67003,7 @@
         },
         {
           "id": "LEG-26b88d0c55ba",
-          "line": 208,
+          "line": 220,
           "kind": "test",
           "name": "ordinary provisioning also refuses to replace a tunnel during a provider outage",
           "dynamic": false,
@@ -66984,7 +67011,7 @@
         },
         {
           "id": "LEG-db8f07104ffc",
-          "line": 215,
+          "line": 227,
           "kind": "test",
           "name": "the authfile endpoint vouches for its answer only when the registry exists",
           "dynamic": false,
@@ -66992,7 +67019,7 @@
         },
         {
           "id": "LEG-18a319e140a2",
-          "line": 243,
+          "line": 255,
           "kind": "test",
           "name": "`reaper preserves identity and never drains connections; delete succeeds=${deletionSucceeds}`",
           "dynamic": true,
@@ -67000,7 +67027,7 @@
         },
         {
           "id": "LEG-a9bd4d116dc8",
-          "line": 274,
+          "line": 286,
           "kind": "test",
           "name": "force never creates a replacement for a registered reclaimed instance",
           "dynamic": false,
@@ -67008,7 +67035,7 @@
         },
         {
           "id": "LEG-fcc1a20ceb2b",
-          "line": 282,
+          "line": 294,
           "kind": "test",
           "name": "`provider HTTP ${status} is not proof of deletion`",
           "dynamic": true,
@@ -67016,7 +67043,7 @@
         },
         {
           "id": "LEG-36c060e49a35",
-          "line": 290,
+          "line": 302,
           "kind": "test",
           "name": "an invalid deletion timestamp cannot authorize replacement",
           "dynamic": false,
@@ -67024,7 +67051,7 @@
         },
         {
           "id": "LEG-62937b1808fc",
-          "line": 297,
+          "line": 309,
           "kind": "test",
           "name": "affected existing Macs behind one NAT are not blocked by first-enrollment IP caps",
           "dynamic": false,
@@ -67032,7 +67059,7 @@
         },
         {
           "id": "LEG-24bd5a1f6f81",
-          "line": 305,
+          "line": 317,
           "kind": "test",
           "name": "`quota reconciliation never treats an interrupted list as an empty account; complete=${complete}`",
           "dynamic": true,
@@ -67040,7 +67067,7 @@
         },
         {
           "id": "LEG-ecc3db077598",
-          "line": 317,
+          "line": 329,
           "kind": "test",
           "name": "a contended soft-counter write does not strand an already journaled replacement",
           "dynamic": false,
@@ -67048,7 +67075,7 @@
         },
         {
           "id": "LEG-5e7c29471a78",
-          "line": 329,
+          "line": 341,
           "kind": "test",
           "name": "abandoned pending replacements are reclaimed without removing the original route or identity",
           "dynamic": false,
@@ -67056,7 +67083,7 @@
         },
         {
           "id": "LEG-065e2b72a07c",
-          "line": 356,
+          "line": 368,
           "kind": "test",
           "name": "a deletion response for a different instance cannot authorize replacing this device",
           "dynamic": false,
@@ -67064,7 +67091,7 @@
         },
         {
           "id": "LEG-8a6bc8f06e3d",
-          "line": 364,
+          "line": 376,
           "kind": "test",
           "name": "incoming handlers reject oversized objects before KV or provider work",
           "dynamic": false,
@@ -67072,68 +67099,77 @@
         },
         {
           "id": "MAP-10a12656b76f",
-          "line": 385,
+          "line": 397,
           "kind": "reviewed-selector",
           "name": "POST /direct/servers requires matching device secret to disclose current and code-reserved servers",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002,WRH-001,R1H-010"
+          "design": "WKH-002,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-4723838bc4c1",
-          "line": 436,
+          "line": 448,
           "kind": "reviewed-selector",
           "name": "POST /direct/revoke enforces constant-time admin/sync bearer auth and removes minted accounts",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002,WRH-001,R1H-010"
+          "design": "WKH-002,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-8afad98aae73",
-          "line": 489,
+          "line": 501,
           "kind": "reviewed-selector",
           "name": "Standard provision caps normalize IPv6 /64 prefixes while unwrapping IPv4-mapped addresses",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002,WRH-001,R1H-010"
+          "design": "WKH-002,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-8364f141247c",
-          "line": 513,
+          "line": 525,
           "kind": "reviewed-selector",
           "name": "reapDevice fast-skips already-reaped non-pending tombstones with zero Cloudflare API calls",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002,WRH-001,R1H-010"
+          "design": "WKH-002,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-3fa80ee94f2c",
-          "line": 523,
+          "line": 535,
           "kind": "reviewed-selector",
           "name": "POST /provision fails closed with 503 when REG_SECRET is unset or empty and enforces constant-time x-gtmux-reg",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002,WRH-001,R1H-010"
+          "design": "WKH-002,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-355ba6f5f6e1",
-          "line": 549,
+          "line": 561,
           "kind": "reviewed-selector",
           "name": "GET /direct/authfile and /direct/users require strict Bearer prefix",
           "dynamic": false,
           "layer": "L2",
-          "design": "WKH-002,WRH-001,R1H-010"
+          "design": "WKH-002,WRH-001,R1H-010,C2MWK-006"
+        },
+        {
+          "id": "MAP-b1b24c41f7a9",
+          "line": 600,
+          "kind": "reviewed-selector",
+          "name": "allowDirectIPRequest enforces /64 IPv6 sliding-window rate limits with MRU eviction and window recovery",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-002,WRH-001,R1H-010,C2MWK-006"
         }
       ]
     },
     "tunnel-worker/test/lifecycle.spec.ts": {
-      "sha256": "db5127a93c35f9b80674520f47b69a68c6a5e1c8a19f533a0ecfe586602a3de2",
+      "sha256": "178ac3aba9728745966fd79a559201c8bd1a4d5aea142560631c1e4c009b4f9e",
       "layer": "L3",
       "stack": "Worker",
       "cases": [
         {
           "id": "LEG-bdae316ffb38",
-          "line": 56,
+          "line": 58,
           "kind": "it",
           "name": "legacy misreaped device + simultaneous recovery requests create one replacement and keep its address",
           "dynamic": false,
@@ -67141,7 +67177,7 @@
         },
         {
           "id": "LEG-f2a0f723bef4",
-          "line": 73,
+          "line": 75,
           "kind": "it",
           "name": "persistent pending journal survives reconstruction and stale KV, resuming without a second tunnel",
           "dynamic": false,
@@ -67149,7 +67185,7 @@
         },
         {
           "id": "LEG-8f6295488228",
-          "line": 98,
+          "line": 100,
           "kind": "it",
           "name": "a lost create response is found by its persistent opaque operation name",
           "dynamic": false,
@@ -67157,7 +67193,7 @@
         },
         {
           "id": "LEG-9509f6fa6d26",
-          "line": 106,
+          "line": 108,
           "kind": "it",
           "name": "reclaim and recovery share coordination; an old instance cannot delete a replacement route",
           "dynamic": false,
@@ -67165,7 +67201,7 @@
         },
         {
           "id": "LEG-d5b340d664d9",
-          "line": 123,
+          "line": 125,
           "kind": "it",
           "name": "an abandoned pending instance can be reclaimed and a returning legacy Mac still resumes at the original address",
           "dynamic": false,
@@ -67173,7 +67209,7 @@
         },
         {
           "id": "LEG-04b28410bb4a",
-          "line": 139,
+          "line": 141,
           "kind": "it",
           "name": "deployed entry preserves the smaller Standard body limit and rejects before coordination",
           "dynamic": false,
@@ -67181,57 +67217,66 @@
         },
         {
           "id": "MAP-69b9942433bb",
-          "line": 156,
+          "line": 158,
           "kind": "reviewed-selector",
           "name": "DirectRegistry SQLite coordinator serializes concurrent redeem, move, servers, authfile, and revoke without KV 429 loss",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001,WRH-001,R1H-010"
+          "design": "WKH-001,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-4905d05cee17",
-          "line": 254,
+          "line": 256,
           "kind": "reviewed-selector",
           "name": "DirectRegistry hydrates legacy registry:v1 once, omits authfile claim before initialization, and survives reconstruction",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001,WRH-001,R1H-010"
+          "design": "WKH-001,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-6c5ba19eb0fb",
-          "line": 292,
+          "line": 294,
           "kind": "reviewed-selector",
           "name": "scheduled sweep honors wall-clock budget, preserves unvisited cursor progress, and still runs reconcileActiveCount",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001,WRH-001,R1H-010"
+          "design": "WKH-001,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-40a5a2557170",
-          "line": 325,
+          "line": 327,
           "kind": "reviewed-selector",
           "name": "entry fails closed with 503 when REG_SECRET is unset or empty and rejects mismatched x-gtmux-reg",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001,WRH-001,R1H-010"
+          "design": "WKH-001,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-2cf09c82d0f2",
-          "line": 351,
+          "line": 353,
           "kind": "reviewed-selector",
           "name": "entry strips stale content-length and content-encoding headers when forwarding Direct POST bodies",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001,WRH-001,R1H-010"
+          "design": "WKH-001,WRH-001,R1H-010,C2MWK-006"
         },
         {
           "id": "MAP-ac7469ffd979",
-          "line": 394,
+          "line": 396,
           "kind": "reviewed-selector",
           "name": "entry rejects missing/malformed Bearer on direct GETs and invalid code/deviceId on direct POSTs before hitting DIRECT_REGISTRY DO",
           "dynamic": false,
           "layer": "L3",
-          "design": "WKH-001,WRH-001,R1H-010"
+          "design": "WKH-001,WRH-001,R1H-010,C2MWK-006"
+        },
+        {
+          "id": "MAP-951d993ed8a5",
+          "line": 449,
+          "kind": "reviewed-selector",
+          "name": "entry offloads unauthenticated /direct/servers to KV, authenticates /direct/authfile at the edge, and rate-limits /direct/redeem and /direct/move per /64 IPv6 before hitting DO",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WKH-001,WRH-001,R1H-010,C2MWK-006"
         }
       ]
     },
@@ -74861,15 +74906,24 @@
       "cases": [
         {
           "id": "MAP-a901b821fe88",
-          "line": 69,
+          "line": 71,
           "kind": "reviewed-selector",
           "name": "SSE unsubscribes immediately on error, stops retrying after confirmed 401/403, and survives transient inactive AppState",
           "dynamic": false,
           "layer": "L2",
-          "design": "CPH-004"
+          "design": "CPH-004,C2MWK-004"
+        },
+        {
+          "id": "MAP-ed4c5618d4c2",
+          "line": 175,
+          "kind": "reviewed-selector",
+          "name": "serverId host backfill guards unmount and retries after transient probe failures",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CPH-004,C2MWK-004"
         }
       ],
-      "sha256": "d13adb5da2b79f01617dbd1539f2e7ddef7ad08d61a3ca5273b0444b34ba1c21"
+      "sha256": "312e9a8808d221449d2182e77d99aa186f1ea00d9484263b224184045580efd7"
     },
     "mobileapp/src/ui/ChatView.perf.test.tsx": {
       "layer": "L2",
@@ -75246,7 +75300,7 @@
           "name": "test_MDH_001_ios_wireless_install_succeeds_on_paired_device_and_prunes",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001"
+          "design": "MDH-001,C2MWK-008"
         },
         {
           "id": "MAP-126d3b91181c",
@@ -75255,7 +75309,7 @@
           "name": "test_MDH_001_ios_unreachable_returns_remote_url_for_user_and_redacts_receipt",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001"
+          "design": "MDH-001,C2MWK-008"
         },
         {
           "id": "MAP-0821807731c4",
@@ -75264,7 +75318,7 @@
           "name": "test_MDH_001_android_ignores_emulators_and_uploads_remote_link_when_no_phone_attached",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001"
+          "design": "MDH-001,C2MWK-008"
         },
         {
           "id": "MAP-a86b66e25d43",
@@ -75273,7 +75327,7 @@
           "name": "test_MDH_001_android_installs_directly_on_physical_serial_and_rejects_emulator_target",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001"
+          "design": "MDH-001,C2MWK-008"
         },
         {
           "id": "MAP-961c1ef3f031",
@@ -75282,10 +75336,19 @@
           "name": "test_MDH_001_expired_publication_relinks_existing_build_and_rejects_wide_dir_or_bad_sha",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001"
+          "design": "MDH-001,C2MWK-008"
+        },
+        {
+          "id": "MAP-e330244fc4b6",
+          "line": 234,
+          "kind": "reviewed-selector",
+          "name": "test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDH-001,C2MWK-008"
         }
       ],
-      "sha256": "921b8a75c2f852d2c34a308b6eca71616f3b4aaaa8df3634c32a4da39a6dc510"
+      "sha256": "d22ee5706d8b1b5f98f4dfbca3b52f266637ee46c93f94ede10014e5e5d30204"
     },
     "internal/hq/rotation_startup_boundary_test.go": {
       "layer": "L2",
@@ -77982,7 +78045,7 @@
           "name": "channelAndAlertPolicySplitWaitingErrorFromDone",
           "dynamic": false,
           "layer": "L1",
-          "design": "LAN-M04,RMH-002"
+          "design": "LAN-M04,RMH-002,C2MWK-001"
         },
         {
           "id": "MAP-1c1900ead994",
@@ -77991,7 +78054,7 @@
           "name": "zeroBadgeCancelsOnlyWaitingNotifications",
           "dynamic": false,
           "layer": "L1",
-          "design": "LAN-M04,RMH-002"
+          "design": "LAN-M04,RMH-002,C2MWK-001"
         },
         {
           "id": "MAP-8fe0121f38c0",
@@ -78000,7 +78063,7 @@
           "name": "payloadAcceptanceIncludesErrorAndNativeSessions",
           "dynamic": false,
           "layer": "L1",
-          "design": "LAN-M04,RMH-002"
+          "design": "LAN-M04,RMH-002,C2MWK-001"
         },
         {
           "id": "MAP-dab7dd55e7ad",
@@ -78009,7 +78072,7 @@
           "name": "tapNonceEvictionDropsOldestTimestampFirst",
           "dynamic": false,
           "layer": "L1",
-          "design": "LAN-M04,RMH-002"
+          "design": "LAN-M04,RMH-002,C2MWK-001"
         },
         {
           "id": "MAP-2b12a032c9c8",
@@ -78018,10 +78081,28 @@
           "name": "hqHighlightPayloadsRouteToHqChannelWithOverviewFallback",
           "dynamic": false,
           "layer": "L1",
-          "design": "LAN-M04,RMH-002"
+          "design": "LAN-M04,RMH-002,C2MWK-001"
+        },
+        {
+          "id": "MAP-9234ebd8a45d",
+          "line": 78,
+          "kind": "reviewed-selector",
+          "name": "tapNonceFreshnessAllows24HoursAndSmallNegativeClockSkew",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "LAN-M04,RMH-002,C2MWK-001"
+        },
+        {
+          "id": "MAP-f063b0cafe4d",
+          "line": 96,
+          "kind": "reviewed-selector",
+          "name": "removedOwnerCancelsBothAlertAndStatusNotifications",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "LAN-M04,RMH-002,C2MWK-001"
         }
       ],
-      "sha256": "b60dbc95ef13a9046ea3146bebfa5627715288c50d4071672a7f32ec1c7f739f"
+      "sha256": "90cd934c287275b4e57ecc414ab0ed06660eda41c366a070c85da929eaf6704f"
     },
     "mobileapp/src/push/overhaul.test.ts": {
       "layer": "L1",
@@ -83866,6 +83947,117 @@
         }
       ],
       "sha256": "adc5f625666c382f93e9ad97613368e483199cabf2cbe3e4abd63075fb72b2f6"
+    },
+    "mobileapp/android/app/src/test/java/com/gtmux/app/WebPreviewPolicyTest.kt": {
+      "layer": "L1",
+      "stack": "mobile:android-native",
+      "cases": [
+        {
+          "id": "MAP-85feb03c6d68",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "filterHeadersEnforcesAllowlistAndRejectsCrLfInjection",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-002"
+        },
+        {
+          "id": "MAP-a916822b02a6",
+          "line": 37,
+          "kind": "reviewed-selector",
+          "name": "parseTargetPortValidatesExplicitHttpPortRange",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-002"
+        },
+        {
+          "id": "MAP-d7f6a563d57e",
+          "line": 56,
+          "kind": "reviewed-selector",
+          "name": "canonicalHostPortStaysSeparateFromDisplayTitle",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-002"
+        }
+      ],
+      "sha256": "14ae617f6b2af08277e306191d9cc53a68e192d361f3035bb5e93797e8fd30cf"
+    },
+    "mobileapp/src/push/activeTarget.test.tsx": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-98d7c57976db",
+          "line": 100,
+          "kind": "reviewed-selector",
+          "name": "visibleNotificationPane gates active suppression on actual route and SplitShell reader visibility",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2MWK-003"
+        },
+        {
+          "id": "MAP-f52b5361d446",
+          "line": 172,
+          "kind": "reviewed-selector",
+          "name": "WorkspacePushConsumer clears foreground suppression on Radar list and Settings and restores it on visible Detail/SplitShell",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2MWK-003"
+        }
+      ],
+      "sha256": "3c4c2f8d0b0036b885508201bce18075fb1aec70dc74a1c6e80d0b78e4c6c930"
+    },
+    "mobileapp/src/reliability/C2MobileNativeHardening.test.ts": {
+      "layer": "L1",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-027986f09863",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "HQMemory unlocks self.lock via defer around throwing replaceItemAt and moveItem calls",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-005"
+        },
+        {
+          "id": "MAP-d3d61f12b728",
+          "line": 18,
+          "kind": "reviewed-selector",
+          "name": "iOS NotificationService handles hq-highlight explicitly with cyan badge instead of done fallback",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-005"
+        },
+        {
+          "id": "MAP-a27090ae7565",
+          "line": 25,
+          "kind": "reviewed-selector",
+          "name": "iOS WebPreviewController separates displayTitle from canonical targetHostPort",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-005"
+        },
+        {
+          "id": "MAP-0e91dd26b2c5",
+          "line": 35,
+          "kind": "reviewed-selector",
+          "name": "iOS AppDelegate chains dismissPane removal before fetchCompletionHandler and ends background task on drain",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-005"
+        },
+        {
+          "id": "MAP-56da5dd88083",
+          "line": 52,
+          "kind": "reviewed-selector",
+          "name": "AndroidManifest declares fontScale and density configChanges on DocumentActivity and WebPreviewActivity",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-005"
+        }
+      ],
+      "sha256": "b189900cb0028852114ad5f9c049a80b45033d2e36f65e4ca519dc31a7022726"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

@@ -3701,11 +3701,16 @@ LEG-43b35034f78d,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux
 LEG-818e29919768,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,13,JUnit,resolverKeepsOriginAndRejectsCredentialOrQueryConfusion,False,legacy-not-retrospectively-reviewed
 LEG-8c6ac38aa254,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,19,JUnit,onlyParentLocalImagesUseAuthenticatedTransport,False,legacy-not-retrospectively-reviewed
 LEG-6035b476b108,L1,Android native,mobileapp/android/app/src/test/java/com/gtmux/app/DocumentPolicyTest.kt,23,JUnit,metadataMustMatchTheCompleteContentContract,False,legacy-not-retrospectively-reviewed
-MAP-a291dbdb95d6,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,10,reviewed-selector,channelAndAlertPolicySplitWaitingErrorFromDone,False,"LAN-M04,RMH-002"
-MAP-1c1900ead994,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,21,reviewed-selector,zeroBadgeCancelsOnlyWaitingNotifications,False,"LAN-M04,RMH-002"
-MAP-8fe0121f38c0,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,34,reviewed-selector,payloadAcceptanceIncludesErrorAndNativeSessions,False,"LAN-M04,RMH-002"
-MAP-dab7dd55e7ad,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,45,reviewed-selector,tapNonceEvictionDropsOldestTimestampFirst,False,"LAN-M04,RMH-002"
-MAP-2b12a032c9c8,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,56,reviewed-selector,hqHighlightPayloadsRouteToHqChannelWithOverviewFallback,False,"LAN-M04,RMH-002"
+MAP-a291dbdb95d6,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,10,reviewed-selector,channelAndAlertPolicySplitWaitingErrorFromDone,False,"LAN-M04,RMH-002,C2MWK-001"
+MAP-1c1900ead994,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,21,reviewed-selector,zeroBadgeCancelsOnlyWaitingNotifications,False,"LAN-M04,RMH-002,C2MWK-001"
+MAP-8fe0121f38c0,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,34,reviewed-selector,payloadAcceptanceIncludesErrorAndNativeSessions,False,"LAN-M04,RMH-002,C2MWK-001"
+MAP-dab7dd55e7ad,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,45,reviewed-selector,tapNonceEvictionDropsOldestTimestampFirst,False,"LAN-M04,RMH-002,C2MWK-001"
+MAP-2b12a032c9c8,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,56,reviewed-selector,hqHighlightPayloadsRouteToHqChannelWithOverviewFallback,False,"LAN-M04,RMH-002,C2MWK-001"
+MAP-9234ebd8a45d,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,78,reviewed-selector,tapNonceFreshnessAllows24HoursAndSmallNegativeClockSkew,False,"LAN-M04,RMH-002,C2MWK-001"
+MAP-f063b0cafe4d,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt,96,reviewed-selector,removedOwnerCancelsBothAlertAndStatusNotifications,False,"LAN-M04,RMH-002,C2MWK-001"
+MAP-85feb03c6d68,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/WebPreviewPolicyTest.kt,9,reviewed-selector,filterHeadersEnforcesAllowlistAndRejectsCrLfInjection,False,C2MWK-002
+MAP-a916822b02a6,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/WebPreviewPolicyTest.kt,37,reviewed-selector,parseTargetPortValidatesExplicitHttpPortRange,False,C2MWK-002
+MAP-d7f6a563d57e,L1,mobile:android-native,mobileapp/android/app/src/test/java/com/gtmux/app/WebPreviewPolicyTest.kt,56,reviewed-selector,canonicalHostPortStaysSeparateFromDisplayTitle,False,C2MWK-002
 MAP-f84810b94765,L1,reviewed implementation,mobileapp/e2e/android/journey.cjs,37,reviewed-selector,function selection,False,"CT-ANDROID-POLICY,CT-TIMING"
 MAP-87d616e2f9f2,L1,reviewed implementation,mobileapp/e2e/android/journey.cjs,68,reviewed-selector,function createJourney,False,"CT-ANDROID-POLICY,CT-TIMING"
 MAP-845b52602a47,L1,reviewed implementation,mobileapp/e2e/android/journey.test.ts,2,reviewed-selector,full Android journey retains,False,"CT-ANDROID-POLICY,CT-TIMING"
@@ -3819,6 +3824,7 @@ ND-001,L1,iOS Swift,mobileapp/ios/tests/DocumentHTMLChecks.swift,2,native-proced
 MAP-3a202730b407,L1,iOS Swift,mobileapp/ios/tests/DocumentHTMLChecks.swift,2,reviewed-selector,@main struct DocumentHTMLChecks,False,ND-001
 ND-002,L1,iOS Swift,mobileapp/ios/tests/DocumentMarkdownChecks.swift,3,native-procedural-oracle,DocumentMarkdown production Foundation checks,False,ND-002
 MAP-21d8f7a46a84,L1,iOS Swift,mobileapp/ios/tests/DocumentMarkdownChecks.swift,3,reviewed-selector,@main struct DocumentMarkdownChecks,False,ND-002
+MAP-e330244fc4b6,L1,reviewed implementation,mobileapp/scripts/deliver_mobile_package_test.py,234,reviewed-selector,test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match,False,"MDH-001,C2MWK-008"
 MAP-2e589e8069df,L1,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,131,reviewed-selector,test_ARP_003_hosted_ios_delivery_caches_read_only_downloads_not_derived_data,False,ARP-003
 LEG-917bba954652,L1,RN / mobile harness,mobileapp/src/api/backgroundTasks.test.ts,13,it,"counts waiting as running, not as finished",False,legacy-not-retrospectively-reviewed
 LEG-c7d9f4d079ae,L1,RN / mobile harness,mobileapp/src/api/backgroundTasks.test.ts,20,it,tallies the three buckets,False,legacy-not-retrospectively-reviewed
@@ -4211,6 +4217,11 @@ LEG-cc3b6d925fb9,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,108,it,c
 LEG-f898dfb4693c,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,128,it,does not start a push request while already backgrounded,False,legacy-not-retrospectively-reviewed
 LEG-77bf282237b3,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,134,it,a request rejected just before a brief inactive interval cannot start an old alternate attempt,False,legacy-not-retrospectively-reviewed
 LEG-cd3d33f35f35,L1,RN / mobile harness,mobileapp/src/push/sync.test.ts,147,it,retains the write queue barrier until an aborted transport actually settles,False,legacy-not-retrospectively-reviewed
+MAP-027986f09863,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardening.test.ts,9,reviewed-selector,HQMemory unlocks self.lock via defer around throwing replaceItemAt and moveItem calls,False,C2MWK-005
+MAP-d3d61f12b728,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardening.test.ts,18,reviewed-selector,iOS NotificationService handles hq-highlight explicitly with cyan badge instead of done fallback,False,C2MWK-005
+MAP-a27090ae7565,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardening.test.ts,25,reviewed-selector,iOS WebPreviewController separates displayTitle from canonical targetHostPort,False,C2MWK-005
+MAP-0e91dd26b2c5,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardening.test.ts,35,reviewed-selector,iOS AppDelegate chains dismissPane removal before fetchCompletionHandler and ends background task on drain,False,C2MWK-005
+MAP-56da5dd88083,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardening.test.ts,52,reviewed-selector,AndroidManifest declares fontScale and density configChanges on DocumentActivity and WebPreviewActivity,False,C2MWK-005
 MAP-5e9f06bdc885,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,176,reviewed-selector,MRU-001 AgentsProvider unmount preserves Live Activities on server switch,False,"MRU-001,MRU-002"
 MAP-569e0f6a5818,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,199,reviewed-selector,MRU-001 HQWorkspaceView cold hq:matter deep-link survives initial mount without reset,False,"MRU-001,MRU-002"
 MAP-28fd4042b2b7,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,231,reviewed-selector,MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS,False,"MRU-001,MRU-002"
@@ -4276,7 +4287,7 @@ MAP-d6b726cd8ab6,L1,mobile:jest,mobileapp/src/screens/SendReconcile.test.tsx,73,
 MAP-d9cc117f6ea0,L1,mobile:jest,mobileapp/src/screens/SendReconcile.test.tsx,90,reviewed-selector,USU-002 %s silently confirms when sendStatus reports confirmed after in_flight,False,USU-002
 MAP-f1f18bd09390,L1,mobile:jest,mobileapp/src/screens/SendReconcile.test.tsx,106,reviewed-selector,USU-002 %s auto-dismisses unconfirmed bar once transcript records the prompt and Dismiss does not refill composer,False,USU-002
 MAP-6ee534c2f548,L1,mobile:jest,mobileapp/src/screens/SendReconcile.test.tsx,132,reviewed-selector,USU-002 DetailView auto-dismisses unconfirmed bar when live terminal capture shows submitted output,False,USU-002
-MAP-4cebe1d381f5,L1,RN / mobile harness,mobileapp/src/screens/ServersScreen.test.tsx,475,reviewed-selector,P1C-002 ServersScreen discovers unpaired host remotes and imports via minted single-use enroll code,False,"RSR-009,PFR-002,P1C-002"
+MAP-4cebe1d381f5,L1,RN / mobile harness,mobileapp/src/screens/ServersScreen.test.tsx,475,reviewed-selector,P1C-002 ServersScreen discovers unpaired host remotes and imports via minted single-use enroll code,False,"RSR-009,PFR-002,P1C-002,C2MWK-004"
 MAP-e2c1269d8b99,L1,reviewed implementation,mobileapp/src/screens/SessionDisplayParity.test.tsx,53,reviewed-selector,SPP-005 display persistence helpers and DesktopConversationView controls + DetailScreen detached-HEAD diff & light fullscreen + HistoryModal scoped clear,False,SPP-005
 MAP-099da5408ab7,L1,mobile:jest,mobileapp/src/screens/SplitShell.duo.test.tsx,56,reviewed-selector,SplitShell keeps standard 280pt sidebar on non-foldable 951x669 canvas and aligns to crease on flat-landscape Duo,False,DDU-003
 MAP-dca558aadd46,L1,mobile:jest,mobileapp/src/screens/SplitShell.resize.test.tsx,67,reviewed-selector,resizing keeps the mounted detail state and back/reopen remains usable,False,"DAH-001,MSB-001,MSB-002"
@@ -4461,7 +4472,7 @@ LEG-88486f8eeb41,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,15,
 LEG-39add4eb8ec5,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,53,test,search reveals matching individual calls regardless of collapsed history,False,legacy-not-retrospectively-reviewed
 LEG-4386362cb604,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,62,test,only recognized image envelopes are removed from a preview; source remains literal,False,legacy-not-retrospectively-reviewed
 LEG-4b5a90342a0d,L1,RN / mobile harness,mobileapp/src/trace/timeline.test.ts,78,test,bulk call folding includes single/two-call runs and stays independent of turns,False,legacy-not-retrospectively-reviewed
-MAP-5391c4745730,L1,RN / mobile harness,mobileapp/src/ui/AgentAvatar.test.tsx,8,reviewed-selector,jest.clearAllTimers(),False,ENG-003
+MAP-5391c4745730,L1,RN / mobile harness,mobileapp/src/ui/AgentAvatar.test.tsx,8,reviewed-selector,jest.clearAllTimers(),False,"ENG-003,C2MWK-004"
 MAP-14b7fe9de0a8,L1,RN / mobile harness,mobileapp/src/ui/AgentRow.test.tsx,148,reviewed-selector,UCP-004 native non-desktop rows render localized External badge instead of raw native,False,UCP-004
 MAP-3136794a8381,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,51,reviewed-selector,CBT-002 idle+bg shows amber background task bar and opens Live View on press,False,"CBT-002,BG-SUB-005,CSI-002"
 MAP-123ba4bb00eb,L1,reviewed implementation,mobileapp/src/ui/ChatView.backgroundTask.test.tsx,81,reviewed-selector,"CBT-002 working+bg shows both background task bar and LiveProgress, while bg=false hides the bar",False,"CBT-002,BG-SUB-005,CSI-002"

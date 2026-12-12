@@ -53,7 +53,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
     push?: (route: string, params: object) => void;
     isFocused?: () => boolean;
   } | undefined;
-  const {mode, selection, selectionRevision, initialize, select} = useWorkspace();
+  const {mode, selection, selectionRevision, initialize, select, setInlineReaderVisible} = useWorkspace();
   const regular = mode === 'regular';
   const {width} = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -81,6 +81,14 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   useEffect(() => {
     if (!regular && !selection) setShowList(true);
   }, [regular, selection]);
+
+  const readerVisible = regular || (!showList && !!selection);
+  useEffect(() => {
+    setInlineReaderVisible?.(readerVisible);
+    return () => {
+      setInlineReaderVisible?.(false);
+    };
+  }, [readerVisible, setInlineReaderVisible]);
 
   useEffect(() => {
     if (regular || showList || !selection) return;

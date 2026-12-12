@@ -132,6 +132,11 @@ enum NotificationResponseCompletions {
     lock.unlock()
     callback?()
   }
+
+  static var isEmpty: Bool {
+    lock.lock(); defer { lock.unlock() }
+    return entries.isEmpty
+  }
 }
 
 /// Tracks the currently visible pane on the foreground screen so iOS willPresent

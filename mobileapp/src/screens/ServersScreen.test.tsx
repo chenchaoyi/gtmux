@@ -513,3 +513,14 @@ test('P1C-002 ServersScreen discovers unpaired host remotes and imports via mint
     scope: 'owner',
   });
 });
+
+test('onPick catches selectServer rejections without unhandled errors and alerts the user', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  app.selectServer = jest.fn().mockRejectedValueOnce(new Error('storage failed'));
+  await render();
+  await act(async () => {
+    await row('Home Mac').props.onPress();
+  });
+  expect(app.selectServer).toHaveBeenCalledWith(macs[1].url);
+  expect(alert).toHaveBeenCalledWith("Couldn't switch server", 'Please try again.');
+});
