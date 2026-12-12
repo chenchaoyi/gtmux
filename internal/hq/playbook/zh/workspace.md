@@ -12,11 +12,11 @@
 
 引用实际看板章节、任务 ID 或准确源会话及消息。register 记录已交代目标，既不派发也不恢复。禁止批量登记历史或未跟进目标。新派发用 `--matter` 明确关联，pending-binding 仍须核验。修改既有关联区间用当前 revision 和准确 association，随后读回。归属变化先查明确合并或拆分记录。
 
-领取准确观测后，按回执 generation、事项当前 revision 和稳定提交 ID 写评估。`noted` 不清除未归属分拣或下一责任。未归属证据先核出处和授权，记录 `review_ref`，用有依据的 `handoff`、`no-followup` 或带未来检查的 `deferred`。状态变更用匹配的当前 revision。旧观测可记已核，另行复核再更新状态。载荷字段查已装工作台帮助。
+领取准确观测后，按回执 generation、事项当前 revision 和稳定提交 ID 写评估。`noted` 不清除未归属分拣或下一责任。`assess` 载荷须严格匹配 `observation.kind`：`triage-unassigned:*`/`triage-ambiguous:*` 必须带 `review_ref`，可选 `handoff`（需当前 `matter`/`revision`），或 `no-followup`/`deferred`（必须省略 `matter` 与 `revision`）；`relay-inbox`/`relay-fetched` 可用 `no-followup` 核销已审未绑定回执，禁止传 `review_ref`/`handoff`；已归属的普通 `relay-report`/消息/事件用 `noted`|`transition`|`deferred`|`conflict`（禁止用 `no-followup` 或 `review_ref`/`handoff`）；`goal-followup` 走常规目标续行评估（带当前 `matter`/`revision` 的 `responsibility`、`transition` 或 `deferred`）。状态变更用匹配的当前 revision。旧观测可记已核，另行复核再更新状态。载荷字段查已装工作台帮助。
 
 ## 给目标落实下一责任
 
-领取当前目标的 `followup_id`，以确切 generation、事项 revision、依据和下一步提交 `decision:responsibility`。使用稳定 step ID、具体动作及原始 `authority_ref`。记录可核驱动、用户待决、有来源的等待或明确的 HQ 续行。当本机执行者会话正在推进该事项（含编码、守候 CI 或发版）时，须登记活跃 `driver` 并保持普通 `open` 使其归入 `ongoing`，禁止仅为了设复核闹钟而挂 `hold=external`；`hold=external` 仅用于当前无活跃执行者且确实在等外部条件的事项。外部依赖须有检查时间和责任人；若等待的是可自动核验的机器事件，优先附带条件驱动 `GoalHold`（`trigger_kind`：`on_pane_done` | `on_pr_ci` | `on_user_return` | `on_resource_ok`，配 `trigger_target`），让 `serve` 在条件达成时立即唤醒 HQ，避免纯时钟空转。暂停和拒绝等到核实 `resume_ref` 才恢复。外部检查到期只触发复核，时间本身不授予权限。
+领取当前目标的 `followup_id`，以确切 generation、事项 revision、依据和下一步提交 `decision:responsibility`。使用稳定 step ID、具体动作及原始 `authority_ref`。记录可核驱动、用户待决、有来源的等待或明确的 HQ 续行。当本机执行者会话正在推进该事项（含编码、守候 CI 或发版）时，须登记活跃 `drive` 并保持普通 `open` 使其归入 `ongoing`，禁止仅为了设复核闹钟而挂 `hold=external`；`hold=external` 仅用于当前无活跃执行者且确实在等外部条件的事项。外部依赖须有检查时间和责任人；若等待的是可自动核验的机器事件，优先附带条件驱动 `GoalHold`（`trigger_kind`：`on_pane_done` | `on_pr_ci` | `on_user_return` | `on_resource_ok`，配 `trigger_target`），让 `serve` 在条件达成时立即唤醒 HQ，避免纯时钟空转。暂停和拒绝等到核实 `resume_ref` 才恢复。外部检查到期只触发复核，时间本身不授予权限。
 
 新的已授权动作在 `op:drive` 前先存意图，带唯一 ID、来源、准确参与者与时刻。走追踪的身份和输入门禁尝试一次。排队、提交中或未知结果先查原回执，禁止强投或换路重放。对准确步骤、动作、来源、参与者和区间，独立核已有原生或后台任务。获准执行者可通过 relay 报 `gtmux.goal-drive/v1` 证据，核出处后才计作驱动。
 

@@ -60,6 +60,35 @@ func selectNeglectedMatters(overview hqworkspace.Overview, lastNotified map[stri
 	return out
 }
 
+// selectNeglectedMattersFromDB scans ALL non-terminal matters in db directly via
+// hqworkspace.Matters + ProjectMatter so oldest stale/closure-audit matters are never
+// hidden behind BuildOverview's Top-3 per-bucket cap. Pure; unit-tested.
+func selectNeglectedMattersFromDB(db hqworkspace.Database, lastNotified map[string]int64, now, cooldown int64) []hqworkspace.OverviewItem {
+	seen := map[string]bool{}
+	var out []hqworkspace.OverviewItem
+	for _, m := range hqworkspace.Matters(db) {
+		if m.ID == "" || seen[m.ID] || m.MergedInto != "" || m.State == "completed" || m.State == "closed" {
+			continue
+		}
+		proj := hqworkspace.ProjectMatter(db, m, now)
+		if proj.Briefing == nil || proj.Briefing.Health == "terminal" {
+			continue
+		}
+		if !proj.Briefing.Stale && !proj.Briefing.ClosureAudit {
+			continue
+		}
+		if prev := lastNotified[m.ID]; prev > 0 && now-prev < cooldown {
+			continue
+		}
+		seen[m.ID] = true
+		out = append(out, hqworkspace.OverviewItem{
+			MatterID:         m.ID,
+			MatterProjection: proj,
+		})
+	}
+	return out
+}
+
 // formatMatterNeglectLine renders one coalesced wake line listing up to 3 affected
 // matter IDs with their neglect reason (stale vs closure-audit).
 func formatMatterNeglectLine(items []hqworkspace.OverviewItem) string {
@@ -84,7 +113,7 @@ func formatMatterNeglectLine(items []hqworkspace.OverviewItem) string {
 	return hqwake.Line(hqwake.ClassMatterNeglect,
 		fmt.Sprintf("%d matter(s)", len(items)),
 		strings.Join(tags, ", "),
-		"pull: gtmux hq workspace overview --json")
+		"pull: gtmux hq workspace list --overview --json")
 }
 
 // matterNeglectSweep checks durable workspace matters for staleness or overdue hold
@@ -102,14 +131,13 @@ func matterNeglectSweep(now int64) {
 	if err != nil || len(db.Matters) == 0 {
 		return
 	}
-	overview := hqworkspace.BuildOverview(db, now)
 	lastNotified := map[string]int64{}
 	for id := range db.Matters {
 		if ts := state.ReadInt64Marker(matterNeglectMarker(id)); ts > 0 {
 			lastNotified[id] = ts
 		}
 	}
-	due := selectNeglectedMatters(overview, lastNotified, now, matterNeglectCooldown)
+	due := selectNeglectedMattersFromDB(db, lastNotified, now, matterNeglectCooldown)
 	if len(due) == 0 {
 		return
 	}

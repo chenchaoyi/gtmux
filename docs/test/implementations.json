@@ -428,6 +428,18 @@
       "TestC2GC008AppSharedStateFilesPublishAtomicallyWithPrivateMode"
     ]
   },
+  "internal/app/c2_hq_hardening_test.go": {
+    "cases": [
+      "C2HQ-001",
+      "C2HQ-003",
+      "C2HQ-008"
+    ],
+    "selectors": [
+      "TestC2HQ001_WorkspaceOverviewAliasMatchesListOverview",
+      "TestC2HQ003_WorkspaceHelpDocumentsObservationKindMatrix",
+      "TestC2HQ008_ProposalCreateFailureMarksAutoAdviceMoot"
+    ]
+  },
   "internal/app/cli_audit_test.go": {
     "cases": [
       "CLI-AUD-001"
@@ -2531,6 +2543,14 @@
       "TestPerfGuardDSHFeedZeroRewriteWhenIdle"
     ]
   },
+  "internal/events/audit_outcome_test.go": {
+    "cases": [
+      "C2HQ-008"
+    ],
+    "selectors": [
+      "TestC2HQ008_AuditWakeDroppedOutcomes"
+    ]
+  },
   "internal/events/audit_send_failure_test.go": {
     "cases": [
       "C2GC-002"
@@ -2829,6 +2849,16 @@
       "TestAnEmptySectionIsTheNormalState"
     ]
   },
+  "internal/hq/c2_hardening_test.go": {
+    "cases": [
+      "C2HQ-004",
+      "C2HQ-008"
+    ],
+    "selectors": [
+      "TestC2HQ004_UnreadSensorNotSuppressedByOrphanedLegacyUncertain",
+      "TestC2HQ008_MinePassDoesNotCommitLedgerOnSpoolFailure"
+    ]
+  },
   "internal/hq/coldstart_avalanche_test.go": {
     "cases": [
       "HCA-001",
@@ -2851,6 +2881,14 @@
     "selectors": [
       "TestCQH002PRCacheAndPresenceAtomicPrivateWrites",
       "TestCQH010HQSensorsAndYieldGuardHardening"
+    ]
+  },
+  "internal/hq/diskhygiene_test.go": {
+    "cases": [
+      "C2HQ-008"
+    ],
+    "selectors": [
+      "TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers"
     ]
   },
   "internal/hq/distill_calibration_test.go": {
@@ -3095,14 +3133,17 @@
       "MER-004",
       "HSH-003",
       "KBHF-004",
-      "PHQ-006"
+      "PHQ-006",
+      "C2HQ-001",
+      "C2HQ-003"
     ],
     "selectors": [
       "TestChangingTheCharterBumpsTheVersion",
       "TestMER004_PlaybookTeachesRoutingAndGearShift",
       "TestHSH003_PlaybookTeachesHQRecover",
       "TestKBHF004_PlaybookStructuredKBAuthoring",
-      "TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard"
+      "TestPHQ006_PlaybookTeachesProactiveWakesPreferencesAndYieldGuard",
+      "TestC2HQ001_003_PlaybookV87CommandContractAndParity"
     ]
   },
   "internal/hq/presence_test.go": {
@@ -3143,12 +3184,15 @@
   },
   "internal/hq/proactive_sensors_test.go": {
     "cases": [
-      "PHQ-004"
+      "PHQ-004",
+      "C2HQ-001",
+      "C2HQ-002"
     ],
     "selectors": [
       "TestPHQ004_SpinWatchDecisionAndEpisodeRearm",
       "TestPHQ004_MatterNeglectSelectionCooldownAndCoalescing",
-      "TestPHQ004_HorizonBriefSlotQuietSuppressionAndZeroChangeGate"
+      "TestPHQ004_HorizonBriefSlotQuietSuppressionAndZeroChangeGate",
+      "TestC2HQ002_FullMatterNeglectAndHorizonScanBeyondTop3OverviewCap"
     ]
   },
   "internal/hq/process_materials_test.go": {
@@ -3185,6 +3229,14 @@
     ],
     "selectors": [
       "TestHRF001UnsurfacedRelayReferencesGetIndependentNotice"
+    ]
+  },
+  "internal/hq/revalidate_test.go": {
+    "cases": [
+      "C2HQ-007"
+    ],
+    "selectors": [
+      "TestC2HQ007_WarnProbesIgnoreUnrelatedWakeClassesMentioningWarnStrings"
     ]
   },
   "internal/hq/revive_brief_hardening_test.go": {
@@ -3757,10 +3809,12 @@
   },
   "internal/hqnudge/stale_collapse_test.go": {
     "cases": [
-      "HCA-004"
+      "HCA-004",
+      "C2HQ-008"
     ],
     "selectors": [
-      "TestCollapseStaleOnStartAuditsAndPreservesProtected"
+      "TestCollapseStaleOnStartAuditsAndPreservesProtected",
+      "TestC2HQ008_OfflineCollapseProactiveClassesAndCleanDiagOutcomes"
     ]
   },
   "internal/hqnudge/startup_witness_test.go": {
@@ -3859,7 +3913,8 @@
       "HWR-004",
       "HWR-005",
       "HRR-001",
-      "CHQ-003"
+      "CHQ-003",
+      "C2HQ-004"
     ],
     "selectors": [
       "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
@@ -3868,7 +3923,8 @@
       "TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal",
       "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry",
       "TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState",
-      "TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive"
+      "TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive",
+      "TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored"
     ]
   },
   "internal/hqnudge/wake_reconcile_hardening_test.go": {
@@ -4118,10 +4174,12 @@
   },
   "internal/hqworkspace/hold_trigger_test.go": {
     "cases": [
-      "PHP3-004"
+      "PHP3-004",
+      "C2HQ-006"
     ],
     "selectors": [
-      "TestPHP3004_ConditionalGoalHoldValidationZeroIdleWritesAndImmediateWake"
+      "TestPHP3004_ConditionalGoalHoldValidationZeroIdleWritesAndImmediateWake",
+      "TestC2HQ006_EvaluateHoldTriggersRevisionIntegrityAndSyncGoal"
     ]
   },
   "internal/hqworkspace/input_test.go": {
@@ -4195,12 +4253,14 @@
     "cases": [
       "PHP2-003",
       "UDC-003",
-      "SCV-002"
+      "SCV-002",
+      "C2HQ-008"
     ],
     "selectors": [
       "TestPHP2003_ProposalsLifecycleIrreversibleGuardAndOverviewProjection",
       "TestUDC003OverviewDecisionsSummary",
-      "TestSCV002OverviewDecisionsBlockingCountNotCappedAtThree"
+      "TestSCV002OverviewDecisionsBlockingCountNotCappedAtThree",
+      "TestC2HQ008_ProposalDuplicateCapsChangesAndCompaction"
     ]
   },
   "internal/hqworkspace/r1_hardening_test.go": {
@@ -4331,6 +4391,16 @@
     ],
     "selectors": [
       "TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping"
+    ]
+  },
+  "internal/knowledge/c2_hardening_test.go": {
+    "cases": [
+      "C2HQ-005",
+      "C2HQ-008"
+    ],
+    "selectors": [
+      "TestC2HQ005_InitVaultFailClosedGuards",
+      "TestC2HQ008_SensitiveMetadataMaskingAndDetachedClipboardSetsid"
     ]
   },
   "internal/knowledge/consult_test.go": {
@@ -4835,6 +4905,14 @@
     ],
     "selectors": [
       "TestPBT027_ApprovalLexiconSafetyAndCorrectionPrecedence"
+    ]
+  },
+  "internal/mine/c2_hardening_test.go": {
+    "cases": [
+      "C2HQ-008"
+    ],
+    "selectors": [
+      "TestC2HQ008_IntraPassDedupInsertionOrderEvictionAndOnCandidatesRollback"
     ]
   },
   "internal/mine/core_hardening_test.go": {

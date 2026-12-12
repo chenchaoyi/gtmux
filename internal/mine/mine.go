@@ -74,6 +74,10 @@ type Options struct {
 	// send payloads, wake lines) — a typed line whose head is one of these is not the
 	// human. Built by the caller from the audit journal (see HeadsFromAudit).
 	MachineHeads map[string]bool
+	// OnCandidates, when set on a non-DryRun pass, runs after scanning and before
+	// committing the updated ledger (offsets, emitted IDs, errors, passes). Returning
+	// a non-nil error leaves the ledger uncommitted so candidates are not lost.
+	OnCandidates func(Report) error
 }
 
 // Report is what a pass did.
@@ -233,6 +237,7 @@ func Run(dir string, o Options) (Report, error) {
 				rep.Skipped++
 				continue
 			}
+			led.markEmitted(c.ID)
 			out = append(out, c)
 		}
 		for sig, hit := range res.errors {
@@ -267,6 +272,7 @@ func Run(dir string, o Options) (Report, error) {
 		if len(e.Sessions) < 2 || e.EmittedAt != 0 {
 			continue
 		}
+		led.markEmitted(sig)
 		out = append(out, Candidate{
 			Kind: KindError, ID: sig, At: e.Last, Line: e.Line,
 			Count: e.Count, Sessions: len(e.Sessions),
@@ -282,8 +288,10 @@ func Run(dir string, o Options) (Report, error) {
 	if o.DryRun {
 		return rep, nil
 	}
-	for _, c := range out {
-		led.Emitted[c.ID] = true
+	if o.OnCandidates != nil {
+		if err := o.OnCandidates(rep); err != nil {
+			return rep, err
+		}
 	}
 	led.Passes = append(led.Passes, passMark{At: rep.At, Files: rep.Files, Bytes: rep.Bytes, Candidates: len(out)})
 	led.prune(o.Now)

@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -200,6 +201,15 @@ func clearClipboardIfHashMatches(expectedHash string) (bool, error) {
 	return true, nil
 }
 
+func detachedClipboardClearCmd(exe, expectedHash string, delaySec int) *exec.Cmd {
+	cmd := exec.Command(exe, "knowledge", "vault", "--clear-clipboard-if-hash", expectedHash, "--after", strconv.Itoa(delaySec))
+	cmd.Stdin = nil
+	cmd.Stdout = nil
+	cmd.Stderr = nil
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	return cmd
+}
+
 func scheduleDetachedClipboardClear(expectedHash string, delaySec int) error {
 	if delaySec <= 0 || expectedHash == "" {
 		return nil
@@ -208,11 +218,12 @@ func scheduleDetachedClipboardClear(expectedHash string, delaySec int) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(exe, "knowledge", "vault", "--clear-clipboard-if-hash", expectedHash, "--after", strconv.Itoa(delaySec))
-	cmd.Stdin = nil
-	cmd.Stdout = nil
-	cmd.Stderr = nil
-	return cmd.Start()
+	cmd := detachedClipboardClearCmd(exe, expectedHash, delaySec)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	_ = cmd.Process.Release()
+	return nil
 }
 
 func runExternalCommandWithStdin(bin string, args []string, stdin string) error {

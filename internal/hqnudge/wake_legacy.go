@@ -711,13 +711,21 @@ func legacyAttemptOwnsSource(r attemptRecord, queue []os.DirEntry) bool {
 }
 
 // hasActionableLegacyAttempt reports whether attemptsDir holds any corrupt/unparseable
-// attempt record or any valid legacy attempt with remaining rescue budget and live
-// parked/queued members. Exhausted .legacy-uncertain attempts return false so they
-// neither suppress the unread sensor nor spin drain while HQ is busy.
-func hasActionableLegacyAttempt(queue []os.DirEntry) bool {
+// attempt record or any valid legacy attempt for the active HQ pane and target with
+// remaining rescue budget and live parked/queued members. Exhausted or dead-session
+// .legacy-uncertain attempts return false so they neither suppress the unread sensor
+// nor spin drain while HQ is busy.
+func hasActionableLegacyAttempt(x io, pane string, queue []os.DirEntry) bool {
 	files, err := os.ReadDir(attemptsDir())
 	if err != nil {
 		return !errors.Is(err, os.ErrNotExist)
+	}
+	if len(files) == 0 {
+		return false
+	}
+	target := ""
+	if pane != "" {
+		target = wakeIdentity(x, pane)
 	}
 	for _, file := range files {
 		if strings.HasPrefix(file.Name(), ".private-") {
@@ -730,6 +738,9 @@ func hasActionableLegacyAttempt(queue []os.DirEntry) bool {
 			return true
 		}
 		if r.RescueAttempts >= legacyRescueMaxAttempts {
+			continue
+		}
+		if pane == "" || r.Pane != pane || !validWakeTarget(r.Target) || !validWakeTarget(target) || r.Target != target {
 			continue
 		}
 		if len(legacyAttemptMembers(r, queue)) > 0 {

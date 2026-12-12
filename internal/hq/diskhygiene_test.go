@@ -271,3 +271,42 @@ func TestHygieneKeepsALivePanesMarkers(t *testing.T) {
 		})
 	}
 }
+
+// C2HQ-008: diskHygieneSweep prunes stale matter-neglect/ markers older than 14 days
+// while preserving fresh markers.
+func TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	saved := livePanes
+	livePanes = func() (map[string]bool, bool) { return map[string]bool{}, true }
+	t.Cleanup(func() { livePanes = saved })
+
+	now := int64(2_000_000_000)
+	nowT := time.Unix(now, 0)
+	stalePath := matterNeglectMarker("m-old-1")
+	freshPath := matterNeglectMarker("m-fresh-1")
+	for _, p := range []string{stalePath, freshPath} {
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("1999000000"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	oldTime := nowT.Add(-15 * 24 * time.Hour)
+	freshTime := nowT.Add(-2 * 24 * time.Hour)
+	if err := os.Chtimes(stalePath, oldTime, oldTime); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(freshPath, freshTime, freshTime); err != nil {
+		t.Fatal(err)
+	}
+
+	diskHygieneSweep(now)
+
+	if _, err := os.Stat(stalePath); !os.IsNotExist(err) {
+		t.Fatalf("stale matter-neglect marker (>14d) should have been pruned (err=%v)", err)
+	}
+	if _, err := os.Stat(freshPath); err != nil {
+		t.Fatalf("fresh matter-neglect marker (<14d) must survive (err=%v)", err)
+	}
+}

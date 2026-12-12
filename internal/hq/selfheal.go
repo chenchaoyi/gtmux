@@ -384,7 +384,7 @@ func selfHealHasWork(pane string, since, now int64) bool {
 	if since > 0 && now >= since && now-since <= selfHealRecentErrorSec {
 		return true
 	}
-	if hqnudge.Pending() {
+	if hqnudge.PendingFor(pane) {
 		return true
 	}
 	if selfHealWorkspacePending() {

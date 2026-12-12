@@ -448,15 +448,15 @@ func TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState(t *testing.T) {
 	if err := state.WritePrivateFile(filepath.Join(attemptsDir(), "abc123.json"), []byte(`{"id":"abc123"}`)); err != nil {
 		t.Fatal(err)
 	}
-	if !hasActiveRecoveryState() {
+	if !hasActiveRecoveryState(x, "%hq") {
 		t.Fatal("expected attempt record to report active recovery state")
 	}
 }
 
 func TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive(t *testing.T) {
 	f, id := seedStrandedLegacyUncertain(t)
-	if !Pending() || !hasActiveRecoveryState() {
-		t.Fatal("rescuable .legacy-uncertain must report Pending and active recovery")
+	if !hasPendingFor(f.io(), "%hq") || !hasActiveRecoveryState(f.io(), "%hq") {
+		t.Fatal("rescuable .legacy-uncertain must report Pending and active recovery for matching pane/target")
 	}
 	for i := 0; i < legacyRescueMaxAttempts; i++ {
 		f.nano += int64(5 * time.Minute)
@@ -465,10 +465,10 @@ func TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive(t *tes
 	if legacyUncertainCount() != 1 {
 		t.Fatalf("expected exhausted parked file to stay archived, got %d", legacyUncertainCount())
 	}
-	if Pending() {
+	if hasPendingFor(f.io(), "%hq") || Pending() {
 		t.Fatal("exhausted .legacy-uncertain must NOT keep Pending() true and suppress unread")
 	}
-	if hasActiveRecoveryState() {
+	if hasActiveRecoveryState(f.io(), "%hq") {
 		t.Fatal("exhausted .legacy-uncertain must NOT keep hasActiveRecoveryState() true and spin busy turns")
 	}
 	// A late receipt still settles the exhausted parked file cleanly.
@@ -478,5 +478,56 @@ func TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive(t *tes
 	drain(f.io(), "%hq")
 	if legacyUncertainCount() != 0 {
 		t.Fatalf("late receipt must still settle exhausted parked file, got %d", legacyUncertainCount())
+	}
+}
+
+// C2HQ-004: Orphaned cross-session .legacy-uncertain files from a rotated or dead HQ
+// session must NOT keep Pending/hasActiveRecoveryState true or spin drain tmux probes,
+// while remaining untouched on disk.
+func TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored(t *testing.T) {
+	f, _ := seedStrandedLegacyUncertain(t)
+	// Matching active pane & target still reports actionable pending recovery.
+	if !hasPendingFor(f.io(), "%hq") || !hasActiveRecoveryState(f.io(), "%hq") {
+		t.Fatal("expected matching active pane/target to report pending recovery")
+	}
+
+	// Rotated session on the same pane (different target identity).
+	rotated := f.io()
+	rotated.identity = func(string) string { return strings.Repeat("b", 32) }
+	captures := 0
+	rotated.capture = func(pane string) string {
+		captures++
+		return f.capture(pane)
+	}
+	rotated.captureColor = func(pane string) string {
+		captures++
+		return f.capture(pane)
+	}
+	if hasPendingFor(rotated, "%hq") {
+		t.Fatal("orphaned .legacy-uncertain from rotated HQ session must NOT report Pending")
+	}
+	if hasActiveRecoveryState(rotated, "%hq") {
+		t.Fatal("orphaned .legacy-uncertain from rotated HQ session must NOT keep recovery active")
+	}
+	// Different pane ID with same identity must also be ignored.
+	if hasPendingFor(f.io(), "%other") || hasActiveRecoveryState(f.io(), "%other") {
+		t.Fatal("orphaned .legacy-uncertain from another pane must NOT report Pending or recovery")
+	}
+	// Public Pending() / PendingFor() with no matching live HQ pane must return false.
+	origFind := findHQPane
+	findHQPane = func() string { return "" }
+	t.Cleanup(func() { findHQPane = origFind })
+	if Pending() || PendingFor("%other") {
+		t.Fatal("Pending/PendingFor must return false for orphaned dead-session .legacy-uncertain")
+	}
+
+	// Draining the rotated HQ session must skip without probing tmux captures,
+	// and must leave the dead-session .legacy-uncertain file preserved on disk.
+	drain(rotated, "%hq")
+	if captures != 0 {
+		t.Fatalf("drain spun %d tmux captures on orphaned cross-session .legacy-uncertain", captures)
+	}
+	if legacyUncertainCount() != 1 {
+		t.Fatalf("orphaned dead-session .legacy-uncertain must remain preserved on disk, got %d", legacyUncertainCount())
 	}
 }

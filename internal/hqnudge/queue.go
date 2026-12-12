@@ -86,7 +86,6 @@ func retireObsoleteRetries(field string, now int64) {
 			continue
 		}
 		events.AuditWakeDropped(events.DropSuperseded, string(body), time.Now().Unix())
-		wakeStage("act.wake.rejected", path, "", diag.Refused, events.DropSuperseded)
 	}
 }
 

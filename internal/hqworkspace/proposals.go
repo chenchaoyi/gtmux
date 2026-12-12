@@ -38,6 +38,13 @@ const (
 
 	DefaultProposalDeferSec int64 = 4 * 3600
 	DefaultProposalTTLSec   int64 = 7 * 86400
+
+	MaxProposalIDBytes       = 128
+	MaxProposalRefFieldBytes = 256
+	MaxProposalSummaryBytes  = 512
+	MaxProposalDetailBytes   = 1024
+	MaxProposalEvidenceRefs  = 32
+	MaxProposalEvidenceBytes = 512
 )
 
 // HarmTierWeight returns the preventable-harm ranking weight for a proposal harm tier
@@ -215,15 +222,54 @@ func AllProposals(d Database, now int64) []Proposal {
 	return out
 }
 
-// ValidateProposalInput checks all required and enumerated fields on in without
-// mutating any store so callers can reject invalid requests before side effects.
+// ValidateProposalInput checks all required, length-bounded, and enumerated fields
+// on in without mutating any store so callers can reject invalid requests before side effects.
 func ValidateProposalInput(in ProposalInput) error {
 	cat := strings.ToLower(strings.TrimSpace(in.Category))
 	if !validProposalCategory(cat) {
 		return fmt.Errorf("invalid proposal category %q", in.Category)
 	}
-	if strings.TrimSpace(in.Summary) == "" || strings.TrimSpace(in.WhyNow) == "" || strings.TrimSpace(in.ProposedAction) == "" {
+	id := strings.TrimSpace(in.ID)
+	if len(id) > MaxProposalIDBytes {
+		return fmt.Errorf("proposal id exceeds %d bytes", MaxProposalIDBytes)
+	}
+	if len(strings.TrimSpace(in.Project)) > MaxProposalRefFieldBytes {
+		return fmt.Errorf("proposal project exceeds %d bytes", MaxProposalRefFieldBytes)
+	}
+	if len(strings.TrimSpace(in.MatterID)) > MaxProposalRefFieldBytes {
+		return fmt.Errorf("proposal matter_id exceeds %d bytes", MaxProposalRefFieldBytes)
+	}
+	if len(strings.TrimSpace(in.AdviceID)) > MaxProposalRefFieldBytes {
+		return fmt.Errorf("proposal advice_id exceeds %d bytes", MaxProposalRefFieldBytes)
+	}
+	summary := strings.TrimSpace(in.Summary)
+	whyNow := strings.TrimSpace(in.WhyNow)
+	action := strings.TrimSpace(in.ProposedAction)
+	if summary == "" || whyNow == "" || action == "" {
 		return errors.New("proposal requires summary, why_now, and proposed_action")
+	}
+	if len(summary) > MaxProposalSummaryBytes {
+		return fmt.Errorf("proposal summary exceeds %d bytes", MaxProposalSummaryBytes)
+	}
+	if len(whyNow) > MaxProposalDetailBytes {
+		return fmt.Errorf("proposal why_now exceeds %d bytes", MaxProposalDetailBytes)
+	}
+	if len(action) > MaxProposalDetailBytes {
+		return fmt.Errorf("proposal proposed_action exceeds %d bytes", MaxProposalDetailBytes)
+	}
+	refCount := 0
+	for _, r := range in.EvidenceRefs {
+		s := strings.TrimSpace(r)
+		if s == "" {
+			continue
+		}
+		refCount++
+		if refCount > MaxProposalEvidenceRefs {
+			return fmt.Errorf("proposal evidence_refs exceeds %d entries", MaxProposalEvidenceRefs)
+		}
+		if len(s) > MaxProposalEvidenceBytes {
+			return fmt.Errorf("proposal evidence_ref exceeds %d bytes", MaxProposalEvidenceBytes)
+		}
 	}
 	lvl := strings.ToUpper(strings.TrimSpace(in.AutonomyLevel))
 	if lvl != "" && !validAutonomyLevel(lvl) {
@@ -291,8 +337,11 @@ func ApplyProposalCreate(d *Database, in ProposalInput, now int64) (Proposal, er
 	if d.Proposals == nil {
 		d.Proposals = map[string]Proposal{}
 	}
+	if _, exists := d.Proposals[p.ID]; exists {
+		return Proposal{}, fmt.Errorf("proposal %s already exists: %w", p.ID, ErrConflict)
+	}
 	d.Proposals[p.ID] = p
-	d.Revision++
+	changed(d, now, "proposal-create", p.MatterID, p.ID, p.Category)
 	return p, nil
 }
 
@@ -309,7 +358,7 @@ func ApplyProposalAct(d *Database, in ProposalActInput, now int64) (Proposal, er
 	if (p.Status == ProposalStatusOpen || p.Status == ProposalStatusDeferred) && p.ExpiresAt > 0 && now >= p.ExpiresAt {
 		p.Status = ProposalStatusExpired
 		d.Proposals[id] = p
-		d.Revision++
+		changed(d, now, "proposal-expired", p.MatterID, id, ProposalStatusExpired)
 		return p, fmt.Errorf("proposal %s %w", id, ErrProposalExpired)
 	}
 	if p.Status != ProposalStatusOpen && p.Status != ProposalStatusDeferred {
@@ -348,7 +397,7 @@ func ApplyProposalAct(d *Database, in ProposalActInput, now int64) (Proposal, er
 		return Proposal{}, fmt.Errorf("unknown proposal action %q", in.Action)
 	}
 	d.Proposals[id] = p
-	d.Revision++
+	changed(d, now, "proposal-act", p.MatterID, id, act)
 	return p, nil
 }
 
