@@ -15,9 +15,12 @@ final class AnnotationCanvasView: NSView {
 
     private var dragStart: CGPoint?
     private var linePoints: [CGPoint] = []
-    /// Dragging an existing selected mark in `.select` mode.
-    private var movingOriginal: Annotation?
-    private var moveOriginPoint: CGPoint?
+    /// Active selection interaction in `.select` mode: moving a mark or resizing a handle.
+    private enum SelectDrag {
+        case move(original: Annotation, originPoint: CGPoint)
+        case resize(original: Annotation, handle: Annotation.ResizeHandle)
+    }
+    private var selectDrag: SelectDrag?
     private var subscriptions: Set<AnyCancellable> = []
     private(set) var displaySize: CGSize
     private var scaledFor: CGFloat = 0
@@ -42,16 +45,20 @@ final class AnnotationCanvasView: NSView {
         marks.cropRect = doc.cropRect
 
         doc.$items.sink { [weak self] items in
-            self?.marks.items = items
-            if let sid = self?.model?.selectedID, !items.contains(where: { $0.id == sid }) {
-                self?.model?.selectedID = nil
+            guard let self else { return }
+            self.marks.items = items
+            if let sid = self.model?.selectedID, !items.contains(where: { $0.id == sid }) {
+                self.model?.selectedID = nil
             }
+            self.window?.invalidateCursorRects(for: self)
         }.store(in: &subscriptions)
         doc.$cropRect.sink { [weak self] crop in
             self?.marks.cropRect = crop
         }.store(in: &subscriptions)
         model.$selectedID.sink { [weak self] sid in
-            self?.marks.selectedID = sid
+            guard let self else { return }
+            self.marks.selectedID = sid
+            self.window?.invalidateCursorRects(for: self)
         }.store(in: &subscriptions)
         model.$pendingCrop.sink { [weak self] crop in
             self?.marks.pendingCrop = crop
@@ -70,7 +77,7 @@ final class AnnotationCanvasView: NSView {
         let clearBlockedInteractions: (AnnotationCanvasView) -> Void = { view in
             view.dragStart = nil
             view.linePoints = []
-            view.movingOriginal = nil
+            view.selectDrag = nil
             view.marks.draft = nil
             view.marks.movingPreview = nil
             view.window?.invalidateCursorRects(for: view)
@@ -151,6 +158,66 @@ final class AnnotationCanvasView: NSView {
         else if model?.tool == .select { cursor = .arrow }
         else { cursor = .crosshair }
         addCursorRect(bounds, cursor: cursor)
+        if model?.editingBlocked != true,
+           model?.tool == .select,
+           let sid = model?.selectedID,
+           let selected = doc.items.first(where: { $0.id == sid }) {
+            let radius: CGFloat = 8
+            for entry in selected.resizeHandles {
+                let center = CGPoint(x: entry.point.x * factor, y: entry.point.y * factor)
+                let rect = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+                    .intersection(bounds)
+                if !rect.isEmpty {
+                    addCursorRect(rect, cursor: .crosshair)
+                }
+            }
+        }
+    }
+
+    var handleHitTolerance: CGFloat { max(10, 10 / max(factor, 0.25)) }
+
+    func beginSelectDrag(at p: CGPoint) {
+        guard let model, !model.editingBlocked, model.tool == .select else { return }
+        if let sid = model.selectedID,
+           let selected = doc.items.first(where: { $0.id == sid }),
+           let handle = selected.hitTestHandle(p, tolerance: handleHitTolerance) {
+            selectDrag = .resize(original: selected, handle: handle)
+            return
+        }
+        if let hit = doc.hitTest(p, tolerance: max(8, 8 / max(factor, 0.25))) {
+            model.selectedID = hit.id
+            selectDrag = .move(original: hit, originPoint: p)
+        } else {
+            model.selectedID = nil
+            selectDrag = nil
+        }
+    }
+
+    func updateSelectDrag(to p: CGPoint) {
+        guard let model, !model.editingBlocked, model.tool == .select, let drag = selectDrag else { return }
+        switch drag {
+        case let .move(orig, originPt):
+            let delta = CGVector(dx: p.x - originPt.x, dy: p.y - originPt.y)
+            marks.movingPreview = orig.translated(by: delta, clampedTo: doc.bounds)
+        case let .resize(orig, handle):
+            marks.movingPreview = orig.resized(handle: handle, to: p, clampedTo: doc.bounds)
+        }
+    }
+
+    func endSelectDrag() {
+        guard let model, !model.editingBlocked, model.tool == .select else { return }
+        if let preview = marks.movingPreview {
+            doc.replace(preview)
+        }
+        marks.movingPreview = nil
+        selectDrag = nil
+        window?.invalidateCursorRects(for: self)
+    }
+
+    func cancelSelectDrag() {
+        marks.movingPreview = nil
+        selectDrag = nil
+        window?.invalidateCursorRects(for: self)
     }
 
     func imagePoint(_ event: NSEvent) -> CGPoint {
@@ -172,15 +239,7 @@ final class AnnotationCanvasView: NSView {
         }
 
         if model.tool == .select {
-            if let hit = doc.hitTest(p, tolerance: max(8, 8 / max(factor, 0.25))) {
-                model.selectedID = hit.id
-                movingOriginal = hit
-                moveOriginPoint = p
-            } else {
-                model.selectedID = nil
-                movingOriginal = nil
-                moveOriginPoint = nil
-            }
+            beginSelectDrag(at: p)
             return
         }
 
@@ -199,9 +258,7 @@ final class AnnotationCanvasView: NSView {
         let p = imagePoint(event)
 
         if model.tool == .select {
-            guard let orig = movingOriginal, let originPt = moveOriginPoint else { return }
-            let delta = CGVector(dx: p.x - originPt.x, dy: p.y - originPt.y)
-            marks.movingPreview = orig.translated(by: delta, clampedTo: doc.bounds)
+            updateSelectDrag(to: p)
             return
         }
 
@@ -228,12 +285,7 @@ final class AnnotationCanvasView: NSView {
         let p = imagePoint(event)
 
         if model.tool == .select {
-            if let preview = marks.movingPreview {
-                doc.replace(preview)
-            }
-            marks.movingPreview = nil
-            movingOriginal = nil
-            moveOriginPoint = nil
+            endSelectDrag()
             return
         }
 
@@ -342,7 +394,8 @@ final class AnnotationCanvasView: NSView {
     }
 
     override func cancelOperation(_ sender: Any?) {
-        if model?.textAt != nil { model?.cancelText() }
+        if selectDrag != nil { cancelSelectDrag() }
+        else if model?.textAt != nil { model?.cancelText() }
         else if model?.tool == .crop { model?.cancelCrop() }
         else if model?.selectedID != nil { model?.selectedID = nil }
         else { onCancel() }
@@ -422,22 +475,33 @@ final class MarksView: NSView {
             AnnotationRenderer.draw(draft, in: ctx, source: source, tile: nil)
         }
 
-        // Draw selection bounding chrome around the selected mark.
+        // Draw selection chrome and real resize handles only for resizable marks.
         if let active = movingPreview ?? items.first(where: { $0.id == selectedID }) {
-            let box = active.boundingRect.insetBy(dx: -3, dy: -3)
+            let handles = active.resizeHandles
+            let invScale = 1 / max(factor, 0.25)
             ctx.saveGState()
             ctx.setStrokeColor(NSColor.controlAccentColor.cgColor)
-            ctx.setLineWidth(1.5 / max(factor, 0.25))
-            ctx.setLineDash(phase: 0, lengths: [4 / max(factor, 0.25), 3 / max(factor, 0.25)])
-            ctx.stroke(box)
-            ctx.setLineDash(phase: 0, lengths: [])
-            let handle = 6 / max(factor, 0.25)
-            ctx.setFillColor(NSColor.white.cgColor)
-            for pt in [CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY),
-                       CGPoint(x: box.minX, y: box.maxY), CGPoint(x: box.maxX, y: box.maxY)] {
-                let hRect = CGRect(x: pt.x - handle / 2, y: pt.y - handle / 2, width: handle, height: handle)
-                ctx.fillEllipse(in: hRect)
-                ctx.strokeEllipse(in: hRect)
+            ctx.setLineWidth(1.5 * invScale)
+            ctx.setLineDash(phase: 0, lengths: [4 * invScale, 3 * invScale])
+            if let rect = active.resizableRect {
+                ctx.stroke(rect)
+            } else if handles.count == 2 {
+                ctx.move(to: handles[0].point)
+                ctx.addLine(to: handles[1].point)
+                ctx.strokePath()
+            } else {
+                ctx.stroke(active.boundingRect.insetBy(dx: -3, dy: -3))
+            }
+            if !handles.isEmpty {
+                ctx.setLineDash(phase: 0, lengths: [])
+                let handle = 7 * invScale
+                ctx.setFillColor(NSColor.white.cgColor)
+                for entry in handles {
+                    let hRect = CGRect(x: entry.point.x - handle / 2, y: entry.point.y - handle / 2,
+                                       width: handle, height: handle)
+                    ctx.fillEllipse(in: hRect)
+                    ctx.strokeEllipse(in: hRect)
+                }
             }
             ctx.restoreGState()
         }

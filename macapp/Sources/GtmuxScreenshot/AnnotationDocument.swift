@@ -307,6 +307,182 @@ public struct Annotation: Equatable, Identifiable, Sendable {
         return copy
     }
 
+    public enum ResizeHandle: Equatable, Hashable, Sendable {
+        case topLeft
+        case topRight
+        case bottomLeft
+        case bottomRight
+        case start
+        case end
+    }
+
+    public struct HandlePosition: Equatable, Sendable {
+        public let handle: ResizeHandle
+        public let point: CGPoint
+
+        public init(handle: ResizeHandle, point: CGPoint) {
+            self.handle = handle
+            self.point = point
+        }
+    }
+
+    public static let minimumResizeExtent: CGFloat = 8
+
+    /// Standardized geometry rectangle for bounds-based resizable marks, or `nil` for non-rect marks.
+    public var resizableRect: CGRect? {
+        switch kind {
+        case let .rect(r), let .ellipse(r), let .highlight(r), let .mosaic(r), let .redact(r):
+            return r.standardized
+        case .arrow, .path, .text, .counter:
+            return nil
+        }
+    }
+
+    /// Interactive resize handles in image points. Non-resizable marks return an empty array.
+    public var resizeHandles: [HandlePosition] {
+        switch kind {
+        case let .rect(r), let .ellipse(r), let .highlight(r), let .mosaic(r), let .redact(r):
+            let std = r.standardized
+            return [
+                HandlePosition(handle: .topLeft, point: CGPoint(x: std.minX, y: std.minY)),
+                HandlePosition(handle: .topRight, point: CGPoint(x: std.maxX, y: std.minY)),
+                HandlePosition(handle: .bottomLeft, point: CGPoint(x: std.minX, y: std.maxY)),
+                HandlePosition(handle: .bottomRight, point: CGPoint(x: std.maxX, y: std.maxY)),
+            ]
+        case let .arrow(from, to):
+            return [
+                HandlePosition(handle: .start, point: from),
+                HandlePosition(handle: .end, point: to),
+            ]
+        case let .path(pts) where pts.count == 2:
+            return [
+                HandlePosition(handle: .start, point: pts[0]),
+                HandlePosition(handle: .end, point: pts[1]),
+            ]
+        case .path, .text, .counter:
+            return []
+        }
+    }
+
+    /// Returns the closest resize handle within `tolerance` image points, or `nil`.
+    public func hitTestHandle(_ point: CGPoint, tolerance: CGFloat = 10) -> ResizeHandle? {
+        guard point.x.isFinite, point.y.isFinite, tolerance >= 0 else { return nil }
+        var best: (handle: ResizeHandle, distance: CGFloat)?
+        for entry in resizeHandles {
+            let d = hypot(point.x - entry.point.x, point.y - entry.point.y)
+            if d <= tolerance && (best == nil || d < best!.distance) {
+                best = (entry.handle, d)
+            }
+        }
+        return best?.handle
+    }
+
+    /// Returns a copy with `handle` dragged to `target`, clamped to `bounds` with minimum extent.
+    public func resized(handle: ResizeHandle, to target: CGPoint, clampedTo bounds: CGRect,
+                        minimumExtent: CGFloat = Annotation.minimumResizeExtent) -> Annotation {
+        guard target.x.isFinite, target.y.isFinite, bounds.width > 0, bounds.height > 0 else { return self }
+        func clampPoint(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: min(max(p.x, bounds.minX), bounds.maxX), y: min(max(p.y, bounds.minY), bounds.maxY))
+        }
+        let pt = clampPoint(target)
+        let minSide = min(max(minimumExtent, 1), min(bounds.width, bounds.height))
+
+        func resizeAxis(anchor: CGFloat, dragged: CGFloat, origDir: CGFloat, minBound: CGFloat, maxBound: CGFloat) -> (CGFloat, CGFloat) {
+            let delta = dragged - anchor
+            if abs(delta) >= minSide {
+                return (min(anchor, dragged), max(anchor, dragged))
+            }
+            let dir: CGFloat = delta == 0 ? origDir : (delta < 0 ? -1 : 1)
+            let edge = anchor + dir * minSide
+            if edge < minBound {
+                return (minBound, min(maxBound, minBound + minSide))
+            }
+            if edge > maxBound {
+                return (max(minBound, maxBound - minSide), maxBound)
+            }
+            return (min(anchor, edge), max(anchor, edge))
+        }
+
+        func resizeRect(_ r: CGRect) -> CGRect? {
+            let std = r.standardized
+            let anchor: CGPoint
+            let origDirX: CGFloat
+            let origDirY: CGFloat
+            switch handle {
+            case .topLeft:
+                anchor = CGPoint(x: std.maxX, y: std.maxY); origDirX = -1; origDirY = -1
+            case .topRight:
+                anchor = CGPoint(x: std.minX, y: std.maxY); origDirX = 1; origDirY = -1
+            case .bottomLeft:
+                anchor = CGPoint(x: std.maxX, y: std.minY); origDirX = -1; origDirY = 1
+            case .bottomRight:
+                anchor = CGPoint(x: std.minX, y: std.minY); origDirX = 1; origDirY = 1
+            case .start, .end:
+                return nil
+            }
+            let (x0, x1) = resizeAxis(anchor: anchor.x, dragged: pt.x, origDir: origDirX, minBound: bounds.minX, maxBound: bounds.maxX)
+            let (y0, y1) = resizeAxis(anchor: anchor.y, dragged: pt.y, origDir: origDirY, minBound: bounds.minY, maxBound: bounds.maxY)
+            return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+        }
+
+        func resizeEndpoint(start: CGPoint, end: CGPoint) -> (CGPoint, CGPoint)? {
+            let anchor: CGPoint
+            let originalMoving: CGPoint
+            switch handle {
+            case .start:
+                anchor = end; originalMoving = start
+            case .end:
+                anchor = start; originalMoving = end
+            case .topLeft, .topRight, .bottomLeft, .bottomRight:
+                return nil
+            }
+            let minLen = min(max(minimumExtent, ScreenshotDocument.minimumDrag), hypot(bounds.width, bounds.height))
+            var moved = pt
+            let dist = hypot(moved.x - anchor.x, moved.y - anchor.y)
+            if dist < minLen {
+                let refX = dist >= 0.001 ? moved.x - anchor.x : originalMoving.x - anchor.x
+                let refY = dist >= 0.001 ? moved.y - anchor.y : originalMoving.y - anchor.y
+                let refLen = hypot(refX, refY)
+                guard refLen >= 0.001 else { return nil }
+                let candidate = clampPoint(CGPoint(x: anchor.x + (refX / refLen) * minLen,
+                                                   y: anchor.y + (refY / refLen) * minLen))
+                guard hypot(candidate.x - anchor.x, candidate.y - anchor.y) >= ScreenshotDocument.minimumDrag else {
+                    return nil
+                }
+                moved = candidate
+            }
+            return handle == .start ? (moved, end) : (start, moved)
+        }
+
+        var copy = self
+        switch kind {
+        case let .rect(r):
+            guard let updated = resizeRect(r) else { return self }
+            copy.kind = .rect(updated)
+        case let .ellipse(r):
+            guard let updated = resizeRect(r) else { return self }
+            copy.kind = .ellipse(updated)
+        case let .highlight(r):
+            guard let updated = resizeRect(r) else { return self }
+            copy.kind = .highlight(updated)
+        case let .mosaic(r):
+            guard let updated = resizeRect(r) else { return self }
+            copy.kind = .mosaic(updated)
+        case let .redact(r):
+            guard let updated = resizeRect(r) else { return self }
+            copy.kind = .redact(updated)
+        case let .arrow(from, to):
+            guard let (newStart, newEnd) = resizeEndpoint(start: from, end: to) else { return self }
+            copy.kind = .arrow(from: newStart, to: newEnd)
+        case let .path(pts) where pts.count == 2:
+            guard let (newStart, newEnd) = resizeEndpoint(start: pts[0], end: pts[1]) else { return self }
+            copy.kind = .path([newStart, newEnd])
+        case .path, .text, .counter:
+            return self
+        }
+        return copy
+    }
+
     private static func distanceToSegment(_ p: CGPoint, a: CGPoint, b: CGPoint) -> CGFloat {
         let vx = b.x - a.x, vy = b.y - a.y
         let lenSq = vx * vx + vy * vy
@@ -406,6 +582,13 @@ public final class ScreenshotDocument: ObservableObject {
         guard editingEnabled, let existing = items.first(where: { $0.id == id }) else { return }
         let moved = existing.translated(by: delta, clampedTo: bounds)
         replace(moved)
+    }
+
+    /// Resizes an existing mark by dragging `handle` to `target` with undo support.
+    public func resize(id: UUID, handle: Annotation.ResizeHandle, to target: CGPoint) {
+        guard editingEnabled, let existing = items.first(where: { $0.id == id }) else { return }
+        let updated = existing.resized(handle: handle, to: target, clampedTo: bounds)
+        replace(updated)
     }
 
     /// Updates the color and/or width of an existing mark with undo support.

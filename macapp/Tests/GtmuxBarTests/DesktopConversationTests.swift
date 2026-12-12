@@ -80,4 +80,128 @@ final class DesktopConversationTests: XCTestCase {
             }
         }
     }
+
+    @MainActor func testMWU001_PollingStateCadenceNotificationsAndObserverCleanup() async throws {
+        // Pure polling-state evaluation across visibility/occlusion/app-active states.
+        XCTAssertEqual(DesktopConversationPollingState.evaluate(isVisible: true, isMiniaturized: false, isOccluded: false, appIsActive: true), .active)
+        XCTAssertEqual(DesktopConversationPollingState.evaluate(isVisible: true, isMiniaturized: false, isOccluded: false, appIsActive: false), .visibleInactive)
+        XCTAssertEqual(DesktopConversationPollingState.evaluate(isVisible: false, isMiniaturized: false, isOccluded: false, appIsActive: true), .paused)
+        XCTAssertEqual(DesktopConversationPollingState.evaluate(isVisible: true, isMiniaturized: true, isOccluded: false, appIsActive: true), .paused)
+        XCTAssertEqual(DesktopConversationPollingState.evaluate(isVisible: true, isMiniaturized: false, isOccluded: true, appIsActive: true), .paused)
+        XCTAssertEqual(DesktopConversationPollingState.from(window: nil, appIsActive: true), .paused)
+        XCTAssertEqual(DesktopConversationPollingState.active.interval, 2)
+        XCTAssertEqual(DesktopConversationPollingState.visibleInactive.interval, 6)
+        XCTAssertNil(DesktopConversationPollingState.paused.interval)
+
+        let center = NotificationCenter()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+
+        var state: DesktopConversationPollingState = .active
+        var scheduled: [(interval: TimeInterval, item: DispatchWorkItem)] = []
+        let lock = NSLock()
+        var calls = 0
+        let content = snapshot
+
+        let model = DesktopConversationModel(
+            agent: agent,
+            pollingState: { state },
+            notificationCenter: center,
+            scheduleWork: { interval, item in
+                scheduled.append((interval, item))
+            },
+            capture: { _ in
+                lock.withLock { calls += 1 }
+                return (0, content, "")
+            }
+        )
+        model.attachWindow(window)
+        defer { model.stop() }
+
+        // Active window starts at 2s cadence and registers all 5 visibility observers.
+        model.start()
+        try await wait { lock.withLock { calls } == 1 && scheduled.count == 1 }
+        XCTAssertEqual(model.activeObserverCountForTesting, 5)
+        XCTAssertEqual(model.scheduledInterval, 2)
+        XCTAssertEqual(scheduled.last?.interval, 2)
+        XCTAssertFalse(model.pollingPaused)
+
+        // Switching to another app while window stays visible slows cadence to 6s without an extra immediate fetch.
+        let firstWork = scheduled[0].item
+        state = .visibleInactive
+        center.post(name: NSApplication.didResignActiveNotification, object: nil)
+        XCTAssertTrue(firstWork.isCancelled)
+        XCTAssertEqual(lock.withLock { calls }, 1)
+        XCTAssertEqual(model.scheduledInterval, 6)
+        XCTAssertEqual(scheduled.count, 2)
+        XCTAssertEqual(scheduled.last?.interval, 6)
+
+        // Firing the 6s timer fetches an update and re-arms at 6s.
+        scheduled.last?.item.perform()
+        try await wait { lock.withLock { calls } == 2 && scheduled.count == 3 }
+        XCTAssertEqual(model.scheduledInterval, 6)
+        XCTAssertEqual(scheduled.last?.interval, 6)
+
+        // Occluding the window cancels pending timers and pauses polling completely.
+        let inactiveWork = scheduled[2].item
+        state = .paused
+        center.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        XCTAssertTrue(inactiveWork.isCancelled)
+        XCTAssertTrue(model.pollingPaused)
+        XCTAssertNil(model.scheduledInterval)
+        model.refresh()
+        try await Task.sleep(nanoseconds: 30_000_000)
+        XCTAssertEqual(lock.withLock { calls }, 2)
+
+        // Un-occluding in split-screen resumes promptly at 6s cadence.
+        state = .visibleInactive
+        center.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        try await wait { lock.withLock { calls } == 3 && scheduled.count == 4 }
+        XCTAssertFalse(model.pollingPaused)
+        XCTAssertEqual(model.scheduledInterval, 6)
+
+        // Returning app focus fetches promptly and restores 2s cadence.
+        state = .active
+        center.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+        try await wait { lock.withLock { calls } == 4 && scheduled.count == 5 }
+        XCTAssertEqual(model.scheduledInterval, 2)
+
+        // Miniaturizing pauses polling; deminiaturizing resumes immediately.
+        state = .paused
+        center.post(name: NSWindow.didMiniaturizeNotification, object: window)
+        XCTAssertTrue(model.pollingPaused)
+        XCTAssertNil(model.scheduledInterval)
+        state = .active
+        center.post(name: NSWindow.didDeminiaturizeNotification, object: window)
+        try await wait { lock.withLock { calls } == 5 && scheduled.count == 6 }
+        XCTAssertEqual(model.scheduledInterval, 2)
+
+        // stop() unregisters every observer so subsequent notifications are ignored.
+        model.stop()
+        XCTAssertEqual(model.activeObserverCountForTesting, 0)
+        center.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+        center.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        try await Task.sleep(nanoseconds: 30_000_000)
+        XCTAssertEqual(lock.withLock { calls }, 5)
+
+        // Verify zero retain cycles when a running model is released without calling stop().
+        weak var weakModel: DesktopConversationModel?
+        do {
+            let ephemeral = DesktopConversationModel(
+                agent: agent,
+                pollingState: { .paused },
+                notificationCenter: center,
+                scheduleWork: { _, _ in },
+                capture: { _ in (0, content, "") }
+            )
+            ephemeral.attachWindow(window)
+            ephemeral.start()
+            XCTAssertEqual(ephemeral.activeObserverCountForTesting, 5)
+            weakModel = ephemeral
+        }
+        XCTAssertNil(weakModel, "DesktopConversationModel must deallocate cleanly without retain cycles")
+        center.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+    }
 }
