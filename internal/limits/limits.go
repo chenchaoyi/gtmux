@@ -219,15 +219,39 @@ func Fresh(r Report, cfg Config, now time.Time) bool {
 // phone learned agent names from SESSION rows, so an agent with a plan and no live
 // session showed its lowercase registry key ("codex") beside "Claude Code", and had no
 // icon either (2026-09-10).
-func Get(cfg Config, force bool, now time.Time) (Report, bool) {
-	r, ok := get(cfg, force, now)
-	if agyWins := agyWindows(cfg, force, now); len(agyWins) > 0 {
-		r.Windows = append(othersThan("agy", r.Windows), agyWins...)
-		if r.At == 0 {
-			r.At = agyWins[0].ObservedAt
+// ReadCached loads cached Claude and Agy snapshots plus live local Codex
+// rollouts without ever spawning external commands, acquiring refresh locks, or
+// writing cache files. Windows whose ResetUnix has passed are dropped, and
+// Stale/Tier/Warn are computed against cfg as of now.
+func ReadCached(cfg Config, now time.Time) (Report, bool) {
+	cached, hasCache := Load()
+	r, ok := withCodex(cached, hasCache, cfg, now)
+	if agyCached, hasAgy := loadAgyCache(); hasAgy {
+		if agyWins := stampAgyObserved(agyCached, now); len(agyWins) > 0 {
+			r.Windows = append(othersThan("agy", r.Windows), agyWins...)
+			if r.At == 0 {
+				r.At = agyWins[0].ObservedAt
+			}
+			ok = true
+		} else {
+			r.Windows = othersThan("agy", r.Windows)
 		}
-		ok = true
 	}
+	if len(r.Windows) > 0 {
+		live := make([]Window, 0, len(r.Windows))
+		for _, w := range r.Windows {
+			if w.ResetUnix > 0 && w.ResetUnix <= now.Unix() {
+				continue
+			}
+			live = append(live, w)
+		}
+		r.Windows = live
+	}
+	r = stampFreshnessAndTiers(r, cfg, now)
+	return r, ok || len(r.Windows) > 0 || len(r.Unknown) > 0
+}
+
+func stampFreshnessAndTiers(r Report, cfg Config, now time.Time) Report {
 	freshness := cfg
 	if freshness.TTLMin <= 0 {
 		freshness.TTLMin = DefaultConfig.TTLMin
@@ -237,6 +261,10 @@ func Get(cfg Config, force bool, now time.Time) (Report, bool) {
 	}
 	if freshness.NearPct <= 0 {
 		freshness.NearPct = DefaultConfig.NearPct
+	}
+	warnPct := cfg.WarnPct
+	if warnPct <= 0 {
+		warnPct = DefaultConfig.WarnPct
 	}
 	for i := range r.Windows {
 		w := &r.Windows[i]
@@ -249,8 +277,20 @@ func Get(cfg Config, force bool, now time.Time) (Report, bool) {
 			w.Stale = now.Sub(time.Unix(w.ObservedAt, 0)) > 24*time.Hour || w.ObservedAt > now.Add(5*time.Minute).Unix()
 		}
 	}
+	return tiered(named(r), warnPct)
+}
+
+func Get(cfg Config, force bool, now time.Time) (Report, bool) {
+	r, ok := get(cfg, force, now)
+	if agyWins := agyWindows(cfg, force, now); len(agyWins) > 0 {
+		r.Windows = append(othersThan("agy", r.Windows), agyWins...)
+		if r.At == 0 {
+			r.At = agyWins[0].ObservedAt
+		}
+		ok = true
+	}
 	r.Balances, r.DSHAccountStatus = dshBalances(now)
-	return tiered(named(r), cfg.WarnPct), ok || len(r.Balances) > 0
+	return stampFreshnessAndTiers(r, cfg, now), ok || len(r.Balances) > 0
 }
 
 // tiered stamps each window's Tier, and the report's Warn line, at read time, from the
@@ -532,7 +572,7 @@ func save(r Report) {
 		return
 	}
 	b, _ := json.Marshal(r)
-	_ = state.WriteFile(cachePath(), b, 0o644)
+	_ = state.WritePrivateFile(cachePath(), b)
 }
 
 // runAndParse executes the command (via the login shell so an env-prefixed

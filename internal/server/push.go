@@ -188,6 +188,13 @@ type PushManager struct {
 	lastTally atomic.Pointer[Tally]
 	relay     Relay
 	save      func([]DeviceToken) // optional persistence hook
+	// gen numbers every persisted token snapshot (bumped under mu), and savedGen is
+	// the newest snapshot written to disk (under saveMu). Because snapshots are
+	// taken under mu and persisted after releasing it, monotonic gating prevents an
+	// older concurrent save from overwriting a newer mutation (such as a revoke).
+	gen      uint64
+	saveMu   sync.Mutex
+	savedGen uint64
 	// format returns the copy AND how many numbered choices the pane offers, so the
 	// quick-reply category can have that many buttons. -1 = unknown (no counting).
 	format     func(Alert) (title, body string, options int)
@@ -274,11 +281,9 @@ func (p *PushManager) Register(d DeviceToken) {
 		d.ActivityStartToken = prev.ActivityStartToken
 	}
 	p.tokens[d.Token] = d
-	snap := p.snapshotLocked()
+	gen, snap := p.persistSnapshotLocked()
 	p.mu.Unlock()
-	if p.save != nil {
-		p.save(snap)
-	}
+	p.persist(gen, snap)
 }
 
 // Unregister drops a device token — the phone has unpaired this Mac (removed the
@@ -292,10 +297,14 @@ func (p *PushManager) Unregister(token string) {
 	p.mu.Lock()
 	_, had := p.tokens[token]
 	delete(p.tokens, token)
-	snap := p.snapshotLocked()
+	var gen uint64
+	var snap []DeviceToken
+	if had {
+		gen, snap = p.persistSnapshotLocked()
+	}
 	p.mu.Unlock()
-	if had && p.save != nil {
-		p.save(snap)
+	if had {
+		p.persist(gen, snap)
 	}
 }
 
@@ -382,11 +391,15 @@ func (p *PushManager) forget(deviceID string, orphans, all bool) int {
 	} else if deviceID != "" {
 		delete(p.startCooldown, deviceID)
 	}
-	snap := p.snapshotLocked()
+	var gen uint64
+	var snap []DeviceToken
+	if removed > 0 {
+		gen, snap = p.persistSnapshotLocked()
+	}
 	relay := p.relay
 	p.mu.Unlock()
-	if removed > 0 && p.save != nil {
-		p.save(snap)
+	if removed > 0 {
+		p.persist(gen, snap)
 	}
 	if relay != nil && len(ended) > 0 {
 		now := time.Now().Unix()
@@ -430,6 +443,24 @@ func (p *PushManager) snapshotLocked() []DeviceToken {
 		out = append(out, d)
 	}
 	return out
+}
+
+func (p *PushManager) persistSnapshotLocked() (uint64, []DeviceToken) {
+	p.gen++
+	return p.gen, p.snapshotLocked()
+}
+
+func (p *PushManager) persist(gen uint64, snap []DeviceToken) {
+	if p.save == nil {
+		return
+	}
+	p.saveMu.Lock()
+	defer p.saveMu.Unlock()
+	if gen <= p.savedGen {
+		return
+	}
+	p.save(snap)
+	p.savedGen = gen
 }
 
 // Tokens returns a snapshot of the registered device tokens.
@@ -506,10 +537,14 @@ func (p *PushManager) RegisterActivityStartFor(startToken, env, deviceID string)
 			changed = true
 		}
 	}
-	snap := p.snapshotLocked()
+	var gen uint64
+	var snap []DeviceToken
+	if changed {
+		gen, snap = p.persistSnapshotLocked()
+	}
 	p.mu.Unlock()
-	if changed && p.save != nil {
-		p.save(snap)
+	if changed {
+		p.persist(gen, snap)
 	}
 }
 
@@ -832,10 +867,14 @@ func (p *PushManager) forgetActivityStartToken(startToken string) {
 			changed = true
 		}
 	}
-	snap := p.snapshotLocked()
+	var gen uint64
+	var snap []DeviceToken
+	if changed {
+		gen, snap = p.persistSnapshotLocked()
+	}
 	p.mu.Unlock()
-	if changed && p.save != nil {
-		p.save(snap)
+	if changed {
+		p.persist(gen, snap)
 	}
 }
 

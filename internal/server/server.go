@@ -1108,8 +1108,11 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		if body["submission"] == "not-submitted" {
 			outcome = diag.Refused
 		}
-		lg.Act("act.send", actorOf(r.Context()), req.ID, outcome, "input for a pane was not confirmed",
-			"error", err, "code", body["code"], "submission", body["submission"], "bytes", len(req.Text), "key", req.Key)
+		kv := []any{"error", err, "failure_code", body["code"], "submission", body["submission"], "bytes", len(req.Text), "key", req.Key}
+		if reason := sendFailureReason(err); reason != "" {
+			kv = append(kv, "reason", reason)
+		}
+		lg.Act("act.send", actorOf(r.Context()), req.ID, outcome, "input for a pane was not confirmed", kv...)
 		writeJSON(w, http.StatusBadRequest, body)
 		return
 	}

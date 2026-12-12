@@ -34,9 +34,9 @@ Before writing or expanding any `PBT-*` test, record its sealed design in `docs/
 
 ---
 
-## 3. Business-Readable Property Catalog (`PBT-001`–`PBT-032`)
+## 3. Business-Readable Property Catalog (`PBT-001`–`PBT-033`)
 
-All 33 PBT catalog entries (`PBT-001`–`PBT-032`, with `PBT-024` split across macOS and Workers) are organized by **7 product domains** so any stakeholder can audit what guarantees `gtmux` enforces end to end.
+All 34 PBT catalog entries (`PBT-001`–`PBT-033`, with `PBT-024` split across macOS and Workers) are organized by **7 product domains** so any stakeholder can audit what guarantees `gtmux` enforces end to end.
 
 ### Domain 1 · Terminal Control, Draft Safety & Session Restore
 
@@ -105,6 +105,7 @@ All 33 PBT catalog entries (`PBT-001`–`PBT-032`, with `PBT-024` split across m
 |---|---|---|---|
 | **PBT-013** | L2 · `internal/server/share_pbt_test.go` | **Never let a read-only guest type into a pane, and never reuse stale pane grants after a tmux restart.** Input permission is always a strict subset of view permission, and any tmux epoch change invalidates old grants (fail-closed). | `rapid.StateMachine`: (a) `input_panes ⊆ view_panes` at every step; (b) `Panes` and `ViewPanes` strictly sorted, deduplicated, non-empty; (c) broadcast fires iff pane slices change; (d) `GrantsStale()` returns `true` whenever `curEpoch != "" && curEpoch != stampedEpoch`. |
 | **PBT-024 (Workers)** | L2 · `tunnel-worker/test/pbt.spec.ts`, `relay-worker/test/pbt.spec.ts` | **Never let a device stay on a restricted tunnel server after switching codes, never collide tunnel ports, never bypass IPv6 `/64` rate limits with bracketed addresses, and never reset an active spammer's rate limit under saturation.** | (a) Direct registry action sequences preserve globally unique ports, `<= 1` server per device in `authfile`, strict `mayUse(server, code)` enforcement on code switches (relocate or 404 fail-closed), and refusal of `accepting: false` drained servers for new/moved devices; (b) `normalizeClientIP` and `normalizeRelayClientIP` agree 100%, collapse full/compressed/bracketed/port/zone IPv6 to `/64`, unwrap IPv4-mapped IPv6, and are idempotent; (c) `allowIPRequest` refreshes LRU order on both allowed and throttled hits so active callers are never evicted at the 4096-IP cap. |
+| **PBT-033** | L1 · `internal/codexrpc/wire_pbt_test.go`, `internal/server/push_pbt_test.go`, `internal/connect/target_pbt_test.go` | **Never drop a valid Codex RPC reply behind burst notifications or string server-request IDs, never let a slower concurrent save resurrect a revoked push token, and never misclassify a pairing URL + `--code` as an explicit guest share link.** | (a) `codexrpc` wire reader drains arbitrary `>64` interleaved notifications, string-ID server requests, and `>2 MiB` multi-frame streams to deliver the target integer response while rejecting any single frame `>2 MiB`; (b) concurrent `PushManager` register/unregister/forget/activity-start mutations with arbitrary save scheduling always converge on disk to the final monotonic in-memory token set; (c) `connect.ParseTarget` sets `ExplicitGuestLink == true` iff a `#code=`/`#g=`/`#t=` fragment is present and never sets it for bare URL + `codeArg` or `#c=` pair links. |
 
 ---
 

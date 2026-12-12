@@ -476,7 +476,7 @@ func writeTunnelAddresses(addrs []string, srv *tunnelServer) {
 	if err != nil {
 		return
 	}
-	_ = state.WriteFile(state.TunnelAddressesPath(), append(b, '\n'), 0o600)
+	_ = state.WritePrivateFile(state.TunnelAddressesPath(), append(b, '\n'))
 }
 
 func removeTunnelAddresses() { _ = os.Remove(state.TunnelAddressesPath()) }

@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	randv2 "math/rand/v2"
 	"net"
 	"net/http"
 	"os"
@@ -162,9 +163,8 @@ func Run(bin string, args []string, pane string) int {
 		ended := make(chan error, 2)
 		go func() { ended <- forward(down, up, func(data []byte) { o.request(data); trust.request(data) }) }()
 		go func() { ended <- forward(up, down, o.response, trust.response) }()
-		tick := time.NewTicker(time.Second)
-		defer tick.Stop()
-		runFrontendLifetime(ctx, tick.C, down, up, ended, binding)
+		ticks := newHeartbeatTicks(ctx, time.Second)
+		runFrontendLifetime(ctx, ticks, down, up, ended, binding)
 	})
 	go func() { _ = server.Serve(listener) }()
 	defer func() {
@@ -294,4 +294,52 @@ func defaultFrontendSocketDirectory() (string, error) {
 		return "", err
 	}
 	return filepath.Join(tmp, "codex-daemon-"+strconv.Itoa(os.Geteuid())), nil
+}
+
+// jitteredHeartbeatDelay spreads heartbeat intervals across [0.9*base, 1.1*base]
+// so sibling Codex bridges do not lock-step onto the same millisecond on the
+// shared codex-frontend-binding lease.
+func jitteredHeartbeatDelay(base time.Duration, unit float64) time.Duration {
+	if base <= 0 {
+		return time.Second
+	}
+	if unit < 0 {
+		unit = 0
+	} else if unit > 1 {
+		unit = 1
+	}
+	spread := base / 5 // +/- 10%
+	if spread <= 0 {
+		return base
+	}
+	return base - spread/2 + time.Duration(float64(spread)*unit)
+}
+
+func newHeartbeatTicks(ctx context.Context, base time.Duration) <-chan time.Time {
+	ch := make(chan time.Time, 1)
+	go func() {
+		defer close(ch)
+		timer := time.NewTimer(jitteredHeartbeatDelay(base, randv2.Float64()))
+		defer func() {
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+		}()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case now := <-timer.C:
+				select {
+				case ch <- now:
+				default:
+				}
+				timer.Reset(jitteredHeartbeatDelay(base, randv2.Float64()))
+			}
+		}
+	}()
+	return ch
 }

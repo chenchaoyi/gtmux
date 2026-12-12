@@ -34,9 +34,9 @@
 
 ---
 
-## 3. 面向业务可读的全量属性目录（`PBT-001`–`PBT-032`）
+## 3. 面向业务可读的全量属性目录（`PBT-001`–`PBT-033`）
 
-全部 33 项 PBT 目录条目（`PBT-001`–`PBT-032`，其中 `PBT-024` 分为 macOS 与 Workers 两套）按 **7 个业务域**组织，方便直接从业务视角核对 `gtmux` 的质量底线。
+全部 34 项 PBT 目录条目（`PBT-001`–`PBT-033`，其中 `PBT-024` 分为 macOS 与 Workers 两套）按 **7 个业务域**组织，方便直接从业务视角核对 `gtmux` 的质量底线。
 
 ### 业务域 1 · 终端控制、草稿防覆盖与会话恢复
 
@@ -105,6 +105,7 @@
 |---|---|---|---|
 | **PBT-013** | L2 · `internal/server/share_pbt_test.go` | **只读访客绝不能向窗格输入指令，tmux 重启后旧分享授权绝不能串到同名新窗格上。** 输入权限恒为查看权限的子集，tmux epoch 一变旧授权立即 fail-closed 失效。 | `rapid.StateMachine`：(a) 每步恒满足 `input_panes ⊆ view_panes`；(b) `Panes`/`ViewPanes` 严格有序、去重、非空；(c) 仅窗格列表变化时广播；(d) `curEpoch != "" && curEpoch != stampedEpoch` 时 `GrantsStale()` 必返回 `true`。 |
 | **PBT-024（Workers）** | L2 · `tunnel-worker/test/pbt.spec.ts`, `relay-worker/test/pbt.spec.ts` | **设备切换授权码后绝不能继续赖在无权访问的专用隧道节点上、端口绝不冲突、方括号 IPv6 绝不能绕过 `/64` 限流、限流表打满 4096 个 IP 时绝不能把正在高频刷接口的攻击者清零放行。** | (a) Direct 注册表随机操作序列恒满足全局端口唯一、`authfile` 每设备至多 1 台节点、换码时重验 `mayUse(server, code)`（自动迁移或 404 fail-closed）、拒绝给新设备/迁移分配已排空（`accepting: false`）节点；(b) `normalizeClientIP` 与 `normalizeRelayClientIP` 100% 同口径，完整/压缩/方括号/带端口/带 zone 的 IPv6 一律归并到 `/64`、解包 IPv4-mapped IPv6 且严格幂等；(c) `allowIPRequest` 在放行与拦截两条路径均刷新 LRU 顺序，4096 上限淘汰时永不重置活跃限流者。 |
+| **PBT-033** | L1 · `internal/codexrpc/wire_pbt_test.go`, `internal/server/push_pbt_test.go`, `internal/connect/target_pbt_test.go` | **高频通知流或字符串服务端请求 ID 绝不能提前截断有效的 Codex RPC 响应，并发落盘的旧快照绝不能把已撤销的推送令牌写回磁盘，且纯 URL 配 `--code` 绝不能被误判为显式访客分享链接。** | (a) `codexrpc` 按帧读流可无损排空任意 `>64` 条交错通知、字符串 ID 服务端请求及 `>2 MiB` 多帧总流并准确返回目标整型响应，同时对任意单帧 `>2 MiB` 干净拒绝；(b) 并发交错的 `PushManager` 注册/注销/遗忘/灵动岛启动令牌操作在任意落盘调度下恒单调收敛至最终内存集合；(c) `connect.ParseTarget` 仅在 `#code=`/`#g=`/`#t=` 片段存在时置 `ExplicitGuestLink == true`，对纯 URL + `codeArg` 或 `#c=` 配对链接恒为 `false`。 |
 
 ---
 

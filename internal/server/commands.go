@@ -96,8 +96,11 @@ func (s *Server) handleCommand(w http.ResponseWriter, r *http.Request) {
 		if body["submission"] == "not-submitted" {
 			outcome = diag.Refused
 		}
-		lg.Act("act.send", actorOf(r.Context()), req.ID, outcome, "command for a pane was not confirmed",
-			"error", err, "code", body["code"], "submission", body["submission"], "kind", req.Kind)
+		kv := []any{"error", err, "failure_code", body["code"], "submission", body["submission"], "kind", req.Kind}
+		if reason := sendFailureReason(err); reason != "" {
+			kv = append(kv, "reason", reason)
+		}
+		lg.Act("act.send", actorOf(r.Context()), req.ID, outcome, "command for a pane was not confirmed", kv...)
 		writeJSON(w, http.StatusBadRequest, body)
 		return
 	}

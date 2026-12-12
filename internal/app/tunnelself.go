@@ -196,7 +196,7 @@ func writeSelfTunnelConf(url, secret string, port int, server string) error {
 	if server != "" {
 		body += "server=" + server + "\n"
 	}
-	return state.WriteFile(p, []byte(body), 0o600)
+	return state.WritePrivateFile(p, []byte(body))
 }
 
 // readSelfTunnelServer is the server= line: which Direct server this host was last put on.

@@ -52,10 +52,7 @@ func SaveReview(dir string, rev ReviewReport) error {
 		return err
 	}
 	p := reviewPath(dir)
-	if state.IsManagedPath(p) {
-		return state.WritePrivateFile(p, b)
-	}
-	return state.WriteFile(p, b, 0o600)
+	return writeAtomicPrivate(p, b)
 }
 
 // GenerateReview builds a redacted sample pack, synthesizes a 3-column coaching

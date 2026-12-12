@@ -200,7 +200,7 @@ func (s *Server) handleRemotes(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadRequest, errBody(err.Error()))
 			return
 		}
-		if tgt.Scope == connect.ScopeGuest {
+		if tgt.ExplicitGuestLink {
 			writeJSON(w, http.StatusBadRequest, errBody("share links cannot be added as a remote server; use a pairing link"))
 			return
 		}

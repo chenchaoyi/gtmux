@@ -79,17 +79,21 @@ func noteWindowEvidence(agent, model string, tokens int64) {
 	}
 	windowSeenMu.Lock()
 	defer windowSeenMu.Unlock()
-	seen := loadWindowSeen()
-	if seen[key] >= tokens {
-		return
-	}
-	seen[key] = tokens
-	if state.MkdirAll(state.Dir(), 0o755) != nil {
-		return
-	}
-	if b, err := json.Marshal(seen); err == nil {
-		_ = state.WriteFile(windowSeenPath(), b, 0o644)
-	}
+	_ = state.WithLease("model-windows", func() error {
+		seen := loadWindowSeen()
+		if seen[key] >= tokens {
+			return nil
+		}
+		seen[key] = tokens
+		if err := state.MkdirAll(state.Dir(), 0o755); err != nil {
+			return err
+		}
+		b, err := json.Marshal(seen)
+		if err != nil {
+			return err
+		}
+		return state.WritePrivateFile(windowSeenPath(), b)
+	})
 }
 
 // evidencedWindow is the largest context this model has been seen to hold, or 0.
@@ -142,7 +146,7 @@ func BackfillWindows() {
 		}
 	}
 	if state.MkdirAll(state.Dir(), 0o755) == nil {
-		_ = state.WriteFile(backfillMarker(), []byte("1"), 0o644)
+		_ = state.WritePrivateFile(backfillMarker(), []byte("1"))
 	}
 }
 

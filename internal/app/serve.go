@@ -15,6 +15,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -933,7 +934,7 @@ func resolveServerID() string {
 		id = id[:16]
 	}
 	if err := state.MkdirAll(filepath.Dir(path), 0o700); err == nil {
-		_ = state.WriteFile(path, []byte(id+"\n"), 0o600)
+		_ = state.WritePrivateFile(path, []byte(id+"\n"))
 	}
 	return id
 }
@@ -952,7 +953,7 @@ func resolveServeToken(flagToken string) string {
 	}
 	tok := randToken()
 	if err := state.MkdirAll(filepath.Dir(path), 0o700); err == nil {
-		_ = state.WriteFile(path, []byte(tok+"\n"), 0o600)
+		_ = state.WritePrivateFile(path, []byte(tok+"\n"))
 	}
 	return tok
 }
@@ -1275,11 +1276,13 @@ func stitchEarlier(turns []transcript.Turn, sessionID, reset string, resetAt int
 		if err != nil || len(prev) == 0 {
 			break
 		}
+		prev = slices.Clone(prev)
 		for j := range prev {
 			prev[j].Agent = predAgent
 			prev[j].SessionID = pred
 		}
 		if len(turns) > 0 {
+			turns = slices.Clone(turns)
 			t := turns[0]
 			t.Break = &transcript.SessionBreak{Kind: reset, At: resetAt}
 			turns[0] = t

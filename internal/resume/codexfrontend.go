@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -137,7 +138,7 @@ func BindCodexFrontendContext(ctx context.Context, f CodexFrontend, sid string, 
 	if err := state.MkdirAll(filepath.Dir(frontendPath(f.Instance)), 0700); err != nil {
 		return f, err
 	}
-	lease, err := state.TryLease("codex-frontend-binding")
+	lease, _, err := tryFrontendBindingLease(ctx)
 	if err != nil {
 		return f, err
 	}
@@ -243,6 +244,61 @@ func confirmFrontendStartup(f CodexFrontend, moved bool) error {
 		PID: f.PID, PanePID: f.PanePID, PreparedAt: f.StartedAt / 1000, BoundAt: f.UpdatedAt / 1000}, observation)
 }
 
+// FrontendLeaseBusyError reports that the codex-frontend-binding lease stayed
+// contended across bounded retries. It unwraps to state.ErrLeaseHeld so callers
+// checking errors.Is keep working while diagnostics can report real attempts.
+type FrontendLeaseBusyError struct {
+	Attempts int
+}
+
+func (e *FrontendLeaseBusyError) Error() string      { return state.ErrLeaseHeld.Error() }
+func (e *FrontendLeaseBusyError) Unwrap() error      { return state.ErrLeaseHeld }
+func (e *FrontendLeaseBusyError) RetryAttempts() int { return e.Attempts }
+
+const (
+	frontendLeaseMaxAttempts = 6
+	frontendLeaseMinDelay    = 10 * time.Millisecond
+	frontendLeaseMaxDelay    = 25 * time.Millisecond
+)
+
+var frontendLeaseDelay = func() time.Duration {
+	span := frontendLeaseMaxDelay - frontendLeaseMinDelay
+	if span <= 0 {
+		return frontendLeaseMinDelay
+	}
+	return frontendLeaseMinDelay + time.Duration(rand.Int64N(int64(span)+1))
+}
+
+func tryFrontendBindingLease(ctx context.Context) (*state.Lease, int, error) {
+	for attempt := 1; ; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return nil, attempt - 1, err
+		}
+		lease, err := state.TryLease("codex-frontend-binding")
+		if err == nil {
+			return lease, attempt, nil
+		}
+		if !errors.Is(err, state.ErrLeaseHeld) {
+			return nil, attempt, err
+		}
+		if attempt >= frontendLeaseMaxAttempts {
+			return nil, attempt, &FrontendLeaseBusyError{Attempts: attempt}
+		}
+		timer := time.NewTimer(frontendLeaseDelay())
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			return nil, attempt, ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+
 // RefreshCodexFrontend is a bounded liveness heartbeat from the bridge process.
 // It never promotes a different thread or displaces a competing publisher.
 func RefreshCodexFrontend(f CodexFrontend) (CodexFrontend, error) {
@@ -271,7 +327,7 @@ func RefreshCodexFrontendContext(ctx context.Context, f CodexFrontend) (CodexFro
 			return f, err
 		}
 	}
-	lease, err := state.TryLease("codex-frontend-binding")
+	lease, _, err := tryFrontendBindingLease(ctx)
 	if err != nil {
 		return f, err
 	}

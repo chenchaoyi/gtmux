@@ -212,7 +212,7 @@ func (i InputIntent) publishContext(ctx context.Context, now time.Time, ops inpu
 		return Request{}, err
 	}
 	r := i.Request
-	lease, err := state.TryLease("terminal-input")
+	lease, err := acquireTerminalInputLease(ctx)
 	if err != nil {
 		return Request{}, err
 	}

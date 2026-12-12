@@ -140,7 +140,7 @@ func cmdRemotesAdd(args []string) int {
 		i18n.Sae("gtmux remotes add: "+err.Error(), "gtmux remotes add: "+err.Error())
 		return 2
 	}
-	if tgt.Scope == connect.ScopeGuest {
+	if tgt.ExplicitGuestLink {
 		i18n.Sae("gtmux remotes add: share links cannot be added; use a pairing link",
 			"gtmux remotes add: 访客分享链接不能作为服务器添加，请使用配对链接")
 		return 2
