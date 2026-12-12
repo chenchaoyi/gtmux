@@ -17,6 +17,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -1023,12 +1024,14 @@ func normalizeAgent(agent string) string {
 	return a
 }
 
-// lastN trims turns to the most recent n (oldest-first order preserved).
+// lastN trims turns to the most recent n (oldest-first order preserved) and
+// clones the returned slice so callers cannot mutate or append into cached
+// backing arrays held by defaultLoader.
 func lastN(turns []Turn, n int) []Turn {
 	if n > 0 && len(turns) > n {
-		return turns[len(turns)-n:]
+		turns = turns[len(turns)-n:]
 	}
-	return turns
+	return slices.Clone(turns)
 }
 
 // clip shortens s to max runes with an ellipsis, collapsing whitespace — for a

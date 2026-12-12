@@ -227,6 +227,14 @@
       "TestSTM001_InputStoreSurvivesRebootDevRenumbering"
     ]
   },
+  "internal/agentclient/lease_retry_test.go": {
+    "cases": [
+      "C2GC-003"
+    ],
+    "selectors": [
+      "TestC2GC003PublishAndClaimRetryTransientLeaseAndCancelPending"
+    ]
+  },
   "internal/agentclient/pending_retry_lifetime_test.go": {
     "cases": [
       "MSD-011",
@@ -408,6 +416,14 @@
     ],
     "selectors": [
       "TestACD004_DoctorAndCLIPruneConversationPreviews"
+    ]
+  },
+  "internal/app/atomic_state_files_test.go": {
+    "cases": [
+      "C2GC-008"
+    ],
+    "selectors": [
+      "TestC2GC008AppSharedStateFilesPublishAtomicallyWithPrivateMode"
     ]
   },
   "internal/app/cli_audit_test.go": {
@@ -1303,10 +1319,12 @@
     "cases": [
       "SFR-001",
       "SPL-009",
-      "SPL-015"
+      "SPL-015",
+      "C2GC-002"
     ],
     "selectors": [
-      "TestSFR001PhoneRefusalNeedsExplicitNativeQuestion"
+      "TestSFR001PhoneRefusalNeedsExplicitNativeQuestion",
+      "TestC2GC002PhoneSendFailureSurfacesOnlyValueFreeReason"
     ]
   },
   "internal/app/push_overhaul_test.go": {
@@ -1371,6 +1389,14 @@
     ],
     "selectors": [
       "TestHRS002TrustedReceiptAndFirstSourceOnly"
+    ]
+  },
+  "internal/app/remotescmd_code_test.go": {
+    "cases": [
+      "C2GC-006"
+    ],
+    "selectors": [
+      "TestC2GC006RemotesAddURLWithCodeRedeemsOwnerAndRejectsGuest"
     ]
   },
   "internal/app/remotescmd_test.go": {
@@ -1738,6 +1764,14 @@
       "TestSPL003PhoneClassifiesCapacityAndUnknown"
     ]
   },
+  "internal/app/stitch_earlier_isolation_test.go": {
+    "cases": [
+      "C2GC-004"
+    ],
+    "selectors": [
+      "TestC2GC004StitchEarlierIsolatesCachedAndCallerSlices"
+    ]
+  },
   "internal/app/terminalkeys_pty_test.go": {
     "cases": [
       "APPFIX-PTY-COVERAGE"
@@ -1920,6 +1954,15 @@
       "TestCFR007ActualAdmissionDialKeepsCancellationAndDeadlineReasons"
     ]
   },
+  "internal/codexbridge/heartbeat_hardening_test.go": {
+    "cases": [
+      "C2GC-001"
+    ],
+    "selectors": [
+      "TestC2GC001HeartbeatSuppressesSingleTransientBusyAndLogsRealAttempts",
+      "TestC2GC001HeartbeatJitterBoundsAndCancellation"
+    ]
+  },
   "internal/codexbridge/hq_title_test.go": {
     "cases": [
       "HCO-001",
@@ -2072,6 +2115,24 @@
     "reason": "The unconditional automatic title RPC is retired. The frontend frame regression and isolated native check exercise Codex ownership.",
     "removed": true
   },
+  "internal/codexrpc/wire_hardening_test.go": {
+    "cases": [
+      "C2GC-003"
+    ],
+    "selectors": [
+      "TestC2GC003WireDrainsManyNotificationsStringIDsAndMultiMiBStreams",
+      "TestC2GC003WireRejectsSingleOversizeFrame",
+      "TestC2GC003StaleTurnSteerRejectionIsCleanNotSubmitted"
+    ]
+  },
+  "internal/codexrpc/wire_pbt_test.go": {
+    "cases": [
+      "PBT-033"
+    ],
+    "selectors": [
+      "TestPBT033_WireFrameStreamingAndOversizeBound"
+    ]
+  },
   "internal/codexterminal/claude_foreground_test.go": {
     "cases": [
       "AHR-001",
@@ -2152,6 +2213,22 @@
       "TestRemotesRegistryMetadataCRUDAndLegacyCompatibility",
       "TestAHostThatMovedIsFoundThroughTheAddressesItGave",
       "TestAnAddressThatAnswersToSomeoneElseIsNotThisHost"
+    ]
+  },
+  "internal/connect/target_explicit_guest_test.go": {
+    "cases": [
+      "C2GC-006"
+    ],
+    "selectors": [
+      "TestC2GC006ParseTargetExplicitGuestLinkVsBareURLAndCode"
+    ]
+  },
+  "internal/connect/target_pbt_test.go": {
+    "cases": [
+      "PBT-033"
+    ],
+    "selectors": [
+      "TestPBT033_ParseTargetExplicitGuestVsCodeArg"
     ]
   },
   "internal/connect/target_polish_test.go": {
@@ -2259,12 +2336,28 @@
       "TestDraftOfColoredAndReach_InlineSurveyReplacingComposerIsNotDraft"
     ]
   },
+  "internal/dispatch/resend_atomic_test.go": {
+    "cases": [
+      "C2GC-008"
+    ],
+    "selectors": [
+      "TestC2GC008RecordSendPublishesAtomicallyWithPrivateMode"
+    ]
+  },
   "internal/dispatchbridge/codex_location_test.go": {
     "cases": [
       "CFL-004"
     ],
     "selectors": [
       "TestCFL004MissingAssociationNeverPreparesClaimsOrCallsNativeInput"
+    ]
+  },
+  "internal/dispatchbridge/codexinput_hardening_test.go": {
+    "cases": [
+      "C2GC-003"
+    ],
+    "selectors": [
+      "TestC2GC003PreRPCClaimFailureCleansPendingAndReturnsNotSubmitted"
     ]
   },
   "internal/dispatchbridge/direct_user_input_test.go": {
@@ -2434,6 +2527,14 @@
     ],
     "selectors": [
       "TestPerfGuardDSHFeedZeroRewriteWhenIdle"
+    ]
+  },
+  "internal/events/audit_send_failure_test.go": {
+    "cases": [
+      "C2GC-002"
+    ],
+    "selectors": [
+      "TestC2GC002AuditSendFailureLogsUnredactedFailureCode"
     ]
   },
   "internal/events/audit_test.go": {
@@ -4160,6 +4261,14 @@
       "TestCIH003AgeShortBoundaries"
     ]
   },
+  "internal/insights/atomic_write_test.go": {
+    "cases": [
+      "C2GC-008"
+    ],
+    "selectors": [
+      "TestC2GC008InsightsSaveIndexAndReviewPublishAtomically"
+    ]
+  },
   "internal/insights/insights_test.go": {
     "cases": [
       "INS-001",
@@ -4684,6 +4793,22 @@
     "selectors": [
       "TestTierOf",
       "TestWarnOf"
+    ]
+  },
+  "internal/limits/read_cached_test.go": {
+    "cases": [
+      "C2GC-005"
+    ],
+    "selectors": [
+      "TestC2GC005ReadCachedNeverSpawnsAndFiltersStaleAndExpiredWindows"
+    ]
+  },
+  "internal/limits/save_atomic_test.go": {
+    "cases": [
+      "C2GC-008"
+    ],
+    "selectors": [
+      "TestC2GC008LimitsSavePublishesAtomicallyWithPrivateMode"
     ]
   },
   "internal/mine/agy_test.go": {
@@ -5242,6 +5367,14 @@
       "TestCBA006UncanceledHeartbeatKeepsSameThreadRecovery"
     ]
   },
+  "internal/resume/frontend_heartbeat_lease_test.go": {
+    "cases": [
+      "C2GC-001"
+    ],
+    "selectors": [
+      "TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts"
+    ]
+  },
   "internal/resume/frontend_index_recovery_test.go": {
     "cases": [
       "DCA-004",
@@ -5376,6 +5509,14 @@
     ],
     "selectors": [
       "TestPBT018_QuotaRoutingDominanceStaleImmunityAndDetailParity"
+    ]
+  },
+  "internal/routing/resolve_live_test.go": {
+    "cases": [
+      "C2GC-005"
+    ],
+    "selectors": [
+      "TestC2GC005ResolveLiveIgnoresStaleAndExpiredLimitsAndUsesToolpath"
     ]
   },
   "internal/routing/routing_test.go": {
@@ -5672,6 +5813,22 @@
       "TestNotificationsIsolationBadgeDismissRenudgeAndError"
     ]
   },
+  "internal/server/push_pbt_test.go": {
+    "cases": [
+      "PBT-033"
+    ],
+    "selectors": [
+      "TestPBT033_PushManagerMonotonicPersistConvergence"
+    ]
+  },
+  "internal/server/push_persist_order_test.go": {
+    "cases": [
+      "C2GC-007"
+    ],
+    "selectors": [
+      "TestC2GC007PushManagerMonotonicPersistNeverOverwritesNewerSnapshot"
+    ]
+  },
   "internal/server/push_scope_test.go": {
     "cases": [
       "R1H-001"
@@ -5714,6 +5871,14 @@
       "TestLCL002RecentAndHistoryReadersAreOptInAndAuthorized"
     ]
   },
+  "internal/server/remotes_code_test.go": {
+    "cases": [
+      "C2GC-006"
+    ],
+    "selectors": [
+      "TestC2GC006APIRemotesAddTargetWithCodeRedeemsOwnerAndRejectsGuest"
+    ]
+  },
   "internal/server/remotes_test.go": {
     "cases": [
       "SSD-002",
@@ -5744,6 +5909,14 @@
     "selectors": [
       "TestSFR002SendFailureCodeBody",
       "TestSFR002SendCodeCannotBypassAuthority"
+    ]
+  },
+  "internal/server/send_failure_log_test.go": {
+    "cases": [
+      "C2GC-002"
+    ],
+    "selectors": [
+      "TestC2GC002SendFailureLogsUnredactedFailureCodeAndSafeReason"
     ]
   },
   "internal/server/send_receipt_test.go": {
@@ -5830,7 +6003,7 @@
       "SDH-002"
     ],
     "selectors": [
-      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/步骤 for 3+ or generic mixes"
+      "SDH-002 activitySummary joins two specific actions by frequency and uses Steps/\u6b65\u9aa4 for 3+ or generic mixes"
     ]
   },
   "internal/server/web/app.test.cjs": {
@@ -6132,7 +6305,7 @@
       "R1WM-004 KB Workspace preserves editor and capture DOM nodes in place and gates encrypted vault carry",
       "R1WM-005 Session Tools preserves dedup & skips hidden polls, pollConversation skips hidden polls, and KB errors stay visible",
       "R1WM-006 offline/read-only HQ keeps workspace open with notice, applyLanguagePref refreshes views, and remote dialogs use forms + DELETE errors",
-      "R1WM-007 UI Craft §1 and §2 SVG disclosure chevrons, no raw Unicode › pseudo-elements, and 44px mobile tab targets"
+      "R1WM-007 UI Craft \u00a71 and \u00a72 SVG disclosure chevrons, no raw Unicode \u203a pseudo-elements, and 44px mobile tab targets"
     ]
   },
   "internal/server/web/session-header.test.cjs": {
@@ -6191,7 +6364,7 @@
       "WUH-003 workbench renderTree memoization/focus, terminal-keys grid memoization & document Escape, and conversation-map zero-height guard",
       "WUH-004 keyboard shortcuts, resize retention, cmdk IME Enter guard, wb-panes SVG retention, and HQ Hub Open fallback",
       "WUH-005 KB Copy in-place update via copyText, document 507 storage_full, gate remotesProbeTimer cleanup, pollConversation catch guard, and hidden pane resize guard",
-      "WUH-006 UI Craft §2 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
+      "WUH-006 UI Craft \u00a72 SVG controls, WCAG-AA tokens, amber machine state, mobile kb-btn, wrapping headers/grids, focus-visible, and reduced-motion guards",
       "SUH-002 Web UI Craft hardening: mobile bar wrap, single-row composer flex basis, symmetric mobile dialog-head padding, SVG summary disclosures, and prefill preserved-draft notice"
     ]
   },
@@ -6431,6 +6604,14 @@
       "TestFindStorageServiceProfileRemoteLinkAndLegacySelfTunnel"
     ]
   },
+  "internal/state/with_lease_test.go": {
+    "cases": [
+      "C2GC-008"
+    ],
+    "selectors": [
+      "TestC2GC008WithLeaseSerializesContendedCallers"
+    ]
+  },
   "internal/state/workflow_layout_test.go": {
     "cases": [
       "GSW-001",
@@ -6518,6 +6699,14 @@
       "TestAgyTranscriptErrorAndPathTraversalGuard",
       "TestAgySessionTitlePbtxtEscapesAndSafety",
       "TestAgySystemMessageFilteringAndToolActions"
+    ]
+  },
+  "internal/transcript/cache_isolation_test.go": {
+    "cases": [
+      "C2GC-004"
+    ],
+    "selectors": [
+      "TestC2GC004LoadClonesCachedSlicesForClaudeAndCodex"
     ]
   },
   "internal/transcript/claude_command_test.go": {
@@ -6694,6 +6883,14 @@
     ],
     "selectors": [
       "TestUsageTailHandlesOversizedLinesAndWideNonUsageTail"
+    ]
+  },
+  "internal/usage/modelwindow_atomic_test.go": {
+    "cases": [
+      "C2GC-008"
+    ],
+    "selectors": [
+      "TestC2GC008ModelWindowAtomicLeasePreservesConcurrentHighWaterMarks"
     ]
   },
   "internal/usage/pbt_test.go": {
@@ -7744,7 +7941,7 @@
       "DFR-002"
     ],
     "selectors": [
-      "Dark and 中文 apply at once and survive a relaunch"
+      "Dark and \u4e2d\u6587 apply at once and survive a relaunch"
     ]
   },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
@@ -8901,7 +9098,7 @@
       "replaces the index with results, rather than showing both",
       "says so when nothing matches, naming what was typed",
       "gives the index back when the query is cleared",
-      "is closed by default — it is read once, then it is just height",
+      "is closed by default \u2014 it is read once, then it is just height",
       "opens on tap",
       "describes the result instead of the ledger verb",
       "write-it-in sends carry with no text, after one confirmation",
@@ -9306,7 +9503,7 @@
     ],
     "selectors": [
       "PBI-005 resets optimistic pending prompts on chatIdentity and clears ETag on association 409",
-      "folds by sliding, never by resizing — the whole point of the rewrite"
+      "folds by sliding, never by resizing \u2014 the whole point of the rewrite"
     ]
   },
   "mobileapp/src/screens/iPadShellPolish.test.tsx": {
@@ -10090,7 +10287,7 @@
       "message facts stay historical while a same-session launch chain loads on demand",
       "a tmux message can verify its chain when the radar row has no session id",
       "a current header shows recorded ancestry without implying a historical message",
-      "a stitched older session never requests the pane’s different current runtime",
+      "a stitched older session never requests the pane\u2019s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
       "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
     ]

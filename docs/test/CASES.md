@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1853 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1877 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4584 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3054 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4587 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3079 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -121,6 +121,15 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STOR-005 | Refuse before writing or verifying/downloading. Reuse existing successful task-owned staging tests and preserve old output on rejection. |
 | AOP-004 | Restore button belongs to tile header and precedes its other children, never floats over the title or terminal. Header grid reserves its column; narrow layout shows a named return icon and leaves title/actions usable. Only one restore control exists. Restoring removes it and restores prior tile dimensions; other tiles and existing terminal-fit/Escape behavior are unchanged. No real user session or service is driven. |
 | WHS-007 | The compact entry and all dialog buttons have the original target floor. The pane ID and read-only chip are fully in bounds. All modes and tools can be reached through their existing handlers. Resizing taller restores direct controls. Dimensions stay 180 by 120 at the floor, and no input is sent. |
+| C2GC-001 | RefreshCodexFrontendContext succeeds when the lease clears within 6 jittered attempts, wraps state.ErrLeaseHeld with real attempt count on exhaustion, and exits promptly on ctx cancellation; heartbeat jitter stays bounded around 1s without lock-step; single transient publication-busy within freshness window emits 0 WARN reports and recovers quietly; 2nd consecutive or stale publication-busy emits WARN with non-zero attempts count. |
+| C2GC-002 | Structured act.send diagnostics record failure_code in plaintext (never redacted), attach reason only when value-free (rejecting prose/terminal captures), keep HTTP JSON body code unchanged, and continue redacting credential key code via diag.IsCredentialKey. |
+| C2GC-003 | PublishContext and ClaimNativeContext recover from transient ErrLeaseHeld and respect ctx cancellation; pre-RPC ClaimNative failures clean pending files and return SubmissionNotSubmitted / input-state-unavailable while ErrInputUncertain stays SubmissionUnknown; wire.read drains >64 notifications and >2 MiB total multi-frame streams and skips string IDs while rejecting any single frame >2 MiB; explicit stale/inactive turn turn/steer rejections return Attempted=false / SubmissionNotSubmitted while generic errors remain Attempted=true / SubmissionUnknown. |
+| C2GC-004 | Cached turns in defaultLoader remain untouched after caller mutation or append, stitchEarlier does not mutate predecessor or current cached slices, and concurrent reads/stitches pass -race cleanly. |
+| C2GC-005 | ReadCached never spawns external commands, drops windows with ResetUnix <= now, marks stale cached windows Stale=true with empty Tier, merges live Codex windows, and ResolveLive ignores expired/stale snapshots instead of forcing bogus fallback while locating agent binaries via toolpath.Look. |
+| C2GC-006 | ParseTarget sets ExplicitGuestLink=true only for #code=/#g=/#t= fragments; URL+code redeems via /api/enroll and saves the remote when /api/share returns all=true, rejects guest codes with exit 1 / HTTP 403 when all=false, and still rejects explicit guest share links before redemption. |
+| C2GC-007 | The slower older snapshot is skipped (gen <= savedGen) and the persisted disk state matches the latest in-memory token set without resurrecting removed tokens or stale activity start tokens. |
+| C2GC-008 | state.WithLease serializes contended read-modify-write cycles so concurrent model-windows.json updates preserve every model's high-water mark; all managed files are published atomically with 0600 permissions; unmanaged insights writes complete atomically with no leftover temp files. |
+| PBT-033 | (a) Arbitrary interleaved >64 notifications, string-ID server requests, and >2 MiB multi-frame streams always deliver the target integer response while any single frame >2 MiB is cleanly rejected; (b) concurrent PushManager register/unregister/forget/activity-start mutations with arbitrary save delays always converge on disk to the final in-memory token set without resurrecting revoked tokens; (c) ParseTarget sets ExplicitGuestLink=true iff a #code=/#g=/#t= fragment is present and never misclassifies bare URL+codeArg as an explicit guest link. |
 | C2MW-001 | Invalid paneIDs (non-%digits, newlines, shell metacharacters) and control-char or non-http(s) URLs return nil; valid inputs return single-quote escaped commands including gtmuxBin; osascriptArguments passes static 'on run argv' script and supplies the command after '--' with no untrusted string inside the script source. |
 | C2MW-002 | Stale generation 1 response neither overwrites generation 2 remoteAgents nor prematurely clears remoteLoading while generation 2 is still in flight; fetchRemoteOptions awaits async fetch cleanly without DispatchSemaphore. |
 | C2MW-003 | All three badge kinds produce valid 96x96 PNG data off-main using CoreGraphics without AppKit drawing calls; when attachment creation throws, the temp PNG is deleted and nil is returned. |

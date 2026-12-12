@@ -15,12 +15,36 @@ const (
 )
 
 // SendError adds optional recovery context without changing legacy error text.
+// Reason carries an optional, value-free machine diagnostic tag (never prompt
+// text or terminal capture) for structured act.send logs.
 type SendError struct {
-	Code, Message, Submission string
+	Code, Message, Submission, Reason string
 }
 
 func (e *SendError) Error() string           { return e.Message }
 func (e *SendError) SendFailureCode() string { return e.Code }
+
+// sendFailureReason returns a validated, value-free machine diagnostic tag from
+// err, or "" when absent or unsafe to log.
+func sendFailureReason(err error) string {
+	var se *SendError
+	if !errors.As(err, &se) || !isSafeSendReason(se.Reason) {
+		return ""
+	}
+	return se.Reason
+}
+
+func isSafeSendReason(reason string) bool {
+	if reason == "" || len(reason) > 80 {
+		return false
+	}
+	for _, r := range reason {
+		if !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == ':') {
+			return false
+		}
+	}
+	return true
+}
 
 func sendFailureBody(err error, sendID string) map[string]string {
 	body := errBody("send failed: " + err.Error())

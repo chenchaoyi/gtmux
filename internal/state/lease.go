@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 var ErrLeaseHeld = errors.New("another process holds the lease")
@@ -43,6 +44,28 @@ func TryLeaseIn(dir, name string) (*Lease, error) {
 		return nil, err
 	}
 	return &Lease{file: f}, nil
+}
+
+const (
+	withLeaseDefaultWait = 2 * time.Second
+	withLeaseRetryStep   = 10 * time.Millisecond
+)
+
+// WithLease acquires the named managed lease (retrying brief ErrLeaseHeld
+// contention up to a bounded deadline), runs fn, and releases the lease.
+func WithLease(name string, fn func() error) error {
+	deadline := time.Now().Add(withLeaseDefaultWait)
+	for {
+		lease, err := TryLease(name)
+		if err == nil {
+			defer lease.Close()
+			return fn()
+		}
+		if !errors.Is(err, ErrLeaseHeld) || !time.Now().Before(deadline) {
+			return err
+		}
+		time.Sleep(withLeaseRetryStep)
+	}
 }
 
 func (l *Lease) Close() error {

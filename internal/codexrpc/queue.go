@@ -3,10 +3,13 @@
 package codexrpc
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/transcript"
@@ -38,12 +41,61 @@ type Outcome struct {
 	AcknowledgedTurnID string
 }
 
+type wireError struct {
+	Code    int             `json:"code"`
+	Message string          `json:"message"`
+	Data    json.RawMessage `json:"data"`
+}
+
 type wireResponse struct {
-	ID     int             `json:"id"`
+	ID     json.RawMessage `json:"id"`
 	Result json.RawMessage `json:"result"`
-	Error  *struct {
-		Code int `json:"code"`
-	} `json:"error"`
+	Error  *wireError      `json:"error"`
+}
+
+// matchesID checks for an exact JSON integer id matching want. Server-initiated
+// requests may carry string IDs and notifications omit id; both are skipped.
+func (r wireResponse) matchesID(want int) bool {
+	raw := bytes.TrimSpace(r.ID)
+	if len(raw) == 0 || raw[0] == '"' || bytes.Equal(raw, []byte("null")) {
+		return false
+	}
+	got, err := strconv.Atoi(string(raw))
+	return err == nil && got == want
+}
+
+// isStaleTurnSteerError recognizes pre-execution turn/steer rejections caused by
+// expectedTurnId mismatch or an already-inactive turn so callers classify them
+// as SubmissionNotSubmitted instead of sealing an uncertain receipt.
+func isStaleTurnSteerError(e *wireError) bool {
+	if e == nil {
+		return false
+	}
+	combined := strings.ToLower(e.Message + " " + string(e.Data))
+	if strings.TrimSpace(combined) == "" {
+		return false
+	}
+	for _, needle := range []string{
+		"expectedturnid",
+		"expected_turn_id",
+		"expected turn",
+		"turn mismatch",
+		"turn_mismatch",
+		"stale turn",
+		"no active turn",
+		"inactive turn",
+		"turn is not active",
+		"turn not active",
+		"not in progress",
+		"already completed",
+		"turn has completed",
+		"turn completed",
+	} {
+		if strings.Contains(combined, needle) {
+			return true
+		}
+	}
+	return false
 }
 
 type connection struct {
@@ -132,10 +184,11 @@ func submitInputs(ctx context.Context, target Target, messageID string, inputs [
 		return Outcome{Reason: "backend-changed"}
 	}
 	w := newWire(c)
-	if reason := w.initialize(target.HomeID); reason != "" {
+	if reason := w.initialize(ctx, target.HomeID); reason != "" {
 		return Outcome{Reason: reason}
 	}
-	send, read := w.send, w.read
+	send := w.send
+	read := func(id int) (wireResponse, error) { return w.read(ctx, id) }
 	var r wireResponse
 	id, turnID, startIdle := 2, "", false
 	if policy != queuedInput {
@@ -229,6 +282,9 @@ func submitInputs(ctx context.Context, target Target, messageID string, inputs [
 				return result
 			}
 			return Outcome{Accepted: true, Attempted: true, ActiveTurnID: turnID}
+		}
+		if isStaleTurnSteerError(r.Error) {
+			return Outcome{Reason: "input-turn-changed"}
 		}
 		if coordination != nil {
 			return result

@@ -35,10 +35,27 @@ func sendFailureForResult(result dispatch.Result) (code dispatch.InputFailureCod
 	}
 }
 
+func safeSendEvidenceReason(evidence string) string {
+	if evidence == "" || len(evidence) > 80 {
+		return ""
+	}
+	for _, r := range evidence {
+		if !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == ':') {
+			return ""
+		}
+	}
+	return evidence
+}
+
 func phoneSendFailure(result dispatch.Result) error {
 	if result.FailureCode == dispatch.InputQuestion && !result.NativeQuestion {
 		result.FailureCode = dispatch.InputUnavailable
 	}
 	code, message, _ := sendFailureForResult(result)
-	return &server.SendError{Code: string(code), Message: message, Submission: string(result.Submission)}
+	return &server.SendError{
+		Code:       string(code),
+		Message:    message,
+		Submission: string(result.Submission),
+		Reason:     safeSendEvidenceReason(result.Evidence),
+	}
 }

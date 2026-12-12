@@ -24,25 +24,29 @@ type pendingRootBinding struct {
 // The connection serializes observer and heartbeat access here. No method emits
 // a protocol frame, searches for a thread, or trusts inherited pane metadata.
 type frontendBinding struct {
-	mu                   sync.Mutex
-	attachment           resume.CodexFrontend
-	current              func() bool
-	bind                 func(resume.CodexFrontend, string, string) (resume.CodexFrontend, error)
-	refresh              func(resume.CodexFrontend) (resume.CodexFrontend, error)
-	end                  func(resume.CodexFrontend)
-	report               func(string, error, int)
-	now                  func() time.Time
-	pending              *pendingRootBinding
-	suspended            bool
-	closed               bool
-	ctx                  context.Context
-	cancel               context.CancelFunc
-	publish              func(func()) error
-	heartbeatReason      string
-	heartbeatWindow      time.Time
-	heartbeatReports     int
-	lastHeartbeatReport  time.Time
-	lastHeartbeatSuccess time.Time
+	mu                       sync.Mutex
+	attachment               resume.CodexFrontend
+	current                  func() bool
+	bind                     func(resume.CodexFrontend, string, string) (resume.CodexFrontend, error)
+	refresh                  func(resume.CodexFrontend) (resume.CodexFrontend, error)
+	end                      func(resume.CodexFrontend)
+	report                   func(string, error, int)
+	now                      func() time.Time
+	pending                  *pendingRootBinding
+	suspended                bool
+	closed                   bool
+	ctx                      context.Context
+	cancel                   context.CancelFunc
+	publish                  func(func()) error
+	heartbeatReason          string
+	heartbeatReportedReason  string
+	heartbeatReportedFailure bool
+	heartbeatWindow          time.Time
+	heartbeatReports         int
+	heartbeatConsecFails     int
+	heartbeatAttempts        int
+	lastHeartbeatReport      time.Time
+	lastHeartbeatSuccess     time.Time
 }
 
 func newFrontendBinding(f resume.CodexFrontend, current func() bool, report func(string, error, int)) *frontendBinding {
@@ -200,12 +204,18 @@ func (b *frontendBinding) tick() {
 			if f, e := b.refresh(b.attachment); e == nil {
 				b.attachment = f
 				b.lastHeartbeatSuccess = b.now()
-				if b.heartbeatReason != "" {
-					b.log("ready", nil, 0)
+				hadReported := b.heartbeatReportedFailure
+				recoveredCount := max(b.heartbeatAttempts, b.heartbeatConsecFails)
+				b.heartbeatReason = "" // recovery does not replenish the failure log budget
+				b.heartbeatReportedReason = ""
+				b.heartbeatReportedFailure = false
+				b.heartbeatConsecFails = 0
+				b.heartbeatAttempts = 0
+				if hadReported {
+					b.log("ready", nil, recoveredCount)
 				} else if previousLocation != f.Loc {
 					b.log("relocated", nil, 0)
 				}
-				b.heartbeatReason = "" // recovery does not replenish the failure log budget
 			} else {
 				b.heartbeatFailed(e, started)
 			}
@@ -213,9 +223,16 @@ func (b *frontendBinding) tick() {
 	}
 }
 
+const (
+	heartbeatFreshnessWindow = 5 * time.Second
+	heartbeatQuietBusyWindow = heartbeatFreshnessWindow - 2*time.Second
+)
+
 // Heartbeat errors used to disappear. Log bounded, value-free diagnostics rather
 // than arbitrary IO errors (which may contain paths or content). At most two
 // failure reports per 30-second window; repeated equal reasons are coalesced.
+// A single transient publication-busy tick well within the 5s freshness window
+// stays quiet so brief lease contention across sibling bridges does not warn.
 func (b *frontendBinding) heartbeatFailed(err error, started time.Time) {
 	reason := "publication-unavailable"
 	var proof *resume.FrontendBindingError
@@ -228,23 +245,38 @@ func (b *frontendBinding) heartbeatFailed(err error, started time.Time) {
 	} else if errors.Is(err, context.DeadlineExceeded) {
 		reason = "heartbeat-deadline"
 	}
+	b.heartbeatConsecFails++
+	tickAttempts := 1
+	var retried interface{ RetryAttempts() int }
+	if errors.As(err, &retried) && retried.RetryAttempts() > 0 {
+		tickAttempts = retried.RetryAttempts()
+	}
+	b.heartbeatAttempts += tickAttempts
 	now := b.now()
+	if reason == "publication-busy" && b.heartbeatConsecFails == 1 &&
+		!b.lastHeartbeatSuccess.IsZero() && now.Sub(b.lastHeartbeatSuccess) < heartbeatQuietBusyWindow {
+		b.heartbeatReason = reason
+		return
+	}
 	if b.heartbeatWindow.IsZero() || now.Sub(b.heartbeatWindow) >= 30*time.Second {
 		b.heartbeatWindow, b.heartbeatReports = now, 0
 	}
-	changed := b.heartbeatReason != reason
+	changed := !b.heartbeatReportedFailure || b.heartbeatReportedReason != reason
 	b.heartbeatReason = reason
-	if b.heartbeatReports >= 2 || !changed && now.Sub(b.lastHeartbeatReport) < 30*time.Second {
+	if b.heartbeatReports >= 2 || (!changed && now.Sub(b.lastHeartbeatReport) < 30*time.Second) {
 		return
 	}
 	b.heartbeatReports++
+	b.heartbeatReportedFailure = true
+	b.heartbeatReportedReason = reason
 	b.lastHeartbeatReport = now
 	last := int64(0)
 	if !b.lastHeartbeatSuccess.IsZero() {
 		last = b.lastHeartbeatSuccess.UnixMilli()
 	}
 	elapsed := max(int64(0), now.Sub(started).Milliseconds())
-	b.log("heartbeat", fmt.Errorf("frontend heartbeat: %s; elapsed_ms=%d; last_success_ms=%d", reason, elapsed, last), 0)
+	count := max(b.heartbeatAttempts, b.heartbeatConsecFails)
+	b.log("heartbeat", fmt.Errorf("frontend heartbeat: %s; consecutive=%d; elapsed_ms=%d; last_success_ms=%d", reason, b.heartbeatConsecFails, elapsed, last), count)
 }
 
 func safeHeartbeatCode(code string) bool {

@@ -1,0 +1,128 @@
+{
+  "id": "c2-go-core-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-12",
+    "decision": "Harden Go core codex-bridge heartbeat lease contention, structured send failure logging, bridged Codex native input submission certainty, transcript cache isolation, non-spawning quota routing, remotes URL+code pairing, PushManager monotonic persistence, atomic private state writes, and PBT-033 invariants.",
+    "notes": "Covers PR 1 (fix/c2-go-core-codex-dispatch-hardening) across Go CLI/serve core packages only. No mobileapp/, macapp/, internal/server/web/, or HQ/knowledge/advice/mine files are touched."
+  },
+  "cases": [
+    {
+      "id": "C2GC-001",
+      "layer": "L2",
+      "description": "codex-bridge retries transient codex-frontend-binding lease contention with context-aware jitter, staggers heartbeat ticks, suppresses single transient publication-busy warnings within freshness window, and logs real attempt counts",
+      "setup": "Create isolated temp HOME/CODEX_HOME with a valid CodexFrontend fixture and controllable codex-frontend-binding lease holder, plus a frontendBinding controller with injectable clock and report callback.",
+      "action": "Invoke RefreshCodexFrontendContext while the lease is briefly held vs held past the retry cap vs canceled; test heartbeat tick jitter bounds; drive frontendBinding.tick across a single transient publication-busy tick within freshness window, consecutive publication-busy ticks, stale-window publication-busy ticks, and recovery.",
+      "expected": "RefreshCodexFrontendContext succeeds when the lease clears within 6 jittered attempts, wraps state.ErrLeaseHeld with real attempt count on exhaustion, and exits promptly on ctx cancellation; heartbeat jitter stays bounded around 1s without lock-step; single transient publication-busy within freshness window emits 0 WARN reports and recovers quietly; 2nd consecutive or stale publication-busy emits WARN with non-zero attempts count.",
+      "planned_files": [
+        "internal/resume/frontend_heartbeat_lease_test.go",
+        "internal/codexbridge/heartbeat_hardening_test.go"
+      ]
+    },
+    {
+      "id": "C2GC-002",
+      "layer": "L2",
+      "description": "Structured send failure diagnostics emit unredacted failure_code and safe value-free reason while preserving diag redaction of credential key code",
+      "setup": "Configure isolated diag capture in temp HOME and HTTP server /api/send + /api/command handlers and events.AuditSendFailure with both safe machine reasons and unsafe prose/prompt strings.",
+      "action": "Trigger send/command failures via HTTP handlers, AuditSendFailure, and phoneSendFailure, and log an explicit credential attribute keyed by code alongside failure_code and reason.",
+      "expected": "Structured act.send diagnostics record failure_code in plaintext (never redacted), attach reason only when value-free (rejecting prose/terminal captures), keep HTTP JSON body code unchanged, and continue redacting credential key code via diag.IsCredentialKey.",
+      "planned_files": [
+        "internal/server/send_failure_log_test.go",
+        "internal/events/audit_send_failure_test.go",
+        "internal/app/phone_send_failure_test.go"
+      ]
+    },
+    {
+      "id": "C2GC-003",
+      "layer": "L2",
+      "description": "Bridged Codex native sends retry terminal-input lease contention, classify pre-RPC claim failures cleanly with pending cleanup, stream multi-frame >2 MiB / >64 notifications with string server-request IDs, and treat stale-turn turn/steer rejections as SubmissionNotSubmitted",
+      "setup": "Use isolated temp HOME/CODEX_HOME with synthetic terminal-input lease contention, dispatchbridge codexNativeSubmit hooks, and fake codexrpc wire streams containing notifications, string-ID server requests, oversize frames, and turn/steer JSON-RPC errors.",
+      "action": "Run PublishContext and ClaimNativeContext under brief lease contention; simulate pre-RPC ClaimNative failure vs ErrInputUncertain; stream >64 notifications, string-ID server requests, and >2 MiB multi-frame streams to wire.read; return stale-turn vs generic JSON-RPC errors from turn/steer.",
+      "expected": "PublishContext and ClaimNativeContext recover from transient ErrLeaseHeld and respect ctx cancellation; pre-RPC ClaimNative failures clean pending files and return SubmissionNotSubmitted / input-state-unavailable while ErrInputUncertain stays SubmissionUnknown; wire.read drains >64 notifications and >2 MiB total multi-frame streams and skips string IDs while rejecting any single frame >2 MiB; explicit stale/inactive turn turn/steer rejections return Attempted=false / SubmissionNotSubmitted while generic errors remain Attempted=true / SubmissionUnknown.",
+      "planned_files": [
+        "internal/agentclient/lease_retry_test.go",
+        "internal/dispatchbridge/codexinput_hardening_test.go",
+        "internal/codexrpc/wire_hardening_test.go"
+      ]
+    },
+    {
+      "id": "C2GC-004",
+      "layer": "L2",
+      "description": "transcript.Load and app.stitchEarlier isolate returned turn slices so callers cannot corrupt or race defaultLoader cached backing arrays",
+      "setup": "Populate Claude and Codex synthetic transcripts in isolated temp HOME/CODEX_HOME and link predecessor sessions for stitchEarlier.",
+      "action": "Load transcripts twice while mutating fields and appending to the first returned slice, and run concurrent Load + stitchEarlier calls under go test -race.",
+      "expected": "Cached turns in defaultLoader remain untouched after caller mutation or append, stitchEarlier does not mutate predecessor or current cached slices, and concurrent reads/stitches pass -race cleanly.",
+      "planned_files": [
+        "internal/transcript/cache_isolation_test.go",
+        "internal/app/stitch_earlier_isolation_test.go"
+      ]
+    },
+    {
+      "id": "C2GC-005",
+      "layer": "L2",
+      "description": "limits.ReadCached reads cached Claude/Agy plus live Codex rollouts without spawning commands, drops expired windows, stamps Stale/Tier, and routing.ResolveLive consumes ReadCached and toolpath.Look",
+      "setup": "Write synthetic cached limits.json and agy-limits.json (with fresh, stale, and expired ResetUnix windows) plus a Codex rollout in isolated temp HOME/CODEX_HOME, configuring a failing sentinel limits command that would fail the test if spawned.",
+      "action": "Call limits.ReadCached and routing.ResolveLive against expired/stale cached quota snapshots and binaries installed in toolpath-discoverable locations.",
+      "expected": "ReadCached never spawns external commands, drops windows with ResetUnix <= now, marks stale cached windows Stale=true with empty Tier, merges live Codex windows, and ResolveLive ignores expired/stale snapshots instead of forcing bogus fallback while locating agent binaries via toolpath.Look.",
+      "planned_files": [
+        "internal/limits/read_cached_test.go",
+        "internal/routing/resolve_live_test.go"
+      ]
+    },
+    {
+      "id": "C2GC-006",
+      "layer": "L2",
+      "description": "gtmux remotes add <url> --code <CODE> and POST /api/remotes {target,code} redeem owner pairing codes and reject guest share codes via post-redemption GET /api/share while still rejecting explicit guest share link fragments",
+      "setup": "Start mock remote HTTP servers answering /api/enroll and /api/share (both owner all=true and guest all=false) in isolated temp HOME.",
+      "action": "Test connect.ParseTarget on #code=/#g=/#t= fragments vs #c= vs bare URL+codeArg; run cmdRemotes add <url> --code <CODE> and POST /api/remotes with {target,code} for owner codes, guest codes, and explicit guest links.",
+      "expected": "ParseTarget sets ExplicitGuestLink=true only for #code=/#g=/#t= fragments; URL+code redeems via /api/enroll and saves the remote when /api/share returns all=true, rejects guest codes with exit 1 / HTTP 403 when all=false, and still rejects explicit guest share links before redemption.",
+      "planned_files": [
+        "internal/connect/target_explicit_guest_test.go",
+        "internal/app/remotescmd_code_test.go",
+        "internal/server/remotes_code_test.go"
+      ]
+    },
+    {
+      "id": "C2GC-007",
+      "layer": "L2",
+      "description": "PushManager serializes disk persistence with a monotonic generation counter so older concurrent snapshots never overwrite newer token mutations",
+      "setup": "Construct a PushManager with an injectable save hook that can pause an earlier snapshot write until a newer mutation completes.",
+      "action": "Overlap Register with Unregister, UnregisterByDevice/Forget, RegisterActivityStartFor, and forgetActivityStartToken so the earlier goroutine enters persist after the later mutation finishes.",
+      "expected": "The slower older snapshot is skipped (gen <= savedGen) and the persisted disk state matches the latest in-memory token set without resurrecting removed tokens or stale activity start tokens.",
+      "planned_files": [
+        "internal/server/push_persist_order_test.go"
+      ]
+    },
+    {
+      "id": "C2GC-008",
+      "layer": "L2",
+      "description": "Shared multi-process state files publish atomically via state.WritePrivateFile (and atomic temp+rename for unmanaged insights dirs) with state.WithLease protecting model-windows.json read-modify-write",
+      "setup": "Use isolated temp HOME and unmanaged temp dir for insights tests, exercising state.WithLease, usage.noteWindowEvidence, limits.save, dispatch.RecordSend, app tunnel/server-id/serve-token writers, and insights saveIndex/SaveReview.",
+      "action": "Run concurrent updates to model-windows.json and publish each shared file while verifying file contents, private 0600 modes, and absence of stray temp files.",
+      "expected": "state.WithLease serializes contended read-modify-write cycles so concurrent model-windows.json updates preserve every model's high-water mark; all managed files are published atomically with 0600 permissions; unmanaged insights writes complete atomically with no leftover temp files.",
+      "planned_files": [
+        "internal/state/with_lease_test.go",
+        "internal/usage/modelwindow_atomic_test.go",
+        "internal/limits/save_atomic_test.go",
+        "internal/dispatch/resend_atomic_test.go",
+        "internal/app/atomic_state_files_test.go",
+        "internal/insights/atomic_write_test.go"
+      ]
+    },
+    {
+      "id": "PBT-033",
+      "layer": "L1",
+      "description": "Property-based invariants for codexrpc per-frame wire streaming, PushManager monotonic persistence convergence, and connect.ParseTarget explicit guest fragment classification",
+      "setup": "Use pgregory.net/rapid generators over synthetic codexrpc notification/request streams, concurrent PushManager mutation schedules with randomized save delays, and random URL + fragment/codeArg combinations.",
+      "action": "Execute rapid property checks across codexrpc wire framing, PushManager concurrent persist ordering, and connect.ParseTarget explicit guest link invariants.",
+      "expected": "(a) Arbitrary interleaved >64 notifications, string-ID server requests, and >2 MiB multi-frame streams always deliver the target integer response while any single frame >2 MiB is cleanly rejected; (b) concurrent PushManager register/unregister/forget/activity-start mutations with arbitrary save delays always converge on disk to the final in-memory token set without resurrecting revoked tokens; (c) ParseTarget sets ExplicitGuestLink=true iff a #code=/#g=/#t= fragment is present and never misclassifies bare URL+codeArg as an explicit guest link.",
+      "planned_files": [
+        "internal/codexrpc/wire_pbt_test.go",
+        "internal/server/push_pbt_test.go",
+        "internal/connect/target_pbt_test.go"
+      ]
+    }
+  ],
+  "seal": "dcfc46cadb8c43b7edb577c5afdc68297195db6d11b0c546e2920063b355a211"
+}

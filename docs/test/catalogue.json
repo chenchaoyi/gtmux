@@ -67837,10 +67837,19 @@
           "name": "TestSFR001PhoneRefusalNeedsExplicitNativeQuestion",
           "dynamic": false,
           "layer": "L1",
-          "design": "SFR-001,SPL-009,SPL-015"
+          "design": "SFR-001,SPL-009,SPL-015,C2GC-002"
+        },
+        {
+          "id": "MAP-33e879019f1b",
+          "line": 43,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC002PhoneSendFailureSurfacesOnlyValueFreeReason",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SFR-001,SPL-009,SPL-015,C2GC-002"
         }
       ],
-      "sha256": "63a0555decaa84eeb3497a879087fb5db50053bc61c82fca1ba27f6724bb2423"
+      "sha256": "fd6b11e9823ae52d3fb72fa644b8cb7da910129b85c061464f4fc786fe57353a"
     },
     "internal/server/send_failure_code_test.go": {
       "layer": "L2",
@@ -83446,6 +83455,417 @@
         }
       ],
       "sha256": "8a4b873915dce3bacedc60b74f86691da5296f9eda5160354cb5cc6171f1da9b"
+    },
+    "internal/agentclient/lease_retry_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-2687cf332f39",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC003PublishAndClaimRetryTransientLeaseAndCancelPending",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-003"
+        }
+      ],
+      "sha256": "93d2f9da03f5a42bb387fbb1841e1b9a66e7a7d264368739162130893b61690d"
+    },
+    "internal/app/atomic_state_files_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-35eca931b3dc",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC008AppSharedStateFilesPublishAtomicallyWithPrivateMode",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-008"
+        }
+      ],
+      "sha256": "7e7393e1fb2a122efa09eb9bef0142e49ad1034015c6a3d202e4f8f47437704a"
+    },
+    "internal/app/remotescmd_code_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-976c1a497291",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC006RemotesAddURLWithCodeRedeemsOwnerAndRejectsGuest",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-006"
+        }
+      ],
+      "sha256": "3f31c0208619dfc2b0dc0101cf086371a3ee454be8a5005b08023d194dcad729"
+    },
+    "internal/app/stitch_earlier_isolation_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-6498adabd022",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC004StitchEarlierIsolatesCachedAndCallerSlices",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-004"
+        }
+      ],
+      "sha256": "6ac5feafd651ac56c3cacc11834fe6c70271acb0e9e23db0315dbf7d73d41f64"
+    },
+    "internal/codexbridge/heartbeat_hardening_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-210a3932250d",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC001HeartbeatSuppressesSingleTransientBusyAndLogsRealAttempts",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-001"
+        },
+        {
+          "id": "MAP-1cdb79cc6fea",
+          "line": 93,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC001HeartbeatJitterBoundsAndCancellation",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-001"
+        }
+      ],
+      "sha256": "58af0c261e658ea04c76a823bd41e983812d622c83e11c1c0c590eb265dbb355"
+    },
+    "internal/codexrpc/wire_hardening_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-39be6071acc1",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC003WireDrainsManyNotificationsStringIDsAndMultiMiBStreams",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-003"
+        },
+        {
+          "id": "MAP-1bea2ceba325",
+          "line": 33,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC003WireRejectsSingleOversizeFrame",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-003"
+        },
+        {
+          "id": "MAP-c99fbb8f8332",
+          "line": 43,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC003StaleTurnSteerRejectionIsCleanNotSubmitted",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-003"
+        }
+      ],
+      "sha256": "9bfc191092fca4fc0b3cfd12840839335481ec33173c999d40c6faf672287b7f"
+    },
+    "internal/codexrpc/wire_pbt_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-aa99221c00cb",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestPBT033_WireFrameStreamingAndOversizeBound",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-033"
+        }
+      ],
+      "sha256": "29e2ce07b989913257edb8439a107c90ae9761ea81cd16bc1e6e28f738aeb304"
+    },
+    "internal/connect/target_explicit_guest_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-30331db2ac5d",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC006ParseTargetExplicitGuestLinkVsBareURLAndCode",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-006"
+        }
+      ],
+      "sha256": "798ef65bbe27519de37fed2571a2da36e32351bb7c3f8f45401f86c1b3fef4c7"
+    },
+    "internal/connect/target_pbt_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-9ff177fdbc7d",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestPBT033_ParseTargetExplicitGuestVsCodeArg",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-033"
+        }
+      ],
+      "sha256": "93eedb29613c80ecbbf3b5dc4fcdb5086ace6acbdc746475a19295a00b4ec261"
+    },
+    "internal/dispatch/resend_atomic_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-f259ff012676",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC008RecordSendPublishesAtomicallyWithPrivateMode",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-008"
+        }
+      ],
+      "sha256": "b1c3b7e7d27979d964a155d11270991c348aba61e72b17145d19f02763e02cf4"
+    },
+    "internal/dispatchbridge/codexinput_hardening_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-3fd513c80af4",
+          "line": 17,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC003PreRPCClaimFailureCleansPendingAndReturnsNotSubmitted",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-003"
+        }
+      ],
+      "sha256": "90cc45bdd663a7ed5f404c998fc4b72fe7c59b193855fd3b515cb41b65b64de3"
+    },
+    "internal/events/audit_send_failure_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-650d47969b19",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC002AuditSendFailureLogsUnredactedFailureCode",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-002"
+        }
+      ],
+      "sha256": "aca8640f1948e51b0f37ab28e7061b18f9ee1d5a5e8d64d57b4ecb2d681419b9"
+    },
+    "internal/insights/atomic_write_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-d2ba118c7bf2",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC008InsightsSaveIndexAndReviewPublishAtomically",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-008"
+        }
+      ],
+      "sha256": "8fc0c9af5d8561b1adb3346bc5f2e9cd54c754c1be14ff59f105272c4ab1309a"
+    },
+    "internal/limits/read_cached_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-c09c72b5f7af",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC005ReadCachedNeverSpawnsAndFiltersStaleAndExpiredWindows",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-005"
+        }
+      ],
+      "sha256": "13df9cf70bf1ed63b2ae0ed85e159cde160655ab4a705640d6724f3e1b3d3b44"
+    },
+    "internal/limits/save_atomic_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-aea66a5e47d9",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC008LimitsSavePublishesAtomicallyWithPrivateMode",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-008"
+        }
+      ],
+      "sha256": "4bb56b59e108c9c1f7fd8030c46bca09cb2847906f856dcd3e1d381c586aabdf"
+    },
+    "internal/resume/frontend_heartbeat_lease_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-97119e8f9a9a",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-001"
+        }
+      ],
+      "sha256": "c2213b2e3d0a568eccca653bd83d3a9ef14a61d50cc8403b645dbaec5422dcdb"
+    },
+    "internal/routing/resolve_live_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-94fafb0307b0",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC005ResolveLiveIgnoresStaleAndExpiredLimitsAndUsesToolpath",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-005"
+        }
+      ],
+      "sha256": "c4a7c821d51a8a3c58512c4c8b573e253e3cc3041e46c1f027008ec8551182d2"
+    },
+    "internal/server/push_pbt_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-06d4b5784317",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestPBT033_PushManagerMonotonicPersistConvergence",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PBT-033"
+        }
+      ],
+      "sha256": "6024992310e174372dc86608872ac0c5d27bd328851b25b4608c3e275abbdd30"
+    },
+    "internal/server/push_persist_order_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-c96c3313d64b",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC007PushManagerMonotonicPersistNeverOverwritesNewerSnapshot",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-007"
+        }
+      ],
+      "sha256": "068701f13406bd7112b5b9d62d7dbdc288f867250ff300888fa70f59847ec861"
+    },
+    "internal/server/remotes_code_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-008e3ba44dca",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC006APIRemotesAddTargetWithCodeRedeemsOwnerAndRejectsGuest",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-006"
+        }
+      ],
+      "sha256": "7c52d14572d8ab5e2b0779864f319464e8a1d4d895e0a3fae2d3ef50f089321c"
+    },
+    "internal/server/send_failure_log_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-83b8f94db18c",
+          "line": 41,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC002SendFailureLogsUnredactedFailureCodeAndSafeReason",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-002"
+        }
+      ],
+      "sha256": "83603c0991c3fad260b9cb4ecb5ab4b8e75bd61f26fdff0852d4646b36ed43e9"
+    },
+    "internal/state/with_lease_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-ce0c43988257",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC008WithLeaseSerializesContendedCallers",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-008"
+        }
+      ],
+      "sha256": "3d378258be8c029793daa6cc41babb09571b4e0ac3433d74fc613e7408e7637d"
+    },
+    "internal/transcript/cache_isolation_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-db34dc8a4377",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC004LoadClonesCachedSlicesForClaudeAndCodex",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-004"
+        }
+      ],
+      "sha256": "87b8c00a8f01b443192a1b8e16a9ca1b3f0aac43506ea109048e142a8ba17b41"
+    },
+    "internal/usage/modelwindow_atomic_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-8630c45b093a",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestC2GC008ModelWindowAtomicLeasePreservesConcurrentHighWaterMarks",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-008"
+        }
+      ],
+      "sha256": "adc5f625666c382f93e9ad97613368e483199cabf2cbe3e4abd63075fb72b2f6"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

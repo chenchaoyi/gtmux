@@ -111,7 +111,7 @@ func codexNativeSubmit(pane string) func(dispatch.Opts, string, func() string) d
 				return false
 			}
 			r = published
-			claimErr = agentclient.ClaimNative(r)
+			claimErr = agentclient.ClaimNativeContext(ctx, r)
 			if claimErr != nil {
 				return false
 			}
@@ -146,8 +146,12 @@ func codexNativeSubmit(pane string) func(dispatch.Opts, string, func() string) d
 			if receipt, ok := agentclient.ReadReceipt(r); ok {
 				return codexRecordedResult(receipt)
 			}
-			if !outcome.Attempted && errors.Is(claimErr, agentclient.ErrInputStoreUnavailable) {
-				return codexPreparationFailure(claimErr)
+			if !outcome.Attempted && !errors.Is(claimErr, agentclient.ErrInputUncertain) {
+				_ = agentclient.CancelPendingNative(r)
+				if errors.Is(claimErr, agentclient.ErrInputStoreUnavailable) {
+					return codexPreparationFailure(claimErr)
+				}
+				return codexInputRefusal(dispatch.StateFailed, "input-state-unavailable", "codex-input-claim-unavailable")
 			}
 			return codexInputUnknown("codex-input-receipt-unconfirmed", outcome.Attempted)
 		}

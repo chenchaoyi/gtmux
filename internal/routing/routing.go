@@ -5,9 +5,11 @@ import (
 	"os/exec"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/agents"
 	"github.com/chenchaoyi/gtmux/internal/limits"
+	"github.com/chenchaoyi/gtmux/internal/toolpath"
 	"github.com/chenchaoyi/gtmux/internal/usercfg"
 )
 
@@ -247,15 +249,23 @@ func QuotaStatus(rep limits.Report, agent string, warnPct int) (string, int, str
 	}
 }
 
+func lookToolPath(name string) (string, error) {
+	if p := toolpath.Look(name); p != "" {
+		return p, nil
+	}
+	return "", exec.ErrNotFound
+}
+
 // ResolveLive runs Resolve against the current user config, cached limits
-// snapshot, and PATH.
+// snapshot (with live Codex rollouts and staleness/expiry filtering, never
+// spawning subprocesses), and toolpath binary lookup.
 func ResolveLive(req Request) (Result, error) {
-	rep, ok := limits.Load()
+	rep, ok := limits.ReadCached(limits.LoadConfig(), time.Now())
 	return Resolve(req, Env{
 		Config:    LoadConfig(),
 		Limits:    rep,
 		HasLimits: ok,
-		LookPath:  exec.LookPath,
+		LookPath:  lookToolPath,
 	})
 }
 
@@ -263,7 +273,7 @@ func ResolveLive(req Request) (Result, error) {
 // command, quota state, and explanation for a spawn or HQ request.
 func Resolve(req Request, env Env) (Result, error) {
 	if env.LookPath == nil {
-		env.LookPath = exec.LookPath
+		env.LookPath = lookToolPath
 	}
 	warnPct := env.Config.warnPct()
 	presetName := strings.ToLower(strings.TrimSpace(req.Preset))

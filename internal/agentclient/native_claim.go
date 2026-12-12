@@ -1,6 +1,7 @@
 package agentclient
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -9,21 +10,65 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
+const terminalInputLeaseWait = 2 * time.Second
+const terminalInputLeaseStep = 10 * time.Millisecond
+
+func acquireTerminalInputLease(ctx context.Context) (*state.Lease, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	deadline := time.Now().Add(terminalInputLeaseWait)
+	for {
+		lease, err := state.TryLease("terminal-input")
+		if err == nil || !errors.Is(err, state.ErrLeaseHeld) {
+			return lease, err
+		}
+		if !time.Now().Before(deadline) {
+			return nil, err
+		}
+		timer := time.NewTimer(terminalInputLeaseStep)
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
+			}
+			return nil, ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+
 // ClaimNative uses the existing durable input protocol for a direct addressed
 // transport. The exclusive claim is written BEFORE mutation. A crash therefore
 // leaves an uncertain claim, never permission to submit the text again.
 func ClaimNative(r Request) error {
-	return claimNative(r, syncInput)
+	return claimNativeContext(context.Background(), r, syncInput)
+}
+
+// ClaimNativeContext honors ctx cancellation while waiting on brief
+// terminal-input lease contention before recording the exclusive native claim.
+func ClaimNativeContext(ctx context.Context, r Request) error {
+	return claimNativeContext(ctx, r, syncInput)
 }
 
 func claimNative(r Request, ops inputDurability) error {
+	return claimNativeContext(context.Background(), r, ops)
+}
+
+func claimNativeContext(ctx context.Context, r Request, ops inputDurability) error {
 	if !instancePattern.MatchString(r.ID) || r.Version != ProtocolVersion {
 		return errors.New("invalid native input")
 	}
 	if err := r.CheckInputStore(); err != nil {
 		return err
 	}
-	lease, err := state.TryLease("terminal-input")
+	lease, err := acquireTerminalInputLease(ctx)
 	if err != nil {
 		return err
 	}
@@ -88,15 +133,10 @@ func finishNativeDelivery(r Request, outcome, reason, delivery string, ops input
 	}
 	// An outcome may arrive while admission/pruning holds the lease. Allow
 	// brief contention to clear before reporting a missing acknowledgement.
-	deadline := time.Now().Add(2 * time.Second)
 	if err := r.CheckInputStore(); err != nil {
 		return err
 	}
-	lease, err := state.TryLease("terminal-input")
-	for errors.Is(err, state.ErrLeaseHeld) && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-		lease, err = state.TryLease("terminal-input")
-	}
+	lease, err := acquireTerminalInputLease(context.Background())
 	if err != nil {
 		return err
 	}
@@ -146,4 +186,57 @@ func (q *inputQueue) hasNativeClaim(r Request) bool {
 	data, err := q.read(r.ID+".claimed.json", 2<<20)
 	var claim Request
 	return err == nil && decodeInputRecord(data, &claim, requestFields) == nil && claim == r.persisted()
+}
+
+// CancelPendingNative cleans up an unclaimed pending native request when
+// pre-RPC claim failed before any transport mutation could occur. It refuses to
+// remove anything if a claim or receipt already exists.
+func CancelPendingNative(r Request) error {
+	if !instancePattern.MatchString(r.ID) || r.Version != ProtocolVersion {
+		return errors.New("invalid native input")
+	}
+	if err := r.CheckInputStore(); err != nil {
+		return err
+	}
+	lease, err := acquireTerminalInputLease(context.Background())
+	if err != nil {
+		return err
+	}
+	defer lease.Close()
+	if err := r.CheckInputStore(); err != nil {
+		return err
+	}
+	queue, err := openInputQueue(r.store, syncInput)
+	if err != nil {
+		return err
+	}
+	defer queue.dir.Close()
+	if !queue.missing(r.ID+".claimed.json") || !queue.missing(r.ID+".receipt.json") {
+		return ErrInputUncertain
+	}
+	pendingName := r.ID + ".pending.json"
+	if data, err := queue.read(pendingName, 2<<20); err == nil {
+		var pending Request
+		if decodeInputRecord(data, &pending, requestFields) != nil {
+			return ErrInputUncertain
+		}
+		pending.CreatedAt = r.CreatedAt
+		if pending != r.persisted() {
+			return ErrInputUncertain
+		}
+		if err := queue.remove(pendingName); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if r.IndexKey != "" {
+		indexName := r.IndexKey + ".index.json"
+		if idx, err := queue.loadIndex(indexName); err == nil && idx.ID == r.ID {
+			if err := queue.remove(indexName); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+	}
+	return nil
 }

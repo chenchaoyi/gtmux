@@ -61,7 +61,7 @@ func RecordSend(pane, hash string, ts int64) {
 	if err != nil {
 		return
 	}
-	_ = state.WriteFile(filepath.Join(sendsDir(), sanitizePane(pane)+".json"), b, 0o644)
+	_ = state.WritePrivateFile(filepath.Join(sendsDir(), sanitizePane(pane)+".json"), b)
 }
 
 // ForgetSend drops a pane's recent-send record, so the interlock stops recognizing the

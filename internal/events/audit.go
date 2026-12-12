@@ -234,7 +234,7 @@ func auditSend(pane, state, payload string, now int64, code, submission string) 
 	outcome, msg := sendOutcome(state)
 	kv := []any{"state", state, "bytes", len(payload), "sha", diag.Sum(payload), "op_id", id}
 	if code != "" {
-		kv = append(kv, "code", code, "submission", submission)
+		kv = append(kv, "failure_code", code, "submission", submission)
 		if submission == "not-submitted" {
 			outcome, msg = diag.Refused, "input was refused before submission"
 		} else if submission == "unknown" {

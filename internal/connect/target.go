@@ -25,14 +25,18 @@ const (
 
 // Target is a resolved connection: the base URL, the bearer token, and the scope the
 // token was minted for (confirmed later by GET /api/share). EnrollCode is set when the
-// target is a PAIR link (`#c=<code>`, pair-share-model S2) or a share link in its short
-// form (`#code=<code>`, share-link-is-the-code): the code is redeemed for the token this
-// terminal then keeps, so the next connection is just `gtmux attach <host>`.
+// target is a PAIR link (`#c=<code>`, pair-share-model S2), a share link in its short
+// form (`#code=<code>`, share-link-is-the-code), or a plain URL paired with a separate
+// `--code` argument: the code is redeemed for the token this terminal then keeps.
+// ExplicitGuestLink is true only when the URL carried an explicit guest share fragment
+// (`#code=`, `#g=`, or `#t=`), distinguishing unambiguous guest links from a bare URL
+// plus separate code argument whose scope is determined by the remote server on redemption.
 type Target struct {
-	URL        string
-	Token      string
-	Scope      Scope
-	EnrollCode string
+	URL               string
+	Token             string
+	Scope             Scope
+	EnrollCode        string
+	ExplicitGuestLink bool
 }
 
 var shareLinkRe = regexp.MustCompile(`^(https?://[^#]+?)/*#(.*)$`)
@@ -65,10 +69,10 @@ func ParseTarget(arg, token string, code ...string) (Target, error) {
 	if m := shareLinkRe.FindStringSubmatch(arg); m != nil {
 		base := strings.TrimRight(m[1], "/")
 		if cm := shareCodeRe.FindStringSubmatch(m[2]); cm != nil && cm[1] != "" {
-			return Target{URL: base, EnrollCode: cm[1], Scope: ScopeGuest}, nil
+			return Target{URL: base, EnrollCode: cm[1], Scope: ScopeGuest, ExplicitGuestLink: true}, nil
 		}
 		if tm := shareTokenRe.FindStringSubmatch(m[2]); tm != nil && tm[1] != "" {
-			return Target{URL: base, Token: tm[1], Scope: ScopeGuest}, nil
+			return Target{URL: base, Token: tm[1], Scope: ScopeGuest, ExplicitGuestLink: true}, nil
 		}
 		if cm := enrollCodeRe.FindStringSubmatch(m[2]); cm != nil && cm[1] != "" {
 			return Target{URL: base, EnrollCode: cm[1], Scope: ScopeOwner}, nil
@@ -79,15 +83,16 @@ func ParseTarget(arg, token string, code ...string) (Target, error) {
 		return Target{}, fmt.Errorf("bad host: %q", arg)
 	}
 	if strings.TrimSpace(token) == "" {
+		if codeArg != "" {
+			// A separate short code alongside a plain URL may be either an owner
+			// pairing code (`gtmux remotes add <url> --code <CODE>`) or a guest
+			// share code. Keep ScopeGuest for legacy attach callers while leaving
+			// ExplicitGuestLink=false so remote enrollment redeems and checks /api/share.
+			return Target{URL: url, EnrollCode: codeArg, Scope: ScopeGuest}, nil
+		}
 		// A host this terminal already paired with authenticates from remotes.json.
 		if saved := LoadRemoteToken(url); saved != "" {
 			return Target{URL: url, Token: saved, Scope: ScopeOwner}, nil
-		}
-		if codeArg != "" {
-			// A short code someone read out (share-one-time-code): the caller redeems it
-			// against this host and keeps what comes back, so the URL is all that is
-			// needed here.
-			return Target{URL: url, EnrollCode: codeArg, Scope: ScopeGuest}, nil
 		}
 		return Target{}, fmt.Errorf("connecting to %s needs --token (the owner's or a paired device's) or a pair link (gtmux pair)", url)
 	}

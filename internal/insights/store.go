@@ -83,10 +83,44 @@ func saveIndex(dir string, idx Index) error {
 		return err
 	}
 	p := indexPath(dir)
-	if state.IsManagedPath(p) {
-		return state.WritePrivateFile(p, b)
+	return writeAtomicPrivate(p, b)
+}
+
+func writeAtomicPrivate(path string, data []byte) error {
+	if state.IsManagedPath(path) {
+		return state.WritePrivateFile(path, data)
 	}
-	return state.WriteFile(p, b, 0o600)
+	f, err := state.CreateTemp(filepath.Dir(path), ".insights-tmp-*")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	keep := false
+	defer func() {
+		if !keep {
+			_ = os.Remove(tmp)
+		}
+	}()
+	if err := f.Chmod(0o600); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return err
+	}
+	keep = true
+	return nil
 }
 
 // LastSyncAt returns the epoch seconds of the most recent completed Sync pass (0 if never).
