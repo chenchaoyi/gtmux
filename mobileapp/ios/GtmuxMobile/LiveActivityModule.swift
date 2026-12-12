@@ -73,7 +73,7 @@ private actor LiveActivityCoordinator {
     // Cold-start fallback: read directly from ActivityKit's live list so a
     // killed/restarted app still recovers the running card's push token.
     for act in Activity<GtmuxActivityAttributes>.activities {
-      if !wantAll && Self.keyForActivity(act) != key && act.attributes.server != server {
+      if !wantAll && !Self.matchesActivity(act, server: server, serverId: serverId) {
         continue
       }
       if let data = act.pushToken {
@@ -87,6 +87,40 @@ private actor LiveActivityCoordinator {
     return ""
   }
 
+  /// Match an existing Live Activity to a target host without cross-host collisions:
+  /// - When both sides have a non-empty serverId, match strictly on serverId (never
+  ///   fall back to display name, which can collide across Macs like "MacBook Pro").
+  /// - When either side is a legacy empty-serverId card/caller, match only on a
+  ///   non-empty display name so empty server strings never wildcard-match another host.
+  static func matchesActivity(
+    activityServer: String,
+    activityServerId: String,
+    server: String,
+    serverId: String
+  ) -> Bool {
+    let sid = serverId.trimmingCharacters(in: .whitespacesAndNewlines)
+    let actSid = activityServerId.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !sid.isEmpty && !actSid.isEmpty {
+      return actSid == sid
+    }
+    let srv = server.trimmingCharacters(in: .whitespacesAndNewlines)
+    let actSrv = activityServer.trimmingCharacters(in: .whitespacesAndNewlines)
+    return !srv.isEmpty && actSrv == srv
+  }
+
+  private static func matchesActivity(
+    _ act: Activity<GtmuxActivityAttributes>,
+    server: String,
+    serverId: String
+  ) -> Bool {
+    matchesActivity(
+      activityServer: act.attributes.server,
+      activityServerId: act.attributes.serverId,
+      server: server,
+      serverId: serverId
+    )
+  }
+
   func startOrUpdate(
     state: GtmuxActivityAttributes.ContentState,
     server: String,
@@ -94,21 +128,22 @@ private actor LiveActivityCoordinator {
     onToken: @escaping @Sendable (String, String, String) -> Void,
     onState: @escaping @Sendable (String, String, String) -> Void
   ) async throws -> String {
-    let key = Self.keyFor(server: server, serverId: serverId)
     let matches = Activity<GtmuxActivityAttributes>.activities.filter { act in
-      Self.keyForActivity(act) == key ||
-      (!serverId.isEmpty && act.attributes.serverId == serverId) ||
-      (serverId.isEmpty && act.attributes.server == server)
+      Self.matchesActivity(act, server: server, serverId: serverId)
     }
 
-    // Reuse an existing card for this server ONLY if its static display name still matches.
-    if let existing = matches.first, existing.attributes.server == server, matches.count == 1 {
+    // Reuse an existing card for this server ONLY if both static attributes still match
+    // (a renamed host or a legacy empty-serverId card being backfilled is cleanly replaced).
+    if let existing = matches.first,
+       existing.attributes.server == server,
+       existing.attributes.serverId == serverId,
+       matches.count == 1 {
       observeActivity(existing, onToken: onToken, onState: onState)
       await applyUpdate(existing, state)
       return existing.id
     }
 
-    // End duplicates or renamed cards for THIS server only (never disturb other Macs).
+    // End duplicates, legacy empty-serverId cards, or renamed cards for THIS server only.
     for stale in matches {
       cancelObservers(for: stale.id)
       tokensByKey.removeValue(forKey: Self.keyForActivity(stale))
@@ -142,9 +177,8 @@ private actor LiveActivityCoordinator {
     onState: @escaping @Sendable (String, String, String) -> Void
   ) async {
     let wantAll = server.isEmpty && serverId.isEmpty
-    let key = Self.keyFor(server: server, serverId: serverId)
     for act in Activity<GtmuxActivityAttributes>.activities {
-      if !wantAll && Self.keyForActivity(act) != key && act.attributes.server != server {
+      if !wantAll && !Self.matchesActivity(act, server: server, serverId: serverId) {
         continue
       }
       observeActivity(act, onToken: onToken, onState: onState)
@@ -154,9 +188,8 @@ private actor LiveActivityCoordinator {
 
   func end(server: String, serverId: String) async {
     let wantAll = server.isEmpty && serverId.isEmpty
-    let key = Self.keyFor(server: server, serverId: serverId)
     for act in Activity<GtmuxActivityAttributes>.activities {
-      if !wantAll && Self.keyForActivity(act) != key && act.attributes.server != server {
+      if !wantAll && !Self.matchesActivity(act, server: server, serverId: serverId) {
         continue
       }
       cancelObservers(for: act.id)

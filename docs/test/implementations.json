@@ -8742,14 +8742,16 @@
   },
   "mobileapp/src/reliability/C2MobileNativeHardening.test.ts": {
     "cases": [
-      "C2MWK-005"
+      "C2MWK-005",
+      "C2LA-001"
     ],
     "selectors": [
       "HQMemory unlocks self.lock via defer around throwing replaceItemAt and moveItem calls",
       "iOS NotificationService handles hq-highlight explicitly with cyan badge instead of done fallback",
       "iOS WebPreviewController separates displayTitle from canonical targetHostPort",
       "iOS AppDelegate chains dismissPane removal before fetchCompletionHandler and ends background task on drain",
-      "AndroidManifest declares fontScale and density configChanges on DocumentActivity and WebPreviewActivity"
+      "AndroidManifest declares fontScale and density configChanges on DocumentActivity and WebPreviewActivity",
+      "iOS LiveActivityCoordinator matches strictly by serverId when both sides present and replaces legacy empty-serverId cards"
     ]
   },
   "mobileapp/src/reliability/MobileReliabilityP1.test.tsx": {

@@ -1,0 +1,24 @@
+{
+  "id": "c2-ios-live-activity-matching",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent self-review (not independent human approval)",
+    "date": "2026-12-12",
+    "decision": "Approve Campaign 2 convergence fix test design (C2LA-001) for iOS LiveActivityCoordinator multi-host matching and legacy serverId backfill before test implementation",
+    "notes": "Prevents cross-host Live Activity collisions when two Macs share a display name or empty server string in currentToken/update/end, and ensures startOrUpdate replaces legacy empty-serverId cards cleanly when serverId is backfilled."
+  },
+  "cases": [
+    {
+      "id": "C2LA-001",
+      "layer": "L1",
+      "description": "LiveActivityCoordinator matches activities strictly by serverId when both sides are non-empty, never wildcard-matches empty server names, and replaces legacy empty-serverId cards cleanly on serverId backfill",
+      "setup": "mobileapp/ios/GtmuxMobile/LiveActivityModule.swift compiled via swiftc and verified by contract/behavior assertions in mobileapp/src/reliability/C2MobileNativeHardening.test.ts.",
+      "action": "Inspect and execute LiveActivityCoordinator.matchesActivity across distinct non-empty serverIds sharing the same display name, empty server names, and legacy empty-serverId cards during currentToken, startOrUpdate, update, and end.",
+      "expected": "Distinct non-empty serverIds never collide even when display names match, empty server strings never wildcard-match another host, and startOrUpdate ends legacy empty-serverId cards rather than reusing or duplicating them when serverId is backfilled.",
+      "planned_files": [
+        "mobileapp/src/reliability/C2MobileNativeHardening.test.ts"
+      ]
+    }
+  ],
+  "seal": "f5d291f9dea6618e36fc10d7e5536e0452c5f5f3fa5a508af795e09c8d889ac0"
+}

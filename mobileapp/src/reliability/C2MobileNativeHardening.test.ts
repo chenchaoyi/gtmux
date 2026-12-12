@@ -57,4 +57,13 @@ test('AndroidManifest declares fontScale and density configChanges on DocumentAc
   expect(previewLine).toContain('fontScale|density');
 });
 
+test('iOS LiveActivityCoordinator matches strictly by serverId when both sides present and replaces legacy empty-serverId cards', () => {
+  const src = readMobile('ios', 'GtmuxMobile', 'LiveActivityModule.swift');
+  expect(src).toContain('static func matchesActivity(');
+  expect(src).toContain('if !sid.isEmpty && !actSid.isEmpty {\n      return actSid == sid\n    }');
+  expect(src).toContain('return !srv.isEmpty && actSrv == srv');
+  expect(src).not.toContain('Self.keyForActivity(act) != key && act.attributes.server != server');
+  expect(src).toContain('existing.attributes.serverId == serverId');
+});
+
 export {};
