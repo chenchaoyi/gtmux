@@ -1,0 +1,112 @@
+{
+  "id": "c2-hq-playbook-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-12",
+    "decision": "Approve c2 HQ mechanisms, vault, proposals, mining, and playbook v87 test design (C2HQ-001 through C2HQ-008) covering workspace overview command alignment, full-matter neglect/horizon scanning, playbook v87 & workspaceHelp contract parity, active-pane/target scoping of legacy-uncertain attempts, fail-closed InitVault protection, EvaluateHoldTriggers revision/syncGoal integrity, strict wake-class revalidation probes, and P2 hardening across audit logging, offline wake collapse, proposals/compaction, sensitive metadata masking, detached clipboard clear, matter-neglect disk hygiene, and atomic transcript mining before modifying any test code",
+    "notes": "Self-reviewed by the agent implementation owner prior to editing tests (not independent user or peer approval). Covers CLI/Core/HQ mechanisms and bilingual EN/ZH playbook v87; dead-session .legacy-uncertain files stay preserved on disk pending a separate user decision on TTL auto-retire."
+  },
+  "cases": [
+    {
+      "id": "C2HQ-001",
+      "layer": "L2",
+      "description": "Replace phantom `gtmux hq workspace overview --json` references in matter\u00b7neglect wakes and EN/ZH startup playbooks with `gtmux hq workspace list --overview --json`, while keeping `overview` as a backward-compatible alias in `cmdHQWorkspace`",
+      "setup": "Create a temp HQ workspace store with open matters and construct neglected overview items; inspect shipped EN/ZH startup runbooks.",
+      "action": "Format a matter\u00b7neglect wake line via `formatMatterNeglectLine`; read shipped `en/startup.md` and `zh/startup.md`; execute `cmdHQWorkspace` with `overview --json` and `overview --stored --json`.",
+      "expected": "`formatMatterNeglectLine` and both EN/ZH `startup.md` emit `gtmux hq workspace list --overview --json` (never `workspace overview`), and `cmdHQWorkspace` accepts `overview --json` and `overview --stored --json` with exit 0 and valid overview JSON matching `list --overview`.",
+      "planned_files": [
+        "internal/hq/proactive_sensors_test.go",
+        "internal/hq/playbook_version_test.go",
+        "internal/app/c2_hq_hardening_test.go"
+      ]
+    },
+    {
+      "id": "C2HQ-002",
+      "layer": "L2",
+      "description": "`matterNeglectSweep` and `horizonBriefSweep` evaluate all non-terminal matters directly via `hqworkspace.Matters(db)` and `hqworkspace.ProjectMatter(db, m, now)` so 4th+ oldest stale or closure-audit matters are never hidden behind the Top-3 Overview bucket cap",
+      "setup": "Populate a workspace Database with 5+ open unheld matters (3 fresh newer matters plus 2 older stale matters) and 5+ held matters (3 fresh newer held matters plus 2 older closure-audit matters), plus terminal matters that must remain excluded.",
+      "action": "Run `selectNeglectedMattersFromDB`, `matterNeglectSweep`, and `horizonBriefSweep` (checking stale-matter count in the horizon brief wake line).",
+      "expected": "All 4th+ oldest stale and closure-audit matters are selected by `selectNeglectedMattersFromDB` and surfaced in both `matter\u00b7neglect` and `horizon\u00b7brief` wakes even though `BuildOverview` caps each bucket at 3 newest items; terminal matters and matters within cooldown remain excluded.",
+      "planned_files": [
+        "internal/hq/proactive_sensors_test.go"
+      ]
+    },
+    {
+      "id": "C2HQ-003",
+      "layer": "L2",
+      "description": "Playbook v87 and `workspaceHelp()` document the exact `observation.kind` assess matrix, fix the `driver` -> `drive` typo in EN/ZH `workspace.md`, and close EN/ZH parity gaps in `startup.md` and `maintenance.md` with bumped `hqPlaybookVersion` (87) and registered fingerprint",
+      "setup": "Inspect `hqPlaybookVersion`, `playbookFingerprints`, shipped EN/ZH `workspace.md`, `startup.md`, `maintenance.md`, and `workspaceHelp()` stdout output.",
+      "action": "Run playbook version/fingerprint/layout/parity checks and capture `workspaceHelp()` output.",
+      "expected": "`hqPlaybookVersion >= 87` with matching fingerprint; EN/ZH `workspace.md` use `` `drive` `` (not `` `driver` ``) and specify the `observation.kind` matrix (`triage-unassigned:*`/`triage-ambiguous:*`, `relay-inbox`/`relay-fetched`, ordinary assigned `relay-report`/messages/events, `goal-followup`); `workspaceHelp()` matches the same contract; `en/startup.md` includes the 30-second brief scope and `en/maintenance.md` includes same-scope overlap and `>90d` unreinforced drift.",
+      "planned_files": [
+        "internal/hq/playbook_version_test.go",
+        "internal/app/c2_hq_hardening_test.go"
+      ]
+    },
+    {
+      "id": "C2HQ-004",
+      "layer": "L2",
+      "description": "Orphaned cross-session `.legacy-uncertain` attempts from a rotated or different HQ pane/target are excluded by `hasActionableLegacyAttempt`, `Pending`/`PendingFor`, `hasActiveRecoveryState`, and `unreadSensorFor` while remaining preserved on disk",
+      "setup": "Seed a stranded `.legacy-uncertain` file and matching attempt record for pane `%hq` and target `aaa...`; then switch to either a rotated session target `bbb...` on `%hq`, a different pane `%other`, or no matching live HQ pane.",
+      "action": "Check `hasPendingFor`, `Pending`, `PendingFor`, `hasActiveRecoveryState`, busy `drain` capture counts, and `unreadSensorFor` against the active pane/target and against the rotated/mismatched pane/target; also verify corrupt attempt records still return active recovery.",
+      "expected": "Matching active pane+target still reports pending/active recovery until rescue budget exhausts; rotated/mismatched pane/target returns false from `hasPendingFor`/`Pending`/`PendingFor`/`hasActiveRecoveryState`, triggers zero tmux captures in `drain`, allows `unreadSensorFor` to emit `unread` wakes unsuppressed, and leaves the dead-session `.legacy-uncertain` file untouched on disk; corrupt attempt records still flag recovery.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go",
+        "internal/hq/c2_hardening_test.go"
+      ]
+    },
+    {
+      "id": "C2HQ-005",
+      "layer": "L2",
+      "description": "`InitVault()` fails closed without overwriting existing keystore/keyfile when `loadVaultIdentity` fails with a non-unavailable error, `.vault.pub` is corrupt or unreadable, or `.ledger.jsonl` already contains encrypted entries",
+      "setup": "Create isolated KB vault directories for three failure modes: (a) a corrupt keyfile / non-`ErrVaultKeyUnavailable` load error, (b) an empty `.vault.pub` and an unreadable directory at `.vault.pub`, and (c) an encrypted sensitive entry in `.ledger.jsonl` with both keyfile and `.vault.pub` absent.",
+      "action": "Invoke `InitVault()` in each scenario and inspect returned error, `created` flag, and on-disk keyfile/public key state.",
+      "expected": "`InitVault()` returns a non-nil error with `created == false` in every failure mode, never generates a replacement key, and leaves existing key/ledger artifacts intact; on a genuinely clean home with no encrypted entries, `InitVault()` still initializes a new key.",
+      "planned_files": [
+        "internal/knowledge/c2_hardening_test.go"
+      ]
+    },
+    {
+      "id": "C2HQ-006",
+      "layer": "L2",
+      "description": "`EvaluateHoldTriggers` records `hold-trigger-fired` via `changed`, persists `m.Revision` via `saveMatter`, and immediately synchronizes the `goal-followup` reconciliation observation via `syncGoal` without double-incrementing `d.Revision`",
+      "setup": "Create a workspace store with an open matter carrying a conditional `GoalHold` (`on_pr_ci`) and an existing settled `goal-followup` reconciliation entry at its prior revision.",
+      "action": "Invoke `store.EvaluateHoldTriggers` with a matching condition evaluator and inspect the persisted Database revision, `d.Changes` sequence numbers, `m.Revision`, and `d.Reconciliations`.",
+      "expected": "`d.Changes` has strictly contiguous `Seq` numbers from 1..`d.Revision` with zero gaps, `m.Revision` matches the `hold-trigger-fired` change `Seq`, the old revision's `goal-followup` is superseded, and the new `goal:<id>:r<m.Revision>` `goal-followup` observation exists immediately in `d.Reconciliations` with state `pending`.",
+      "planned_files": [
+        "internal/hqworkspace/hold_trigger_test.go"
+      ]
+    },
+    {
+      "id": "C2HQ-007",
+      "layer": "L2",
+      "description": "`resourceWarnProbe` and `usageWarnProbe` match only exact wake classes via `hqwake.ClassOf(line)` so unrelated wakes mentioning `resource\u00b7warn` or `usage\u00b7warn` in their summary are never dropped as superseded",
+      "setup": "Configure healthy normal machine resources (which would drop a real `resource\u00b7warn`) and a low-usage live session snapshot (which would drop a real `usage\u00b7warn`); construct unrelated wake lines (`done`, `goal-changed`, `waiting`, `asks`, `tick`) whose body/summary contains literal `resource\u00b7warn` or `usage\u00b7warn`.",
+      "action": "Pass those unrelated wake lines and genuine `resource\u00b7warn` / `usage\u00b7warn` lines through `resourceWarnProbe`, `usageWarnProbe`, and `probeForTest`.",
+      "expected": "Unrelated wake classes mentioning `resource\u00b7warn` or `usage\u00b7warn` pass through untouched (`keep == true`, `out == line`), while genuine `resource\u00b7warn` / `usage\u00b7warn` wakes whose premises recovered still drop as expected.",
+      "planned_files": [
+        "internal/hq/revalidate_test.go"
+      ]
+    },
+    {
+      "id": "C2HQ-008",
+      "layer": "L2",
+      "description": "P2 hardening bundle: clean wake-drop outcomes without duplicate refused logs, offline collapse of proactive standing classes, proposal duplicate/size/change/compaction/advice-rollback guards, sensitive Sources/Memory masking, detached Setsid clipboard clear, 14-day matter-neglect marker pruning, and intra-pass dedup/insertion-order eviction/commit-after-spool in transcript mining",
+      "setup": "Set up isolated temp homes/stores across `internal/events`, `internal/hqnudge`, `internal/hqworkspace`, `internal/app`, `internal/knowledge`, `internal/hq`, and `internal/mine` covering each sub-mechanism.",
+      "action": "Exercise `AuditWakeDropped` outcomes and `CollapseStaleOnStart`/`retireObsoleteRetries` diag logs; collapse expired proactive standing wakes (`matter\u00b7neglect`, `horizon\u00b7brief`, `git\u00b7hygiene`, `pr\u00b7watch`, `stuck\u00b7working`); test duplicate proposal ID, oversized proposal fields, proposal change log, `Compact()` pruning of old terminal/expired proposals, and `hqProposalCreateWithAdvice` failure rollback; inspect `KnowledgeEntryWithReveal(id, false)` on sensitive entries with `Sources`/`Memory`; verify detached clipboard clear command `SysProcAttr.Setsid`; run `diskHygieneSweep` with old/fresh `matter-neglect/` markers; and run `mine.Run` / `runMinePassWithCap` with intra-pass duplicate IDs, >`maxEmittedIDs` insertion-order eviction, and failing spool append.",
+      "expected": "`DropSuperseded` and `DropExpiredOffline` log at `diag.OK` without duplicate `diag.Refused` wakeStage entries while `DropEvicted`/`DropQueueFull` stay `diag.Refused` and `DropUnconfirmed` stays `diag.Failed`; proactive standing classes collapse when offline-expired; proposals reject duplicate IDs (`ErrConflict`) and oversized inputs, emit contiguous `d.Changes`, prune old terminal/expired proposals in `Compact()` while keeping active/recent ones, and mark auto-created advice `Moot` on failure; `KnowledgeEntryWithReveal(id, false)` hides `Sources` and `Memory` on sensitive/encrypted entries; detached clipboard clear uses `Setsid: true`; `diskHygieneSweep` prunes `matter-neglect/` markers older than 14 days; and transcript mining deduplicates intra-pass IDs, evicts oldest-inserted emitted IDs first (not smallest hex), and leaves offsets/emitted ledger uncommitted when spool append fails.",
+      "planned_files": [
+        "internal/events/audit_outcome_test.go",
+        "internal/hqnudge/stale_collapse_test.go",
+        "internal/hqworkspace/proposals_test.go",
+        "internal/app/c2_hq_hardening_test.go",
+        "internal/knowledge/c2_hardening_test.go",
+        "internal/hq/diskhygiene_test.go",
+        "internal/mine/c2_hardening_test.go",
+        "internal/hq/c2_hardening_test.go"
+      ]
+    }
+  ],
+  "seal": "f8036c6a3fd0726968ab390147673df519a278e1199d7708193ccfee119d3ad9"
+}
