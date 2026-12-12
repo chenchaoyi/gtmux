@@ -1,5 +1,8 @@
 import AppKit
 import Combine
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
 import UserNotifications
 
 /// NotificationManager delivers gtmux's desktop notifications natively — the job
@@ -601,58 +604,115 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
     /// Build the notification thumbnail: the agent icon with a STATUS badge in the
     /// corner (kind-specific, matching the popover rows) so a needs-you banner reads
     /// differently at a glance from a finished one — waiting = red "stop" square with
-    /// two bars, done = green ✓ disc. Rendered off-main into an explicit bitmap rep and
-    /// written atomically to a fresh temp PNG (UNNotificationAttachment moves the file).
+    /// two bars, done = green ✓ disc. Rendered off-main using thread-safe CoreGraphics
+    /// and written atomically to a fresh temp PNG (UNNotificationAttachment moves the file).
     private func attachment(_ iconPath: String, kind: String) -> UNNotificationAttachment? {
-        guard !iconPath.isEmpty, let base = NSImage(contentsOfFile: iconPath) else { return nil }
+        Self.makeAttachment(iconPath: iconPath, kind: kind)
+    }
+
+    static func renderBadgePNGData(iconPath: String, kind: String) -> Data? {
+        guard !iconPath.isEmpty else { return nil }
+        let fileURL = URL(fileURLWithPath: iconPath)
+        guard let source = CGImageSourceCreateWithURL(fileURL as CFURL, nil),
+              let baseImage = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            return nil
+        }
         let px = 96
         let s = CGFloat(px)
-        guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px,
-            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ), let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        guard let ctx = CGContext(
+            data: nil,
+            width: px,
+            height: px,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return nil
+        }
 
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = ctx
-        base.draw(in: NSRect(x: 0, y: 0, width: s, height: s))
-        // badge bottom-right (AppKit origin is bottom-left), like .badge in the popover
+        ctx.interpolationQuality = .high
+        ctx.draw(baseImage, in: CGRect(x: 0, y: 0, width: s, height: s))
+
+        let white = CGColor(colorSpace: colorSpace, components: [1, 1, 1, 1])!
+        let waitingRed = CGColor(colorSpace: colorSpace, components: [0xEF / 255.0, 0x44 / 255.0, 0x44 / 255.0, 1])!
+        let attentionOrange = CGColor(colorSpace: colorSpace, components: [0xF5 / 255.0, 0x9E / 255.0, 0x0B / 255.0, 1])!
+        let idleGreen = CGColor(colorSpace: colorSpace, components: [0x22 / 255.0, 0xC5 / 255.0, 0x5E / 255.0, 1])!
+
+        // Badge bottom-right (CoreGraphics origin is bottom-left), matching popover .badge.
         let d: CGFloat = 42
-        let rect = NSRect(x: s - d - 1, y: 1, width: d, height: d)
+        let rect = CGRect(x: s - d - 1, y: 1, width: d, height: d)
         let ring = rect.insetBy(dx: -3, dy: -3)
+
         if kind == "input" {
-            NSColor.white.setFill(); NSBezierPath(roundedRect: ring, xRadius: 13, yRadius: 13).fill()
-            Theme.Status.waitingNS.setFill(); NSBezierPath(roundedRect: rect, xRadius: 10, yRadius: 10).fill()
-            NSColor.white.setFill() // two vertical bars = the "waiting for you" glyph
+            ctx.setFillColor(white)
+            ctx.addPath(CGPath(roundedRect: ring, cornerWidth: 13, cornerHeight: 13, transform: nil))
+            ctx.fillPath()
+
+            ctx.setFillColor(waitingRed)
+            ctx.addPath(CGPath(roundedRect: rect, cornerWidth: 10, cornerHeight: 10, transform: nil))
+            ctx.fillPath()
+
+            ctx.setFillColor(white) // two vertical bars = the "waiting for you" glyph
             let bw = d * 0.13, bh = d * 0.44, gap = d * 0.16
             let cy = rect.midY - bh / 2
-            NSBezierPath(roundedRect: NSRect(x: rect.midX - gap / 2 - bw, y: cy, width: bw, height: bh), xRadius: bw / 2, yRadius: bw / 2).fill()
-            NSBezierPath(roundedRect: NSRect(x: rect.midX + gap / 2, y: cy, width: bw, height: bh), xRadius: bw / 2, yRadius: bw / 2).fill()
+            let leftBar = CGRect(x: rect.midX - gap / 2 - bw, y: cy, width: bw, height: bh)
+            let rightBar = CGRect(x: rect.midX + gap / 2, y: cy, width: bw, height: bh)
+            ctx.addPath(CGPath(roundedRect: leftBar, cornerWidth: bw / 2, cornerHeight: bw / 2, transform: nil))
+            ctx.addPath(CGPath(roundedRect: rightBar, cornerWidth: bw / 2, cornerHeight: bw / 2, transform: nil))
+            ctx.fillPath()
         } else if kind == "attention" {
-            NSColor.white.setFill(); NSBezierPath(ovalIn: ring).fill()
-            NSColor.systemOrange.setFill(); NSBezierPath(ovalIn: rect).fill()
-            NSColor.white.setFill()
-            NSBezierPath(roundedRect: NSRect(x: rect.midX - 2, y: rect.minY + 16, width: 4, height: 18), xRadius: 2, yRadius: 2).fill()
-            NSBezierPath(ovalIn: NSRect(x: rect.midX - 2, y: rect.minY + 8, width: 4, height: 4)).fill()
+            ctx.setFillColor(white)
+            ctx.fillEllipse(in: ring)
+            ctx.setFillColor(attentionOrange)
+            ctx.fillEllipse(in: rect)
+            ctx.setFillColor(white)
+            let stem = CGRect(x: rect.midX - 2, y: rect.minY + 16, width: 4, height: 18)
+            ctx.addPath(CGPath(roundedRect: stem, cornerWidth: 2, cornerHeight: 2, transform: nil))
+            ctx.fillPath()
+            ctx.fillEllipse(in: CGRect(x: rect.midX - 2, y: rect.minY + 8, width: 4, height: 4))
         } else {
-            NSColor.white.setFill(); NSBezierPath(ovalIn: ring).fill()
-            Theme.Status.idleNS.setFill(); NSBezierPath(ovalIn: rect).fill()
-            let p = NSBezierPath() // white check
-            p.lineWidth = 4; p.lineCapStyle = .round; p.lineJoinStyle = .round
-            p.move(to: NSPoint(x: rect.minX + d * 0.28, y: rect.minY + d * 0.52))
-            p.line(to: NSPoint(x: rect.minX + d * 0.43, y: rect.minY + d * 0.36))
-            p.line(to: NSPoint(x: rect.minX + d * 0.74, y: rect.minY + d * 0.66))
-            NSColor.white.setStroke(); p.stroke()
+            ctx.setFillColor(white)
+            ctx.fillEllipse(in: ring)
+            ctx.setFillColor(idleGreen)
+            ctx.fillEllipse(in: rect)
+            ctx.setStrokeColor(white)
+            ctx.setLineWidth(4)
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+            ctx.beginPath()
+            ctx.move(to: CGPoint(x: rect.minX + d * 0.28, y: rect.minY + d * 0.52))
+            ctx.addLine(to: CGPoint(x: rect.minX + d * 0.43, y: rect.minY + d * 0.36))
+            ctx.addLine(to: CGPoint(x: rect.minX + d * 0.74, y: rect.minY + d * 0.66))
+            ctx.strokePath()
         }
-        NSGraphicsContext.restoreGraphicsState()
 
-        guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
-        let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("gtmux-icon-\(UUID().uuidString).png")
+        guard let outImage = ctx.makeImage(),
+              let outData = CFDataCreateMutable(nil, 0),
+              let dest = CGImageDestinationCreateWithData(outData, UTType.png.identifier as CFString, 1, nil) else {
+            return nil
+        }
+        CGImageDestinationAddImage(dest, outImage, nil)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        return outData as Data
+    }
+
+    static func makeAttachment(
+        iconPath: String,
+        kind: String,
+        tempDir: URL = URL(fileURLWithPath: NSTemporaryDirectory()),
+        builder: (String, URL) throws -> UNNotificationAttachment = {
+            try UNNotificationAttachment(identifier: $0, url: $1, options: nil)
+        }
+    ) -> UNNotificationAttachment? {
+        guard let png = renderBadgePNGData(iconPath: iconPath, kind: kind) else { return nil }
+        let tmp = tempDir.appendingPathComponent("gtmux-icon-\(UUID().uuidString).png")
         do {
             try png.write(to: tmp, options: .atomic)
-            return try UNNotificationAttachment(identifier: "icon", url: tmp, options: nil)
+            return try builder("icon", tmp)
         } catch {
+            try? FileManager.default.removeItem(at: tmp)
             dbg("notifications: attachment failed \(error)")
             return nil
         }

@@ -3,6 +3,8 @@ import SwiftUI
 final class HQUsageNavigation: ObservableObject {
     static let hiddenAgentsDefaultsKey = "gtmux.usage.hiddenAgents.v1"
 
+    private let defaults: UserDefaults
+
     @Published var mode = 0
     @Published var picked = ""
     @Published var compareMetric: HQCompareMetric = .weekOut
@@ -12,14 +14,15 @@ final class HQUsageNavigation: ObservableObject {
         didSet {
             let sorted = hiddenAgents.sorted()
             if sorted.isEmpty {
-                UserDefaults.standard.removeObject(forKey: Self.hiddenAgentsDefaultsKey)
+                defaults.removeObject(forKey: Self.hiddenAgentsDefaultsKey)
             } else {
-                UserDefaults.standard.set(sorted, forKey: Self.hiddenAgentsDefaultsKey)
+                defaults.set(sorted, forKey: Self.hiddenAgentsDefaultsKey)
             }
         }
     }
 
     init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         let saved = defaults.stringArray(forKey: Self.hiddenAgentsDefaultsKey) ?? []
         self.hiddenAgents = Set(saved)
     }
@@ -89,6 +92,8 @@ struct HQUsageView: View {
                     usageBurn(u, p)
                 }
                 .padding(14)
+                .frame(maxWidth: 960, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
         } else {
             HQResourceEmpty(l10n.tr("Reading usage…", "正在读取用量…"), p)

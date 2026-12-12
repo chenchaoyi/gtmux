@@ -127,7 +127,7 @@ struct ScreenshotTargetList: View {
                             }
                         }.padding(6)
                     }
-                    .onChange(of: selection.scrollRevision) { _ in
+                    .onChange(of: selection.scrollRevision) {
                         if let value = selection.scrollTarget {
                             proxy.scrollTo(value, anchor: selection.scrollAnchor)
                         }
@@ -139,8 +139,8 @@ struct ScreenshotTargetList: View {
         }
         .frame(width: 440)
         .onAppear { selection.initial(matches: matches, selected: selected) }
-        .onChange(of: query) { _ in selection.queryChanged(matches: matches) }
-        .onChange(of: agents.map(\.paneID)) { _ in selection.agentsChanged(matches: matches) }
+        .onChange(of: query) { selection.queryChanged(matches: matches) }
+        .onChange(of: agents.map(\.paneID)) { selection.agentsChanged(matches: matches) }
     }
 
     private func move(_ delta: Int) {

@@ -89,9 +89,9 @@ struct DiagnosticsView: View {
                 Text(l10n.tr("Problems only", "只看出问题的")).tag(true)
             }
             .pickerStyle(.segmented).labelsHidden().frame(width: 260)
-            .onChange(of: problemsOnly) { v in diag.load(problemsOnly: v) }
+            .onChange(of: problemsOnly) { _, v in diag.load(problemsOnly: v) }
         }
-        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
+        .padding(.horizontal, 16).padding(.vertical, 12)
     }
 
     /// What is kept, for how long, and that it is not going anywhere. The three days on
@@ -137,12 +137,15 @@ struct DiagnosticsView: View {
                             Divider().padding(.leading, 62)
                         }
                     } header: {
-                        Text(dayTitle(day))
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 16).padding(.vertical, 6)
-                            .background(.background)
+                        VStack(spacing: 0) {
+                            Text(dayTitle(day))
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16).padding(.vertical, 6)
+                            Divider()
+                        }
+                        .background(.background)
                     }
                 }
             }

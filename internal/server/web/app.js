@@ -80,6 +80,8 @@
   var iconCache = {}; // agentName -> objectURL | 'none' | Promise
   var BUNDLED = ['Hack', 'JetBrains Mono', 'Fira Code', 'IBM Plex Mono'];
   function lsGet(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
+  function safeStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeStorageRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
   var fontPref = lsGet('gtmux.fontPref', 'auto');          // 'auto' | 'system' | a bundled family
   var appearancePref = lsGet('gtmux.appearance', 'system');
   if (!['system', 'light', 'dark'].includes(appearancePref)) appearancePref = 'system';
@@ -211,6 +213,16 @@
     if (activeHQHub && activeHQHub.sheet && activeHQHub.sheet.el && activeHQHub.sheet.el.retire) {
       activeHQHub.sheet.el.retire();
     }
+    if (composeCache) {
+      flushCompose(composeCache);
+      composeCache.revoked = true;
+      clearTimeout(composeCache.timer);
+      composeCache.requests.forEach(function (r) { try { r.abort(); } catch (e) {} });
+      composeCache.requests.clear();
+      composeCache.urls.forEach(function (url) { try { URL.revokeObjectURL(url); } catch (e) {} });
+      composeCache.urls.clear();
+      composeCache = null;
+    }
     viewEpoch++;
     if (typeof WB !== 'undefined' && WB && Array.isArray(WB.tiles)) {
       WB.tiles.slice().forEach(function (t) { if (typeof removeTile === 'function') removeTile(t, true); });
@@ -219,7 +231,8 @@
     ACTIVE_REMOTE_ID = next;
     syncServerQueryParam();
     curPane = ''; curAgent = null; lastAgents = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; panesSig = '';
-    composeCache = null;
+    chatLive = {}; pendingPrompts = {}; commandReceipts = {}; chatExpanded = {}; chatHistory = null; lastTurns = []; panesRows = null;
+    resetPin();
     if (typeof wbLoad === 'function') wbLoad();
     renderServerSwitcher();
     renderSettingsRemotes();
@@ -242,8 +255,9 @@
       LOCAL_SERVER_NAME = (j.local && j.local.name) ? String(j.local.name) : LOCAL_SERVER_NAME;
       REMOTES = Array.isArray(j.remotes) ? j.remotes : [];
       if (ACTIVE_REMOTE_ID && !REMOTES.some(function (r) { return r.id === ACTIVE_REMOTE_ID; })) {
-        ACTIVE_REMOTE_ID = '';
-        syncServerQueryParam();
+        switchServer('');
+        syncRemotesProbeTimer();
+        return;
       }
       renderServerSwitcher();
       renderSettingsRemotes();
@@ -471,7 +485,7 @@
         // code is not left sitting on screen.
         input.value = '';
         go.disabled = false; go.textContent = T('Open', '打开');
-        fetchTheme(); fetchShare(); setupSettings(); home(); openPendingDocument();
+        fetchTheme(); fetchShare(); fetchRemotes(false); setupSettings(); home(); openPendingDocument();
       }).catch(function () {
         go.disabled = false;
         go.textContent = T('Open', '打开');
@@ -708,11 +722,12 @@
     $('bar').hidden = false; $('title').textContent = 'gtmux'; $('sub').textContent = '';
     $('conn').hidden = true;
     $('mode').hidden = true; $('back').hidden = true; $('gear').hidden = false; $('panes-btn').hidden = true; if ($('kb-btn')) $('kb-btn').hidden = true; if ($('wb-knowledge')) $('wb-knowledge').hidden = true;
-    $('settings').hidden = true; hidePresetMenu(); closeCmdk(); $('cmdk-list').textContent = ''; hideFocusChrome();
+    setSettingsOpen(false); hidePresetMenu(); closeCmdk(); $('cmdk-list').textContent = ''; hideFocusChrome();
     ['identity', 'wb-identity', 'guest-scope'].forEach(function (id) { var n = $(id); if (n) n.hidden = true; });
+    REMOTES = []; ACTIVE_REMOTE_ID = ''; renderServerSwitcher();
     SHARE = {known: false, input: false, all: false, panes: {}};
     curPane = null; curAgent = null; lastAgents = []; panesFromWB = false;
-    lastTurns = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
+    lastTurns = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; commandReceipts = {}; if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
     if (paneComposer) paneComposer.reset();
     WB.agents = [];
     clearInterval(radarTimer); clearInterval(paneTimer); clearInterval(chatTimer); clearInterval(panesTimer);
@@ -721,7 +736,7 @@
     // The next successful pairing restores only panes in its authorized roster.
     if (WB.tiles.length) {
       WB.saved = WB.tiles.map(function (t) { return {id: t.id, x: t.x, y: t.y, w: t.w, h: t.h, mode: t.mode}; });
-      WB.tiles.forEach(function (t) { clearInterval(t.timer); t.removed = true; if(t.conversationMapDispose) t.conversationMapDispose(); if (t.inputDispose) t.inputDispose(); if (t.termBoundsDispose) t.termBoundsDispose(); if (t.term) disposeTerminal(t.term); t.el.remove(); });
+      WB.tiles.forEach(function (t) { clearInterval(t.timer); clearTimeout(t.scrollIdle); t.scrollIdle = null; t.removed = true; if(t.conversationMapDispose) t.conversationMapDispose(); if (t.inputDispose) t.inputDispose(); if (t.termBoundsDispose) t.termBoundsDispose(); if (t.term) disposeTerminal(t.term); t.el.remove(); });
       WB.tiles = []; maxedTile = null; $('board').classList.remove('maximized');
       var exit = $('board').querySelector('.max-exit'); if (exit) exit.remove();
     }
@@ -1174,6 +1189,7 @@
       var tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (isSettingsPanelOpen()) return;
+      if (document.querySelectorAll && document.querySelectorAll('.tk-backdrop').length > 0) return;
       if (!$('workbench').hidden && (e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'k' || e.key === 'K') && !(e.target && e.target.closest && e.target.closest('[contenteditable]:not([contenteditable="false"]), [role="textbox"]'))) { e.preventDefault(); openCmdk(); return; }
       if ($('kb-workspace') && !$('kb-workspace').hidden && (e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === 'f' || e.key === 'F') && !(e.target && e.target.closest && e.target.closest('[contenteditable]:not([contenteditable="false"]), [role="textbox"]'))) {
         e.preventDefault();
@@ -1242,7 +1258,7 @@
       var current = currentRead('radar', signal);
       return api('/api/agents', {signal: signal}).then(function (r) {
         if (!current()) return null;
-        if (r.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
+        if (r.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
         if (!r.ok) throw new Error('agents'); rememberServerClock(r); return r.json();
       }).then(function (agents) {
         if (!agents || !current(true)) return;
@@ -1335,7 +1351,7 @@
         .catch(function () {}),
       api('/api/panes', {signal: signal}).then(function (r) {
         if (!current()) return null;
-        if (r.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
+        if (r.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
         if (!r.ok) throw new Error('panes'); return r.json();
       }).then(function (rows) {
         if (!rows || !current(true)) return;
@@ -2219,7 +2235,7 @@
       var current = currentRead('pane', signal);
       return api('/api/pane?id=' + encodeURIComponent(curPane), {signal: signal}).then(function (r) {
         if (!current()) return null;
-        if (r.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
+        if (r.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
         if (!r.ok) throw new Error('pane'); return r.json();
       }).then(function (j) { if (!j || !current(true)) return; setConn(true); renderPane(j.text, j.cols); hidePaneLoader(); })
         .catch(function () { if (current()) setConn(false); });
@@ -3489,7 +3505,15 @@
     composerSyncHooks.push(function () { if (disposed) return false; sync(); return true; });
     function inputDeviceChanged() { compact = !!inputMedia.matches; if (!compact) expanded = true; update(); grow(); }
     if (inputMedia) { if (inputMedia.addEventListener) inputMedia.addEventListener('change', inputDeviceChanged); else inputMedia.addListener(inputDeviceChanged); }
-    return {keys: terminalKeyboard, dispose: function () { disposed = true; if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, showNotice: showNotice, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.unconfirmed = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
+    function refreshLanguage() {
+      if (terminalKeyboard && typeof terminalKeyboard.setLanguage === 'function') terminalKeyboard.setLanguage(ZH);
+      if (desktopKeys) {
+        var keysLabel = T('Terminal keys', '终端按键');
+        desktopKeys.title = keysLabel;
+        desktopKeys.setAttribute('aria-label', keysLabel);
+      }
+    }
+    return {keys: terminalKeyboard, refreshLanguage: refreshLanguage, dispose: function () { disposed = true; if (editor) { var activeEd = editor; editor = null; activeEd.restoreFocus = false; if (activeEd.el && activeEd.el.retire) activeEd.el.retire(); else activeEd.close(); } if (activeCommandsSheet) { var activeSheet = activeCommandsSheet; activeCommandsSheet = null; activeSheet.restoreFocus = false; if (activeSheet.el && activeSheet.el.retire) activeSheet.el.retire(); else activeSheet.close(); } if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, showNotice: showNotice, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.unconfirmed = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
   }
 
   // openAgent enters the pane view for an agent; the selected tab (terminal mirror
@@ -3556,7 +3580,7 @@
             if (!current()) return null;
             if (r.status === 401) {
               token = null;
-              localStorage.removeItem(TOKEN_KEY);
+              safeStorageRemove(TOKEN_KEY);
               gate('expired');
               return null;
             }
@@ -3844,7 +3868,7 @@
       var headers = sendEtag ? {'If-None-Match': sendEtag} : {};
       return api(transcriptPath(curAgent), {signal: signal, headers: headers}).then(function (r) {
         if (!current()) return null;
-        if (r.status === 401) { chatEtag = ''; chatEtagScope = ''; token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
+        if (r.status === 401) { chatEtag = ''; chatEtagScope = ''; token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
         if (r.status === 403) { chatEtag = ''; chatEtagScope = ''; chatHistory = null; lastTurns = []; throw new Error('forbidden'); }
         if (r.status === 304) {
           if (r.headers && r.headers.get) {
@@ -3923,7 +3947,7 @@
           function active() { return current() && valid() && state.scope === chatScope(agent) && state.credential === token; }
           return api(transcriptPath(agent) + '&before=' + encodeURIComponent(before), {signal: signal}).then(function (response) {
             if (!active()) return null;
-            if (response.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
+            if (response.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
             if (response.status === 403) { state.held=[];state.latest=[];state.turns=[];state.error='';repaint(); return null; }
             if (!response.ok || response.headers.get('X-Gtmux-History-Page') !== '1') throw Object.assign(new Error('history unavailable'), {status: response.status});
             return response.json();
@@ -5051,7 +5075,7 @@
       state.loading = true; paintLivePanels(id, state);
       return api('/api/pane?id=' + encodeURIComponent(id), {signal: signal}).then(function (r) {
         if (!active()) return null;
-        if (r.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
+        if (r.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
         if (r.status === 403 || r.status === 404) {
           state.capture = null; state.frozen = null; state.error = true; return null;
         }
@@ -6883,7 +6907,7 @@
         fact(source.kind === 'hq' ? T('Agent at delivery', '发信时的 Agent') : T('Agent', 'Agent'), source.agent || T('Not recorded', '未记录'));
         sheet.body.appendChild(facts);
         if (source.kind === 'hq') {
-          var currentHQ = el('details', 'profile-provenance'); currentHQ.appendChild(el('summary', '', T('Current HQ', '当前 HQ')));
+          var currentHQ = el('details', 'profile-provenance'); currentHQ.appendChild(makeDisclosureSummary(T('Current HQ', '当前 HQ')));
           var supervisors = lastAgents.filter(isHQPane); currentHQ.appendChild(el('p', '', supervisors.length === 1 ? supervisors[0].agent : T('No confirmed connected instance', '暂无已确认的在线实例')));
           currentHQ.appendChild(el('p', '', T('Current information; the agent at delivery may differ.', '当前信息；发信时的 Agent 可能不同。'))); sheet.body.appendChild(currentHQ);
         }
@@ -6934,7 +6958,7 @@
         note.textContent = profile.historical ? T('Recorded for this message', '这条消息的记录') : T('Current conversation · recorded facts', '当前会话 · 已记录资料');
         if (!values.length) { note.textContent = T('Version, model and other details were not recorded for this participant.', '这位参与者的版本、模型等细节未记录。'); renderProfileChain(sheet, source, profile); return; }
         var facts = el('div','profile-grid profile-recorded'), provenance = el('details','profile-provenance');
-        provenance.appendChild(el('summary','',T('Sources and observation times','来源与记录时间')));
+        provenance.appendChild(makeDisclosureSummary(T('Sources and observation times','来源与记录时间')));
         values.forEach(function (value) {
           var brands = {openai:'OpenAI',anthropic:'Anthropic',deepseek:'DeepSeek','deepseek-official':'DeepSeek','deepseek-account':'DeepSeek Account',google:'Google'};
           var item = el('dl', 'profile-field'); item.appendChild(el('dt','',labels[value.key])); item.appendChild(el('dd','',value.key === 'provider' ? brands[value.value.toLowerCase()] || value.value : value.value)); facts.appendChild(item);
@@ -6961,7 +6985,7 @@
   }
   function renderProfileChain(sheet, source, profile) {
     var section = el('details', 'profile-provenance profile-chain'), content = el('div');
-    section.appendChild(el('summary', '', T('Launch processes', '启动进程'))); section.appendChild(content); sheet.body.appendChild(section);
+    section.appendChild(makeDisclosureSummary(T('Launch processes', '启动进程'))); section.appendChild(content); sheet.body.appendChild(section);
     var turn = source.profileTurn, credential = token, closed = false, controller, timer, loaded = false;
     var priorClose = sheet.onClose; sheet.onClose = function () { closed = true; clearTimeout(timer); if (controller) controller.abort(); if (priorClose) priorClose(); };
     function current() { return !closed && sheet.el.open && token === credential; }
@@ -7000,6 +7024,15 @@
     if (!turn) render(profile);
     else if (!canRead) content.textContent = T('Launch chain not recorded for this message.', '这条消息未记录启动链。');
     else { content.textContent = T('Latest observations for this conversation', '当前会话最近记录'); section.addEventListener('toggle', function () { if (section.open && !loaded && current()) read(); }); }
+  }
+  function makeDisclosureSummary(label) {
+    var summary = document.createElement('summary');
+    var chev = el('span', 'disclosure-chev');
+    chev.setAttribute('aria-hidden', 'true');
+    chev.innerHTML = uiIcon('right');
+    summary.appendChild(chev);
+    summary.appendChild(el('span', 'disclosure-label', label));
+    return summary;
   }
   // One optical grid and stroke weight for navigation, composer and message actions.
   function uiIcon(kind) {
@@ -7180,7 +7213,7 @@
         var headers = state.kind === 'trace' && state.traceEtag ? {'If-None-Match': state.traceEtag} : {};
         return api(path, {signal: signal, headers: headers}).then(function (response) {
           if (!valid() || signal.aborted) return null;
-          if (response.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
+          if (response.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
           if (response.status === 403) { sheet.body.replaceChildren(el('p', 'chat-empty', T('This connection cannot view these records.', '当前连接没有查看权限。'))); state.trace = resetTrace(state.trace); clearInterval(timer); return null; }
           if (response.status === 304) return lastValue;
           if (response.status === 404 && state.kind === 'trace') return [];
@@ -7233,7 +7266,7 @@
     var outline=window.GtmuxCodeFormat.commandOutline(parts);
     if(outline.length>(options.compact?1:0)){
       var commands=el('details','code-call-outline');commands.open=!options.compact;
-      commands.appendChild(el('summary','',T('Commands in code','代码内命令')+' · '+outline.length));
+      commands.appendChild(makeDisclosureSummary(T('Commands in code','代码内命令')+' · '+outline.length));
       var list=el('div','code-call-commands');
       outline.forEach(function(item){var button=el('button','code-call-command');button.type='button';button.appendChild(activityIcon(item.operation));button.appendChild(el('span','',item.preview));button.onclick=function(){current=parts.find(function(p){return p.id===item.partID;});draw();};list.appendChild(button);});
       commands.appendChild(list);root.appendChild(commands);
@@ -7826,7 +7859,7 @@
       var current = currentRead('workbench', signal);
       return api('/api/agents', {signal: signal}).then(function (r) {
         if (!current()) return null;
-        if (r.status === 401) { token = null; localStorage.removeItem(TOKEN_KEY); gate('expired'); return null; }
+        if (r.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
         if (!r.ok) throw new Error('agents'); rememberServerClock(r); return r.json();
       }).then(function (agents) {
         if (!agents || !current(true)) return; setWbConn(true); WB.agents = agents; lastAgents = agents;
@@ -8063,7 +8096,7 @@
     if(activeSessionTool && activeSessionTool.tile === t) activeSessionTool.sheet.el.retire();
     t.removed = true;
     if(t.conversationMapDispose) t.conversationMapDispose();
-    clearInterval(t.timer); if (t.inputDispose) t.inputDispose(); if (t.termBoundsDispose) { t.termBoundsDispose(); t.termBoundsDispose = null; } if (t.term) { try { disposeTerminal(t.term); } catch (e) {} }
+    clearInterval(t.timer); clearTimeout(t.scrollIdle); t.scrollIdle = null; if (t.inputDispose) t.inputDispose(); if (t.termBoundsDispose) { t.termBoundsDispose(); t.termBoundsDispose = null; } if (t.term) { try { disposeTerminal(t.term); } catch (e) {} }
     t.el.remove(); WB.tiles = WB.tiles.filter(function (x) { return x !== t; });
     updateEmpty(); if (!skipSave) wbSave();
   }
@@ -8257,7 +8290,7 @@
     t.readEpoch = (t.readEpoch || 0) + 1;
     Array.prototype.forEach.call(t.el.querySelectorAll('.tile-modes button'), function (b) { var selected = b.getAttribute('data-m') === m; b.classList.toggle('on', selected); b.setAttribute('aria-pressed', String(selected)); });
     if(t.conversationMapDispose) {t.conversationMapDispose();t.conversationMapDispose=null;}
-    clearInterval(t.timer); t.timer = null; t.body.innerHTML = '';
+    clearInterval(t.timer); t.timer = null; clearTimeout(t.scrollIdle); t.scrollIdle = null; t.body.innerHTML = '';
     if (t.termBoundsDispose) { t.termBoundsDispose(); t.termBoundsDispose = null; } if (t.term) { try { disposeTerminal(t.term); } catch (e) {} t.term = null; }
     t.body.appendChild(brandLoaderEl(null)); // cleared on first frame (or by a chat/diff re-render)
     if (m === 'term') { t.chatEtag = ''; t.chatEtagScope = ''; tileTermStart(t); }
@@ -8274,7 +8307,7 @@
     try { var u = new Unicode11Addon.Unicode11Addon(); t.term.loadAddon(u); t.term.unicode.activeVersion = '11'; } catch (e) {}
     t.term.open(xt); t.lastText = '';
     t.termBoundsDispose = observeTerminalBounds(xt, t.term, t.fit);
-    var mark = function () { t.scrolling = true; clearTimeout(t.scrollIdle); t.scrollIdle = setTimeout(function () { t.scrolling = false; if (t.pending !== null) { var x = t.pending; t.pending = null; tileWrite(t, x); } }, 900); };
+    var mark = function () { t.scrolling = true; clearTimeout(t.scrollIdle); t.scrollIdle = setTimeout(function () { t.scrollIdle = null; if (t.removed || !t.term || t.mode !== 'term') return; t.scrolling = false; if (t.pending !== null) { var x = t.pending; t.pending = null; tileWrite(t, x); } }, 900); };
     xt.addEventListener('wheel', mark, {passive: true});
     xt.addEventListener('touchmove', mark, {passive: true});
     setTimeout(function () { if(t.removed || !t.term || !t.term.element || !t.term.element.isConnected || t.mode !== 'term') return; try { t.fit.fit(); } catch (e) {} }, 0);
@@ -8319,7 +8352,7 @@
       var headers = sendEtag ? {'If-None-Match': sendEtag} : {};
       return api(transcriptPath(t.agent), {signal: signal, headers: headers}).then(function (r) {
         if(signal.aborted || t.removed || epoch !== t.readEpoch || scope !== chatScope(t.agent)) return null;
-        if(r.status === 401) {t.chatEtag='';t.chatEtagScope='';token=null;localStorage.removeItem(TOKEN_KEY);gate('expired');return null;}
+        if(r.status === 401) {t.chatEtag='';t.chatEtagScope='';token=null;safeStorageRemove(TOKEN_KEY);gate('expired');return null;}
         if(r.status === 403 || readableConversation(t.agent) && (r.status === 404 || r.status === 422)) {t.chatEtag='';t.chatEtagScope='';removeTile(t);return null;}
         if(r.status === 304) {
           if (r.headers && r.headers.get) {
@@ -8872,7 +8905,16 @@
     if ($('panes') && !$('panes').hidden) renderPanes();
     if ($('kb-workspace') && !$('kb-workspace').hidden && kbWS) renderKBWorkspaceUI();
     if (WB.on && WB.tiles && WB.tiles.length) {
-      WB.tiles.forEach(refreshTileLanguage);
+      WB.tiles.forEach(function (t) {
+        refreshTileLanguage(t);
+        if (t.composer && typeof t.composer.refreshLanguage === 'function') t.composer.refreshLanguage();
+      });
+    }
+    if (paneComposer && typeof paneComposer.refreshLanguage === 'function') paneComposer.refreshLanguage();
+    var pinCopy = $('pinned') && $('pinned').querySelector && $('pinned').querySelector('.pin-copy');
+    if (pinCopy) {
+      pinCopy.title = T('Copy prompt', '复制本轮消息');
+      pinCopy.setAttribute('aria-label', pinCopy.title);
     }
     if (activeHQHub && typeof activeHQHub.refreshLanguage === 'function') {
       activeHQHub.refreshLanguage();
@@ -9098,8 +9140,10 @@
     // All tabs at this workspace share pairing. Discard the previous view
     // and its reads before issuing any requests with the new identity.
     window.addEventListener('storage', function (event) {
-      if (event.storageArea !== localStorage || (event.key !== TOKEN_KEY && event.key !== null)) return;
-      const current = localStorage.getItem(TOKEN_KEY);
+      var area = null;
+      try { area = localStorage; } catch (e) { return; }
+      if (event.storageArea !== area || (event.key !== TOKEN_KEY && event.key !== null)) return;
+      const current = safeStorageGet(TOKEN_KEY);
       if (current === token && (event.key !== null || !token)) return;
       // Finish a pending edit in its original namespace on a live switch.
       // A removal can follow an explicit clear and must never restore data.
@@ -9111,7 +9155,7 @@
       token = current;
       gate('unpaired');
       if (token) {
-        home(); fetchTheme(); fetchShare(); openPendingDocument();
+        home(); fetchTheme(); fetchShare(); fetchRemotes(false); openPendingDocument();
       }
     });
     var authHash = takeDocumentAddress() ? '' : location.hash;

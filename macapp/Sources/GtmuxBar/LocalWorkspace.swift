@@ -63,6 +63,7 @@ final class LocalWorkspace: ObservableObject {
         let alert = NSAlert()
         alert.messageText = l10n.tr("Could not open the local workspace", "无法打开本机工作台")
         alert.informativeText = l10n.tr("The local server could not be reached or authenticated. Check whether port 8765 is in use, then try again.", "本机服务未能连接或认证。请检查 8765 端口是否被占用，然后重试。")
+        NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
     }
 
