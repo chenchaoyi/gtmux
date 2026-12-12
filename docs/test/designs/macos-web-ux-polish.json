@@ -1,0 +1,68 @@
+{
+  "id": "macos-web-ux-polish",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-12",
+    "decision": "Approve MWU-001 through MWU-005 covering macOS DesktopConversationController three-state visibility polling, macOS Screenshot Editor real corner/endpoint handle resizing and undo/redo, Web 512 KB document preview UTF-8 boundary-safe truncation with bilingual notice banner, and Web Markdown explicit link credential URL rejection before modifying any test files.",
+    "notes": "All cases are deterministic unit/integration tests across macOS (GtmuxBarTests, GtmuxScreenshotTests) and Web (node:test). Polling cadence tests inject polling state and scheduler to avoid real-time multi-second flakiness while also verifying real NotificationCenter observer transitions and cleanup. Screenshot tests cover both pure GtmuxScreenshot resize geometry and AppKit AnnotationCanvasView handle interaction. Web tests cover full streaming showConversationDocument truncation across multi-byte UTF-8 boundaries and mdRender explicit link credential rejection."
+  },
+  "cases": [
+    {
+      "id": "MWU-001",
+      "layer": "L1",
+      "description": "macOS DesktopConversationModel distinguishes active (2s), visible-but-inactive (6s), and paused (hidden/miniaturized/occluded/closed) polling states, resumes promptly on visibility notifications, and removes all NotificationCenter observers in stop() and deinit without retain cycles",
+      "setup": "DesktopConversationModel instantiated with injectable pollingState closure, deterministic scheduler capturing scheduled intervals, isolated NotificationCenter attached to an NSWindow, and a mock capture closure returning a valid transcript snapshot.",
+      "action": "Evaluate DesktopConversationPollingState across visibility/miniaturization/occlusion/app-active combinations; run start() and transition state between active, visibleInactive, and paused while posting NSApplication.didResignActiveNotification, didBecomeActiveNotification, NSWindow.didChangeOcclusionStateNotification, didMiniaturizeNotification, and didDeminiaturizeNotification; call stop() and release the model.",
+      "expected": "Active schedules 2s polling; visibleInactive schedules 6s polling and still fetches updates; paused cancels pending timers and skips fetches; visibility transitions from paused to visible/active immediately resume polling; stop() and deinit unregister all observers and allow the model to deallocate cleanly.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/DesktopConversationTests.swift"
+      ]
+    },
+    {
+      "id": "MWU-002",
+      "layer": "L1",
+      "description": "macOS GtmuxScreenshot pure geometry provides 4 corner resize handles for bounds-based marks, 2 endpoint handles for 2-point arrows/lines, and no resize handles for counters/text/multi-point freehand paths, clamping resizes to document bounds with minimum extent enforcement, edge-crossing normalization, and single-snapshot undo/redo",
+      "setup": "ScreenshotDocument (200x150 pt) with UndoManager (groupsByEvent = false) containing rect, ellipse, highlight, mosaic, redact, arrow, 2-point straight line, multi-point freehand path, text, and counter annotations.",
+      "action": "Inspect resizeHandles and hitTestHandle for every annotation kind; invoke resized(handle:to:clampedTo:) for opposite-corner drags, out-of-bounds drags, sub-minimum collapse attempts, past-opposite-edge flips, NaN targets, and arrow/line start/end endpoint drags; commit via ScreenshotDocument.replace(_:) and exercise undo/redo.",
+      "expected": "Bounds-based marks expose 4 corner handles and keep the opposite corner anchored while resizing within bounds at >= minimum extent and normalizing flipped drags; arrows and 2-point lines expose start/end handles that reposition only the dragged endpoint without collapsing to zero length; counters, text, and multi-point freehand paths expose zero resize handles and remain unchanged by resize; document replace supports clean single-step undo and redo.",
+      "planned_files": [
+        "macapp/Tests/GtmuxScreenshotTests/AnnotationEngineTests.swift"
+      ]
+    },
+    {
+      "id": "MWU-003",
+      "layer": "L1",
+      "description": "macOS AnnotationCanvasView prioritizes resize handle hit-testing over whole-mark move for a selected mark, updates live movingPreview during drag without mutating document undo history, commits a single undo snapshot on release, ignores zero-delta drags, and clears selection drag on cancel",
+      "setup": "AnnotationCanvasView backed by ScreenshotEditorModel and ScreenshotDocument with UndoManager (groupsByEvent = false) in .select tool mode with a selected rect and a selected arrow.",
+      "action": "Begin select drag on a selected rect's bottomRight corner handle, drag through multiple intermediate points, and release; perform a zero-delta click/release on a handle; begin select drag on an arrow's end handle, drag to a new point, and release; cancel an in-flight drag.",
+      "expected": "Dragging a handle resizes the mark instead of translating it; intermediate drag frames update movingPreview only and push zero undo actions; release commits exactly one undoable replace; undo restores the pre-drag geometry in one step; zero-delta drag registers zero undo actions; cancelling clears movingPreview without mutating the document.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift"
+      ]
+    },
+    {
+      "id": "MWU-004",
+      "layer": "L1",
+      "description": "Web document preview trims incomplete trailing 2-, 3-, and 4-byte UTF-8 sequences when truncating at 512 KB and renders a UI-CRAFT-compliant bilingual truncation banner (EN/ZH) without U+FFFD replacement characters, while omitting the banner for files <= 512 KB",
+      "setup": "Web app.js harness with real crypto.subtle SHA-256, TextDecoder, and mocked /api/artifacts/resolve + /api/artifacts/content streaming >512 KB UTF-8 text/markdown payloads whose 512 KB byte cut splits 2-, 3-, and 4-byte UTF-8 characters, plus a <= 512 KB payload in both en-US and zh-CN locales.",
+      "action": "Invoke trimIncompleteUtf8Tail on boundary cases (ASCII, complete/truncated 2-, 3-, 4-byte UTF-8, empty, and invalid continuation tails) and open truncated and non-truncated documents via showConversationDocument in en-US and zh-CN.",
+      "expected": "trimIncompleteUtf8Tail removes only incomplete trailing UTF-8 sequences; decoded preview contains zero U+FFFD replacement characters; truncated markdown/text previews render a role=status .document-truncated-note banner with 'Preview truncated to 512 KB' (EN) or '\u9884\u89c8\u5df2\u622a\u65ad\u81f3 512 KB' (ZH); non-truncated documents omit the truncation banner; style.css defines .document-truncated-note with symmetric vertical padding.",
+      "planned_files": [
+        "internal/server/web/web-ui-craft-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "MWU-005",
+      "layer": "L1",
+      "description": "Web Markdown explicit [label](url) links reject embedded-credential HTTP(S) URLs and invalid destinations as safe plain text using the same validation rules as autolinks, while preserving valid HTTP(S) and mailto links including @ in paths and long URLs",
+      "setup": "Web app.js harness invoking mdRender on Markdown containing explicit links with user:pass@host, user@host, :pass@host, malformed mailto, valid https:// links (including @ in path/query, ports, localhost, and long URLs), and valid mailto: links.",
+      "action": "Render Markdown via mdRender and inspect resulting DOM anchor tags and text nodes.",
+      "expected": "Credentialed URLs ([secret](https://user:pass@example.org/p), [user](https://alice@example.org), [pass](http://:pw@localhost:8080/)) render as non-clickable span text with zero <a> elements and no href; valid HTTP(S) links (including https://example.org/user@name and long paths) and valid mailto: links render as <a> with target=_blank and rel='noopener noreferrer'.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "0a8951614c16dc35a6b1b799a3ac60540c42be15cffe7ea23c904d2f46ec8709"
+}
