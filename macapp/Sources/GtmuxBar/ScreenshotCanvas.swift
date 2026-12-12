@@ -67,13 +67,21 @@ final class AnnotationCanvasView: NSView {
             self.marks.showSuggestions = tool.isPrivacy
             self.window?.invalidateCursorRects(for: self)
         }.store(in: &subscriptions)
+        let clearBlockedInteractions: (AnnotationCanvasView) -> Void = { view in
+            view.dragStart = nil
+            view.linePoints = []
+            view.movingOriginal = nil
+            view.marks.draft = nil
+            view.marks.movingPreview = nil
+            view.window?.invalidateCursorRects(for: view)
+        }
         model.$status.sink { [weak self] status in
             guard let self, ScreenshotEditorModel.blocksEditing(status) else { return }
-            self.dragStart = nil
-            self.linePoints = []
-            self.movingOriginal = nil
-            self.marks.draft = nil
-            self.window?.invalidateCursorRects(for: self)
+            clearBlockedInteractions(self)
+        }.store(in: &subscriptions)
+        model.$busyExporting.sink { [weak self] busy in
+            guard let self, busy else { return }
+            clearBlockedInteractions(self)
         }.store(in: &subscriptions)
     }
 
@@ -273,7 +281,10 @@ final class AnnotationCanvasView: NSView {
     // MARK: keyboard shortcuts
 
     override func keyDown(with event: NSEvent) {
-        guard let model, !model.editingBlocked else { return }
+        guard let model, !model.editingBlocked else {
+            super.keyDown(with: event)
+            return
+        }
         // Delete / Backspace removes the currently selected annotation.
         if (event.keyCode == 51 || event.keyCode == 117), model.selectedID != nil {
             model.deleteSelected()

@@ -167,11 +167,13 @@ final class ScreenshotEditorModel: ObservableObject {
         scanningSecrets = true
         secretScanNote = nil
         let image = doc.image
-        Task {
+        Task { [weak self] in
             do {
                 let found = try await SensitiveTextVisionScanner.scan(image: image)
-                await MainActor.run {
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
                     self.scanningSecrets = false
+                    guard !self.editingBlocked else { return }
                     self.secretSuggestions = found
                     let l = L10n.shared
                     self.secretScanNote = found.isEmpty
@@ -179,8 +181,10 @@ final class ScreenshotEditorModel: ObservableObject {
                         : l.tr("Found \(found.count) item(s)", "发现 \(found.count) 处敏感信息")
                 }
             } catch {
-                await MainActor.run {
+                await MainActor.run { [weak self] in
+                    guard let self else { return }
                     self.scanningSecrets = false
+                    guard !self.editingBlocked else { return }
                     self.secretScanNote = L10n.shared.tr("Scan unavailable", "无法扫描")
                 }
             }

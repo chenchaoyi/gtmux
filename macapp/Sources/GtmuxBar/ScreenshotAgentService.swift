@@ -224,6 +224,7 @@ struct ScreenshotAgentBudget {
         while true {
             try budget.check()
             let n = Darwin.read(fd, &buffer, buffer.count)
+            if n < 0 && errno == EINTR { continue }
             if n == 0 { return result }
             guard n > 0, result.count + n <= ScreenshotAgentRendering.maximumBytes else {
                 throw ScreenshotAgentFailure.refused("image-budget", "Input read failed or exceeded its budget")
@@ -238,6 +239,7 @@ struct ScreenshotAgentBudget {
             while offset < raw.count {
                 try budget.check()
                 let n = Darwin.write(fd, raw.baseAddress!.advanced(by: offset), min(64 << 10, raw.count - offset))
+                if n < 0 && errno == EINTR { continue }
                 guard n > 0 else { throw ScreenshotAgentFailure.refused("output-write-failed", "Could not write screenshot output") }
                 offset += n
             }

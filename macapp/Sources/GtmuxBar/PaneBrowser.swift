@@ -219,17 +219,29 @@ final class PaneBrowserStore: ObservableObject {
 
     func stop() { timer?.invalidate(); timer = nil }
 
+    static func parseWatched(_ data: Data?) -> Set<String>? {
+        guard let d = data, let s = String(data: d, encoding: .utf8) else { return nil }
+        var w = Set<String>()
+        for line in s.split(separator: "\n") {
+            let trimmed = String(line).trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty { w.insert(trimmed) }
+        }
+        return w
+    }
+
+    func applyWatched(_ next: Set<String>?) {
+        if let next {
+            watched = next
+        }
+    }
+
     func refresh() {
         guard refreshGate.enter() else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             defer { self.refreshGate.leave() }
             let rows = Self.parsePanes(GtmuxCLI.capturePoll(["panes", "--json"], timeout: 4))
-            var w = Set<String>()
-            if let d = GtmuxCLI.capturePoll(["panes", "--watched"], timeout: 4),
-               let s = String(data: d, encoding: .utf8) {
-                for line in s.split(separator: "\n") { w.insert(String(line).trimmingCharacters(in: .whitespaces)) }
-            }
-            DispatchQueue.main.async { self.apply(rows); self.watched = w }
+            let w = Self.parseWatched(GtmuxCLI.capturePoll(["panes", "--watched"], timeout: 4))
+            DispatchQueue.main.async { self.apply(rows); self.applyWatched(w) }
         }
     }
 

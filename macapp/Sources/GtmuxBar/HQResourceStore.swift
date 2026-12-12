@@ -174,7 +174,7 @@ final class HQResourceStore: ObservableObject {
                 {
                     review = decoded
                 } else {
-                    errorMessage = "Unable to generate coaching review"
+                    errorMessage = L10n.shared.tr("Unable to generate coaching review", "无法生成复盘建议")
                 }
             }
 
@@ -195,7 +195,7 @@ final class HQResourceStore: ObservableObject {
                     }
                     done?(nil)
                 } else {
-                    let msg = errorMessage ?? "Unable to generate coaching review"
+                    let msg = errorMessage ?? L10n.shared.tr("Unable to generate coaching review", "无法生成复盘建议")
                     self.insightsReviewError = msg
                     done?(msg)
                 }
@@ -216,12 +216,13 @@ final class HQResourceStore: ObservableObject {
         let cleanLesson = rec.lesson.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !recID.isEmpty, !rec.savedToKB, !savingRecommendationIDs.contains(recID) else { return }
         guard !cleanTopic.isEmpty, !cleanLesson.isEmpty else {
-            let msg = "Topic and lesson are required"
+            let msg = L10n.shared.tr("Topic and lesson are required", "主题和经验内容不能为空")
             insightsKBError = msg
             done?(msg)
             return
         }
 
+        let requestInsightsGen = insightsGeneration
         savingRecommendationIDs.insert(recID)
         insightsKBError = nil
         setRecommendationSaved(recID: recID, reviewID: reviewID, saved: true)
@@ -270,6 +271,10 @@ final class HQResourceStore: ObservableObject {
 
             DispatchQueue.main.async {
                 self.savingRecommendationIDs.remove(recID)
+                guard requestInsightsGen == self.insightsGeneration else {
+                    done?(nil)
+                    return
+                }
                 if let errorMessage {
                     self.setRecommendationSaved(recID: recID, reviewID: reviewID, saved: false)
                     self.insightsKBError = errorMessage
@@ -338,11 +343,11 @@ final class HQResourceStore: ObservableObject {
         let home = GtmuxCLI.captureFull(["hq", "--home"])
         let path = home.stdout.split(separator: "\n").last.map(String.init) ?? ""
         if home.status != 0 || path.isEmpty {
-            return home.stderr.isEmpty ? "Couldn't find HQ's folder." : home.stderr
+            return home.stderr.isEmpty ? L10n.shared.tr("Couldn't find HQ's folder.", "找不到 HQ 目录。") : home.stderr
         }
         let r = GtmuxCLI.captureFull(["capture", "--", lesson, "@\(topic)"], cwd: path)
         if r.status == 0 { return nil }
-        return r.stderr.isEmpty ? "Unable to capture recommendation into KB." : r.stderr
+        return r.stderr.isEmpty ? L10n.shared.tr("Unable to capture recommendation into KB.", "无法将建议写入知识库。") : r.stderr
     }
 
     /// Updates one or more Session Insights filters and triggers an immediate refresh.
@@ -364,6 +369,7 @@ final class HQResourceStore: ObservableObject {
         insightsGeneration &+= 1
         isGeneratingInsightsReview = false
         insightsReviewError = nil
+        insightsKBError = nil
         refreshInsights(force: false)
     }
 

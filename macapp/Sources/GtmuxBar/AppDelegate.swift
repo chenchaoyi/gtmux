@@ -341,6 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.resourceTimer?.invalidate()
                 self.resourceTimer = nil
                 self.serverMode.stop()
+                self.usageWidgetPublisher.stop()
                 RemoteServersStore.shared.stopBackgroundPolling()
             }
         }
@@ -351,6 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.startTabOrderTimer()
                 self.startResourceTimer()
                 self.serverMode.resume()
+                self.usageWidgetPublisher.start()
                 self.syncAwakeTimer(self.serverMode.status?.isOn == true)
                 self.store.refresh()
                 self.store.refreshResource()

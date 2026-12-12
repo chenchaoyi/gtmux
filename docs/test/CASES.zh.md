@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1851 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1853 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4576 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4584 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3054 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
@@ -121,6 +121,14 @@
 | STOR-005 | Refuse before writing or verifying/downloading. Reuse existing successful task-owned staging tests and preserve old output on rejection. |
 | AOP-004 | Restore button belongs to tile header and precedes its other children, never floats over the title or terminal. Header grid reserves its column; narrow layout shows a named return icon and leaves title/actions usable. Only one restore control exists. Restoring removes it and restores prior tile dimensions; other tiles and existing terminal-fit/Escape behavior are unchanged. No real user session or service is driven. |
 | WHS-007 | The compact entry and all dialog buttons have the original target floor. The pane ID and read-only chip are fully in bounds. All modes and tools can be reached through their existing handlers. Resizing taller restores direct controls. Dimensions stay 180 by 120 at the floor, and no input is sent. |
+| C2MW-001 | Invalid paneIDs (non-%digits, newlines, shell metacharacters) and control-char or non-http(s) URLs return nil; valid inputs return single-quote escaped commands including gtmuxBin; osascriptArguments passes static 'on run argv' script and supplies the command after '--' with no untrusted string inside the script source. |
+| C2MW-002 | Stale generation 1 response neither overwrites generation 2 remoteAgents nor prematurely clears remoteLoading while generation 2 is still in flight; fetchRemoteOptions awaits async fetch cleanly without DispatchSemaphore. |
+| C2MW-003 | All three badge kinds produce valid 96x96 PNG data off-main using CoreGraphics without AppKit drawing calls; when attachment creation throws, the temp PNG is deleted and nil is returned. |
+| C2MW-004 | Custom UserDefaults receives hiddenAgents without mutating UserDefaults.standard; stale KB save failure after filter switch is discarded and empty-topic/fallback errors are localized; blocked ScreenshotCanvas clears movingPreview, observes busyExporting, and forwards keyDown; scanSecrets uses weak self and post-scan guard; readImage/writeImage handle EINTR; PaneBrowser preserves prior watched set on nil poll; sleep/wake stops/starts usageWidgetPublisher; LocalWorkspace activates NSApp before runModal; .onChange uses macOS 14+ signatures and UI-CRAFT 960pt/divider/padding rules hold. |
+| C2MW-005 | fetchRemotes() delegates to switchServer('') removing remote Workbench tiles; switchServer() flushes dirty drafts, aborts XHRs, revokes object URLs, clears all pane-ID-keyed caches, and calls resetPin(); gate() resets REMOTES, ACTIVE_REMOTE_ID, commandReceipts, refreshes server switcher, and closes settings. |
+| C2MW-006 | Calling close() while already closed does not steal focus back to lastFocus and lastFocus is cleared; throwing localStorage never produces unhandled exceptions on 401 or storage sync; scrollIdle timers are cleared on tile teardown/mode-switch/gate and a late callback returns safely when removed or non-term. |
+| C2MW-007 | Both setupCodeBox and storage token sync call fetchRemotes(false); composer.dispose() closes/retires both editor and activeCommandsSheet; setupKeyboard ignores shortcuts while .tk-backdrop exists; applyLanguagePref refreshes terminal-keys button/overlay labels and #pinned .pin-copy title/aria-label. |
+| C2MW-008 | Both summary types contain >= 14px SVG stroke chevron icons with list-style: none and ::-webkit-details-marker { display: none }; coarse/<=680px media query sets min-height: 44px on .kb-ws-btn/.kb-ws-mini-btn/.kb-ws-nav-item/.kb-ws-search-clear; .kb-ws-inspector on <=960px does not hardcode top: 48px over wrapped .kb-ws-bar; .kb-ws-search-wrap uses symmetric padding: 10px. |
 | MER-005 | captureStdout returns the complete payload without blocking or losing bytes. |
 | CAR-001 | Text, bubble, markdown, activity/code/reader chrome and avatars use matching palette; transcript/bubble/expansion identity survives; actual terminal Live output remains on its dark terminal canvas |
 | CAR-002 | Only gtmux.themePref is used; overrides ignore system changes, system follows; saved choice survives; no per-chat preference or transport reset Compact and expanded composer keyboards resolve the same effective light/dark preference; no draft or send is changed. |

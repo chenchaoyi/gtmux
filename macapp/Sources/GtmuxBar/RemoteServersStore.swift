@@ -38,6 +38,17 @@ final class RemoteServersStore: ObservableObject {
     @Published var remoteError: String? = nil
 
     private var backgroundTimer: Timer?
+    private var remoteAgentsGeneration: UInt64 = 0
+    private let endpointProvider: () -> (baseURL: URL, token: String)?
+    private let asyncFetcher: (URLRequest) async -> Data?
+
+    init(
+        endpointProvider: @escaping () -> (baseURL: URL, token: String)? = { RadarSnapshotReader.currentServeEndpoint() },
+        asyncFetcher: @escaping (URLRequest) async -> Data? = { await RemoteServersStore.fetchAsync($0) }
+    ) {
+        self.endpointProvider = endpointProvider
+        self.asyncFetcher = asyncFetcher
+    }
 
     var hasRemotes: Bool { !remotes.isEmpty }
     var isViewingRemote: Bool { selectedID != nil }
@@ -132,18 +143,77 @@ final class RemoteServersStore: ObservableObject {
         }.map(\.element)
     }
 
-    static func attachCommand(remoteURL: String, paneID: String) -> String {
-        let safeURL = remoteURL.replacingOccurrences(of: "'", with: "'\\''")
-        let safePane = paneID.replacingOccurrences(of: "'", with: "'\\''")
-        return "gtmux attach '\(safeURL)' '\(safePane)'"
+    static func shellEscapeSingleQuoted(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    static func isValidPaneID(_ paneID: String) -> Bool {
+        guard paneID.hasPrefix("%"), paneID.count >= 2 else { return false }
+        return paneID.dropFirst().allSatisfy { $0.isASCII && $0.isNumber }
+    }
+
+    static func isValidRemoteURL(_ remoteURL: String) -> Bool {
+        guard !remoteURL.isEmpty else { return false }
+        if remoteURL.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
+            return false
+        }
+        guard let comps = URLComponents(string: remoteURL),
+              let scheme = comps.scheme?.lowercased(),
+              scheme == "http" || scheme == "https",
+              let host = comps.host, !host.isEmpty else {
+            return false
+        }
+        return true
+    }
+
+    static func attachCommand(remoteURL: String, paneID: String, gtmuxBin: String? = nil) -> String? {
+        guard isValidRemoteURL(remoteURL), isValidPaneID(paneID) else { return nil }
+        let executable: String
+        if let bin = gtmuxBin, !bin.isEmpty {
+            if bin.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) {
+                return nil
+            }
+            executable = shellEscapeSingleQuoted(bin)
+        } else {
+            executable = "gtmux"
+        }
+        return "\(executable) attach \(shellEscapeSingleQuoted(remoteURL)) \(shellEscapeSingleQuoted(paneID))"
+    }
+
+    static func osascriptArguments(command: String, useITerm: Bool) -> [String] {
+        let script: String
+        if useITerm {
+            script = """
+            on run argv
+              set cmd to item 1 of argv
+              tell application "iTerm"
+                activate
+                create window with default profile command cmd
+              end tell
+            end run
+            """
+        } else {
+            script = """
+            on run argv
+              set cmd to item 1 of argv
+              tell application "Terminal"
+                activate
+                do script cmd
+              end tell
+            end run
+            """
+        }
+        return ["-e", script, "--", command]
     }
 
     func applyPayload(_ payload: RemotesListPayload) {
         localName = payload.local.name
         remotes = payload.remotes
         if let id = selectedID, !payload.remotes.contains(where: { $0.id == id }) {
+            remoteAgentsGeneration &+= 1
             selectedID = nil
             remoteAgents = []
+            remoteLoading = false
             remoteError = nil
         }
     }
@@ -153,8 +223,10 @@ final class RemoteServersStore: ObservableObject {
             if id != nil { refreshSelectedRemoteAgents() }
             return
         }
+        remoteAgentsGeneration &+= 1
         selectedID = id
         remoteAgents = []
+        remoteLoading = false
         remoteError = nil
         if id != nil {
             refreshSelectedRemoteAgents()
@@ -195,49 +267,57 @@ final class RemoteServersStore: ObservableObject {
     }
 
     func refreshSelectedRemoteAgents() {
-        guard let id = selectedID else { return }
-        DispatchQueue.main.async {
+        let startRefresh: () -> Void = {
+            guard let id = self.selectedID else { return }
+            self.remoteAgentsGeneration &+= 1
+            let generation = self.remoteAgentsGeneration
             self.remoteLoading = true
             self.remoteError = nil
-        }
-        DispatchQueue.global(qos: .userInitiated).async {
-            guard let ep = RadarSnapshotReader.currentServeEndpoint(),
-                  let url = Self.agentsURL(baseURL: ep.baseURL, remoteID: id) else {
-                DispatchQueue.main.async {
-                    guard self.selectedID == id else { return }
+            let endpointProvider = self.endpointProvider
+            let asyncFetcher = self.asyncFetcher
+            Task { [weak self] in
+                guard let self else { return }
+                guard let ep = endpointProvider(),
+                      let url = Self.agentsURL(baseURL: ep.baseURL, remoteID: id) else {
+                    await MainActor.run {
+                        guard self.selectedID == id, self.remoteAgentsGeneration == generation else { return }
+                        self.remoteLoading = false
+                        self.remoteError = "local serve unavailable"
+                    }
+                    return
+                }
+                var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
+                req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
+                req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
+                let data = await asyncFetcher(req)
+                let decoded = data.flatMap { try? JSONDecoder().decode([Agent].self, from: $0) }
+                await MainActor.run {
+                    guard self.selectedID == id, self.remoteAgentsGeneration == generation else { return }
                     self.remoteLoading = false
-                    self.remoteError = "local serve unavailable"
-                }
-                return
-            }
-            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
-            req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
-            req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
-            let data = Self.fetchSync(req, timeout: 9.5)
-            let decoded = data.flatMap { try? JSONDecoder().decode([Agent].self, from: $0) }
-            DispatchQueue.main.async {
-                guard self.selectedID == id else { return }
-                self.remoteLoading = false
-                if let agents = decoded {
-                    self.remoteAgents = Self.sortAgents(agents)
-                    self.remoteError = nil
-                } else {
-                    self.remoteError = "unreachable"
+                    if let agents = decoded {
+                        self.remoteAgents = Self.sortAgents(agents)
+                        self.remoteError = nil
+                    } else {
+                        self.remoteError = "unreachable"
+                    }
                 }
             }
+        }
+        if Thread.isMainThread {
+            startRefresh()
+        } else {
+            DispatchQueue.main.async(execute: startRefresh)
         }
     }
 
     func fetchRemoteOptions(remoteID: String, paneID: String) async -> [ReplyOption] {
-        await Task.detached(priority: .userInitiated) {
-            guard let ep = RadarSnapshotReader.currentServeEndpoint(),
-                  let url = Self.optionsURL(baseURL: ep.baseURL, remoteID: remoteID, paneID: paneID) else { return [] }
-            var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
-            req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
-            req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
-            guard let data = Self.fetchSync(req, timeout: 9.5) else { return [] }
-            return Self.decodeOptions(data)
-        }.value
+        guard let ep = endpointProvider(),
+              let url = Self.optionsURL(baseURL: ep.baseURL, remoteID: remoteID, paneID: paneID) else { return [] }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
+        req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
+        req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
+        guard let data = await asyncFetcher(req) else { return [] }
+        return Self.decodeOptions(data)
     }
 
     func sendRemoteOption(paneID: String, option: Int) {
@@ -278,7 +358,9 @@ final class RemoteServersStore: ObservableObject {
     }
 
     func openInTerminal(paneID: String) {
-        guard let remote = selectedRemote else { return }
+        guard let remote = selectedRemote,
+              Self.isValidRemoteURL(remote.url),
+              Self.isValidPaneID(paneID) else { return }
         let fm = FileManager.default
         let home = fm.homeDirectoryForCurrentUser.path
         let candidates = [
@@ -295,25 +377,35 @@ final class RemoteServersStore: ObservableObject {
             try? p.run()
             return
         }
-        let cmd = Self.attachCommand(remoteURL: remote.url, paneID: paneID)
-        let escaped = cmd.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let script: String
-        if fm.fileExists(atPath: "/Applications/iTerm.app") {
-            script = "tell application \"iTerm\"\nactivate\ncreate window with default profile command \"\(escaped)\"\nend tell"
-        } else {
-            script = "tell application \"Terminal\"\nactivate\ndo script \"\(escaped)\"\nend tell"
-        }
+        guard let cmd = Self.attachCommand(remoteURL: remote.url, paneID: paneID, gtmuxBin: gtmuxBin) else { return }
+        let useITerm = fm.fileExists(atPath: "/Applications/iTerm.app")
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        p.arguments = ["-e", script]
+        p.arguments = Self.osascriptArguments(command: cmd, useITerm: useITerm)
         try? p.run()
     }
 
     func copyAttachCommand(paneID: String) {
-        guard let remote = selectedRemote else { return }
-        let cmd = Self.attachCommand(remoteURL: remote.url, paneID: paneID)
+        guard let remote = selectedRemote,
+              let cmd = Self.attachCommand(remoteURL: remote.url, paneID: paneID) else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(cmd, forType: .string)
+    }
+
+    static func fetchAsync(_ req: URLRequest) async -> Data? {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.connectionProxyDictionary = [:]
+        cfg.urlCache = nil
+        cfg.httpCookieStorage = nil
+        let session = URLSession(configuration: cfg)
+        defer { session.finishTasksAndInvalidate() }
+        do {
+            let (data, resp) = try await session.data(for: req)
+            guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else { return nil }
+            return data
+        } catch {
+            return nil
+        }
     }
 
     private static func fetchSync(_ req: URLRequest, timeout: TimeInterval) -> Data? {

@@ -45,6 +45,8 @@ struct HQMachineView: View {
                     }
                 }
                 .padding(14)
+                .frame(maxWidth: 960, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
         } else {
             HQResourceEmpty(l10n.tr("Reading the machine…", "正在读取机器…"), p)

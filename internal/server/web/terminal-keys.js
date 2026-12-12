@@ -14,7 +14,7 @@
     function T(en, zhText) { return zh ? zhText : en; }
     var button = document.createElement('button'); button.type = 'button'; button.className = 'tk-entry'; button.textContent = T('Keys', '按键'); button.title = T('Open terminal keys', '打开终端按键');
     var notice = document.createElement('div'); notice.className = 'tk-notice'; notice.hidden = true;
-    var overlay = null, grid, feedback, modButtons = [], quickButtons = [], lastFocus, lastGridSig = '';
+    var overlay = null, panelEl = null, titleEl = null, closeBtnEl = null, quickRowEl = null, categoryButtons = [], grid, feedback, modButtons = [], quickButtons = [], lastFocus = null, lastGridSig = '';
     function onDocKeydown(e) {
       if (!overlay) return;
       if (e.key === 'Escape') {
@@ -90,7 +90,17 @@
       if (action) body.action = {id: action.id, revision: action.revision}; else body.key_event = event;
       return deliver(body, eventLabel(event));
     }
-    function close() {mods = []; lastGridSig = ''; document.removeEventListener('keydown', onDocKeydown); if (overlay) {overlay.remove(); overlay = null;} if (lastFocus && lastFocus.isConnected) lastFocus.focus(); feedback = null;}
+    function close() {
+      var wasOpen = !!overlay;
+      mods = []; lastGridSig = '';
+      document.removeEventListener('keydown', onDocKeydown);
+      if (overlay) { overlay.remove(); overlay = null; }
+      panelEl = null; titleEl = null; closeBtnEl = null; quickRowEl = null; categoryButtons = [];
+      var targetFocus = lastFocus;
+      lastFocus = null;
+      if (wasOpen && targetFocus && targetFocus.isConnected) targetFocus.focus();
+      feedback = null;
+    }
     function render() {
       if (!overlay) return;
       var activeEl = document.activeElement;
@@ -135,10 +145,10 @@
       if (overlay) return;
       overlay = document.createElement('div');overlay.className = 'tk-backdrop';
       overlay.onclick = function (e) {if (e.target === overlay) close();};
-      var panel = document.createElement('section');panel.className = 'tk-panel';panel.setAttribute('role', 'dialog');panel.setAttribute('aria-modal', 'true');panel.setAttribute('aria-label', zh ? '终端按键' : 'Terminal keys');
-      var head = document.createElement('header');var title = document.createElement('strong');title.textContent = (zh ? '终端按键 ' : 'Terminal keys ') + getTarget();head.appendChild(title);var closeButton = b(zh ? '关闭' : 'Close', close, head);panel.appendChild(head);
+      var panel = document.createElement('section');panel.className = 'tk-panel';panel.setAttribute('role', 'dialog');panel.setAttribute('aria-modal', 'true');panel.setAttribute('aria-label', zh ? '终端按键' : 'Terminal keys'); panelEl = panel;
+      var head = document.createElement('header');var title = document.createElement('strong');title.textContent = (zh ? '终端按键 ' : 'Terminal keys ') + getTarget(); titleEl = title; head.appendChild(title);var closeButton = b(zh ? '关闭' : 'Close', close, head); closeBtnEl = closeButton; panel.appendChild(head);
       var modifierRow = document.createElement('div');modifierRow.className = 'tk-modifiers';modButtons = modsOrder.map(function (m) {return b(m, function () {mods = mods.indexOf(m) >= 0 ? mods.filter(function (x) {return x !== m;}) : mods.concat([m]);render();}, modifierRow);});panel.appendChild(modifierRow);
-      var quickRow = document.createElement('div');quickRow.className = 'tk-quick-combos';quickRow.setAttribute('aria-label', zh ? '常用组合键' : 'Quick control shortcuts');
+      var quickRow = document.createElement('div');quickRow.className = 'tk-quick-combos';quickRow.setAttribute('aria-label', zh ? '常用组合键' : 'Quick control shortcuts'); quickRowEl = quickRow;
       quickButtons = quickCombos.map(function (qc) {
         var btn = b(qc.label, function () { mods = []; fire({key: qc.key, modifiers: qc.modifiers.slice()}); render(); }, quickRow);
         btn.title = zh ? qc.titleZh : qc.titleEn;
@@ -148,7 +158,7 @@
       });
       panel.appendChild(quickRow);
       var categories = document.createElement('div');categories.className = 'tk-categories';
-      [['navigation', zh ? '导航' : 'Navigation'], ['function', zh ? '功能' : 'Function'], ['characters', zh ? '字符' : 'Characters']].forEach(function (g) {var tab = b(g[1], function () {group = g[0];Array.prototype.forEach.call(categories.children, function (child) {child.setAttribute('aria-pressed', String(child === tab));});render();}, categories);tab.setAttribute('aria-pressed', String(group === g[0]));});panel.appendChild(categories);
+      categoryButtons = [['navigation', zh ? '导航' : 'Navigation'], ['function', zh ? '功能' : 'Function'], ['characters', zh ? '字符' : 'Characters']].map(function (g) {var tab = b(g[1], function () {group = g[0];Array.prototype.forEach.call(categories.children, function (child) {child.setAttribute('aria-pressed', String(child === tab));});render();}, categories);tab.setAttribute('aria-pressed', String(group === g[0])); return tab;});panel.appendChild(categories);
       grid = document.createElement('div');grid.className = 'tk-grid';panel.appendChild(grid);feedback = document.createElement('div');feedback.className = 'tk-feedback';panel.appendChild(feedback);overlay.appendChild(panel);document.body.appendChild(overlay);
       overlay.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {e.preventDefault();close();}
@@ -166,10 +176,32 @@
     document.addEventListener('visibilitychange', visibility);
     function dispose() {generation++; clearInterval(timer); document.removeEventListener('visibilitychange', visibility); close();}
 
+    function setLanguage(nextZh) {
+      zh = !!nextZh;
+      button.textContent = T('Keys', '按键');
+      button.title = T('Open terminal keys', '打开终端按键');
+      drawNotice();
+      if (overlay) {
+        if (panelEl) panelEl.setAttribute('aria-label', zh ? '终端按键' : 'Terminal keys');
+        if (titleEl) titleEl.textContent = (zh ? '终端按键 ' : 'Terminal keys ') + getTarget();
+        if (closeBtnEl) closeBtnEl.textContent = zh ? '关闭' : 'Close';
+        if (quickRowEl) quickRowEl.setAttribute('aria-label', zh ? '常用组合键' : 'Quick control shortcuts');
+        quickButtons.forEach(function (btn, i) {
+          var qc = quickCombos[i];
+          if (!qc) return;
+          btn.title = zh ? qc.titleZh : qc.titleEn;
+          btn.setAttribute('aria-label', btn.title);
+        });
+        var catLabels = [zh ? '导航' : 'Navigation', zh ? '功能' : 'Function', zh ? '字符' : 'Characters'];
+        categoryButtons.forEach(function (tab, i) { if (catLabels[i]) tab.textContent = catLabels[i]; });
+        lastGridSig = '';
+        render();
+      }
+    }
     var timer = setInterval(function () {if (!button.isConnected) {dispose();return;} if (document.hidden) {mods = [];return;} if (getTarget() !== target) clearTarget(); if (!opts.canInput()) close(); if (button.offsetParent !== null || (notice.parentElement && notice.parentElement.offsetParent !== null)) refresh();}, 8000);
     Promise.resolve().then(function () {if (button.isConnected) refresh();});
     function sync(visible) {var changed = getTarget() !== target;if (changed) clearTarget();if (visible && opts.canInput() && changed) refresh();if (!visible || !opts.canInput()) {mods = []; close(); drawNotice();}}
-    return {open: open, key: function (event) {if (!usable()) return false;fire(event);return true;}, sync: sync, button: button, notice: notice, blocked: blocked, refresh: refresh, dispose: dispose,
+    return {open: open, key: function (event) {if (!usable()) return false;fire(event);return true;}, sync: sync, setLanguage: setLanguage, button: button, notice: notice, blocked: blocked, refresh: refresh, dispose: dispose,
       legacy: function (key) {if (blocked() || !opts.canInput()) return true;var event = cap && cap.legacy_events && cap.legacy_events[key];if (event) fire(event);else if (!cap) deliver({key: key, send_id: 'key-' + Date.now() + '-' + Math.random().toString(36).slice(2)}, key);return true;},
       digit: function (n) {if (blocked() || !opts.canInput() || !Number.isInteger(n) || n < 0 || n > 9) return;if (cap) fire({key: String(n), modifiers: []});else deliver({text: String(n), send_id: 'key-' + Date.now() + '-' + Math.random().toString(36).slice(2)}, String(n));}};
   }

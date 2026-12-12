@@ -112,7 +112,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
   const marker = "  if (document.readyState === 'loading')";
   assert.ok(source.includes(marker), 'web boot marker changed');
   const script = source.replace(marker, `
-    var realFetchShare = fetchShare, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions, realSetupSettings = setupSettings;
+    var realFetchShare = fetchShare, realFetchRemotes = fetchRemotes, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions, realSetupSettings = setupSettings;
     globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), syncSettings, renderCode, applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
       promptObservations, pendingPromptRecorded, reconcilePendingPrompts, reconcileUnconfirmedDraft, webPaneEchoConfirmed, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
@@ -135,13 +135,13 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       written: () => globalThis.__written,
       setupPin, agePin: () => { pinFetchedAt = 0; }, renderReply, approvalCard, pollOptions,
       setOpts: o => { lastOpts = o; },
-      fetchRemotes, switchServer, api, activeRemoteID: () => ACTIVE_REMOTE_ID, setToken: t => { token = t; },
+      fetchRemotes: p => { fetchRemotes = realFetchRemotes; return realFetchRemotes(p); }, switchServer, api, activeRemoteID: () => ACTIVE_REMOTE_ID, setToken: t => { token = t; },
       wbKey, composeNamespace, serverLabel, updateIdentity, renderSettingsRemotes, setShareOwner: () => { SHARE.known = true; SHARE.all = true; },
       openHQMatters, clampHQHubGeometry, prefillHQComposer, setPaneComposer: c => { paneComposer = c; },
       setPaneShown: () => { document.getElementById('pane').hidden = false; document.getElementById('chat').hidden = true; }};
     globalThis.__written = [];
     writePane = function (t) { globalThis.__written.push(t); };
-    fetchTheme = fetchShare = setupSettings = home = function () {};
+    fetchTheme = fetchShare = fetchRemotes = setupSettings = home = function () {};
     setTileMode = function (tile, mode) { tile.mode = mode; };
     ensureTerm = pollPane = pollChat = showChatLoader = showPaneLoader = pollOptions = resetPin = updateInputBar = updateEmpty = wbSave = function () {};
     setInterval = function () { return 1; }; clearInterval = function () {};
