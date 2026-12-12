@@ -250,9 +250,10 @@ class HQMemory: NSObject {
           try Self.validateGzipArchive(at: temp, limit: Self.limitBytes, minExpanded: Self.minExpandedBytes) {
             self.isCurrent(id)
           }
-          var committed = false
-          self.lock.lock()
-          if self.generation == id {
+          let committed: Bool = try {
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            guard self.generation == id else { return false }
             if fm.fileExists(atPath: dst.path) {
               _ = try fm.replaceItemAt(dst, withItemAt: temp)
             } else {
@@ -265,9 +266,8 @@ class HQMemory: NSObject {
               [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
               ofItemAtPath: dst.path
             )
-            committed = true
-          }
-          self.lock.unlock()
+            return true
+          }()
           guard committed else {
             reject("memory_copy_failed", "Download cancelled", nil)
             return

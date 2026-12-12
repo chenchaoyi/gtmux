@@ -65,19 +65,20 @@ data class WebPreviewRequest(
       require(sessionURL.startsWith("http://") || sessionURL.startsWith("https://"))
       require(baseURL.startsWith("http://") || baseURL.startsWith("https://"))
       require(url.startsWith("http://"))
+      WebPreviewPolicy.parseTargetPort(url)
       val rawBasePath = json.optString("basePath", "").ifBlank { Uri.parse(baseURL).encodedPath.orEmpty() }
       val trimmedBasePath = rawBasePath.trim().trimEnd('/')
       val basePath = if (trimmedBasePath.isEmpty() || trimmedBasePath == "/") "" else trimmedBasePath
-      val headers = mutableMapOf<String, String>()
+      val rawHeaderMap = LinkedHashMap<String, String>()
       val rawHeaders = json.optJSONObject("headers")
       if (rawHeaders != null) {
         val keys = rawHeaders.keys()
         while (keys.hasNext()) {
           val k = keys.next()
-          val v = rawHeaders.optString(k, "")
-          if (k.isNotBlank() && v.isNotBlank()) headers[k] = v
+          rawHeaderMap[k] = rawHeaders.optString(k, "")
         }
       }
+      val headers = WebPreviewPolicy.filterHeaders(rawHeaderMap)
       val title = json.optString("title", "")
       val lang = json.optString("lang", "en")
       val appearance = json.optString("appearance", "")
@@ -136,6 +137,7 @@ class WebPreviewActivity : ComponentActivity() {
   private lateinit var baseUri: Uri
   private var targetPort: Int = -1
   private lateinit var targetHostPort: String
+  private lateinit var displayTitle: String
   private var currentPath: String = "/"
   private var activeSessionID: String? = null
   private var desktopMode = false
@@ -174,10 +176,9 @@ class WebPreviewActivity : ComponentActivity() {
     request = input
     baseUri = Uri.parse(request.baseURL)
     val targetUri = Uri.parse(request.url)
-    targetPort = targetUri.port
-    val rawHost = targetUri.host ?: "127.0.0.1"
-    val formattedHost = if (rawHost.contains(":") && !rawHost.startsWith("[")) "[$rawHost]" else rawHost
-    targetHostPort = request.title.ifBlank { "$formattedHost:$targetPort" }
+    targetPort = WebPreviewPolicy.parseTargetPort(request.url)
+    targetHostPort = WebPreviewPolicy.formatHostPort(targetUri.host, targetPort)
+    displayTitle = WebPreviewPolicy.resolveDisplayTitle(request.title, targetHostPort)
     currentPath = buildPath(targetUri) ?: "/"
 
     val background = if (dark) Color.rgb(17, 17, 20) else Color.WHITE
@@ -230,7 +231,7 @@ class WebPreviewActivity : ComponentActivity() {
       setPadding(dp(4), dp(4), dp(4), dp(4))
     }
     titleView = TextView(this).apply {
-      text = targetHostPort
+      text = displayTitle
       setTextColor(foreground)
       textSize = 15f
       maxLines = 1

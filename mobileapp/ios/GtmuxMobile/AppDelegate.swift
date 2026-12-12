@@ -108,7 +108,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         if !ids.isEmpty {
           UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
         }
+        DispatchQueue.main.async {
+          RNCPushNotificationIOS.didReceiveRemoteNotification(userInfo, fetchCompletionHandler: completionHandler)
+        }
       }
+      return
     }
     RNCPushNotificationIOS.didReceiveRemoteNotification(userInfo, fetchCompletionHandler: completionHandler)
   }
@@ -147,8 +151,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         action: payload["actionIdentifier"] as? String ?? "",
         completion: completionHandler
       )
-      DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
         NotificationResponseCompletions.expire(token: completionToken)
+        self?.endResponseBackgroundTaskIfIdle()
       }
       NotificationResponseBuffer.enqueue(payload)
       if UIApplication.shared.applicationState == .background && self.responseBackgroundTask == .invalid {
@@ -177,6 +182,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
       }
       RNCPushNotificationIOS.didReceiveRemoteNotification(payload)
     }
+  }
+
+  func endResponseBackgroundTaskIfIdle() {
+    guard NotificationResponseCompletions.isEmpty else { return }
+    endResponseBackgroundTask()
   }
 
   private func endResponseBackgroundTask() {

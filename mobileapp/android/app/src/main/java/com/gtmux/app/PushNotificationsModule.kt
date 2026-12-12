@@ -34,7 +34,7 @@ class PushNotificationsModule(context: ReactApplicationContext) : ReactContextBa
     preferences.edit().putStringSet("names", owners).apply()
     val removed = previous - owners
     contextNotifications().activeNotifications
-      .filter { notification -> removed.any { notification.tag?.startsWith("$it/") == true } }
+      .filter { notification -> removed.any { PushNotificationsPolicy.shouldCancelForRemovedOwner(notification.tag, it) } }
       .forEach { contextNotifications().cancel(it.tag, it.id) }
     if (owners.isEmpty()) contextNotifications().cancelAll()
   }
@@ -199,7 +199,7 @@ class PushNotificationsModule(context: ReactApplicationContext) : ReactContextBa
     prefs.edit().remove(nonce).apply()
     return runCatching {
       val json = JSONObject(raw)
-      require(System.currentTimeMillis() - json.getLong("at") in 0..15 * 60 * 1000L)
+      require(PushNotificationsPolicy.isTapNonceFresh(json.getLong("at"), System.currentTimeMillis()))
       val owners = reactApplicationContext.getSharedPreferences("push-owners", Context.MODE_PRIVATE).getStringSet("names", emptySet()) ?: emptySet()
       val server = json.optString("server", "")
       val serverId = json.optString("serverId", "")

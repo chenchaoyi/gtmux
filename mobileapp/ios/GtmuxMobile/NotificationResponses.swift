@@ -58,6 +58,7 @@ class GtmuxNotificationResponses: RCTEventEmitter {
     NotificationResponseBuffer.acknowledge(id: identifier, action: action)
     DispatchQueue.main.async {
       NotificationResponseCompletions.finish(id: identifier, action: action)
+      (UIApplication.shared.delegate as? AppDelegate)?.endResponseBackgroundTaskIfIdle()
     }
   }
 

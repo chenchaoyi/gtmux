@@ -136,8 +136,10 @@ def verify_ios_installed(udid: str, transport: str, expected_version: str | None
     require(txt_res.returncode == 0 and BUNDLE_ID in txt_res.stdout,
             "Could not confirm com.gtmux.app on iOS device after install")
     if expected_version:
-        require(expected_version in txt_res.stdout,
-                f"Installed iOS listing did not confirm expected version {expected_version}")
+        require(
+            re.search(rf"(?<![0-9.]){re.escape(expected_version)}(?![0-9.])", txt_res.stdout) is not None,
+            f"Installed iOS listing did not confirm expected version {expected_version}",
+        )
     return expected_version or "verified"
 
 

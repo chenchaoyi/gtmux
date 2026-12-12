@@ -28,6 +28,7 @@ test-pbt: ## Run Go, Mobile, and Worker Property-Based Testing suites (standard 
 	cd mobileapp && npx jest --ci src/diag/pbt.test.ts src/screens/pendingChatEcho.pbt.test.ts src/ui/ansi.pbt.test.ts src/ui/markdown_security.pbt.test.ts src/ui/term.pbt.test.ts src/trace/mergeHistory.pbt.test.ts
 	cd relay-worker && node --experimental-strip-types --test test/pbt.spec.ts
 	cd tunnel-worker && npm run test:runtime -- test/pbt.spec.ts
+	cd download-worker && npm test
 
 test-pbt-deep: ## Run PBT suites with extended check and fuzz budgets
 	go test -race ./internal/advice ./internal/ansi ./internal/app ./internal/codexrpc ./internal/connect ./internal/diag ./internal/dispatch ./internal/events ./internal/hq ./internal/hqnudge ./internal/hqsurface ./internal/hqwake ./internal/hqworkspace ./internal/insights ./internal/knowledge ./internal/mine ./internal/prompt ./internal/resource ./internal/routing ./internal/server ./internal/state ./internal/transcript ./internal/usage -run 'TestPBT' -rapid.checks=2000
@@ -37,6 +38,7 @@ test-pbt-deep: ## Run PBT suites with extended check and fuzz budgets
 	cd mobileapp && FAST_CHECK_NUM_RUNS=500 npx jest --ci src/diag/pbt.test.ts src/screens/pendingChatEcho.pbt.test.ts src/ui/ansi.pbt.test.ts src/ui/markdown_security.pbt.test.ts src/ui/term.pbt.test.ts src/trace/mergeHistory.pbt.test.ts
 	cd relay-worker && node --experimental-strip-types --test test/pbt.spec.ts
 	cd tunnel-worker && npm run test:runtime -- test/pbt.spec.ts
+	cd download-worker && npm test
 
 cover: ## Run tests and print a coverage summary
 	go test -race -coverprofile=coverage.out ./...

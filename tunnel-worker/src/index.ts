@@ -33,6 +33,7 @@ export interface Env {
   DIRECT_SYNC_TOKEN?: string; // secret: what the ONE legacy Direct server presents to fetch its authfile
   DIRECT_ADMIN_TOKEN?: string; // secret: admin bearer for POST /direct/revoke (falls back to DIRECT_SYNC_TOKEN)
   DIRECT_DEVICES_PER_CODE?: string; // devices one code may mint accounts for (default 3)
+  DIRECT_IP_RPM?: string; // optional per-IP (/64 IPv6) sliding-window ceiling for Direct redeem/move (default 30/min)
 }
 
 const CF_API = "https://api.cloudflare.com/client/v4";
@@ -374,6 +375,54 @@ function parseIPv6Groups(s: string): number[] | null {
   const missing = 8 - left.length - right.length;
   if (missing < 1) return null;
   return [...left, ...new Array<number>(missing).fill(0), ...right];
+}
+
+export const DIRECT_RATE_WINDOW_MS = 60_000;
+export const DEFAULT_DIRECT_IP_RPM = 30;
+export const MAX_DIRECT_TRACKED_IPS = 4096;
+
+const directIPWindows = new Map<string, number[]>();
+
+export function resetDirectRateLimit(): void {
+  directIPWindows.clear();
+}
+
+export function parseDirectIPRPM(raw: string | undefined): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), 10_000) : DEFAULT_DIRECT_IP_RPM;
+}
+
+export function allowDirectIPRequest(ipKey: string, limit: number, nowMs: number): boolean {
+  if (limit <= 0) return false;
+  const cutoff = nowMs - DIRECT_RATE_WINDOW_MS;
+  let stamps = directIPWindows.get(ipKey);
+  if (stamps) {
+    let idx = 0;
+    while (idx < stamps.length && stamps[idx] <= cutoff) idx++;
+    if (idx > 0) stamps = stamps.slice(idx);
+  } else {
+    stamps = [];
+  }
+  if (stamps.length >= limit) {
+    // Refresh Map insertion order so active rate-limited callers stay at the MRU tail
+    // and cannot evade throttling when map saturation evicts the oldest entry.
+    directIPWindows.delete(ipKey);
+    directIPWindows.set(ipKey, stamps);
+    return false;
+  }
+  if (!directIPWindows.has(ipKey) && directIPWindows.size >= MAX_DIRECT_TRACKED_IPS) {
+    for (const [k, v] of directIPWindows) {
+      if (!v.length || v[v.length - 1] <= cutoff) directIPWindows.delete(k);
+    }
+    if (directIPWindows.size >= MAX_DIRECT_TRACKED_IPS) {
+      const oldest = directIPWindows.keys().next().value;
+      if (oldest !== undefined) directIPWindows.delete(oldest);
+    }
+  }
+  stamps.push(nowMs);
+  directIPWindows.delete(ipKey);
+  directIPWindows.set(ipKey, stamps);
+  return true;
 }
 
 // overCap returns a 429 Response when this IP's 24h new-tunnel count or the global

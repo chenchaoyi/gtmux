@@ -231,6 +231,44 @@ class DeliverMobilePackageTests(unittest.TestCase):
             with self.assertRaisesRegex(DeliveryError, "0700"):
                 handoff.deliver("ios", work, now=NOW)
 
+    def test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match(self):
+        def run_with_text(listing: str):
+            def fake_run(cmd, **_kwargs):
+                if cmd[-2:] == ["list", "--xml"]:
+                    return subprocess.CompletedProcess(cmd, 1, stdout=b"", stderr=b"unsupported")
+                if cmd[-1] == "-l":
+                    return subprocess.CompletedProcess(cmd, 0, stdout=listing, stderr="")
+                raise AssertionError(f"Unexpected command: {cmd}")
+            return fake_run
+
+        # Exact version surrounded by whitespace/quotes/parens passes.
+        self.assertEqual(
+            handoff.verify_ios_installed(
+                "UDID-1", "usb", "1.0.2",
+                run_cmd=run_with_text("com.gtmux.app - gtmux 1.0.2\n"),
+            ),
+            "1.0.2",
+        )
+        self.assertEqual(
+            handoff.verify_ios_installed(
+                "UDID-1", "usb", "1.0.2",
+                run_cmd=run_with_text('com.gtmux.app, "1.0.2", "gtmux"\n'),
+            ),
+            "1.0.2",
+        )
+
+        # Substring collisions with extra digits or dotted suffixes must be rejected.
+        for colliding in (
+            "com.gtmux.app - gtmux 1.0.208\n",
+            "com.gtmux.app - gtmux 11.0.2\n",
+            "com.gtmux.app - gtmux 1.0.2.1\n",
+        ):
+            with self.assertRaisesRegex(DeliveryError, "did not confirm expected version 1.0.2"):
+                handoff.verify_ios_installed(
+                    "UDID-1", "usb", "1.0.2",
+                    run_cmd=run_with_text(colliding),
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

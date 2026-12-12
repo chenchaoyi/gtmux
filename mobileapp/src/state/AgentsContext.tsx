@@ -150,6 +150,8 @@ export function AgentsProvider({
   serverIdRef.current = serverId;
   const onRevokedRef = useRef(onRevoked);
   onRevokedRef.current = onRevoked;
+  const onServerIdRef = useRef(onServerId);
+  onServerIdRef.current = onServerId;
   // When a read last succeeded (the idle check), how many refusals in a row there have
   // been, the one pending confirming read, and whether the revoke was already reported.
   const lastOk = useRef(Date.now());
@@ -481,16 +483,35 @@ export function AgentsProvider({
 
   // Backfill stable serverId for already-paired Macs once connected.
   const serverIdProbed = useRef(false);
+  const serverIdProbing = useRef(false);
+  const hasOnServerId = Boolean(onServerId);
   useEffect(() => {
     serverIdProbed.current = false;
+    serverIdProbing.current = false;
   }, [client]);
   useEffect(() => {
-    if (serverId || isGuest || conn !== 'live' || !onServerId || serverIdProbed.current) return;
-    serverIdProbed.current = true;
-    client.host?.().then(ans => {
-      if (ans?.ok && ans.info?.server_id) onServerId(ans.info.server_id);
-    }).catch(() => {});
-  }, [client, conn, isGuest, onServerId, serverId]);
+    if (serverId || isGuest || conn !== 'live' || !hasOnServerId || serverIdProbed.current || serverIdProbing.current) return;
+    const probe = client.host?.();
+    if (!probe) return;
+    let alive = true;
+    serverIdProbing.current = true;
+    probe
+      .then(ans => {
+        if (!alive || !mounted.current || clientRef.current !== client) return;
+        if (ans?.ok) {
+          serverIdProbed.current = true;
+          if (ans.info?.server_id) onServerIdRef.current?.(ans.info.server_id);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (clientRef.current === client) serverIdProbing.current = false;
+      });
+    return () => {
+      alive = false;
+      if (clientRef.current === client) serverIdProbing.current = false;
+    };
+  }, [client, conn, hasOnServerId, isGuest, serverId]);
 
   // Keep this Mac holding a CURRENT Live Activity push token, reacting IMMEDIATELY
   // to native token issuance/rotation AND activity dismissal, plus a periodic

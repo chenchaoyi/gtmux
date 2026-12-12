@@ -7,6 +7,7 @@ const mockClient = {
   agents: jest.fn(),
   addresses: jest.fn(),
   share: jest.fn(),
+  host: jest.fn(),
   registerActivityToken: jest.fn(),
   unregisterPush: jest.fn(),
 };
@@ -58,6 +59,7 @@ beforeEach(() => {
   mockClient.agents.mockResolvedValue([]);
   mockClient.addresses.mockResolvedValue({addresses: []});
   mockClient.share.mockResolvedValue({all: true, panes: []});
+  mockClient.host.mockResolvedValue({ok: false, status: 500});
   mockClient.unregisterPush.mockResolvedValue(true);
 });
 
@@ -166,6 +168,86 @@ test('SSE unsubscribes immediately on error, stops retrying after confirmed 401/
   });
   expect(latestCtx).toBe(snapshotRef);
   expect(consumerRenders).toBe(beforeParentRerender);
+
+  act(() => tree.unmount());
+});
+
+test('serverId host backfill guards unmount and retries after transient probe failures', async () => {
+  const onServerId = jest.fn();
+  let resolveSlow!: (v: any) => void;
+  mockClient.host.mockImplementationOnce(
+    () => new Promise(resolve => { resolveSlow = resolve; }),
+  );
+
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <AgentsProvider base="https://mac.example" token="tok" name="Mac" onServerId={onServerId}>
+        <React.Fragment />
+      </AgentsProvider>,
+    );
+  });
+  await flush();
+  act(() => {
+    streams[0].handlers.onOpen?.();
+  });
+  await flush();
+  expect(mockClient.host).toHaveBeenCalledTimes(1);
+
+  // Unmount while host() is still in flight; late resolution must never fire onServerId.
+  act(() => tree.unmount());
+  await act(async () => {
+    resolveSlow({ok: true, info: {server_id: 'srv-stale'}});
+    await Promise.resolve();
+  });
+  expect(onServerId).not.toHaveBeenCalled();
+
+  // Mount fresh provider: first host() fails transiently; reconnect must retry and latch on success.
+  mockClient.host
+    .mockRejectedValueOnce(new Error('network blip'))
+    .mockResolvedValueOnce({ok: true, info: {server_id: 'srv-fresh'}});
+
+  await act(async () => {
+    tree = renderer.create(
+      <AgentsProvider base="https://mac.example" token="tok" name="Mac" onServerId={onServerId}>
+        <React.Fragment />
+      </AgentsProvider>,
+    );
+  });
+  await flush();
+  act(() => {
+    streams[1].handlers.onOpen?.();
+  });
+  await flush();
+  expect(mockClient.host).toHaveBeenCalledTimes(2);
+  expect(onServerId).not.toHaveBeenCalled();
+
+  // Drop connection and recover: because the transient probe did not latch serverIdProbed, it retries.
+  act(() => {
+    streams[1].handlers.onError?.(502);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(3_000);
+  });
+  act(() => {
+    streams[2].handlers.onOpen?.();
+  });
+  await flush();
+  expect(mockClient.host).toHaveBeenCalledTimes(3);
+  expect(onServerId).toHaveBeenCalledWith('srv-fresh');
+
+  // Once ok is observed, another reconnect does not re-probe host().
+  act(() => {
+    streams[2].handlers.onError?.(502);
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(3_000);
+  });
+  act(() => {
+    streams[3].handlers.onOpen?.();
+  });
+  await flush();
+  expect(mockClient.host).toHaveBeenCalledTimes(3);
 
   act(() => tree.unmount());
 });

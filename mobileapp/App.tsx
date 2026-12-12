@@ -25,6 +25,7 @@ import {WindowMetricsProvider} from './src/ui/windowMetrics';
 import {WorkspaceSurface} from './src/ui/WorkspaceSurface';
 import {HingeProvider, useHingeState} from './src/duo/HingeContext';
 import {PushReplyMeta, PushTapMeta, setActiveNotificationTarget, setupPush} from './src/push';
+import {visibleNotificationPane} from './src/push/activeTarget';
 import {parsePaneDeepLink} from './src/push/deepLink';
 import {Debug} from './src/debug';
 import {DetailScreen} from './src/screens/DetailScreen';
@@ -393,10 +394,18 @@ export function openWorkspacePane(
 // WorkspacePushConsumer runs in WorkspaceSurface's headless background slot to consume
 // queued pane intents and push active-target state to native foreground suppression.
 // It renders null so no visual UI ever mounts outside SafeAreaProvider.
-function WorkspacePushConsumer({navRef, handoff}: {navRef: any; handoff: ReturnType<typeof usePaneIntent>}) {
+export function WorkspacePushConsumer({
+  navRef,
+  handoff,
+  inlineSplit = false,
+}: {
+  navRef: any;
+  handoff: ReturnType<typeof usePaneIntent>;
+  inlineSplit?: boolean;
+}) {
   const {agents} = useAgents();
   const {mac, activeUrl, lang} = useApp();
-  const {select, selection} = useWorkspace();
+  const {select, selection, inlineReaderVisible = false} = useWorkspace();
   const selectRef = useRef(select);
   selectRef.current = select;
   const activeUrlRef = useRef(activeUrl);
@@ -406,20 +415,50 @@ function WorkspacePushConsumer({navRef, handoff}: {navRef: any; handoff: ReturnT
   const langRef = useRef(lang);
   langRef.current = lang;
 
-  // Report the currently focused (server, pane) to native so iOS/Android suppress
-  // redundant system banners ONLY for the exact pane already open on screen.
+  const [activeRoute, setActiveRoute] = React.useState<{name?: string; params?: Record<string, unknown>}>(() => {
+    if (!navRef?.isReady?.()) return {};
+    const route = navRef.getCurrentRoute?.();
+    return route ? {name: route.name, params: route.params} : {};
+  });
+
   useEffect(() => {
-    const activePane =
-      selection?.kind === 'pane'
-        ? selection.agent.pane_id || selection.agent.session_id || ''
-        : selection?.kind === 'hq'
-        ? selection.agent.pane_id || ''
-        : '';
-    setActiveNotificationTarget(mac?.serverId ?? '', mac?.macName ?? mac?.name ?? '', activePane);
+    const syncRoute = () => {
+      if (!navRef?.isReady?.()) {
+        setActiveRoute(prev => (prev.name === undefined && prev.params === undefined ? prev : {}));
+        return;
+      }
+      const route = navRef.getCurrentRoute?.();
+      const next = route ? {name: route.name, params: route.params} : {};
+      setActiveRoute(prev => (prev.name === next.name && prev.params === next.params ? prev : next));
+    };
+    syncRoute();
+    const unsubReady = navRef?.addListener?.('ready', syncRoute);
+    const unsubState = navRef?.addListener?.('state', syncRoute);
+    return () => {
+      unsubReady?.();
+      unsubState?.();
+    };
+  }, [navRef]);
+
+  // Report the currently visible (server, pane) to native so iOS/Android suppress
+  // redundant system banners ONLY when that exact pane/HQ view is actually on screen.
+  useEffect(() => {
+    const activePane = visibleNotificationPane({
+      routeName: activeRoute.name,
+      routeParams: activeRoute.params,
+      inlineSplit,
+      inlineReaderVisible,
+      selection,
+    });
+    if (activePane) {
+      setActiveNotificationTarget(mac?.serverId ?? '', mac?.macName ?? mac?.name ?? '', activePane);
+    } else {
+      setActiveNotificationTarget('', '', '');
+    }
     return () => {
       setActiveNotificationTarget('', '', '');
     };
-  }, [mac?.serverId, mac?.macName, mac?.name, selection]);
+  }, [mac?.serverId, mac?.macName, mac?.name, activeRoute, inlineSplit, inlineReaderVisible, selection]);
 
   const handoffRef = useRef(handoff);
   handoffRef.current = handoff;
@@ -538,7 +577,7 @@ function Root() {
               : undefined
           }>
           <WorkspaceProvider mode={sizeClass} navigate={navigateSel} inlineSelection={inlineSplit} onInlineSelect={inlineSplit ? returnToWorkspace : undefined}>
-          <WorkspaceSurface background={<WorkspacePushConsumer navRef={navRef} handoff={paneIntent} />}>
+          <WorkspaceSurface background={<WorkspacePushConsumer navRef={navRef} handoff={paneIntent} inlineSplit={inlineSplit} />}>
           <SizeClassSync navRef={navRef} inlineSelection={inlineSplit} />
           <KeyCommandBridge navRef={navRef} />
           <UsageWidgetBridge />

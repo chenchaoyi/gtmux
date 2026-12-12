@@ -54,6 +54,10 @@ export function AgentAvatar({
   // The uri is built from the agent's NAME, so the Mac's hint (agent.icon) is watched too:
   // a hint that changed for the same agent is a new icon (MOBILE §2; %12, 2026-10-06).
   useEffect(() => {
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
     setTries(0);
     setErrored(false);
     setGaveUp(false);
@@ -70,11 +74,16 @@ export function AgentAvatar({
 
   const onError = () => {
     setErrored(true);
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
     if (tries >= RETRY_MS.length) {
       setGaveUp(true); // out of tries — the icon is unreachable, not slow
       return;
     }
     timer.current = setTimeout(() => {
+      timer.current = null;
       setErrored(false);
       setTries(n => n + 1);
     }, RETRY_MS[tries]);

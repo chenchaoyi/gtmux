@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1877 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1880 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4587 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3079 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4598 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3087 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -138,6 +138,14 @@
 | C2MW-006 | Calling close() while already closed does not steal focus back to lastFocus and lastFocus is cleared; throwing localStorage never produces unhandled exceptions on 401 or storage sync; scrollIdle timers are cleared on tile teardown/mode-switch/gate and a late callback returns safely when removed or non-term. |
 | C2MW-007 | Both setupCodeBox and storage token sync call fetchRemotes(false); composer.dispose() closes/retires both editor and activeCommandsSheet; setupKeyboard ignores shortcuts while .tk-backdrop exists; applyLanguagePref refreshes terminal-keys button/overlay labels and #pinned .pin-copy title/aria-label. |
 | C2MW-008 | Both summary types contain >= 14px SVG stroke chevron icons with list-style: none and ::-webkit-details-marker { display: none }; coarse/<=680px media query sets min-height: 44px on .kb-ws-btn/.kb-ws-mini-btn/.kb-ws-nav-item/.kb-ws-search-clear; .kb-ws-inspector on <=960px does not hardcode top: 48px over wrapped .kb-ws-bar; .kb-ws-search-wrap uses symmetric padding: 10px. |
+| C2MWK-001 | isTapNonceFresh returns true for ages in [-5m, 24h] with positive createdAtMs and false for ages >24h, future skew >5m, or createdAtMs <= 0; shouldCancelForRemovedOwner returns true for '<owner>/' prefixes and exact 'status:<owner>' tags while returning false for other owners, prefix-colliding names, and blank inputs. |
+| C2MWK-002 | Only case-insensitive authorization and x-gtmux-client headers survive filtering; any CR or LF character in header names or values throws IllegalArgumentException; ports outside 1..65535 (including absent -1, 0, and 65536) are rejected; canonical host:port formats IPv6 brackets cleanly and stays independent of custom displayTitle strings. |
+| C2MWK-003 | setActiveNotificationTarget receives the active pane/sessionId and server metadata ONLY when that pane or HQ screen is visible; Radar list views, SplitShell with showList=true, Panes, Settings, Servers, ManageMac, unready navigators, and unmount all clear suppression by calling setActiveNotificationTarget('', '', ''). |
+| C2MWK-004 | AgentsContext never invokes onServerId after unmount or client switch and retries client.host() after transient failure until an ok response latches serverIdProbed; ServersScreen.onPick catches the rejection without unhandled promise errors and alerts while mounted; AgentAvatar clears its pending retry timer when uri or agent.icon changes so the new icon stays at tries=0 and never inherits a stale bump. |
+| C2MWK-005 | All native source hardening invariants pass deterministically in Jest while full native compilation runs in iOS and Android platform CI. |
+| C2MWK-006 | Unauthenticated POST /direct/servers responds 200 directly from KV with 0 DO calls while authenticated POST /direct/servers forwards to DO with content-length/content-encoding stripped; invalid GET /direct/authfile and /direct/users return 401 (or 503 when unconfigured) with 0 DO calls while valid sync tokens reach DO; bursts exceeding DIRECT_IP_RPM on /direct/redeem or /direct/move return 429 with Retry-After: 60 before hitting DO, share one bucket across a /64 IPv6 prefix, isolate separate prefixes, and recover after the 60s window. |
+| C2MWK-007 | Mixed-case env hosts match lowercased request URLs while unlisted hosts still return 404; conditional GETs returning 304 or 412 perform 1 head() and 0 get() calls while unconditional GETs still perform 0 head() and 1 get(); SHA-256 mismatch returns 400 (0 writes) while generic R2 errors still return 503; every randomized Range/ETag/timestamp query returns the exact RFC status code and byte slice. |
+| C2MWK-008 | Exact version match returns '1.0.2'; prefix, suffix, and dotted-extension substring collisions raise DeliveryError. |
 | MER-005 | captureStdout returns the complete payload without blocking or losing bytes. |
 | CAR-001 | Text, bubble, markdown, activity/code/reader chrome and avatars use matching palette; transcript/bubble/expansion identity survives; actual terminal Live output remains on its dark terminal canvas |
 | CAR-002 | Only gtmux.themePref is used; overrides ignore system changes, system follows; saved choice survives; no per-chat preference or transport reset Compact and expanded composer keyboards resolve the same effective light/dark preference; no draft or send is changed. |

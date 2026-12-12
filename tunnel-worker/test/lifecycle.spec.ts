@@ -3,12 +3,14 @@ import { runInDurableObject, runDurableObjectAlarm } from "cloudflare:test";
 import { afterEach, expect, it, vi } from "vitest";
 import entry, { sweep, type CoordinatedEnv, type DirectRegistry, type StandardDevice } from "../src/entry.ts";
 import { REGISTRY_KEY, SERVERS_KEY } from "../src/direct.ts";
+import { resetDirectRateLimit } from "../src/index.ts";
 
 const bindings = env as unknown as CoordinatedEnv;
 const hostname = "gtmux-original.example.dev";
 const oldRecord = { tunnelId: "old-id", hostname, label: "original" };
 
 afterEach(() => {
+  resetDirectRateLimit();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -362,7 +364,7 @@ it("entry strips stale content-length and content-encoding headers when forwardi
     },
   } as unknown as CoordinatedEnv;
 
-  const emptyServers = await entry.fetch(new Request("https://control/direct/servers", {
+  const authServers = await entry.fetch(new Request("https://control/direct/servers", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -370,11 +372,11 @@ it("entry strips stale content-length and content-encoding headers when forwardi
       "Content-Encoding": "gzip",
       Authorization: "Bearer preserve-me",
     },
-    body: "",
+    body: JSON.stringify({ deviceId: "direct-device-0001", secret: "u:p" }),
   }), fakeEnv);
-  expect(emptyServers.status).toBe(200);
+  expect(authServers.status).toBe(200);
   expect(captured).toHaveLength(1);
-  expect(captured[0].body).toBe("{}");
+  expect(captured[0].body).toBe(JSON.stringify({ deviceId: "direct-device-0001", secret: "u:p" }));
   expect(captured[0].headers.get("content-length")).toBeNull();
   expect(captured[0].headers.get("content-encoding")).toBeNull();
   expect(captured[0].headers.get("authorization")).toBe("Bearer preserve-me");
@@ -442,4 +444,114 @@ it("entry rejects missing/malformed Bearer on direct GETs and invalid code/devic
   expect(missingServerMove.status).toBe(400);
 
   expect(doCalls).toBe(0);
+});
+
+it("entry offloads unauthenticated /direct/servers to KV, authenticates /direct/authfile at the edge, and rate-limits /direct/redeem and /direct/move per /64 IPv6 before hitting DO", async () => {
+  await bindings.DIRECT_CODES.put(SERVERS_KEY, JSON.stringify({
+    servers: [
+      { id: "la", url: "https://la.example.dev", accepting: true, sync: "sync-la-secret" },
+      { id: "vip", url: "https://vip.example.dev", codes: ["gtd-vip0000111122223333"], sync: "sync-vip-secret" },
+    ],
+  }));
+
+  let doCalls = 0;
+  const instrumentedEnv = {
+    ...bindings,
+    DIRECT_IP_RPM: "2",
+    DIRECT_REGISTRY: {
+      getByName: () => ({
+        fetch: async () => {
+          doCalls++;
+          return Response.json({ ok: true });
+        },
+      }),
+    },
+  } as unknown as CoordinatedEnv;
+
+  // 1. Unauthenticated POST /direct/servers serves directly from KV without waking DO.
+  const pubRes = await entry.fetch(new Request("https://control/direct/servers", {
+    method: "POST",
+    body: "",
+  }), instrumentedEnv);
+  expect(pubRes.status).toBe(200);
+  const pubBody = await pubRes.json() as { servers: { id: string }[]; current?: string };
+  expect(pubBody.servers.map(s => s.id)).toEqual(["la"]);
+  expect(pubBody.current).toBeUndefined();
+
+  // Code-filtered unauthenticated query also stays at the edge and reveals the reserved server.
+  const codeRes = await entry.fetch(new Request("https://control/direct/servers", {
+    method: "POST",
+    body: JSON.stringify({ code: "gtd-vip0000111122223333" }),
+  }), instrumentedEnv);
+  expect(codeRes.status).toBe(200);
+  const codeBody = await codeRes.json() as { servers: { id: string }[] };
+  expect(codeBody.servers.map(s => s.id)).toEqual(["la", "vip"]);
+  expect(doCalls).toBe(0);
+
+  // 2. Wrong Bearer tokens on /direct/authfile and /direct/users fail with 401 at the edge.
+  for (const path of ["/direct/authfile", "/direct/users"]) {
+    const wrong = await entry.fetch(new Request(`https://control${path}`, {
+      headers: { Authorization: "Bearer wrong-sync-token" },
+    }), instrumentedEnv);
+    expect(wrong.status).toBe(401);
+  }
+  expect(doCalls).toBe(0);
+
+  // Unconfigured sync (no DIRECT_SYNC_TOKEN and no server sync tokens) fails with 503 at the edge.
+  await bindings.DIRECT_CODES.delete(SERVERS_KEY);
+  const unconfiguredEnv = { ...instrumentedEnv, DIRECT_SYNC_TOKEN: "" } as unknown as CoordinatedEnv;
+  const unconfRes = await entry.fetch(new Request("https://control/direct/authfile", {
+    headers: { Authorization: "Bearer anything" },
+  }), unconfiguredEnv);
+  expect(unconfRes.status).toBe(503);
+  expect(doCalls).toBe(0);
+
+  // Valid per-server sync token passes the edge check and reaches DO.
+  await bindings.DIRECT_CODES.put(SERVERS_KEY, JSON.stringify({
+    servers: [{ id: "la", url: "https://la.example.dev", accepting: true, sync: "sync-la-secret" }],
+  }));
+  const validSync = await entry.fetch(new Request("https://control/direct/authfile", {
+    headers: { Authorization: "Bearer sync-la-secret" },
+  }), instrumentedEnv);
+  expect(validSync.status).toBe(200);
+  expect(doCalls).toBe(1);
+
+  // 3. Per-IP sliding-window rate limit on /direct/redeem and /direct/move collapses /64 IPv6
+  // and blocks bursts with 429 + Retry-After before hitting DIRECT_REGISTRY DO.
+  doCalls = 0;
+  const r1 = await entry.fetch(new Request("https://control/direct/redeem", {
+    method: "POST",
+    headers: { "CF-Connecting-IP": "2001:db8:cafe:0001::1" },
+    body: JSON.stringify({ code: "gtd-0123456789abcdef", deviceId: "direct-device-0001" }),
+  }), instrumentedEnv);
+  expect(r1.status).toBe(200);
+
+  const m1 = await entry.fetch(new Request("https://control/direct/move", {
+    method: "POST",
+    headers: { "CF-Connecting-IP": "2001:db8:cafe:0001:beef::2" },
+    body: JSON.stringify({ deviceId: "direct-device-0001", secret: "u:p", server: "la" }),
+  }), instrumentedEnv);
+  expect(m1.status).toBe(200);
+  expect(doCalls).toBe(2);
+
+  // Third request from the same /64 IPv6 prefix hits 429 at the edge without touching DO.
+  const limited = await entry.fetch(new Request("https://control/direct/redeem", {
+    method: "POST",
+    headers: { "CF-Connecting-IP": "2001:db8:cafe:0001:dead::3" },
+    body: JSON.stringify({ code: "gtd-0123456789abcdef", deviceId: "direct-device-0001" }),
+  }), instrumentedEnv);
+  expect(limited.status).toBe(429);
+  expect(limited.headers.get("Retry-After")).toBe("60");
+  expect(doCalls).toBe(2);
+
+  // A distinct /64 prefix still succeeds.
+  const otherPrefix = await entry.fetch(new Request("https://control/direct/move", {
+    method: "POST",
+    headers: { "CF-Connecting-IP": "2001:db8:cafe:0002::1" },
+    body: JSON.stringify({ deviceId: "direct-device-0001", secret: "u:p", server: "la" }),
+  }), instrumentedEnv);
+  expect(otherPrefix.status).toBe(200);
+  expect(doCalls).toBe(3);
+
+  await bindings.DIRECT_CODES.delete(SERVERS_KEY);
 });

@@ -212,7 +212,15 @@ export function ServersScreen({navigation}: {navigation?: any}) {
       navigation?.goBack?.(); // already connected → just dismiss
       return;
     }
-    await selectServer(url); // switching active remounts the radar (App key=url)
+    try {
+      await selectServer(url); // switching active remounts the radar (App key=url)
+    } catch {
+      if (!alive.current) return;
+      Alert.alert(
+        lang === 'zh' ? '无法切换服务器' : "Couldn't switch server",
+        lang === 'zh' ? '请稍后重试。' : 'Please try again.',
+      );
+    }
   };
 
   // The device-wide switch or both alert kinds are off: every bell is moot until they're

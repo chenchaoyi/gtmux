@@ -26,6 +26,7 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
   private let headers: [String: String]
   private let initialTargetURL: URL
   private let targetHostPort: String
+  private let displayTitle: String
   private let targetPort: Int
   private let zh: Bool
   private let appearance: String
@@ -118,8 +119,10 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     self.headers = filtered
     self.initialTargetURL = target
     self.targetPort = port
+    let canonicalHostPort = Self.formatHostPort(target.host, port)
+    self.targetHostPort = canonicalHostPort
     let rawTitle = (request["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    self.targetHostPort = rawTitle.isEmpty ? Self.formatHostPort(target.host, port) : rawTitle
+    self.displayTitle = rawTitle.isEmpty ? canonicalHostPort : rawTitle
     self.zh = (request["lang"] as? String) == "zh"
     self.appearance = (request["appearance"] as? String) ?? ""
     self.currentTargetPath = initialPath
@@ -168,7 +171,7 @@ final class WebPreviewController: UIViewController, WKNavigationDelegate, WKUIDe
     titleLabel.textColor = .label
     titleLabel.lineBreakMode = .byTruncatingMiddle
     titleLabel.textAlignment = .center
-    titleLabel.text = targetHostPort
+    titleLabel.text = displayTitle
 
     subtitleLabel.font = .preferredFont(forTextStyle: .caption2)
     subtitleLabel.textColor = .secondaryLabel

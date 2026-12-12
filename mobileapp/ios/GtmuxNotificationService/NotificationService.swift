@@ -2,6 +2,7 @@
 // attaches a status + agent-brand badge strip:
 // waiting = red rounded square + two vertical bars (#EF4444),
 // error = amber rounded square + exclamation mark (#F59E0B),
+// hq-highlight = cyan rounded square + four-point spark (#06B6D4),
 // done = green circle + check (#22C55E).
 // When `agentKey` is present and matches a bundled UsageAgent-<key> icon, composites
 // the agent icon in the leading square with the status badge pip in the bottom-right.
@@ -60,6 +61,24 @@ class NotificationService: UNNotificationServiceExtension {
             UIBezierPath(roundedRect: CGRect(x: rect.midX - bw / 2, y: rect.minY + rect.height * 0.20, width: bw, height: bh), cornerRadius: bw / 2).fill()
             let dot = rect.width * 0.15
             UIBezierPath(ovalIn: CGRect(x: rect.midX - dot / 2, y: rect.minY + rect.height * 0.64, width: dot, height: dot)).fill()
+        case "hq-highlight":
+            // Cyan rounded square + crisp four-point star matching Android PushNotificationsPolicy (#06B6D4).
+            UIColor(red: 0x06 / 255, green: 0xB6 / 255, blue: 0xD4 / 255, alpha: 1).setFill()
+            UIBezierPath(roundedRect: rect, cornerRadius: g * 0.26).fill()
+            let spark = UIBezierPath()
+            let cx = rect.midX, cy = rect.midY
+            let outer = g * 0.30, inner = g * 0.11
+            spark.move(to: CGPoint(x: cx, y: cy - outer))
+            spark.addLine(to: CGPoint(x: cx + inner, y: cy - inner))
+            spark.addLine(to: CGPoint(x: cx + outer, y: cy))
+            spark.addLine(to: CGPoint(x: cx + inner, y: cy + inner))
+            spark.addLine(to: CGPoint(x: cx, y: cy + outer))
+            spark.addLine(to: CGPoint(x: cx - inner, y: cy + inner))
+            spark.addLine(to: CGPoint(x: cx - outer, y: cy))
+            spark.addLine(to: CGPoint(x: cx - inner, y: cy - inner))
+            spark.close()
+            UIColor.white.setFill()
+            spark.fill()
         default:
             UIColor(red: 0x22 / 255, green: 0xC5 / 255, blue: 0x5E / 255, alpha: 1).setFill()
             UIBezierPath(ovalIn: rect).fill()
@@ -76,7 +95,7 @@ class NotificationService: UNNotificationServiceExtension {
     }
 
     static func badgeImage(kind: String, agentKey: String = "") -> URL? {
-        let normalizedKind = (kind == "waiting" || kind == "error") ? kind : "done"
+        let normalizedKind = (kind == "waiting" || kind == "error" || kind == "hq-highlight") ? kind : "done"
         let h: CGFloat = 160
         let s: CGFloat = h * 8
         let bundle = Bundle(for: NotificationService.self)

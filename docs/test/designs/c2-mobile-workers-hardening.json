@@ -1,0 +1,104 @@
+{
+  "id": "c2-mobile-workers-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-12",
+    "decision": "Approve C2 mobile, workers, and delivery script hardening test design (C2MWK-001 through C2MWK-008) covering Android push retention/cancellation policy, Android web preview validation policy, mobile foreground push suppression visibility gating, RN lifecycle/error/timer reliability, iOS/Android native contract invariants, tunnel-worker stateless Direct offload and per-IP sliding-window rate limiting, download-worker case-insensitive hosts / head-first conditional GET / 400 checksum mismatch / randomized precondition checks, and deliver-mobile-package boundary-anchored version matching before modifying any test code",
+    "notes": "Self-reviewed by the agent implementation owner prior to editing tests (not independent user or peer approval). Local verification runs Jest/tsc/eslint, Node & workerd worker suites, Python unittest suites, and design/comment gates; native Xcode/Gradle compilation and Android JUnit execution run in platform CI workflows."
+  },
+  "cases": [
+    {
+      "id": "C2MWK-001",
+      "layer": "L1",
+      "description": "Android PushNotificationsPolicy accepts tap/reply nonces up to 24h old with -5m NTP clock skew tolerance and cancels both alert and ongoing status notifications for muted or removed server owners",
+      "setup": "Invoke PushNotificationsPolicy pure Kotlin helpers in Android unit tests with synthetic timestamps spanning negative skew, 0ms, 15m, 24h, >24h, >5m future skew, and non-positive values, plus notification tags for alerts ('<owner>/<kind>/<pane>'), ongoing status cards ('status:<owner>'), and unrelated servers.",
+      "action": "Call PushNotificationsPolicy.isTapNonceFresh(createdAtMs, nowMs) across boundary ages and skews; call PushNotificationsPolicy.shouldCancelForRemovedOwner(tag, owner) across alert tags, status tags, blank tags/owners, and other servers.",
+      "expected": "isTapNonceFresh returns true for ages in [-5m, 24h] with positive createdAtMs and false for ages >24h, future skew >5m, or createdAtMs <= 0; shouldCancelForRemovedOwner returns true for '<owner>/' prefixes and exact 'status:<owner>' tags while returning false for other owners, prefix-colliding names, and blank inputs.",
+      "planned_files": [
+        "mobileapp/android/app/src/test/java/com/gtmux/app/PushNotificationsPolicyTest.kt"
+      ]
+    },
+    {
+      "id": "C2MWK-002",
+      "layer": "L1",
+      "description": "Android WebPreviewPolicy enforces iOS header allowlist, rejects CR/LF header injection, validates target port in 1..65535, and separates canonical targetHostPort from UI displayTitle",
+      "setup": "Construct synthetic header maps (including Authorization, X-Gtmux-Client, disallowed Cookie/X-Evil headers, and CR/LF-injected values), target HTTP URLs with IPv4/localhost/IPv6/missing/out-of-range ports, and optional custom UI titles.",
+      "action": "Invoke WebPreviewPolicy.filterHeaders, WebPreviewPolicy.parseTargetPort, WebPreviewPolicy.formatHostPort, and WebPreviewPolicy.resolveDisplayTitle across valid, boundary, and malformed inputs.",
+      "expected": "Only case-insensitive authorization and x-gtmux-client headers survive filtering; any CR or LF character in header names or values throws IllegalArgumentException; ports outside 1..65535 (including absent -1, 0, and 65536) are rejected; canonical host:port formats IPv6 brackets cleanly and stays independent of custom displayTitle strings.",
+      "planned_files": [
+        "mobileapp/android/app/src/test/java/com/gtmux/app/WebPreviewPolicyTest.kt"
+      ]
+    },
+    {
+      "id": "C2MWK-003",
+      "layer": "L2",
+      "description": "Mobile foreground push suppression reports an active (server, pane) target only when the selected pane or HQ view is actually visible on screen and clears suppression on Radar lists and secondary stack screens",
+      "setup": "Mount WorkspacePushConsumer with controlled navigation container routes (Radar, Detail, HQ, Panes, Settings, Servers, ManageMac), inlineSplit flags, SplitShell reader-visibility state, and Workspace selection values in Jest.",
+      "action": "Evaluate visibleNotificationPane and render WorkspacePushConsumer across transitions between Radar list (compact stack and SplitShell with showList=true), visible Detail/HQ reader (compact Detail/HQ route and regular/compact SplitShell with readerVisible=true), pushed neighbor Detail, and overlay/stack screens (Settings, Servers, ManageMac), then unmount.",
+      "expected": "setActiveNotificationTarget receives the active pane/sessionId and server metadata ONLY when that pane or HQ screen is visible; Radar list views, SplitShell with showList=true, Panes, Settings, Servers, ManageMac, unready navigators, and unmount all clear suppression by calling setActiveNotificationTarget('', '', '').",
+      "planned_files": [
+        "mobileapp/src/push/activeTarget.test.tsx"
+      ]
+    },
+    {
+      "id": "C2MWK-004",
+      "layer": "L2",
+      "description": "Mobile RN reliability guards serverId backfill unmount/retry in AgentsContext, catches selectServer rejections in ServersScreen.onPick, and cancels pending retry timers in AgentAvatar on icon/URI change",
+      "setup": "Configure Jest test harnesses for AgentsContext (with controllable client.host() promises and client switches/unmount), ServersScreen (with rejecting selectServer mock and Alert spy), and AgentAvatar (with fake timers and failing/changing icon hints).",
+      "action": "Reject or resolve client.host() after unmount or client switch and after transient failure followed by reconnect; tap a server row in ServersScreen whose selectServer rejects; fail an AgentAvatar load to arm a retry timer, switch agent/icon before the timer fires, and advance fake timers.",
+      "expected": "AgentsContext never invokes onServerId after unmount or client switch and retries client.host() after transient failure until an ok response latches serverIdProbed; ServersScreen.onPick catches the rejection without unhandled promise errors and alerts while mounted; AgentAvatar clears its pending retry timer when uri or agent.icon changes so the new icon stays at tries=0 and never inherits a stale bump.",
+      "planned_files": [
+        "mobileapp/src/state/AgentsContext.hardening.test.tsx",
+        "mobileapp/src/screens/ServersScreen.test.tsx",
+        "mobileapp/src/ui/AgentAvatar.test.tsx"
+      ]
+    },
+    {
+      "id": "C2MWK-005",
+      "layer": "L1",
+      "description": "iOS and Android native hardening invariants hold across HQMemory lock defer, NotificationService hq-highlight badge, WebPreviewController displayTitle separation, AppDelegate dismissPane completion chaining and background task drain, and AndroidManifest fontScale|density configChanges",
+      "setup": "Read the iOS Swift native sources (HQMemory.swift, NotificationService.swift, WebPreviewController.swift, AppDelegate.swift, NotificationResponses.swift, NotificationResponsePayload.swift) and AndroidManifest.xml in a deterministic Jest contract test.",
+      "action": "Assert that HQMemory.swift unlocks self.lock via defer around replaceItemAt/moveItem, NotificationService.swift handles hq-highlight with cyan #06B6D4 instead of falling through to done, WebPreviewController.swift separates displayTitle from canonical targetHostPort for POST /api/preview/sessions and Copy URL, AppDelegate.swift chains RNCPushNotificationIOS completion after dismissPane removal and exposes idle background task cleanup called from NotificationResponses.acknowledge, and AndroidManifest.xml declares fontScale|density on DocumentActivity and WebPreviewActivity.",
+      "expected": "All native source hardening invariants pass deterministically in Jest while full native compilation runs in iOS and Android platform CI.",
+      "planned_files": [
+        "mobileapp/src/reliability/C2MobileNativeHardening.test.ts"
+      ]
+    },
+    {
+      "id": "C2MWK-006",
+      "layer": "L2",
+      "description": "tunnel-worker offloads unauthenticated POST /direct/servers to KV, authenticates GET /direct/authfile and /direct/users sync tokens at the edge, and enforces per-IP /64 IPv6 sliding-window rate limits on POST /direct/redeem and POST /direct/move before entering DirectRegistry DO",
+      "setup": "Configure tunnel-worker unit fixtures (src/index.test.ts) and workerd entry/DO fixtures (test/lifecycle.spec.ts) with an instrumented DIRECT_REGISTRY stub, KV servers:v1 entries (including per-server sync tokens and code-restricted servers), DIRECT_SYNC_TOKEN, and synthetic IPv4/IPv6 client addresses.",
+      "action": "Send unauthenticated and authenticated POST /direct/servers (with stale framing headers on authenticated calls); send GET /direct/authfile and /direct/users with wrong tokens, unconfigured sync, valid DIRECT_SYNC_TOKEN, and per-server sync tokens; burst POST /direct/redeem and POST /direct/move from rotating IPv6 addresses in the same /64 and from a separate /64, and exercise allowDirectIPRequest sliding-window expiry and MRU eviction.",
+      "expected": "Unauthenticated POST /direct/servers responds 200 directly from KV with 0 DO calls while authenticated POST /direct/servers forwards to DO with content-length/content-encoding stripped; invalid GET /direct/authfile and /direct/users return 401 (or 503 when unconfigured) with 0 DO calls while valid sync tokens reach DO; bursts exceeding DIRECT_IP_RPM on /direct/redeem or /direct/move return 429 with Retry-After: 60 before hitting DO, share one bucket across a /64 IPv6 prefix, isolate separate prefixes, and recover after the 60s window.",
+      "planned_files": [
+        "tunnel-worker/src/index.test.ts",
+        "tunnel-worker/test/lifecycle.spec.ts"
+      ]
+    },
+    {
+      "id": "C2MWK-007",
+      "layer": "L2",
+      "description": "download-worker lowercases host allowlists, serves conditional GET without Range via head() before get(), maps SHA-256 checksum mismatches in immutablePut to HTTP 400, and preserves Range/ETag precondition invariants across randomized requests",
+      "setup": "Instantiate download-worker createHandler with mixed-case PUBLISH_HOSTS/DOWNLOAD_HOSTS, an instrumented R2 Bucket counting head()/get() calls and throwing checksum vs generic storage errors, and a deterministic PRNG over uploaded artifacts.",
+      "action": "Publish and fetch against mixed-case host configs; issue conditional GETs (If-None-Match, If-Modified-Since, If-Match, If-Unmodified-Since) without Range; upload an artifact with a mismatched X-Artifact-SHA256 and simulate a non-checksum R2 failure; run randomized Range, weak/strong ETag, If-Range, and timestamp precondition queries.",
+      "expected": "Mixed-case env hosts match lowercased request URLs while unlisted hosts still return 404; conditional GETs returning 304 or 412 perform 1 head() and 0 get() calls while unconditional GETs still perform 0 head() and 1 get(); SHA-256 mismatch returns 400 (0 writes) while generic R2 errors still return 503; every randomized Range/ETag/timestamp query returns the exact RFC status code and byte slice.",
+      "planned_files": [
+        "download-worker/test/service.test.mjs"
+      ]
+    },
+    {
+      "id": "C2MWK-008",
+      "layer": "L1",
+      "description": "deliver-mobile-package.py verifies iOS text-listing fallback versions with boundary-anchored regex rather than loose substring matching",
+      "setup": "Invoke deliver-mobile-package.verify_ios_installed with XML listing falling back to ideviceinstaller -l text output containing com.gtmux.app alongside exact and colliding version strings.",
+      "action": "Test expected_version='1.0.2' against exact listing 'com.gtmux.app - gtmux 1.0.2' and against colliding listings 'com.gtmux.app - gtmux 1.0.208', 'com.gtmux.app - gtmux 11.0.2', and 'com.gtmux.app - gtmux 1.0.2.1'.",
+      "expected": "Exact version match returns '1.0.2'; prefix, suffix, and dotted-extension substring collisions raise DeliveryError.",
+      "planned_files": [
+        "mobileapp/scripts/deliver_mobile_package_test.py"
+      ]
+    }
+  ],
+  "seal": "3da4bba92902676011c1994879c1e26f631b54b74cf9c06006f461ff42dd84bb"
+}

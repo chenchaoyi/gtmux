@@ -184,3 +184,34 @@ test('Android uses the authenticated image-source array path; iOS keeps its exis
     act(() => ios.unmount());
   } finally {Object.defineProperty(Platform, 'OS', {configurable: true, value: platform});}
 });
+
+test('switching agent or icon hint clears any in-flight retry timer from the previous icon', () => {
+  jest.useFakeTimers();
+  const clearSpy = jest.spyOn(globalThis, 'clearTimeout');
+  const tree = mount(withIcon);
+  fail(tree);
+  expect(monograms(tree).length).toBeGreaterThan(0);
+
+  // Switch to a new agent before the 800ms retry fires.
+  const nextAgent = {agent: 'Codex', icon: '/x/codex.png'} as Agent;
+  act(() => {
+    tree.update(<AgentAvatar agent={nextAgent} size={40} radius={10} bg="#fff" fg="#000" />);
+  });
+  expect(clearSpy).toHaveBeenCalled();
+  expect(images(tree)).toHaveLength(1);
+  expect(images(tree)[0].props.source).toEqual(
+    Platform.OS === 'android'
+      ? [{uri: 'https://mac/api/icon?agent=Codex', headers: {Authorization: 'Bearer synthetic'}}]
+      : {uri: 'https://mac/api/icon?agent=Codex', headers: {Authorization: 'Bearer synthetic'}},
+  );
+
+  // Advancing past the old 800ms timer must not remount or bump tries on the new image.
+  const imgBefore = images(tree)[0];
+  act(() => {
+    jest.advanceTimersByTime(1000);
+  });
+  expect(images(tree)).toHaveLength(1);
+  expect(images(tree)[0]).toBe(imgBefore);
+  act(() => tree.unmount());
+  jest.useRealTimers();
+});

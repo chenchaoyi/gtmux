@@ -4,11 +4,22 @@ import {
   DIRECT_CODE_RE,
   DIRECT_DEVICE_ID_RE,
   REGISTRY_KEY,
+  loadServers,
+  offered,
   sameSecret,
+  serverByToken,
   type Account,
   type Registry,
 } from "./direct.ts";
-import worker, { reconcileActiveCount, reapDevice, type Env, type TunnelRecord } from "./index.ts";
+import worker, {
+  allowDirectIPRequest,
+  normalizeClientIP,
+  parseDirectIPRPM,
+  reconcileActiveCount,
+  reapDevice,
+  type Env,
+  type TunnelRecord,
+} from "./index.ts";
 
 export interface CoordinatedEnv extends Env {
   STANDARD_DEVICES: DurableObjectNamespace<StandardDevice>;
@@ -254,6 +265,15 @@ export default {
       if (!got.trim()) {
         return Response.json({ error: "unauthorized" }, { status: 401 });
       }
+      // Validate sync token at the stateless edge before waking or locking the global DO.
+      const servers = await loadServers(env.DIRECT_CODES, env.DIRECT_URL);
+      const id = serverByToken(servers, got, env.DIRECT_SYNC_TOKEN);
+      if (!id) {
+        if (!env.DIRECT_SYNC_TOKEN && !servers.some(s => s.sync)) {
+          return Response.json({ error: "direct sync not configured" }, { status: 503 });
+        }
+        return Response.json({ error: "unauthorized" }, { status: 401 });
+      }
       try {
         return await env.DIRECT_REGISTRY.getByName(REGISTRY_KEY).fetch(req);
       } catch {
@@ -268,6 +288,16 @@ export default {
         const got = auth.startsWith("Bearer ") ? auth.slice(7) : "";
         if (!got || !sameSecret(got, expected)) return Response.json({ error: "unauthorized" }, { status: 401 });
       }
+      if (path === "/direct/redeem" || path === "/direct/move") {
+        const rpm = parseDirectIPRPM(env.DIRECT_IP_RPM);
+        const clientIP = normalizeClientIP(req.headers.get("CF-Connecting-IP") || "unknown");
+        if (!allowDirectIPRequest(clientIP, rpm, Date.now())) {
+          return new Response(JSON.stringify({ error: "rate limited" }), {
+            status: 429,
+            headers: { "Content-Type": "application/json", "Retry-After": "60" },
+          });
+        }
+      }
       let body: string;
       let parsed: Record<string, unknown>;
       try {
@@ -276,6 +306,19 @@ export default {
         body = JSON.stringify(parsed);
       } catch (error) {
         return Response.json({ error: "bad request" }, { status: jsonBodyStatus(error) });
+      }
+      // Unauthenticated server list queries do not touch account state; serve directly from KV at the edge.
+      if (path === "/direct/servers") {
+        if ([parsed.code, parsed.deviceId, parsed.secret].some(v => v !== undefined && typeof v !== "string")) {
+          return Response.json({ error: "bad request" }, { status: 400 });
+        }
+        const deviceId = typeof parsed.deviceId === "string" ? parsed.deviceId.trim() : "";
+        const secret = typeof parsed.secret === "string" ? parsed.secret : "";
+        if (!deviceId || !secret) {
+          const servers = await loadServers(env.DIRECT_CODES, env.DIRECT_URL);
+          const code = typeof parsed.code === "string" ? parsed.code.trim() : "";
+          return Response.json({ servers: offered(servers, code) });
+        }
       }
       // Pre-validate Direct redeem/move/revoke inputs at the stateless edge before
       // waking or queueing on the global DIRECT_REGISTRY Durable Object.
