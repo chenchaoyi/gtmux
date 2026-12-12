@@ -84099,7 +84099,7 @@
           "name": "HQMemory unlocks self.lock via defer around throwing replaceItemAt and moveItem calls",
           "dynamic": false,
           "layer": "L1",
-          "design": "C2MWK-005"
+          "design": "C2MWK-005,C2LA-001"
         },
         {
           "id": "MAP-d3d61f12b728",
@@ -84108,7 +84108,7 @@
           "name": "iOS NotificationService handles hq-highlight explicitly with cyan badge instead of done fallback",
           "dynamic": false,
           "layer": "L1",
-          "design": "C2MWK-005"
+          "design": "C2MWK-005,C2LA-001"
         },
         {
           "id": "MAP-a27090ae7565",
@@ -84117,7 +84117,7 @@
           "name": "iOS WebPreviewController separates displayTitle from canonical targetHostPort",
           "dynamic": false,
           "layer": "L1",
-          "design": "C2MWK-005"
+          "design": "C2MWK-005,C2LA-001"
         },
         {
           "id": "MAP-0e91dd26b2c5",
@@ -84126,7 +84126,7 @@
           "name": "iOS AppDelegate chains dismissPane removal before fetchCompletionHandler and ends background task on drain",
           "dynamic": false,
           "layer": "L1",
-          "design": "C2MWK-005"
+          "design": "C2MWK-005,C2LA-001"
         },
         {
           "id": "MAP-56da5dd88083",
@@ -84135,10 +84135,19 @@
           "name": "AndroidManifest declares fontScale and density configChanges on DocumentActivity and WebPreviewActivity",
           "dynamic": false,
           "layer": "L1",
-          "design": "C2MWK-005"
+          "design": "C2MWK-005,C2LA-001"
+        },
+        {
+          "id": "MAP-5281a226277f",
+          "line": 60,
+          "kind": "reviewed-selector",
+          "name": "iOS LiveActivityCoordinator matches strictly by serverId when both sides present and replaces legacy empty-serverId cards",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "C2MWK-005,C2LA-001"
         }
       ],
-      "sha256": "b189900cb0028852114ad5f9c049a80b45033d2e36f65e4ca519dc31a7022726"
+      "sha256": "a365d216e1b118c0b2f92c506c4b8ca905c1ebffa80eaed7111caa60f97f0573"
     },
     "internal/app/c2_hq_hardening_test.go": {
       "layer": "L2",
