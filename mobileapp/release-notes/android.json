@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.257",
+    "en": [
+      "Android HQ highlight notifications & smoother sheets: Android now accepts and routes HQ highlight pushes directly to the target matter or proposal, Demo Mode unlocks full Session Insights exploration, keyboard and safe-area spacing stay clean in calibration and chat views, and hardware Back unwinds open sheets cleanly.",
+      "Cross-surface privacy, Vault, and workspace hardening: encrypted Vault items guard invalid actions across Mobile/Web/macOS, Insights reviews discard stale filter or server-switch races, and Session Insights redacts project names and friction details before coaching reviews."
+    ],
+    "zh": [
+      "Android HQ 精选通知与弹层体验升级：Android 端支持接收并直达 HQ 精选摘要通知对应事项或建议，演示模式开放完整会话洞察体验，修复校准表单与聊天底部安全区重复留白，物理返回键按层级逐层收起弹层。",
+      "全端隐私、密库与工作区加固：移动端 / Web / macOS 统一收紧加密密库条目操作边界，消除洞察复盘切筛与切服竞态，会话洞察复盘前对项目名与摩擦明细全字段脱敏。"
+    ]
+  },
+  {
     "version": "1.0.256",
     "en": [
       "Smoother HQ Calibration & Insights across Mobile, Web, and macOS: fixed background refetch loops in Mobile Calibration and Insights, fixed Web omission refresh and narrow-screen layout, added review-level \"Discuss with HQ\" on Mobile, unified Auto / Active / Quiet labels, and added clear notices when preserving existing drafts.",
