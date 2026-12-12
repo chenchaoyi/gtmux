@@ -1,0 +1,102 @@
+{
+  "id": "c2-macos-web-hardening",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent self-review (not independent human approval)",
+    "date": "2026-12-12",
+    "decision": "Approve C2 macOS and Web security/concurrency/UX hardening test design (C2MW-001 through C2MW-008) before test implementation",
+    "notes": "Covers P0 RemoteServersStore AppleScript/shell injection validation and gtmuxBin escaping, P1 async URLSession fetchRemoteOptions and remoteAgentsGeneration ordering, P1 thread-safe CoreGraphics NotificationManager attachment rendering and temp PNG cleanup, P2 macOS UI-CRAFT/onChange/HQResourceStore/Screenshot/AppDelegate/PaneBrowser/LocalWorkspace/HQUsageNavigation fixes, P1 Web multi-server/gate/compose/focus/localStorage/scrollIdle fixes, and P2 Web polish plus UI-CRAFT disclosure chevrons and responsive KB workspace rules."
+  },
+  "cases": [
+    {
+      "id": "C2MW-001",
+      "layer": "L1",
+      "description": "macOS RemoteServersStore strictly validates paneID (^%[0-9]+$) and remote URL (http/https without ASCII control chars), single-quote shell-escapes resolved gtmuxBin, and builds osascript argv invocations using on run argv without interpolating commands into AppleScript source",
+      "setup": "macOS unit test calling RemoteServersStore.isValidPaneID, isValidRemoteURL, attachCommand, and osascriptArguments with valid, quoted-path, and adversarial injection inputs.",
+      "action": "Invoke validation, attachCommand with default and custom gtmuxBin paths containing spaces/quotes, and osascriptArguments for iTerm and Terminal.",
+      "expected": "Invalid paneIDs (non-%digits, newlines, shell metacharacters) and control-char or non-http(s) URLs return nil; valid inputs return single-quote escaped commands including gtmuxBin; osascriptArguments passes static 'on run argv' script and supplies the command after '--' with no untrusted string inside the script source.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/C2MacOSHardeningTests.swift"
+      ]
+    },
+    {
+      "id": "C2MW-002",
+      "layer": "L1",
+      "description": "macOS RemoteServersStore uses async URLSession.data(for:) in fetchRemoteOptions without blocking cooperative threads and guards refreshSelectedRemoteAgents with a monotonic remoteAgentsGeneration counter",
+      "setup": "RemoteServersStore unit test with injectable async agent/options fetchers where an older refresh resolves after a newer refresh on the same or switched remote.",
+      "action": "Trigger two overlapping refreshSelectedRemoteAgents calls where call 1 completes after call 2, and await fetchRemoteOptions using async URLSession path.",
+      "expected": "Stale generation 1 response neither overwrites generation 2 remoteAgents nor prematurely clears remoteLoading while generation 2 is still in flight; fetchRemoteOptions awaits async fetch cleanly without DispatchSemaphore.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/C2MacOSHardeningTests.swift"
+      ]
+    },
+    {
+      "id": "C2MW-003",
+      "layer": "L1",
+      "description": "macOS NotificationManager renders notification icon thumbnails off-main using thread-safe CoreGraphics (CGContext/CGImage/explicit RGB CGColor) for input/attention/done kinds and removes temporary PNG files when UNNotificationAttachment construction fails",
+      "setup": "Synthetic PNG icon fixture in a temporary directory and NotificationManager helper invocation from a background queue plus a failing attachment factory hook.",
+      "action": "Render thumbnail PNGs for input, attention, and done kinds off the main thread; then invoke attachment creation with an injected failing UNNotificationAttachment factory.",
+      "expected": "All three badge kinds produce valid 96x96 PNG data off-main using CoreGraphics without AppKit drawing calls; when attachment creation throws, the temp PNG is deleted and nil is returned.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/C2MacOSHardeningTests.swift"
+      ]
+    },
+    {
+      "id": "C2MW-004",
+      "layer": "L1",
+      "description": "macOS P2 hardening covers HQUsageNavigation injected UserDefaults persistence, HQResourceStore insightsGeneration stale-save discard and localized error strings, ScreenshotCanvas/EditorModel blocked editing and scanSecrets guards, EINTR retries in ScreenshotAgentService, sleep/wake usageWidgetPublisher lifecycle, PaneBrowser nil watched preservation, LocalWorkspace alert activation, modern .onChange modifiers, and UI-CRAFT layout constraints",
+      "setup": "Isolated UserDefaults suite, HQResourceStore with delayed KB save and zh/en L10n, ScreenshotCanvas/EditorModel with blocked editing state, Pipe/temp file descriptors for ScreenshotAgentService, PaneBrowser store state, and source conformance checks for macOS SwiftUI views and lifecycle hooks.",
+      "action": "Toggle hiddenAgents on HQUsageNavigation with custom suite; switch insights filters while saveInsightsRecommendationToKB fails; test ScreenshotCanvas keyDown forwarding and movingPreview reset; test readImage/writeImage and PaneBrowser watched preservation; verify modern .onChange and UI-CRAFT constraints.",
+      "expected": "Custom UserDefaults receives hiddenAgents without mutating UserDefaults.standard; stale KB save failure after filter switch is discarded and empty-topic/fallback errors are localized; blocked ScreenshotCanvas clears movingPreview, observes busyExporting, and forwards keyDown; scanSecrets uses weak self and post-scan guard; readImage/writeImage handle EINTR; PaneBrowser preserves prior watched set on nil poll; sleep/wake stops/starts usageWidgetPublisher; LocalWorkspace activates NSApp before runModal; .onChange uses macOS 14+ signatures and UI-CRAFT 960pt/divider/padding rules hold.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/C2MacOSHardeningTests.swift"
+      ]
+    },
+    {
+      "id": "C2MW-005",
+      "layer": "L1",
+      "description": "Web app.js routes disappeared active remotes in fetchRemotes() through switchServer(''), resets remote/receipt/settings state in gate(), and flushes/retires composeCache plus pane-ID-keyed caches and pin state in switchServer()",
+      "setup": "VM harness for internal/server/web/app.js with active remote 'bwh', open Workbench tile, in-flight compose XHR and object URL, dirty compose draft, populated chatLive/pendingPrompts/commandReceipts/chatExpanded/chatHistory/lastTurns/panesRows/pinned prompt, and open settings panel.",
+      "action": "Return empty remotes from fetchRemotes() while viewing 'bwh'; switch servers with active compose/chat/pin state; invoke gate('unpaired') while viewing a remote with receipts and settings open.",
+      "expected": "fetchRemotes() delegates to switchServer('') removing remote Workbench tiles; switchServer() flushes dirty drafts, aborts XHRs, revokes object URLs, clears all pane-ID-keyed caches, and calls resetPin(); gate() resets REMOTES, ACTIVE_REMOTE_ID, commandReceipts, refreshes server switcher, and closes settings.",
+      "planned_files": [
+        "internal/server/web/c2-web-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "C2MW-006",
+      "layer": "L1",
+      "description": "Web terminal-keys.js close() avoids stealing focus when closed and clears lastFocus, app.js guards all localStorage token removals and storage event reads with try/catch, and Workbench tile scrollIdle timers are cleared on removeTile/setTileMode/gate with callback guards",
+      "setup": "Fake DOM harness for terminal-keys.js with external focused input; VM harness for app.js with throwing localStorage stub and a Workbench terminal tile with an active scrollIdle timer.",
+      "action": "Open and close terminal-keys then focus another input and call close()/sync(false); trigger 401 responses and storage event when localStorage throws; trigger wheel scrollIdle on a tile then call removeTile, setTileMode('chat'), and gate('expired') before firing the timer callback.",
+      "expected": "Calling close() while already closed does not steal focus back to lastFocus and lastFocus is cleared; throwing localStorage never produces unhandled exceptions on 401 or storage sync; scrollIdle timers are cleared on tile teardown/mode-switch/gate and a late callback returns safely when removed or non-term.",
+      "planned_files": [
+        "internal/server/web/c2-web-hardening.test.cjs"
+      ]
+    },
+    {
+      "id": "C2MW-007",
+      "layer": "L1",
+      "description": "Web P2 polish invokes fetchRemotes(false) in setupCodeBox and storage token sync, disposes expanded compose editor and activeCommandsSheet in makeComposer().dispose(), suppresses global shortcuts while .tk-backdrop is open, and updates terminal-keys and #pinned .pin-copy labels on applyLanguagePref()",
+      "setup": "VM harness for app.js and terminal-keys.js with code-box pairing, cross-tab storage token event, open composer editor/commands sheet, open .tk-backdrop overlay, and live language switch between en and zh.",
+      "action": "Submit pairing code and dispatch storage token sync; open expanded compose dialog and slash commands sheet then call composer.dispose(); press global shortcut keys while .tk-backdrop is mounted; call applyLanguagePref('zh') and applyLanguagePref('en').",
+      "expected": "Both setupCodeBox and storage token sync call fetchRemotes(false); composer.dispose() closes/retires both editor and activeCommandsSheet; setupKeyboard ignores shortcuts while .tk-backdrop exists; applyLanguagePref refreshes terminal-keys button/overlay labels and #pinned .pin-copy title/aria-label.",
+      "planned_files": [
+        "internal/server/web/c2-web-hardening.test.cjs",
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "C2MW-008",
+      "layer": "L1",
+      "description": "Web UI-CRAFT \u00a71/\u00a72/\u00a75 replaces native disclosure triangles on .code-call-outline > summary and .profile-provenance summary with >= 14px SVG stroke chevrons, adds 44px touch targets for KB workspace controls on coarse/<=680px viewports, fixes .kb-ws-inspector overlap on <=960px, and sets symmetric vertical padding on .kb-ws-search-wrap",
+      "setup": "VM harness rendering code-call-outline and profile-provenance details elements plus CSS inspection of internal/server/web/style.css.",
+      "action": "Render buildCodePanel with multi-command outline and speaker profile provenance/chain details; inspect summary DOM and style.css rules for markers, SVG chevrons, KB workspace touch targets, inspector positioning, and search-wrap padding.",
+      "expected": "Both summary types contain >= 14px SVG stroke chevron icons with list-style: none and ::-webkit-details-marker { display: none }; coarse/<=680px media query sets min-height: 44px on .kb-ws-btn/.kb-ws-mini-btn/.kb-ws-nav-item/.kb-ws-search-clear; .kb-ws-inspector on <=960px does not hardcode top: 48px over wrapped .kb-ws-bar; .kb-ws-search-wrap uses symmetric padding: 10px.",
+      "planned_files": [
+        "internal/server/web/c2-web-hardening.test.cjs"
+      ]
+    }
+  ],
+  "seal": "0b76a1e800be76b0f6006ac05335cd27f839bc3fb180590789570a3b70384e10"
+}
