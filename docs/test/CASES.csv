@@ -691,9 +691,13 @@ LEG-99051be6780b,L1,Go core / CLI / server,internal/app/participantprofile_test.
 LEG-78edea1b6214,L1,Go core / CLI / server,internal/app/participantprofile_test.go,45,Test,TestProfileTurnIntervalRejectsAmbiguity,False,legacy-not-retrospectively-reviewed
 LEG-dd7f444b9c39,L1,Go core / CLI / server,internal/app/pendingask_test.go,14,Test,TestHasPendingAsk,False,legacy-not-retrospectively-reviewed
 MAP-b370d4df896e,L2,Go core / CLI / server,internal/app/pendingask_test.go,55,reviewed-selector,TestAGYSEL002_HasPendingAskSupportsLiveScreenWaitBeforeSlowTick,False,AGY-SEL-002
-MAP-7a5ae9fb2039,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,10,reviewed-selector,TestMSD002PhoneInputOptsIntoDirectUserDeliveryAndKeepsDraftProtection,False,"MSD-002,USU-001"
-MAP-308489bd281c,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,20,reviewed-selector,TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry,False,"MSD-002,USU-001"
-MAP-4fe389e221e9,L1,reviewed implementation,internal/app/phone_delivery_receipt_test.go,50,reviewed-selector,TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight,False,"MSD-002,USU-001"
+MAP-7a5ae9fb2039,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,19,reviewed-selector,TestMSD002PhoneInputOptsIntoDirectUserDeliveryAndKeepsDraftProtection,False,"MSD-002,USU-001,PSI-001"
+MAP-308489bd281c,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,29,reviewed-selector,TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry,False,"MSD-002,USU-001,PSI-001"
+MAP-4fe389e221e9,L1,reviewed implementation,internal/app/phone_delivery_receipt_test.go,59,reviewed-selector,TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight,False,"MSD-002,USU-001,PSI-001"
+MAP-984dfeaa6769,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,114,reviewed-selector,TestPSI001InFlightDuplicateSendIDCoalescesSuccessSingleExecution,False,"MSD-002,USU-001,PSI-001"
+MAP-2b8bfea3fd44,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,173,reviewed-selector,TestPSI001InFlightDuplicateSendIDPropagatesFailureAndAllowsFreshRetry,False,"MSD-002,USU-001,PSI-001"
+MAP-f7023ce9ca13,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,230,reviewed-selector,TestPSI001InFlightDuplicateWaiterRespectsContextCancelAndHTTPThreading,False,"MSD-002,USU-001,PSI-001"
+MAP-cc49ef166d15,L2,reviewed implementation,internal/app/phone_delivery_receipt_test.go,308,reviewed-selector,TestPSI001InFlightPrimaryPanicReleasesWaitersAndCleansMap,False,"MSD-002,USU-001,PSI-001"
 MAP-0c3ff7dbdf82,L1,reviewed implementation,internal/app/phone_send_failure_test.go,12,reviewed-selector,TestSFR001PhoneRefusalNeedsExplicitNativeQuestion,False,"SFR-001,SPL-009,SPL-015,C2GC-002"
 MAP-33e879019f1b,L2,reviewed implementation,internal/app/phone_send_failure_test.go,43,reviewed-selector,TestC2GC002PhoneSendFailureSurfacesOnlyValueFreeReason,False,"SFR-001,SPL-009,SPL-015,C2GC-002"
 LEG-5a268635ada6,L1,Go core / CLI / server,internal/app/phonedraft_test.go,14,Test,TestPhoneSendKeepsTheDraftGuard,False,legacy-not-retrospectively-reviewed
@@ -3649,6 +3653,8 @@ LEG-68644f6f5086,L2,Go core / CLI / server,internal/server/push_scope_test.go,75
 LEG-e41d99e7d12a,L2,Go core / CLI / server,internal/server/push_scope_test.go,100,Test,TestPush_RevokingADeviceDropsItsActivityToken,False,legacy-not-retrospectively-reviewed
 LEG-eee5d5bfab15,L2,Go core / CLI / server,internal/server/push_scope_test.go,165,Test,TestPush_EachRecipientIsCheckedRightBeforeItsSend,False,legacy-not-retrospectively-reviewed
 LEG-98f2e91fbb71,L2,Go core / CLI / server,internal/server/push_scope_test.go,153,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-76ec15850f80,L2,go:internal,internal/server/push_snooze_test.go,13,reviewed-selector,TestPSS001PushSnoozeSuppressesAlertsPersistsAndResumesOnExpiry,False,PSS-001
+MAP-9d97831b6e5e,L2,go:internal,internal/server/push_snooze_test.go,218,reviewed-selector,TestPSS001PushSnoozeClearValidationGuestAndDeviceIsolation,False,PSS-001
 LEG-5d17f44d0954,L2,Go core / CLI / server,internal/server/push_test.go,42,Test,TestPushEnvForwarded,False,legacy-not-retrospectively-reviewed
 LEG-67bb20314115,L2,Go core / CLI / server,internal/server/push_test.go,75,Test,TestPushManagerDispatch,False,legacy-not-retrospectively-reviewed
 LEG-b6477820ded6,L2,Go core / CLI / server,internal/server/push_test.go,114,Test,TestPushManagerDropsStaleDoneAlert,False,legacy-not-retrospectively-reviewed
@@ -5779,52 +5785,53 @@ LEG-ba621f386840,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,234,it,
 LEG-1a3153081e32,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,433,it,POSTs the token to /api/push/unregister (no activity token by default),False,legacy-not-retrospectively-reviewed
 LEG-fcd8524a0299,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,447,it,includes the Live Activity token when given,False,legacy-not-retrospectively-reviewed
 LEG-6f823110582b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,234,it,returns false when not ok,False,legacy-not-retrospectively-reviewed
-LEG-21b9e9d05499,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,463,it,shareConfig GETs /api/share/config with bearer and defaults missing fields,False,legacy-not-retrospectively-reviewed
-LEG-efdb2d6336a9,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,474,it,setShareEnabled POSTs {enabled} and returns r.ok,False,legacy-not-retrospectively-reviewed
-LEG-7185040d1798,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,484,it,devices splits the roster into guest LINKS and paired DEVICES by scope,False,legacy-not-retrospectively-reviewed
-LEG-1bc87a3ec68a,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,503,it,"shareNew POSTs {label, view, input}",False,legacy-not-retrospectively-reviewed
-LEG-5976f06d03ee,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,511,it,"shareSet POSTs {id, view, input} for one link",False,legacy-not-retrospectively-reviewed
-LEG-3694a2234059,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,521,it,a refused share write throws ApiError with the status,False,legacy-not-retrospectively-reviewed
-LEG-d83e526a2a25,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,537,it,revokeShare POSTs /api/devices/revoke {id},False,legacy-not-retrospectively-reviewed
-LEG-89964f3d1082,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,546,it,shareLink GETs a link by id (encoded) and brings back its short code,False,legacy-not-retrospectively-reviewed
-LEG-381d541e9978,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,556,it,shareLink accepts a Mac that has no codes yet,False,legacy-not-retrospectively-reviewed
-LEG-fea0bedede4a,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,561,it,shareLink returns null on a non-ok (e.g. unknown id → 404),False,legacy-not-retrospectively-reviewed
-LEG-96976654de67,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,569,it,returns a valid empty list but does not turn failures into one,False,legacy-not-retrospectively-reviewed
-LEG-7c60e8a3d5e9,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,585,it,sends only a name and stable request id to the authenticated owner endpoint,False,legacy-not-retrospectively-reviewed
-LEG-65c02b6a15c7,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,594,it,bounds a stalled request and reports uncertainty without automatic replay,False,legacy-not-retrospectively-reviewed
-LEG-8b01e7cd666a,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,610,it,"distinguishes unsupported, unauthorized, duplicate and uncertain outcomes",False,legacy-not-retrospectively-reviewed
-LEG-4cb060004322,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,631,test.each(),"%s throws on 500, 502, 503 and a non-JSON 200",True,legacy-not-retrospectively-reviewed
-LEG-2e01274e68ea,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,639,test.each(),%s reads 404 (no endpoint) and 401/403 (refused) as nothing there,True,legacy-not-retrospectively-reviewed
-LEG-54d6ee5cc541,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,645,test,a real answer is passed through,False,legacy-not-retrospectively-reviewed
-LEG-ba055ce2a03b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,680,test,an answer is passed through,False,legacy-not-retrospectively-reviewed
-LEG-c99d4a022339,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,685,test.each(),HTTP %i reads as %s,True,legacy-not-retrospectively-reviewed
-LEG-2e7031d71aa7,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,689,test,no answer at all is unreachable,False,legacy-not-retrospectively-reviewed
-LEG-ad962a5e541b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,698,test,a list is returned as it came,False,legacy-not-retrospectively-reviewed
-LEG-910386fefd8f,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,702,test,a non-OK answer throws an ApiError with its status,False,legacy-not-retrospectively-reviewed
-LEG-6dce04ac4548,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,708,test,a body that is not a list throws,False,legacy-not-retrospectively-reviewed
-LEG-c7c5dc59fb9b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,715,it,reads exact desktop identity with validators and cancellation,False,legacy-not-retrospectively-reviewed
-LEG-96892c51033d,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,725,it,"does not disguise denied, unavailable or malformed reads as empty history",False,legacy-not-retrospectively-reviewed
-LEG-976f9309bebf,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,736,it.each(),preserves pane transcript denial %s for cache retirement,True,legacy-not-retrospectively-reviewed
-LEG-91bbb203b611,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,741,it.each(),%s does not turn 503 into an empty snapshot,True,legacy-not-retrospectively-reviewed
-LEG-8550a44008d5,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,747,it,forwards a pane read abort signal,False,legacy-not-retrospectively-reviewed
-LEG-385f675bad92,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,756,it,keeps 304 transcript validation out of failure logs and marks recovery,False,legacy-not-retrospectively-reviewed
-LEG-c4fc7dfe019a,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,772,it,distinguishes lifecycle cancellation from a marked request deadline,False,legacy-not-retrospectively-reviewed
-LEG-cb6f2b3b89b0,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,788,it,retains real HTTP and network failures,False,legacy-not-retrospectively-reviewed
-LEG-afc18c7de6c8,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,803,it,passes the opaque cursor and abort signal without changing the credential,False,legacy-not-retrospectively-reviewed
-LEG-6f24e96b6c95,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,815,it,encodes full IDs and checks the server applied every requested filter,False,legacy-not-retrospectively-reviewed
-LEG-086c48859c1b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,829,test,rejects malformed access summaries rather than displaying impossible counts,False,legacy-not-retrospectively-reviewed
-LEG-cfa6c83eb160,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,837,test,baseline access history requires external provenance even without user filters,False,legacy-not-retrospectively-reviewed
-LEG-6a7c237f80a9,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,854,it,records repeated failed push registration through one sampled request lane,False,legacy-not-retrospectively-reviewed
-LEG-2f3b0eeda951,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,870,it,keeps one origin failure open while another push registration succeeds,False,legacy-not-retrospectively-reviewed
-LEG-8ccb7662710b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,893,test,participant profile encodes message identity and guards optional chain shape,False,legacy-not-retrospectively-reviewed
-LEG-304c34b359cb,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,903,test,"HQ workspace distinguishes old servers, unread responses and revoked credentials",False,legacy-not-retrospectively-reviewed
-LEG-962740acbb95,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,912,test,trace history requires a page response and distinguishes pane from external session,False,legacy-not-retrospectively-reviewed
-MAP-0d65b1b0bf00,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,653,reviewed-selector,"usage accepts a real empty report but keeps refusals, bad bodies and network failures",False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
-MAP-2b86bce5e2ac,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,131,reviewed-selector,rejects a body that is not an array,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
-MAP-33cc6813ca02,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,924,reviewed-selector,hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
-MAP-b1b53e951f62,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,956,reviewed-selector,MRU-003 theme returns null when offline fetch rejects,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
-MAP-39f2ff39bbcf,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,961,reviewed-selector,MRU-003 sendStatus returns unknown immediately when signal is already aborted,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
-MAP-83d7e8ba39c5,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,968,reviewed-selector,"R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations",False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002"
+LEG-21b9e9d05499,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,497,it,shareConfig GETs /api/share/config with bearer and defaults missing fields,False,legacy-not-retrospectively-reviewed
+LEG-efdb2d6336a9,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,508,it,setShareEnabled POSTs {enabled} and returns r.ok,False,legacy-not-retrospectively-reviewed
+LEG-7185040d1798,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,518,it,devices splits the roster into guest LINKS and paired DEVICES by scope,False,legacy-not-retrospectively-reviewed
+LEG-1bc87a3ec68a,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,537,it,"shareNew POSTs {label, view, input}",False,legacy-not-retrospectively-reviewed
+LEG-5976f06d03ee,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,545,it,"shareSet POSTs {id, view, input} for one link",False,legacy-not-retrospectively-reviewed
+LEG-3694a2234059,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,555,it,a refused share write throws ApiError with the status,False,legacy-not-retrospectively-reviewed
+LEG-d83e526a2a25,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,571,it,revokeShare POSTs /api/devices/revoke {id},False,legacy-not-retrospectively-reviewed
+LEG-89964f3d1082,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,580,it,shareLink GETs a link by id (encoded) and brings back its short code,False,legacy-not-retrospectively-reviewed
+LEG-381d541e9978,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,590,it,shareLink accepts a Mac that has no codes yet,False,legacy-not-retrospectively-reviewed
+LEG-fea0bedede4a,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,595,it,shareLink returns null on a non-ok (e.g. unknown id → 404),False,legacy-not-retrospectively-reviewed
+LEG-96976654de67,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,603,it,returns a valid empty list but does not turn failures into one,False,legacy-not-retrospectively-reviewed
+LEG-7c60e8a3d5e9,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,619,it,sends only a name and stable request id to the authenticated owner endpoint,False,legacy-not-retrospectively-reviewed
+LEG-65c02b6a15c7,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,628,it,bounds a stalled request and reports uncertainty without automatic replay,False,legacy-not-retrospectively-reviewed
+LEG-8b01e7cd666a,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,644,it,"distinguishes unsupported, unauthorized, duplicate and uncertain outcomes",False,legacy-not-retrospectively-reviewed
+LEG-4cb060004322,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,665,test.each(),"%s throws on 500, 502, 503 and a non-JSON 200",True,legacy-not-retrospectively-reviewed
+LEG-2e01274e68ea,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,673,test.each(),%s reads 404 (no endpoint) and 401/403 (refused) as nothing there,True,legacy-not-retrospectively-reviewed
+LEG-54d6ee5cc541,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,679,test,a real answer is passed through,False,legacy-not-retrospectively-reviewed
+LEG-ba055ce2a03b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,714,test,an answer is passed through,False,legacy-not-retrospectively-reviewed
+LEG-c99d4a022339,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,719,test.each(),HTTP %i reads as %s,True,legacy-not-retrospectively-reviewed
+LEG-2e7031d71aa7,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,723,test,no answer at all is unreachable,False,legacy-not-retrospectively-reviewed
+LEG-ad962a5e541b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,732,test,a list is returned as it came,False,legacy-not-retrospectively-reviewed
+LEG-910386fefd8f,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,736,test,a non-OK answer throws an ApiError with its status,False,legacy-not-retrospectively-reviewed
+LEG-6dce04ac4548,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,742,test,a body that is not a list throws,False,legacy-not-retrospectively-reviewed
+LEG-c7c5dc59fb9b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,749,it,reads exact desktop identity with validators and cancellation,False,legacy-not-retrospectively-reviewed
+LEG-96892c51033d,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,759,it,"does not disguise denied, unavailable or malformed reads as empty history",False,legacy-not-retrospectively-reviewed
+LEG-976f9309bebf,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,770,it.each(),preserves pane transcript denial %s for cache retirement,True,legacy-not-retrospectively-reviewed
+LEG-91bbb203b611,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,775,it.each(),%s does not turn 503 into an empty snapshot,True,legacy-not-retrospectively-reviewed
+LEG-8550a44008d5,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,781,it,forwards a pane read abort signal,False,legacy-not-retrospectively-reviewed
+LEG-385f675bad92,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,790,it,keeps 304 transcript validation out of failure logs and marks recovery,False,legacy-not-retrospectively-reviewed
+LEG-c4fc7dfe019a,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,806,it,distinguishes lifecycle cancellation from a marked request deadline,False,legacy-not-retrospectively-reviewed
+LEG-cb6f2b3b89b0,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,822,it,retains real HTTP and network failures,False,legacy-not-retrospectively-reviewed
+LEG-afc18c7de6c8,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,837,it,passes the opaque cursor and abort signal without changing the credential,False,legacy-not-retrospectively-reviewed
+LEG-6f24e96b6c95,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,849,it,encodes full IDs and checks the server applied every requested filter,False,legacy-not-retrospectively-reviewed
+LEG-086c48859c1b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,863,test,rejects malformed access summaries rather than displaying impossible counts,False,legacy-not-retrospectively-reviewed
+LEG-cfa6c83eb160,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,871,test,baseline access history requires external provenance even without user filters,False,legacy-not-retrospectively-reviewed
+LEG-6a7c237f80a9,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,888,it,records repeated failed push registration through one sampled request lane,False,legacy-not-retrospectively-reviewed
+LEG-2f3b0eeda951,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,904,it,keeps one origin failure open while another push registration succeeds,False,legacy-not-retrospectively-reviewed
+LEG-8ccb7662710b,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,927,test,participant profile encodes message identity and guards optional chain shape,False,legacy-not-retrospectively-reviewed
+LEG-304c34b359cb,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,937,test,"HQ workspace distinguishes old servers, unread responses and revoked credentials",False,legacy-not-retrospectively-reviewed
+LEG-962740acbb95,L1,RN / mobile harness,mobileapp/src/api/client.test.ts,946,test,trace history requires a page response and distinguishes pane from external session,False,legacy-not-retrospectively-reviewed
+MAP-0d65b1b0bf00,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,687,reviewed-selector,"usage accepts a real empty report but keeps refusals, bad bodies and network failures",False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
+MAP-2b86bce5e2ac,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,131,reviewed-selector,rejects a body that is not an array,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
+MAP-33cc6813ca02,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,958,reviewed-selector,hqKnowledge caches index by ETag and reuses cached data on 304 Not Modified,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
+MAP-b1b53e951f62,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,990,reviewed-selector,MRU-003 theme returns null when offline fetch rejects,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
+MAP-39f2ff39bbcf,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,995,reviewed-selector,MRU-003 sendStatus returns unknown immediately when signal is already aborted,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
+MAP-83d7e8ba39c5,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,1002,reviewed-selector,"R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations",False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
+MAP-6e80021de7d9,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,461,reviewed-selector,PSS-002 POSTs duration_sec and optional token to /api/push/snooze and reports unsupported on 404/405,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
 LEG-080a6b0ff26f,L1,RN / mobile harness,mobileapp/src/api/clientTag.test.ts,4,test.each(),native iOS client tag keeps the %s idiom independently of the display name,True,legacy-not-retrospectively-reviewed
 LEG-075585592b6c,L1,RN / mobile harness,mobileapp/src/api/clock.test.ts,13,test,"with no response seen yet, the server clock IS the local clock",False,legacy-not-retrospectively-reviewed
 LEG-4cb2832ee3d5,L1,RN / mobile harness,mobileapp/src/api/clock.test.ts,18,test,a phone running fast no longer inflates the duration,False,legacy-not-retrospectively-reviewed
@@ -6147,14 +6154,15 @@ MAP-a27090ae7565,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardenin
 MAP-0e91dd26b2c5,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardening.test.ts,35,reviewed-selector,iOS AppDelegate chains dismissPane removal before fetchCompletionHandler and ends background task on drain,False,"C2MWK-005,C2LA-001"
 MAP-56da5dd88083,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardening.test.ts,52,reviewed-selector,AndroidManifest declares fontScale and density configChanges on DocumentActivity and WebPreviewActivity,False,"C2MWK-005,C2LA-001"
 MAP-5281a226277f,L1,mobile:jest,mobileapp/src/reliability/C2MobileNativeHardening.test.ts,60,reviewed-selector,iOS LiveActivityCoordinator matches strictly by serverId when both sides present and replaces legacy empty-serverId cards,False,"C2MWK-005,C2LA-001"
-MAP-5e9f06bdc885,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,176,reviewed-selector,MRU-001 AgentsProvider unmount preserves Live Activities on server switch,False,"MRU-001,MRU-002"
-MAP-569e0f6a5818,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,199,reviewed-selector,MRU-001 HQWorkspaceView cold hq:matter deep-link survives initial mount without reset,False,"MRU-001,MRU-002"
-MAP-28fd4042b2b7,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,231,reviewed-selector,MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS,False,"MRU-001,MRU-002"
-MAP-c500c5e1f2ec,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,272,reviewed-selector,MRU-001 App keeps RootPushListener mounted across mac null and non-null and reads latest lang,False,"MRU-001,MRU-002"
-MAP-4fc6992d89b8,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,338,reviewed-selector,MRU-002 DetailScreen catches rejected runCommandResult and ignores stale identity or unmount,False,"MRU-001,MRU-002"
-MAP-cf95991b912c,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,398,reviewed-selector,MRU-002 HQScreen catches rejected runCommandResult and ignores stale identity or unmount,False,"MRU-001,MRU-002"
-MAP-e4a0861c2990,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,445,reviewed-selector,MRU-002 LiveTerminalModal preserves cols and cursor across initialText updates during polling,False,"MRU-001,MRU-002"
-MAP-55c6ce0d6165,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,501,reviewed-selector,MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload,False,"MRU-001,MRU-002"
+MAP-5e9f06bdc885,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,179,reviewed-selector,MRU-001 AgentsProvider unmount preserves Live Activities on server switch,False,"MRU-001,MRU-002,PSS-002"
+MAP-569e0f6a5818,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,202,reviewed-selector,MRU-001 HQWorkspaceView cold hq:matter deep-link survives initial mount without reset,False,"MRU-001,MRU-002,PSS-002"
+MAP-28fd4042b2b7,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,234,reviewed-selector,MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS,False,"MRU-001,MRU-002,PSS-002"
+MAP-c500c5e1f2ec,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,275,reviewed-selector,MRU-001 App keeps RootPushListener mounted across mac null and non-null and reads latest lang,False,"MRU-001,MRU-002,PSS-002"
+MAP-4fc6992d89b8,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,343,reviewed-selector,MRU-002 DetailScreen catches rejected runCommandResult and ignores stale identity or unmount,False,"MRU-001,MRU-002,PSS-002"
+MAP-cf95991b912c,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,403,reviewed-selector,MRU-002 HQScreen catches rejected runCommandResult and ignores stale identity or unmount,False,"MRU-001,MRU-002,PSS-002"
+MAP-e4a0861c2990,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,450,reviewed-selector,MRU-002 LiveTerminalModal preserves cols and cursor across initialText updates during polling,False,"MRU-001,MRU-002,PSS-002"
+MAP-55c6ce0d6165,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,506,reviewed-selector,MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts mid-upload,False,"MRU-001,MRU-002,PSS-002"
+MAP-f2a85633972d,L2,mobile:jest,mobileapp/src/reliability/MobileReliabilityP1.test.tsx,572,reviewed-selector,"PSS-002 RootPushListener SNOOZE_30M uses host-side /api/push/snooze with alt failover, cancels legacy timers, and stops on authoritative 4xx",False,"MRU-001,MRU-002,PSS-002"
 MAP-c9c378221ca6,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP2.test.tsx,78,reviewed-selector,MRU-003 Composer.paste catches Clipboard.getString rejection and NativeTerm catches Linking.openURL rejection,False,"MRU-003,MRU-004"
 MAP-2b0ee82b367e,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP2.test.tsx,116,reviewed-selector,MRU-003 ServersScreen.importRemote does not retry spent enroll code on Keychain pair failure and guards unmount,False,"MRU-003,MRU-004"
 MAP-e1e1ed63bf2a,L1,mobile:jest,mobileapp/src/reliability/MobileReliabilityP2.test.tsx,195,reviewed-selector,MRU-003 useDesktopTranscript clears ETag on 401 and 403 so recovery fetch does not stay empty on 304,False,"MRU-003,MRU-004"

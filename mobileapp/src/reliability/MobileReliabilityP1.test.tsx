@@ -3,7 +3,7 @@ import {Alert, Platform, Text, TouchableOpacity} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
 import {paletteFor} from '../ui/theme';
 import type {Agent} from '../api/types';
-import type {GtmuxClient} from '../api/client';
+import {GtmuxClient} from '../api/client';
 import type {TerminalKeyController} from '../ui/terminalKeys';
 
 let mockAgentsOverride: any = null;
@@ -65,12 +65,15 @@ jest.mock('../api/events', () => ({
   subscribe: (...args: any[]) => mockSubscribe(...args),
 }));
 
+const mockLoadPushToken = jest.fn<Promise<string | null>, []>(async () => null);
+const mockGetPushToken = jest.fn<string | null, []>(() => null);
+
 jest.mock('../push', () => ({
   setupPush: (onTap: any, onToken: any, onQuickReply: any, ...rest: any[]) => mockSetupPush(onTap, onToken, onQuickReply, ...rest),
   setBadge: jest.fn(),
   setActiveNotificationTarget: jest.fn(),
-  loadPushToken: jest.fn(async () => null),
-  getPushToken: jest.fn(() => null),
+  loadPushToken: () => mockLoadPushToken(),
+  getPushToken: () => mockGetPushToken(),
 }));
 
 jest.mock('../pairing/store', () => ({
@@ -271,6 +274,7 @@ test('MRU-001 HQScreen flushes pending UsageSheet pane jump on unmount on iOS', 
 
 test('MRU-001 App keeps RootPushListener mounted across mac null and non-null and reads latest lang', async () => {
   const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const snoozeSpy = jest.spyOn(GtmuxClient.prototype, 'snoozePush').mockResolvedValue({ok: false, status: 404, unsupported: true});
   const setServerPushEnabled = jest.fn(async () => undefined);
   const server = {url: 'https://mac-a.example', token: 'tok', name: 'Mac A', serverId: 'srv-a', pushEnabled: true};
   let currentAppState: any = {
@@ -302,10 +306,11 @@ test('MRU-001 App keeps RootPushListener mounted across mac null and non-null an
   await flush(4);
   expect(mockSetupPush).toHaveBeenCalledTimes(1);
 
-  // Trigger 30-minute snooze while disconnected (mac === null).
+  // Trigger 30-minute snooze while disconnected (mac === null) against an older 404 server.
   await act(async () => {
     await capturedPushHandlers.onQuickReply?.('%1', 'Mac A', '', {action: 'SNOOZE_30M', serverId: 'srv-a'});
   });
+  expect(snoozeSpy).toHaveBeenCalledWith(30 * 60, undefined);
   expect(setServerPushEnabled).toHaveBeenCalledWith('https://mac-a.example', false);
 
   // Transition mac from null -> non-null and switch lang to 'zh'.
@@ -558,6 +563,94 @@ test('MRU-002 Composer.sendText aborts cleanly when draftKey changes or unmounts
   });
   await expect(sendPromise).resolves.toBe(false);
   expect(onSend).not.toHaveBeenCalled();
+
+  act(() => {
+    tree.unmount();
+  });
+});
+
+test('PSS-002 RootPushListener SNOOZE_30M uses host-side /api/push/snooze with alt failover, cancels legacy timers, and stops on authoritative 4xx', async () => {
+  const setServerPushEnabled = jest.fn(async () => undefined);
+  const server = {
+    url: 'https://primary.example',
+    alts: ['https://alt.example'],
+    token: 'owner-tok',
+    name: 'Mac A',
+    serverId: 'srv-a',
+    pushEnabled: true,
+  };
+  mockGetPushToken.mockReturnValue('apns-dev-token');
+  mockAppOverride = {
+    ready: true,
+    pal: paletteFor('dark'),
+    lang: 'en',
+    scheme: 'dark',
+    t: (k: string) => k,
+    mac: null,
+    activeUrl: null,
+    servers: [server],
+    pushEnabled: true,
+    pushKinds: {waiting: true, done: true},
+    setPushToken: jest.fn(),
+    setServerPushEnabled,
+    selectServer: jest.fn(async () => undefined),
+    rememberAddresses: jest.fn(async () => undefined),
+    rememberServerId: jest.fn(async () => undefined),
+    followMove: jest.fn(async () => undefined),
+    removeServer: jest.fn(async () => undefined),
+  };
+  mockLoadServers.mockResolvedValue({servers: [server], activeUrl: null});
+
+  let tree!: renderer.ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<App />);
+  });
+  await flush(4);
+
+  const attemptedUrls: string[] = [];
+  const snoozeSpy = jest.spyOn(GtmuxClient.prototype, 'snoozePush').mockImplementation(async function (this: GtmuxClient, durationSec: number, token?: string) {
+    attemptedUrls.push(this.base);
+    expect(durationSec).toBe(1800);
+    expect(token).toBe('apns-dev-token');
+    if (this.base === 'https://primary.example') {
+      throw new Error('network down');
+    }
+    return {ok: true, status: 200, snoozeUntil: 1700001800, matched: 1};
+  });
+
+  // 1) Start with an older 404 legacy snooze timer, then confirm a 200 host-side snooze
+  // via alt failover cancels that legacy timer and does NOT call setServerPushEnabled again.
+  snoozeSpy.mockResolvedValueOnce({ok: false, status: 404, unsupported: true});
+  await act(async () => {
+    await capturedPushHandlers.onQuickReply?.('%1', 'Mac A', '', {action: 'SNOOZE_30M', serverId: 'srv-a'});
+  });
+  expect(setServerPushEnabled).toHaveBeenCalledTimes(1);
+  expect(setServerPushEnabled).toHaveBeenCalledWith('https://primary.example', false);
+
+  attemptedUrls.length = 0;
+  await act(async () => {
+    await capturedPushHandlers.onQuickReply?.('%1', 'Mac A', '', {action: 'SNOOZE_30M', serverId: 'srv-a'});
+  });
+  expect(attemptedUrls).toEqual(['https://primary.example', 'https://alt.example']);
+  expect(setServerPushEnabled).toHaveBeenCalledTimes(1);
+
+  // Advancing past 30m must NOT fire the canceled legacy timer.
+  await act(async () => {
+    jest.advanceTimersByTime(31 * 60_000);
+  });
+  expect(setServerPushEnabled).toHaveBeenCalledTimes(1);
+
+  // 2) Authoritative 403 stops immediately without trying alt URLs and without unregistering push.
+  attemptedUrls.length = 0;
+  snoozeSpy.mockImplementationOnce(async function (this: GtmuxClient) {
+    attemptedUrls.push(this.base);
+    return {ok: false, status: 403};
+  });
+  await act(async () => {
+    await capturedPushHandlers.onQuickReply?.('%1', 'Mac A', '', {action: 'SNOOZE_30M', serverId: 'srv-a'});
+  });
+  expect(attemptedUrls).toEqual(['https://primary.example']);
+  expect(setServerPushEnabled).toHaveBeenCalledTimes(1);
 
   act(() => {
     tree.unmount();

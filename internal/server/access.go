@@ -68,7 +68,7 @@ var accessWrites = map[string]string{
 	"/api/send":    "send", "/api/command": "send", "/api/focus": "focus", "/api/sessions": "create_session", "/api/upload": "upload",
 	"/api/share/new": "sharing", "/api/share/set": "sharing", "/api/share/config": "sharing", "/api/share/link": "sharing", "/api/share/code": "sharing",
 	"/api/enroll/mint": "devices", "/api/devices/rename": "devices", "/api/devices/revoke": "devices",
-	"/api/push/register": "notifications", "/api/push/unregister": "notifications", "/api/push/activity": "notifications", "/api/push/activity-start": "notifications", "/api/push/test": "notifications", "/api/push/forget": "notifications", "/api/hq/notify": "notifications",
+	"/api/push/register": "notifications", "/api/push/unregister": "notifications", "/api/push/snooze": "notifications", "/api/push/activity": "notifications", "/api/push/activity-start": "notifications", "/api/push/test": "notifications", "/api/push/forget": "notifications", "/api/hq/notify": "notifications",
 	"/api/routes": "routes", "/api/remotes": "routes", "/api/remote/": "send", "/api/awake": "server_mode", "/api/hq/proposals/act": "hq", "/api/hq/calibration/override": "hq", "/api/hq/calibration/omission": "hq", "/api/hq/knowledge/act": "knowledge_write", "/api/hq/knowledge/capture": "knowledge_write", "/api/hq/knowledge/revise": "knowledge_write", "/api/insights/review": "hq", "/api/insights/kb": "knowledge_write", "/api/session-follow": "follow",
 }
 

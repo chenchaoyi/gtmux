@@ -197,8 +197,9 @@ func (p *PushManager) PushHQHighlight(req HQNotifyRequest, dedupKey string) int 
 		}
 	}
 	tried := 0
+	nowUnix := p.nowTime().Unix()
 	for _, d := range p.Tokens() {
-		if !p.sendableToken(d) || !d.wants(KindHQHighlight) {
+		if !p.sendableToken(d) || !d.wants(KindHQHighlight) || d.SnoozeUntil > nowUnix {
 			continue
 		}
 		tried++

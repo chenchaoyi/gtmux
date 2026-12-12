@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1884 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1885 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4608 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3103 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3111 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1258,6 +1258,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SMR-002 | External 5% device does not trigger battery-low while InternalBattery-0 is 80%; StaleAfter is 300s and guard uses 300s stale / 900s boot grace. |
 | SMR-003 | Two lapses followed by StateOn keep state.json intact and send zero notifications; three consecutive lapses clear state.json and notify once; guard exit writes a servermode.exit diagnostic event. |
 | SMR-004 | First button maps to quitKeepingServerMode, second button maps to turnOffAndQuit, third maps to cancel. |
+| PSS-001 | Owner snooze returns 200 with ok=true, snooze_until, duration_sec, and matched count, persists SnoozeUntil across reload and re-register, suppresses visible alert pushes (waiting/done/error and hq-highlight) while keeping silent badge, silent dismiss, and Live Activity updates flowing, and automatically resumes visible alerts once clock advances past snooze_until; duration_sec=0 clears snooze immediately; negative, >86400, missing duration_sec, empty/>512B token, or malformed JSON return 400, oversized body returns 413, non-POST returns 405, and guest returns 403 without mutating state; device A cannot snooze device B's tokens (matched=0 even when guessing B's token); and GET /api/push/tokens exposes snooze_until only while active. |
+| PSS-002 | GtmuxClient.snoozePush posts duration_sec and optional token to /api/push/snooze and reports unsupported=true only on 404/405; on 200 ok RootPushListener cancels any legacy timer without calling setServerPushEnabled(false) or scheduling a JS timer; on network/5xx failure it fails over to alt URLs; on 404/405 it falls back to legacy setServerPushEnabled(false) plus 30m restore timer; and on authoritative 400/401/403 it stops trying alts cleanly without unregistering push. |
+| PSI-001 | Concurrent duplicates wait on the primary in-flight entry and receive the exact same InputReceipt while the underlying pane send runs exactly once; on primary failure waiting duplicates receive the exact error and a subsequent retry executes fresh; a canceled waiting duplicate returns ctx.Err() promptly while the primary completes normally without goroutine or map leaks; a primary panic wakes waiting duplicates with an error and removes the in-flight entry; and lookupPhoneSendStatus continues reporting in_flight while active. |
 | SMA-001 | Only a local interactive TTY without SSH environment variables selects sudo; non-TTY and SSH sessions route to osascript so remote headless sessions remain refused. |
 | SMA-002 | Case 1 returns ErrNoAuth; Case 2 returns ErrPrivilegedFailed with sentinel stripped; Case 3 returns nil error with clean payload output free of the sentinel. |
 | SID-001 | Only a narrowly parsed display-only notification override is newly admitted. Arguments remain byte-for-byte unchanged at launch; provider/home/remote/profile/headless/unknown configuration remains native. Help admission consumes config values and still sees later subcommands. No permission, auth, proxy or user configuration change. |

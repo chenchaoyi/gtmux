@@ -138,6 +138,9 @@ type Deps struct {
 	// SendWithMode is preferred over SendWithReceipt when present so explicit
 	// terminal/command mode submissions route slash commands cleanly.
 	SendWithMode func(id, text, key string, enter bool, sendID, mode string) (InputReceipt, error)
+	// SendWithModeContext is preferred over SendWithMode when present so in-flight
+	// duplicate send_id waiters honor the HTTP caller's request context cancellation.
+	SendWithModeContext func(ctx context.Context, id, text, key string, enter bool, sendID, mode string) (InputReceipt, error)
 	// SendStatus returns the read-only delivery state of a prior send attempt by
 	// (pane, sendID): ("confirmed", receipt), ("in_flight", zero), or ("unknown", zero).
 	// Optional: nil -> GET /api/send/status returns 503.
@@ -148,6 +151,9 @@ type Deps struct {
 	// RunCommand executes a structured control command, TUI slash command, or
 	// multi-skill invocation for a pane. Optional: nil → 503.
 	RunCommand func(req panecommands.CommandRequest) (InputReceipt, error)
+	// RunCommandContext is preferred over RunCommand when present so in-flight
+	// duplicate send_id waiters honor the HTTP caller's request context cancellation.
+	RunCommandContext func(ctx context.Context, req panecommands.CommandRequest) (InputReceipt, error)
 
 	// CheckPromptID optionally verifies that a waiting pane is still presenting the
 	// exact prompt digest carried in a notification quick-reply (`prompt_id`). When
@@ -527,6 +533,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/events", s.auth(http.HandlerFunc(s.handleEvents)))
 	mux.Handle("/api/push/register", s.auth(http.HandlerFunc(s.handleRegister)))
 	mux.Handle("/api/push/unregister", s.auth(http.HandlerFunc(s.handleUnregister)))
+	mux.Handle("/api/push/snooze", s.auth(http.HandlerFunc(s.handlePushSnooze)))
 	mux.Handle("/api/push/activity", s.auth(http.HandlerFunc(s.handleActivityRegister)))
 	mux.Handle("/api/push/activity-start", s.auth(http.HandlerFunc(s.handleActivityStartRegister)))
 	mux.Handle("/api/push/test", s.auth(http.HandlerFunc(s.handleTest)))
@@ -1034,7 +1041,7 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
-	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.SendWithMode == nil && s.deps.InputKey == nil {
+	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.SendWithMode == nil && s.deps.SendWithModeContext == nil && s.deps.InputKey == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("input not available"))
 		return
 	}
@@ -1065,7 +1072,7 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 		s.writeSendResponse(w, req.ID)
 		return
 	}
-	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.SendWithMode == nil {
+	if s.deps.Send == nil && s.deps.SendWithReceipt == nil && s.deps.SendWithMode == nil && s.deps.SendWithModeContext == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("input not available"))
 		return
 	}
@@ -1085,7 +1092,14 @@ func (s *Server) handleSend(w http.ResponseWriter, r *http.Request) {
 	}
 	var receipt *InputReceipt
 	var sendErr error
-	if s.deps.SendWithMode != nil {
+	if s.deps.SendWithModeContext != nil {
+		got, err := s.deps.SendWithModeContext(r.Context(), req.ID, req.Text, req.Key, req.Enter, req.SendID, req.Mode)
+		sendErr = err
+		if got.State == "queued" || got.State == "accepted" || got.State == "submitted" {
+			got.SendID = req.SendID
+			receipt = &got
+		}
+	} else if s.deps.SendWithMode != nil {
 		got, err := s.deps.SendWithMode(req.ID, req.Text, req.Key, req.Enter, req.SendID, req.Mode)
 		sendErr = err
 		if got.State == "queued" || got.State == "accepted" || got.State == "submitted" {

@@ -24,7 +24,7 @@ import {shouldUseInlineSplitShell, useSizeClass} from './src/ui/layout';
 import {WindowMetricsProvider} from './src/ui/windowMetrics';
 import {WorkspaceSurface} from './src/ui/WorkspaceSurface';
 import {HingeProvider, useHingeState} from './src/duo/HingeContext';
-import {PushReplyMeta, PushTapMeta, setActiveNotificationTarget, setupPush} from './src/push';
+import {getPushToken, loadPushToken, PushReplyMeta, PushTapMeta, setActiveNotificationTarget, setupPush} from './src/push';
 import {visibleNotificationPane} from './src/push/activeTarget';
 import {parsePaneDeepLink} from './src/push/deepLink';
 import {Debug} from './src/debug';
@@ -224,7 +224,39 @@ function RootPushListener({handoff}: {handoff: ReturnType<typeof usePaneIntent>}
     if (Debug.logNet) Debug.record({event: 'push-quick-reply', at: Date.now(), matched: !!target, action: meta?.action ?? ''});
     if (!target) return;
 
+    const candidates = [target.url, ...(target.alts ?? []).filter(u => u && u !== target.url)];
+
     if (meta?.action === 'SNOOZE_30M') {
+      const currentPushToken = getPushToken() ?? (await loadPushToken().catch(() => null)) ?? undefined;
+      let unsupported = false;
+      for (const url of candidates) {
+        const res = await new GtmuxClient(url, target.token)
+          .snoozePush(30 * 60, currentPushToken)
+          .catch(() => ({ok: false as const, status: 0, unsupported: false}));
+        if (res.ok) {
+          const prev = snoozeTimers.current.get(target.url);
+          if (prev) {
+            clearTimeout(prev);
+            snoozeTimers.current.delete(target.url);
+          }
+          if (Debug.logNet) Debug.record({event: 'push-snooze-ok', at: Date.now(), snoozeUntil: res.snoozeUntil ?? 0});
+          return;
+        }
+        if (res.unsupported) {
+          unsupported = true;
+          break;
+        }
+        // 400 / 401 / 403 are authoritative server answers — stop trying alts without unregistering push.
+        if (res.status && res.status >= 400 && res.status < 500) {
+          if (Debug.logNet) Debug.record({event: 'push-snooze-refused', at: Date.now(), status: res.status});
+          return;
+        }
+      }
+      if (!unsupported) {
+        if (Debug.logNet) Debug.record({event: 'push-snooze-failed', at: Date.now()});
+        return;
+      }
+      // Backward-compatible fallback for older Macs without POST /api/push/snooze.
       const prev = snoozeTimers.current.get(target.url);
       if (prev) clearTimeout(prev);
       await setServerPushRef.current(target.url, false).catch(() => {});
@@ -236,7 +268,6 @@ function RootPushListener({handoff}: {handoff: ReturnType<typeof usePaneIntent>}
       return;
     }
 
-    const candidates = [target.url, ...(target.alts ?? []).filter(u => u && u !== target.url)];
     const payload = {
       text: value,
       ...(meta?.enter ? {enter: true} : {}),

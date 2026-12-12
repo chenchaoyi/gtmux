@@ -1433,6 +1433,34 @@ body: {"token":"<device-token>","activityToken":"<live-activity-token>"}
 
 At least one of `token` / `activityToken` must be present; either may be omitted.
 
+### `POST /api/push/snooze` — temporarily silence alert pushes (OWNER only)
+
+Suppresses visible alert pushes (`waiting`, `done`, `error`, `hq-highlight`) for
+tokens owned by the calling device (or `origin:"master"` when called with the
+master token) until `now + duration_sec`, while keeping silent badge syncs,
+silent waiting-banner dismissals, and Live Activity updates flowing. The snooze
+deadline is persisted on each matched token in `push-tokens.json` so it survives
+`gtmux serve` restarts and automatically resumes once expired without a client
+call.
+
+```
+body: {"duration_sec":1800,"token":"<optional push token>"}
+200 {"ok":true,"snooze_until":1700001800,"duration_sec":1800,"matched":1}
+400 {"error":"invalid snooze request"} // negative / missing / >86400 duration_sec, bad token, malformed JSON
+403 {"error":"forbidden: not shared"}  // guest share-link caller
+405 {"error":"method not allowed"}     // non-POST
+413 {"error":"request body too large"} // oversized JSON body (>64 KiB)
+503 {"error":"push not configured"}    // server started without push support
+```
+
+- `duration_sec`: integer seconds in `0..86400` (`maxPushSnoozeSec = 24h`).
+  `0` clears an active snooze immediately (`snooze_until: 0`).
+- `token` (optional): when provided, must be non-empty and `<= 512` bytes, and
+  matches only if owned by the caller's authenticated `deviceId` (or
+  `origin:"master"` for the master token) — one paired device can never snooze
+  another paired device's tokens. When omitted, all registered tokens owned by
+  the caller are updated.
+
 ### `POST /api/push/test` — send a test notification (OWNER only)
 
 Sends a test push to **every** registered device (so the settings screen can
@@ -1452,7 +1480,7 @@ secret) with their device binding, so the Mac's own CLI (`gtmux devices --push`)
 inspect + clean up the store. **Master-only** — a device/guest is `403`.
 
 ```
-200 {"tokens":[{"deviceId":"<id|empty>","tokenPrefix":"abc123…","platform":"ios","env":"sandbox","kinds":["waiting"],"origin":"master?","paused":true?}],"activities":[{"tokenPrefix":"def456…","env":"production","registeredAt":1700000000}],"activityLastPush":1700000100,"activityFails":0,"activityLastFail":0,"pushFails":0,"pushLastFail":0,"activityStartTokens":1}
+200 {"tokens":[{"deviceId":"<id|empty>","tokenPrefix":"abc123…","platform":"ios","env":"sandbox","kinds":["waiting"],"origin":"master?","paused":true?,"snooze_until":1700001800?}],"activities":[{"tokenPrefix":"def456…","env":"production","registeredAt":1700000000}],"activityLastPush":1700000100,"activityFails":0,"activityLastFail":0,"pushFails":0,"pushLastFail":0,"activityStartTokens":1}
 403 {"error":"forbidden: host-only"} // a device/guest caller
 503 {"error":"push not configured"}
 ```
@@ -1460,7 +1488,8 @@ inspect + clean up the store. **Master-only** — a device/guest is `403`.
 An empty `deviceId` marks a token with no device. `origin:"master"` says the serve's own
 token registered it; with neither, the token is **unattributed**. `paused:true` marks a
 token nothing is sent to now: unattributed, or bound to a share link or a device no longer
-paired. The server keeps it. An unattributed token resumes when the owner's app registers
+paired. `snooze_until` (Unix seconds) is included only while an active snooze is in
+effect (`snooze_until > now`) and omitted once cleared or expired. The server keeps it. An unattributed token resumes when the owner's app registers
 it again successfully: the app tries on launch, on returning to the foreground and on a
 settings change, and it succeeds only with the app's and this Mac's notifications on and
 this Mac reachable.

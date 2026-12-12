@@ -1105,6 +1105,14 @@ function parseInsightsReview(raw: unknown): InsightsReviewReport | undefined {
   };
 }
 
+export interface SnoozePushResult {
+  ok: boolean;
+  status: number;
+  snoozeUntil?: number;
+  matched?: number;
+  unsupported?: boolean;
+}
+
 export class GtmuxClient {
   constructor(
     public base: string,
@@ -2301,6 +2309,33 @@ export class GtmuxClient {
       signal,
     });
     return r.ok;
+  }
+
+  // snoozePush asks the Mac to suppress visible alert pushes for durationSec seconds
+  // (0 clears snooze) while keeping silent badge sync and Live Activity updates alive.
+  // Older servers without /api/push/snooze return 404/405 -> {ok: false, status, unsupported: true}.
+  async snoozePush(durationSec: number, token?: string, signal?: AbortSignal): Promise<SnoozePushResult> {
+    if (token) Diag.secret(token);
+    const body: {duration_sec: number; token?: string} = {duration_sec: durationSec};
+    if (token) body.token = token;
+    const r = await tfetch(`${this.base}/api/push/snooze`, {
+      method: 'POST',
+      headers: {...this.h(), 'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (r.status === 404 || r.status === 405) {
+      return {ok: false, status: r.status, unsupported: true};
+    }
+    if (!r.ok) {
+      return {ok: false, status: r.status};
+    }
+    const j = await r.json().catch(() => null);
+    const snoozeUntil = typeof j?.snooze_until === 'number' ? j.snooze_until : undefined;
+    const matched = typeof j?.matched === 'number' ? j.matched : undefined;
+    Diag.act('act.push.snooze', 'push', 'ok', 'snoozed push notifications',
+      {server: ApiWatch.server(this.base), status: r.status, durationSec, snoozeUntil: snoozeUntil ?? 0});
+    return {ok: true, status: r.status, snoozeUntil, matched};
   }
 
   // registerActivityToken hands the Mac a Live Activity push token so the relay

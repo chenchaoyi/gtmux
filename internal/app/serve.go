@@ -408,16 +408,18 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		// attach-predictive-echo: the pane's cursor CELL + alt-screen flag, streamed as
 		// OpCursor frames so the attach client has the authoritative cursor without
 		// emulating a terminal. `alternate_on` is the precise full-screen-TUI signal.
-		AttachCursor:    attachCursor,
-		Focus:           func(id string) error { return panefocus.FocusPaneByID(id) },
-		Send:            sendToPane,
-		SendWithReceipt: sendToPaneWithReceipt,
-		SendWithMode:    sendToPaneWithMode,
-		SendStatus:      lookupPhoneSendStatus,
-		PaneCommands:    paneCommandsForPane,
-		RunCommand:      runPaneCommand,
-		InputTarget:     terminalInputTarget,
-		InputKey:        sendTerminalKey,
+		AttachCursor:        attachCursor,
+		Focus:               func(id string) error { return panefocus.FocusPaneByID(id) },
+		Send:                sendToPane,
+		SendWithReceipt:     sendToPaneWithReceipt,
+		SendWithMode:        sendToPaneWithMode,
+		SendWithModeContext: sendToPaneWithModeContext,
+		SendStatus:          lookupPhoneSendStatus,
+		PaneCommands:        paneCommandsForPane,
+		RunCommand:          runPaneCommand,
+		RunCommandContext:   runPaneCommandContext,
+		InputTarget:         terminalInputTarget,
+		InputKey:            sendTerminalKey,
 		// `gtmux attach` bridges a tmux client (spawned in a server-side PTY) to a WS.
 		// Resolve the pane's session and attach to it. Only owners and paired devices get
 		// here: the handler refuses a share link before this runs, because this client
@@ -1339,6 +1341,10 @@ func sendToPaneWithReceipt(id, text, key string, enter bool, sendID string) (ser
 }
 
 func sendToPaneWithMode(id, text, key string, enter bool, sendID, mode string) (server.InputReceipt, error) {
+	return sendToPaneWithModeContext(context.Background(), id, text, key, enter, sendID, mode)
+}
+
+func sendToPaneWithModeContext(ctx context.Context, id, text, key string, enter bool, sendID, mode string) (server.InputReceipt, error) {
 	if key == "" && enter && text != "" {
 		if slashLine, ok := panecommands.ShouldRouteAsCommand(text, mode); ok {
 			pane := tmux.Display(id, "#{pane_id}")
@@ -1347,28 +1353,51 @@ func sendToPaneWithMode(id, text, key string, enter bool, sendID, mode string) (
 			}
 			agentCmd, plain := resolvePaneAgent(pane)
 			if !plain {
-				return runSlashCommandForPane(pane, agentCmd, slashLine, sendID, true)
+				return runSlashCommandForPaneContext(ctx, pane, agentCmd, slashLine, sendID, true)
 			}
 		}
 	}
-	return sendToPaneWithReceiptCore(id, text, key, enter, sendID)
+	return sendToPaneWithReceiptCoreContext(ctx, id, text, key, enter, sendID)
 }
 
-func sendToPaneWithReceiptCore(id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
+func sendToPaneWithReceiptCoreContext(ctx context.Context, id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
 	receipt := server.InputReceipt{State: "submitted", SendID: sendID}
 	cacheKey := ""
+	var inflight *inFlightPhoneSend
 	if sendID != "" && text != "" && enter && key == "" {
 		cacheKey = id + "\x00" + sendID
-		cached, known, busy := beginPhoneSend(cacheKey)
+		cached, known, cur, owner := beginPhoneSend(cacheKey)
 		if known {
 			return cached, nil
 		}
-		if busy {
-			return server.InputReceipt{}, phoneSendFailure(dispatch.Result{Submission: dispatch.SubmissionUnknown})
+		if !owner {
+			return waitInFlightPhoneSend(ctx, cur)
 		}
-		defer endPhoneSend(cacheKey)
+		inflight = cur
+		finished := false
+		defer func() {
+			if !finished {
+				finishPhoneSend(cacheKey, inflight, server.InputReceipt{}, phoneSendFailure(dispatch.Result{Submission: dispatch.SubmissionUnknown}))
+			}
+		}()
+		err := sendToPaneObservedFunc(id, text, key, enter, sendID, func(result dispatch.Result) {
+			if result.State == dispatch.StateSubmitted {
+				return
+			}
+			receipt.State = "queued"
+			if result.Delivered || result.Delivery == "active-turn" || result.Delivery == "started-turn" {
+				receipt.State = "accepted"
+			}
+		})
+		finished = true
+		if err != nil {
+			finishPhoneSend(cacheKey, inflight, server.InputReceipt{}, err)
+			return server.InputReceipt{}, err
+		}
+		finishPhoneSend(cacheKey, inflight, receipt, nil)
+		return receipt, nil
 	}
-	err := sendToPaneObserved(id, text, key, enter, sendID, func(result dispatch.Result) {
+	err := sendToPaneObservedFunc(id, text, key, enter, sendID, func(result dispatch.Result) {
 		if result.State == dispatch.StateSubmitted {
 			return
 		}
@@ -1380,9 +1409,6 @@ func sendToPaneWithReceiptCore(id, text, key string, enter bool, sendID string) 
 	if err != nil {
 		return server.InputReceipt{}, err
 	}
-	if cacheKey != "" {
-		rememberPhoneReceipt(cacheKey, receipt)
-	}
 	return receipt, nil
 }
 
@@ -1391,31 +1417,74 @@ type phoneReceipt struct {
 	at      int64
 }
 
+type inFlightPhoneSend struct {
+	done    chan struct{}
+	receipt server.InputReceipt
+	err     error
+}
+
 var (
-	sendCacheMu   sync.Mutex
-	phoneReceipts = map[string]phoneReceipt{}
-	phoneSending  = map[string]bool{}
+	sendCacheMu            sync.Mutex
+	phoneReceipts          = map[string]phoneReceipt{}
+	phoneSending           = map[string]*inFlightPhoneSend{}
+	sendToPaneObservedFunc = sendToPaneObserved
 )
 
 const sendCacheTTLSec = 5 * 60
 
-func beginPhoneSend(key string) (receipt server.InputReceipt, known, busy bool) {
+func beginPhoneSend(key string) (receipt server.InputReceipt, known bool, inflight *inFlightPhoneSend, owner bool) {
 	sendCacheMu.Lock()
 	defer sendCacheMu.Unlock()
 	if r, ok := phoneReceipts[key]; ok && time.Now().Unix()-r.at < sendCacheTTLSec {
-		return r.receipt, true, false
+		return r.receipt, true, nil, false
 	}
-	if phoneSending[key] {
-		return server.InputReceipt{}, false, true
+	if cur, ok := phoneSending[key]; ok && cur != nil {
+		return server.InputReceipt{}, false, cur, false
 	}
-	phoneSending[key] = true
-	return server.InputReceipt{}, false, false
+	cur := &inFlightPhoneSend{done: make(chan struct{})}
+	phoneSending[key] = cur
+	return server.InputReceipt{}, false, cur, true
 }
 
-func endPhoneSend(key string) {
+func waitInFlightPhoneSend(ctx context.Context, inflight *inFlightPhoneSend) (server.InputReceipt, error) {
+	select {
+	case <-inflight.done:
+		return inflight.receipt, inflight.err
+	default:
+	}
+	if ctx == nil {
+		<-inflight.done
+		return inflight.receipt, inflight.err
+	}
+	select {
+	case <-inflight.done:
+		return inflight.receipt, inflight.err
+	case <-ctx.Done():
+		return server.InputReceipt{}, ctx.Err()
+	}
+}
+
+func finishPhoneSend(key string, inflight *inFlightPhoneSend, receipt server.InputReceipt, err error) {
+	if inflight == nil {
+		return
+	}
+	inflight.receipt = receipt
+	inflight.err = err
 	sendCacheMu.Lock()
-	defer sendCacheMu.Unlock()
-	delete(phoneSending, key)
+	if err == nil {
+		now := time.Now().Unix()
+		phoneReceipts[key] = phoneReceipt{receipt: receipt, at: now}
+		for k, r := range phoneReceipts {
+			if now-r.at >= sendCacheTTLSec {
+				delete(phoneReceipts, k)
+			}
+		}
+	}
+	if phoneSending[key] == inflight {
+		delete(phoneSending, key)
+	}
+	sendCacheMu.Unlock()
+	close(inflight.done)
 }
 
 func readPhoneReceipt(key string) (server.InputReceipt, bool) {
@@ -1446,7 +1515,7 @@ func lookupPhoneSendStatus(id, sendID string) (string, server.InputReceipt) {
 				}
 				return "confirmed", rec
 			}
-			if phoneSending[key] {
+			if phoneSending[key] != nil {
 				inFlight = true
 			}
 		}
@@ -1581,6 +1650,10 @@ func paneCommandsForPane(id string) (panecommands.Catalog, error) {
 
 // runPaneCommand executes a structured command or multi-skill invocation for a pane.
 func runPaneCommand(req panecommands.CommandRequest) (server.InputReceipt, error) {
+	return runPaneCommandContext(context.Background(), req)
+}
+
+func runPaneCommandContext(ctx context.Context, req panecommands.CommandRequest) (server.InputReceipt, error) {
 	pane := tmux.Display(req.ID, "#{pane_id}")
 	if pane == "" {
 		return server.InputReceipt{}, fmt.Errorf("pane not found")
@@ -1592,9 +1665,9 @@ func runPaneCommand(req panecommands.CommandRequest) (server.InputReceipt, error
 			return server.InputReceipt{}, fmt.Errorf("nothing to send")
 		}
 		if useKeystroke && !plain {
-			return runSlashCommandForPane(pane, agentCmd, text, req.SendID, false)
+			return runSlashCommandForPaneContext(ctx, pane, agentCmd, text, req.SendID, false)
 		}
-		return sendToPaneWithReceiptCore(pane, text, "", true, req.SendID)
+		return sendToPaneWithReceiptCoreContext(ctx, pane, text, "", true, req.SendID)
 	}
 	slashLine, ok := panecommands.ResolveCommandLine(agentCmd, req)
 	if !ok {
@@ -1614,7 +1687,7 @@ func runPaneCommand(req panecommands.CommandRequest) (server.InputReceipt, error
 			Output:  extractCommandOutput(before, after, slashLine),
 		}, nil
 	}
-	return runSlashCommandForPane(pane, agentCmd, slashLine, req.SendID, true)
+	return runSlashCommandForPaneContext(ctx, pane, agentCmd, slashLine, req.SendID, true)
 }
 
 type slashCommandIO struct {
@@ -1667,18 +1740,25 @@ func runSlashCommand(io slashCommandIO, slashLine string) dispatch.Result {
 	return dispatch.Result{State: dispatch.StateSubmitted, Attempts: attempts}
 }
 
-func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string, captureReceipt bool) (server.InputReceipt, error) {
+func runSlashCommandForPaneContext(ctx context.Context, pane, agentCmd, slashLine, sendID string, captureReceipt bool) (server.InputReceipt, error) {
 	cacheKey := ""
+	var inflight *inFlightPhoneSend
+	finished := false
 	if sendID != "" {
 		cacheKey = pane + "\x00cmd\x00" + sendID
-		cached, known, busy := beginPhoneSend(cacheKey)
+		cached, known, cur, owner := beginPhoneSend(cacheKey)
 		if known {
 			return cached, nil
 		}
-		if busy {
-			return server.InputReceipt{}, phoneSendFailure(dispatch.Result{Submission: dispatch.SubmissionUnknown})
+		if !owner {
+			return waitInFlightPhoneSend(ctx, cur)
 		}
-		defer endPhoneSend(cacheKey)
+		inflight = cur
+		defer func() {
+			if !finished {
+				finishPhoneSend(cacheKey, inflight, server.InputReceipt{}, phoneSendFailure(dispatch.Result{Submission: dispatch.SubmissionUnknown}))
+			}
+		}()
 	}
 	isDSH := panecommands.NormalizeAgent(agentCmd) == "dsh"
 	captureColor := func() string {
@@ -1707,7 +1787,12 @@ func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string, captureRec
 		sleep:        time.Sleep,
 	}, slashLine)
 	if !res.Submitted() {
-		return server.InputReceipt{}, phoneSendFailure(res)
+		err := phoneSendFailure(res)
+		if inflight != nil {
+			finished = true
+			finishPhoneSend(cacheKey, inflight, server.InputReceipt{}, err)
+		}
+		return server.InputReceipt{}, err
 	}
 	receipt := server.InputReceipt{State: "submitted", SendID: sendID}
 	if captureReceipt {
@@ -1715,8 +1800,9 @@ func runSlashCommandForPane(pane, agentCmd, slashLine, sendID string, captureRec
 		time.Sleep(180 * time.Millisecond)
 		receipt.Output = extractCommandOutput(before, captureColor(), slashLine)
 	}
-	if cacheKey != "" {
-		rememberPhoneReceipt(cacheKey, receipt)
+	if inflight != nil {
+		finished = true
+		finishPhoneSend(cacheKey, inflight, receipt, nil)
 	}
 	return receipt, nil
 }

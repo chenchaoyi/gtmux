@@ -500,6 +500,7 @@ act.pair                       serve
 act.remotes                    remotes, serve
 act.push.forget                devices, serve
 act.push.register              serve
+act.push.snooze                serve
 act.reap                       reap
 act.reap.snooze                reap
 act.relay                      relay

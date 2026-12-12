@@ -44,7 +44,7 @@ func (s *Server) handleCommand(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, errBody("method not allowed"))
 		return
 	}
-	if s.deps.RunCommand == nil {
+	if s.deps.RunCommand == nil && s.deps.RunCommandContext == nil {
 		writeJSON(w, http.StatusServiceUnavailable, errBody("command execution not available"))
 		return
 	}
@@ -89,7 +89,15 @@ func (s *Server) handleCommand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	got, err := s.deps.RunCommand(req)
+	var (
+		got InputReceipt
+		err error
+	)
+	if s.deps.RunCommandContext != nil {
+		got, err = s.deps.RunCommandContext(r.Context(), req)
+	} else {
+		got, err = s.deps.RunCommand(req)
+	}
 	if err != nil {
 		body := sendFailureBody(err, req.SendID)
 		outcome := diag.Failed
