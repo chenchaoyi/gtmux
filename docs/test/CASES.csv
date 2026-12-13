@@ -205,15 +205,16 @@ MAP-99f641958692,L2,reviewed implementation,internal/app/artifact_preview_test.g
 MAP-ea497453c688,L2,go:internal,internal/app/artifact_prune_test.go,15,reviewed-selector,TestACD004_DoctorAndCLIPruneConversationPreviews,False,ACD-004
 LEG-ed07e6c8ae5c,G,Go core / CLI / server,internal/app/artifact_test.go,13,Test,TestArtifactCommandRequiresIdentityAndPreservesOriginal,False,legacy-not-retrospectively-reviewed
 MAP-35eca931b3dc,L2,go:internal,internal/app/atomic_state_files_test.go,11,reviewed-selector,TestC2GC008AppSharedStateFilesPublishAtomicallyWithPrivateMode,False,C2GC-008
-LEG-d007adef63bd,L1,Go core / CLI / server,internal/app/backstopsave_test.go,19,Test,TestBackstopSaveRunsTheScriptQuietly,False,legacy-not-retrospectively-reviewed
-LEG-7e5e6d916e9f,L1,Go core / CLI / server,internal/app/backstopsave_test.go,36,Test,TestBackstopFiresWhenAnArmedAutosaveIsNotActuallySaving,False,legacy-not-retrospectively-reviewed
-LEG-00523e2ac298,L1,Go core / CLI / server,internal/app/backstopsave_test.go,54,Test,TestBackstopStandsDownWhileSavesKeepLanding,False,legacy-not-retrospectively-reviewed
+LEG-d007adef63bd,L1,Go core / CLI / server,internal/app/backstopsave_test.go,26,Test,TestBackstopSaveRunsTheScriptQuietly,False,legacy-not-retrospectively-reviewed
+LEG-7e5e6d916e9f,L1,Go core / CLI / server,internal/app/backstopsave_test.go,43,Test,TestBackstopFiresWhenAnArmedAutosaveIsNotActuallySaving,False,legacy-not-retrospectively-reviewed
+LEG-00523e2ac298,L1,Go core / CLI / server,internal/app/backstopsave_test.go,61,Test,TestBackstopStandsDownWhileSavesKeepLanding,False,legacy-not-retrospectively-reviewed
 LEG-d15a6e279cec,L1,Go core / CLI / server,internal/app/backstopsave_test.go,65,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-1dc481e06139,L1,Go core / CLI / server,internal/app/backstopsave_test.go,76,Test,TestAnArmedAutosaverGetsMoreRopeThanAMissingOne,False,legacy-not-retrospectively-reviewed
-LEG-86f3bd2a12d7,L1,Go core / CLI / server,internal/app/backstopsave_test.go,92,Test,TestBackstopFiresWhenThereIsNoSaveAtAll,False,legacy-not-retrospectively-reviewed
-LEG-f45ed3d29fda,L1,Go core / CLI / server,internal/app/backstopsave_test.go,100,Test,TestBackstopSuccessfulUnchangedSaveWaitsForNextInterval,False,legacy-not-retrospectively-reviewed
-LEG-9a403d070c5f,L1,Go core / CLI / server,internal/app/backstopsave_test.go,114,Test,TestBackstopFailedSaveRetriesWithoutTickStorm,False,legacy-not-retrospectively-reviewed
-LEG-ea555d920b5b,L1,Go core / CLI / server,internal/app/backstopsave_test.go,125,Test,TestBackstopAttemptMarkerSurvivesRestart,False,legacy-not-retrospectively-reviewed
+LEG-1dc481e06139,L1,Go core / CLI / server,internal/app/backstopsave_test.go,83,Test,TestAnArmedAutosaverGetsMoreRopeThanAMissingOne,False,legacy-not-retrospectively-reviewed
+LEG-86f3bd2a12d7,L1,Go core / CLI / server,internal/app/backstopsave_test.go,99,Test,TestBackstopFiresWhenThereIsNoSaveAtAll,False,legacy-not-retrospectively-reviewed
+LEG-f45ed3d29fda,L1,Go core / CLI / server,internal/app/backstopsave_test.go,107,Test,TestBackstopSuccessfulUnchangedSaveWaitsForNextInterval,False,legacy-not-retrospectively-reviewed
+LEG-9a403d070c5f,L1,Go core / CLI / server,internal/app/backstopsave_test.go,121,Test,TestBackstopFailedSaveRetriesWithoutTickStorm,False,legacy-not-retrospectively-reviewed
+LEG-ea555d920b5b,L1,Go core / CLI / server,internal/app/backstopsave_test.go,132,Test,TestBackstopAttemptMarkerSurvivesRestart,False,legacy-not-retrospectively-reviewed
+MAP-e19d28df8162,L2,Go core / CLI / server,internal/app/backstopsave_test.go,144,reviewed-selector,TestRBR001BackstopDefersDuringRestoreLeaseAndSettleGrace,False,RBR-001
 MAP-0dd7537fa4da,L2,go:internal,internal/app/c2_hq_hardening_test.go,33,reviewed-selector,TestC2HQ001_WorkspaceOverviewAliasMatchesListOverview,False,"C2HQ-001,C2HQ-003,C2HQ-008"
 MAP-3d0d07091ff7,L2,go:internal,internal/app/c2_hq_hardening_test.go,65,reviewed-selector,TestC2HQ003_WorkspaceHelpDocumentsObservationKindMatrix,False,"C2HQ-001,C2HQ-003,C2HQ-008"
 MAP-4bff41651f44,L2,go:internal,internal/app/c2_hq_hardening_test.go,91,reviewed-selector,TestC2HQ008_ProposalCreateFailureMarksAutoAdviceMoot,False,"C2HQ-001,C2HQ-003,C2HQ-008"
@@ -251,17 +252,18 @@ LEG-092c6c913f2d,L1,Go core / CLI / server,internal/app/cloudflared_security_tes
 LEG-e0245eb89cfe,L1,Go core / CLI / server,internal/app/codex_hooks_stale_test.go,11,Test,TestCodexHooksHasAsync,False,legacy-not-retrospectively-reviewed
 MAP-645e4b6f5574,L2,reviewed implementation,internal/app/codex_managed_restore_test.go,15,reviewed-selector,TestManagedRestorePreservesBridge,False,"CRMB-001,CRMB-002"
 MAP-ee76e5eeea4f,L2,reviewed implementation,internal/app/codex_managed_restore_test.go,117,reviewed-selector,TestManagedRestoreNoStandaloneFallback,False,"CRMB-001,CRMB-002"
-MAP-8a4106253ad4,L2,reviewed implementation,internal/app/codex_restore_native_test.go,36,reviewed-selector,TestCNR101CapabilityBoundToNativeBinary,False,"CNRV4-001,CNRV4-003"
-MAP-d60f0dd41b6e,L2,reviewed implementation,internal/app/codex_restore_native_test.go,140,reviewed-selector,TestCNR102RestoreTargetRecheckedBeforeWrite,False,"CNRV4-001,CNRV4-003"
-MAP-57f1588cdf35,L2,reviewed implementation,internal/app/codex_restore_native_test.go,174,reviewed-selector,TestCNR103ReservePrecedesProductionSend,False,"CNRV4-001,CNRV4-003"
-MAP-c8b2597f46db,L2,reviewed implementation,internal/app/codex_restore_native_test.go,217,reviewed-selector,TestCNR104UncertainWriteNeverReplays,False,"CNRV4-001,CNRV4-003"
-MAP-f6343284dbd6,L2,reviewed implementation,internal/app/codex_restore_native_test.go,255,reviewed-selector,TestCNR105TypeModeNeverPressesEnter,False,"CNRV4-001,CNRV4-003"
-MAP-d4a7056548ff,L2,reviewed implementation,internal/app/codex_restore_native_test.go,273,reviewed-selector,TestCNR106LeaseChild,False,"CNRV4-001,CNRV4-003"
-MAP-f1473975a6bb,L2,reviewed implementation,internal/app/codex_restore_native_test.go,278,reviewed-selector,TestCNR106AttemptLeaseAcrossProcesses,False,"CNRV4-001,CNRV4-003"
-MAP-24d3c61bba70,L2,reviewed implementation,internal/app/codex_restore_native_test.go,318,reviewed-selector,TestCNR109NativePackageClassifierRefusesWrapperAndChangedMetadata,False,"CNRV4-001,CNRV4-003"
-MAP-f2fac5bc69f5,L2,reviewed implementation,internal/app/codex_restore_native_test.go,401,reviewed-selector,TestCNR102ExecutableFailureNeverChoosesCompatibility,False,"CNRV4-001,CNRV4-003"
-MAP-c525550a2589,L2,reviewed implementation,internal/app/codex_restore_native_test.go,465,reviewed-selector,TestCNR102IncumbentChangesRefuseBeforeWrite,False,"CNRV4-001,CNRV4-003"
-MAP-3d87c76df13d,L2,reviewed implementation,internal/app/codex_restore_native_test.go,570,reviewed-selector,TestCNR102ConfiguredProxyTargetsNativeCommand,False,"CNRV4-001,CNRV4-003"
+MAP-8a4106253ad4,L2,reviewed implementation,internal/app/codex_restore_native_test.go,37,reviewed-selector,TestCNR101CapabilityBoundToNativeBinary,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-d60f0dd41b6e,L2,reviewed implementation,internal/app/codex_restore_native_test.go,141,reviewed-selector,TestCNR102RestoreTargetRecheckedBeforeWrite,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-57f1588cdf35,L2,reviewed implementation,internal/app/codex_restore_native_test.go,175,reviewed-selector,TestCNR103ReservePrecedesProductionSend,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-c8b2597f46db,L2,reviewed implementation,internal/app/codex_restore_native_test.go,218,reviewed-selector,TestCNR104UncertainWriteNeverReplays,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-f6343284dbd6,L2,reviewed implementation,internal/app/codex_restore_native_test.go,256,reviewed-selector,TestCNR105TypeModeNeverPressesEnter,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-d4a7056548ff,L2,reviewed implementation,internal/app/codex_restore_native_test.go,274,reviewed-selector,TestCNR106LeaseChild,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-f1473975a6bb,L2,reviewed implementation,internal/app/codex_restore_native_test.go,279,reviewed-selector,TestCNR106AttemptLeaseAcrossProcesses,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-24d3c61bba70,L2,reviewed implementation,internal/app/codex_restore_native_test.go,319,reviewed-selector,TestCNR109NativePackageClassifierRefusesWrapperAndChangedMetadata,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-f2fac5bc69f5,L2,reviewed implementation,internal/app/codex_restore_native_test.go,402,reviewed-selector,TestCNR102ExecutableFailureNeverChoosesCompatibility,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-c525550a2589,L2,reviewed implementation,internal/app/codex_restore_native_test.go,466,reviewed-selector,TestCNR102IncumbentChangesRefuseBeforeWrite,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-3d87c76df13d,L2,reviewed implementation,internal/app/codex_restore_native_test.go,571,reviewed-selector,TestCNR102ConfiguredProxyTargetsNativeCommand,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-1ebe95deb706,L2,reviewed implementation,internal/app/codex_restore_native_test.go,602,reviewed-selector,TestRBR002NonCodexSkipsNativeArchiveCheckAndCodexReportsReason,False,"CNRV4-001,CNRV4-003,RBR-002"
 LEG-02d8b275a09f,G,Go core / CLI / server,internal/app/codexterminal_setup_test.go,11,Test,TestCodexTerminalShellBlockPreservesAliasesFunctionsAndArguments,False,legacy-not-retrospectively-reviewed
 LEG-6c9ca5151ecb,L1,Go core / CLI / server,internal/app/codexterminal_setup_test.go,17,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-0c5589f341c7,G,Go core / CLI / server,internal/app/codexterminal_setup_test.go,79,Test,TestCodexTerminalSetupRefusesBrokenManagedBlock,False,legacy-not-retrospectively-reviewed

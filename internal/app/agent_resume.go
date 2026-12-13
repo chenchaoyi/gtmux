@@ -197,6 +197,11 @@ func resumeAgentsContext(parent context.Context) {
 		}
 		expected, allowed := remoteRestoreTargets[loc]
 		if (remoteRestoreSessions != nil && (!allowed || rec.Agent != expected.Agent || rec.SessionID != expected.SessionID || (expected.HomeID != "" && rec.HomeID != expected.HomeID))) || !remotePaneStillEligible(paneID, loc) {
+			reason := "remote-pane-ineligible"
+			if remoteRestoreSessions != nil && (!allowed || rec.Agent != expected.Agent || rec.SessionID != expected.SessionID || (expected.HomeID != "" && rec.HomeID != expected.HomeID)) {
+				reason = "remote-target-mismatch"
+			}
+			restoreLogf("restore.resume", "resume[target-changed] pane=%s loc=%s agent=%s reason=%s", paneID, loc, rec.Agent, reason)
 			return resumeAttempt{Pane: paneID, Loc: loc, Record: rec, State: "target-changed"}, false
 		}
 		return routeRestoreCommand(ctx, paneID, loc, rec, nativeCapabilities, mode, used, selections[loc])
@@ -345,6 +350,9 @@ func resumeAgentsContext(parent context.Context) {
 	})
 
 	reportRemoteRestore("agents", attempts)
+	if n > 0 || len(attempts) > 0 {
+		deferAutosaveForRestore(time.Now())
+	}
 	restoreLogf("restore.resume", "resumeAgents: done resumed=%d", n)
 	reportResume(mode, n, len(attempts) > 0)
 	reportRemoteRestore("agents", attempts)
@@ -544,12 +552,18 @@ func issueCompatibleRestore(ctx context.Context, paneID, loc string, rec resume.
 		return attempt, false
 	}
 	cmd = agentenv.Wrap(cmd)
-	eligible := selection.sourceUnchanged() && restorePaneIsShell(paneID, loc)
+	sourceOK := selection.sourceUnchanged()
+	shellOK := sourceOK && restorePaneIsShell(paneID, loc)
 	if ctx.Err() != nil {
 		attempt.State = "cancelled"
 		return attempt, false
 	}
-	if !eligible {
+	if !shellOK {
+		reason := "pane-not-shell"
+		if !sourceOK {
+			reason = "fallback-source-changed"
+		}
+		restoreLogf("restore.resume", "resume[target-changed] pane=%s loc=%s agent=%s reason=%s", paneID, loc, rec.Agent, reason)
 		attempt.State = "target-changed"
 		return attempt, false
 	}

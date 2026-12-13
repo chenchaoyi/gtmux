@@ -18,6 +18,7 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
+	"github.com/chenchaoyi/gtmux/internal/tmux"
 	"github.com/chenchaoyi/gtmux/internal/transcript"
 )
 
@@ -595,5 +596,122 @@ func TestCNR102ConfiguredProxyTargetsNativeCommand(t *testing.T) {
 	}
 	if result, sent := issueNativeRestore(plan, resumeAuto, map[string]bool{}); !sent || result.State != "pending" || sends != 1 {
 		t.Fatal("proxy-bearing native command not sent exactly once")
+	}
+}
+
+func TestRBR002NonCodexSkipsNativeArchiveCheckAndCodexReportsReason(t *testing.T) {
+	plan, pane, _ := cnrAppPlan(t)
+	resurrectDir := filepath.Join(os.Getenv("HOME"), ".tmux", "resurrect")
+	if err := os.MkdirAll(resurrectDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	firstSave := filepath.Join(resurrectDir, "tmux_resurrect_20261212T222802.txt")
+	secondSave := filepath.Join(resurrectDir, "tmux_resurrect_20261213T094646.txt")
+	if err := os.WriteFile(firstSave, []byte(savePaneCmd("worker", "0", "0", plan.Record.Cwd, "codex", ":codex resume cnr-session")+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(secondSave, []byte(saveShellPane("worker", "0", "0", plan.Record.Cwd)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	lastLink := filepath.Join(resurrectDir, "last")
+	_ = os.Remove(lastLink)
+	if err := os.Symlink(firstSave, lastLink); err != nil {
+		t.Fatal(err)
+	}
+
+	layout := loadSavedLayout(resurrectLastSave())
+	selected := &nativeRestoreSelection{
+		Path:      layout.SavePath,
+		Digest:    layout.Digest,
+		ReadError: layout.ReadError,
+		Incumbent: plan.Incumbent,
+	}
+
+	// Verify unchangedReason reports every distinct failure mode for Codex selections.
+	if reason := selected.unchangedReason(pane.Loc); reason != "" {
+		t.Fatalf("unchanged selection reported reason=%q", reason)
+	}
+	if reason := (&nativeRestoreSelection{ReadError: errors.New("boom")}).unchangedReason(pane.Loc); reason != "read-error" {
+		t.Fatalf("ReadError reason = %q, want read-error", reason)
+	}
+	if reason := (&nativeRestoreSelection{IncumbentError: errors.New("boom")}).unchangedReason(pane.Loc); reason != "incumbent-error" {
+		t.Fatalf("IncumbentError reason = %q, want incumbent-error", reason)
+	}
+
+	// Modify content in place -> save-digest-changed.
+	if err := os.WriteFile(firstSave, []byte(saveShellPane("worker", "0", "0", plan.Record.Cwd)+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if reason := selected.unchangedReason(pane.Loc); reason != "save-digest-changed" {
+		t.Fatalf("modified archive reason = %q, want save-digest-changed", reason)
+	}
+
+	// Repoint last symlink to a newer save -> save-digest-changed (last path stays identical, target bytes differ).
+	if err := os.Remove(lastLink); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secondSave, lastLink); err != nil {
+		t.Fatal(err)
+	}
+	if reason := selected.unchangedReason(pane.Loc); reason != "save-digest-changed" {
+		t.Fatalf("repointed last symlink reason = %q, want save-digest-changed", reason)
+	}
+
+	// Codex native restore MUST still fail closed as target-changed.
+	codexAttempt, codexHandled, codexSent := tryNativeRestoreContext(
+		context.Background(), pane.Pane, pane.Loc, plan.Record,
+		map[nativeRestoreBinary]nativeRestoreCapability{}, resumeAuto, map[string]bool{}, selected,
+	)
+	if !codexHandled || codexSent || codexAttempt.State != "target-changed" {
+		t.Fatalf("codex must still fail closed on archive change: attempt=%+v handled=%v sent=%v", codexAttempt, codexHandled, codexSent)
+	}
+
+	// Removing last altogether changes resurrectLastSave() path -> last-save-changed.
+	if err := os.Remove(lastLink); err != nil {
+		t.Fatal(err)
+	}
+	if reason := selected.unchangedReason(pane.Loc); reason != "last-save-changed" {
+		t.Fatalf("removed last symlink reason = %q, want last-save-changed", reason)
+	}
+	if err := os.Symlink(secondSave, lastLink); err != nil {
+		t.Fatal(err)
+	}
+
+	// Non-Codex records (agy, claude) MUST return handled=false from tryNativeRestoreContext
+	// so compatibility restore runs instead of falsely skipping as target-changed.
+	for _, agent := range []string{"agy", "claude"} {
+		rec := resume.Record{Agent: agent, SessionID: "sess-" + agent, Cwd: plan.Record.Cwd}
+		attempt, handled, sent := tryNativeRestoreContext(
+			context.Background(), pane.Pane, pane.Loc, rec,
+			map[nativeRestoreBinary]nativeRestoreCapability{}, resumeAuto, map[string]bool{}, selected,
+		)
+		if handled || sent || attempt.State != "" {
+			t.Fatalf("%s must bypass codex native archive check: attempt=%+v handled=%v sent=%v", agent, attempt, handled, sent)
+		}
+	}
+
+	// Verify routeRestoreCommand actually sends the compatibility command for agy even after last rotated.
+	callsPath := filepath.Join(t.TempDir(), "tmux-send.log")
+	stub := filepath.Join(t.TempDir(), "tmux")
+	stubBody := "#!/bin/sh\nif [ \"$2\" = display-message ]; then printf '%s\\t%s\\tbash\\n' '" + pane.Pane + "' '" + pane.Loc + "'; exit 0; fi\nprintf '%s\\n' \"$*\" >> \"" + callsPath + "\"\n"
+	if err := os.WriteFile(stub, []byte(stubBody), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	oldBin := tmux.Bin
+	tmux.Bin = stub
+	t.Cleanup(func() { tmux.Bin = oldBin })
+
+	agyRec := resume.Record{Agent: "agy", SessionID: "agy-sess-1", Cwd: plan.Record.Cwd}
+	used := map[string]bool{}
+	got, sent := routeRestoreCommand(
+		context.Background(), pane.Pane, pane.Loc, agyRec,
+		map[nativeRestoreBinary]nativeRestoreCapability{}, resumeAuto, used, selected,
+	)
+	if !sent || got.State != "pending" {
+		t.Fatalf("routeRestoreCommand for agy after last rotation = (%+v, %v), want pending/true", got, sent)
+	}
+	sentRaw, err := os.ReadFile(callsPath)
+	if err != nil || !strings.Contains(string(sentRaw), "agy-sess-1") {
+		t.Fatalf("expected agy resume command sent to tmux, err=%v log=%q", err, string(sentRaw))
 	}
 }

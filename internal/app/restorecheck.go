@@ -414,6 +414,9 @@ func shortAge(d time.Duration) string {
 // straight after) writes per-pane state, and it must not be writing beside records that
 // are about to be deleted.
 func afterRestore(save string) {
+	// Defer both tmux-continuum and gtmux's backstop autosaver before resuming
+	// agents so an automatic save cannot overwrite `last` with bare shells.
+	deferAutosaveForRestore(time.Now())
 	if n := hq.ReapDeadPaneStateNow(); n > 0 {
 		restoreLogf("restore.after", "afterRestore: dropped %d pane-keyed state file(s) whose panes are gone "+
 			"(the server reissues pane ids, so these would have described the panes that inherited their numbers)", n)

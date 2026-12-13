@@ -7,7 +7,7 @@ The catalogue covers 1885 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4608 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3111 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3113 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1179,6 +1179,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RSR-007 | Nothing starts on mount/refresh; explicit confirm starts once; progress reattaches by read on reopen; unknown only checks status using same ID; no cross-host late update/mutation; failure not success; no polling after close |
 | RSR-008 | Restore bypasses generic close, keeps progress without focus theft/reopen; explicit close wins; all other actions retain their behavior |
 | RSR-009 | Clear server identity and explicit restoration scope; owner entry available remotely, guest absent; sheet scrolls with content and safe-area controls |
+| RBR-001 | 1) maybeBackstopSave() skips immediately without launching save.sh while restoreExecutionLease() is held; 2) If restore acquires the lease during backstopArmedYield, maybeBackstopSave() stands down without running save.sh; 3) Backstop saves are suppressed while @gtmux_restore_completed_at is within backstopRestoreGrace (3m) and permitted once elapsed or unset; 4) deferAutosaveForRestore(now) sets both @continuum-save-last-timestamp and @gtmux_restore_completed_at to now.Unix() via tmux set-option -gq. |
+| RBR-002 | 1) Non-Codex records return handled=false from tryNativeRestoreContext and are NOT falsely rejected as target-changed, allowing issueCompatibleRestore to proceed; 2) Codex records still fail closed with target-changed when the archive path, digest, or incumbent changes, and unchangedReason returns the exact non-empty diagnostic reason string. |
 | RQO-001 | The stable second target receives its literal and Enter once. Each changed case issues neither and records a changed target. |
 | RQO-002 | The stable target receives the wrapper command and Enter. Changed or unreadable targets receive neither and report target-changed. |
 | RQO-003 | A transient observation can settle at the exact requested directory; a permanent mismatch still fails at the existing 5-second bound. No production timeout or directory logic changes. |

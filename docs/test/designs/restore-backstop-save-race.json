@@ -1,0 +1,35 @@
+{
+  "id": "restore-backstop-save-race",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, design self-review",
+    "date": "2026-12-13",
+    "decision": "Approve restore vs backstop-save race fix test design (RBR-001 and RBR-002) covering: (1) blocking maybeBackstopSave while restore-execution lease is active (before and after yield) and during a 3-minute post-restore settle grace, plus bumping @continuum-save-last-timestamp and @gtmux_restore_completed_at on restore; and (2) scoping Codex native-restore archive-digest guard in tryNativeRestoreContext to Codex records only with explicit target-changed reason diagnostics before modifying any test code",
+    "notes": "Self-reviewed by the agent implementation owner prior to editing tests. Directly reproduces and closes the live 2026-12-13 post-reboot restore failure where maybeBackstopSave fired save.sh at 09:46:46 mid-restore, flipped last to bare bash shells at 09:46:48, and caused panes %11-%23 to skip as target-changed."
+  },
+  "cases": [
+    {
+      "id": "RBR-001",
+      "layer": "L2",
+      "description": "maybeBackstopSave refuses to run save.sh while the restore-execution kernel lease is held (checked before and after backstopArmedYield) and during the 3-minute post-restore settle grace (@gtmux_restore_completed_at), while deferAutosaveForRestore stamps both @continuum-save-last-timestamp and @gtmux_restore_completed_at on the tmux server",
+      "setup": "Create an isolated temp HOME with a stale resurrect save (>20m old) and injectable maybeBackstopSave hooks (serverUp, tmuxOpt, yield, save runner, and real restoreExecutionLease acquisition) plus a stub tmux binary recording set-option calls.",
+      "action": "1) Hold restoreExecutionLease() and invoke maybeBackstopSave(); 2) Start maybeBackstopSave() when free and acquire restoreExecutionLease() during the yield callback; 3) Release the lease and verify withinRestoreSaveGrace() across unset, fresh (<3m), boundary (>=3m), invalid, and future timestamps; 4) Call deferAutosaveForRestore(now) against the stub tmux binary.",
+      "expected": "1) maybeBackstopSave() skips immediately without launching save.sh while restoreExecutionLease() is held; 2) If restore acquires the lease during backstopArmedYield, maybeBackstopSave() stands down without running save.sh; 3) Backstop saves are suppressed while @gtmux_restore_completed_at is within backstopRestoreGrace (3m) and permitted once elapsed or unset; 4) deferAutosaveForRestore(now) sets both @continuum-save-last-timestamp and @gtmux_restore_completed_at to now.Unix() via tmux set-option -gq.",
+      "planned_files": [
+        "internal/app/backstopsave_test.go"
+      ]
+    },
+    {
+      "id": "RBR-002",
+      "layer": "L2",
+      "description": "tryNativeRestoreContext returns handled=false for non-Codex records (agy, claude) even when resurrect last changes mid-restore so compatibility restore proceeds, while Codex records continue to enforce selected.unchanged(loc) and expose explicit unchangedReason diagnostics",
+      "setup": "Prepare a saved layout and nativeRestoreSelection snapshot, then overwrite/repoint the resurrect last save path to simulate a mid-restore save rotation while keeping a valid bash pane.",
+      "action": "1) Call tryNativeRestoreContext and routeRestoreCommand for non-Codex records (agy, claude) with a rotated resurrect last path; 2) Call tryNativeRestoreContext and selected.unchangedReason for a Codex record across unchanged, last-save-changed, save-digest-changed, incumbent-changed, read-error, and incumbent-error states.",
+      "expected": "1) Non-Codex records return handled=false from tryNativeRestoreContext and are NOT falsely rejected as target-changed, allowing issueCompatibleRestore to proceed; 2) Codex records still fail closed with target-changed when the archive path, digest, or incumbent changes, and unchangedReason returns the exact non-empty diagnostic reason string.",
+      "planned_files": [
+        "internal/app/codex_restore_native_test.go"
+      ]
+    }
+  ],
+  "seal": "9ebe628190022af8aed719c13e8b845c0a52935962e1c12b8867c78e646fbff0"
+}
