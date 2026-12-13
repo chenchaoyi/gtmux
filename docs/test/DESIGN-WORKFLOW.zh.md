@@ -31,6 +31,9 @@ python3 scripts/test_design.py --pr-history --base <base-sha> --head <head-sha>
 
 `implementations.json` 以源码路径映射已评审的 `cases` 和实际可执行入口的字面 `selectors`
 （使用完整测试名称）。删除路径用 `removed:true` 与理由，移动同时登记新旧路径。
+在不破坏既有历史封印的前提下，已退役的历史用例或被替代且不存在的 `planned_files`
+须显式登记到 `docs/test/retired.json`（含 `status: "retired"`、`design`、可选 `replaced_by`
+与 `reason`）；未映射且未退役的用例或缺失的计划文件会触发校验失败。
 刷新拒绝没有评审映射的源码变更，只更新源码摘要与已登记入口；新入口明确标为
 `reviewed-selector`，不冒充框架自动发现的测试声明。复核 CSV 差异，保留存量声明，
 退役条目写清理由。动态模板仍是模板，不补造运行数。

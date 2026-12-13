@@ -1650,7 +1650,7 @@ gtmux send %5 --message-file note.txt --attach "Screen Shot.png"
 `{"delivered":true,"state":"sent"}`。不能证明是普通 shell 的（vim、ssh、进程扫描漏掉的
 agent）走的还是 agent 那条管线。
 
-### `gtmux tasks`
+## `gtmux tasks`
 
 `gtmux tasks [--json]` 是派活 / 需要你的账本：每一个你派出去的任务，带实时状态
 （undelivered / waiting / done / working / gone），需要你的排最前。`--verbose` 在条目记录了
@@ -1676,7 +1676,7 @@ pane 看起来多空闲，都读作 `✗ undelivered`。`queued` 的投递不算
 `decided` / `withdrawn` / `escalated`；不给就只是清掉）。在表上的判据是
 `awaiting-commander` 这个处置，所以任何别的处置同样会把条目拿掉。
 
-### `gtmux reap`
+## `gtmux reap`
 
 关闭资源失败时不继续删除 worktree/分支；任一步失败都会保留任务台账，便于收尾。
 `--json` 的 `resource_closed` 表示 tmux 资源关闭，不代表共享 Codex 后台退出或对话删除。
@@ -1802,13 +1802,18 @@ pair 是 pair/share 模型里的 owner 轨：接进来的设备就是你，所�
 `gtmux attach <host>` 就能用；`pair revoke` 立刻让它失效。`gtmux tunnel` 开着时链接带
 隧道地址，否则是局域网地址。`gtmux devices` 仍是这份名册的别名。
 
-### `gtmux devices --push` / `--forget-push`：查看与清理推送 token
+## `gtmux devices`
 
+管理接入本机 `gtmux serve` 的已配对设备名册（与 `gtmux pair list` / `gtmux pair revoke` 共用同一名册）：
+
+```sh
+gtmux devices [--port N]                         # 列出已配对设备
+gtmux devices revoke <id> [--port N]             # 立即吊销一台设备
+gtmux devices --push [--port N]                  # 在名册上标注推送 token（✓ 环境·类型）
+gtmux devices --forget-push <id|orphans|all>     # 清理推送 token（仅主机可用）
 ```
-gtmux devices --push                       # 在设备名册上标注每台设备的推送 token（✓ 环境·类型），
-                                           #   并列出这台 Mac 自身及已暂停的 token
-gtmux devices --forget-push <id|orphans|all>  # 清理推送 token（仅主机可用）
-```
+
+### 推送 token（`--push` / `--forget-push`）
 
 推送 token 绑在注册它的那台已接入设备上，所以 `gtmux devices revoke <id>` 本身就停掉了
 那台设备的通知。用这台 Mac 自己的 token 注册的，会标明来源，虽然不属于任何设备，照常推送。
@@ -1822,6 +1827,21 @@ gtmux devices --forget-push <id|orphans|all>  # 清理推送 token（仅主机�
 App 和这台 Mac 的通知都开着、Mac 连得上时，打开 gtmux 或把它切回前台就行。设备已被撤销的手机
 要先重新配对，光重新打开 App 恢复不了。这些 `--push` 都会列出来。`orphans` 不会删
 这台 Mac 自己的 token；`all` 全部删除。仅主机可用（本地主 token），远端设备和访客会被拒绝。
+
+## `gtmux remotes`
+
+管理已与本机配对的远端 gtmux 服务器（保存于 `~/.config/gtmux/remotes.json`，权限 `0600`）。
+CLI（`gtmux attach`）、Web 工作台与 macOS 菜单栏的「切换服务器」共享同一列表。
+
+```sh
+gtmux remotes [list] [--json]                                         # 列出已配对的远端服务器
+gtmux remotes add <配对链接|地址> [--code 短码] [--name 名称] [--json]  # 配对并保存远端服务器（也支持 --token）
+gtmux remotes rename <id|地址> <新名称>                                # 重命名已保存的远端服务器
+gtmux remotes remove <id|地址>                                         # 移除已保存的远端服务器
+```
+
+`gtmux remotes add` 会拒绝访客分享链接（`…#code=`）；请使用 `gtmux pair` 生成的配对链接，
+或提供服务器地址并搭配 `--code` / `--token`。
 
 ## `gtmux share`：给协作者的受限、可吊销访问
 

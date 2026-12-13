@@ -1573,6 +1573,7 @@ LEG-a63f8391b68b,L1,Go core / CLI / server,internal/docs/docs_test.go,241,Test,T
 LEG-f0f8c1f026a7,L1,Go core / CLI / server,internal/docs/docs_test.go,266,Test,TestCheck_CatchesADeadRegistryEntry,False,legacy-not-retrospectively-reviewed
 LEG-1441912e1b0b,L1,Go core / CLI / server,internal/docs/docs_test.go,280,Test,TestCheck_CatchesAnUnregisteredRegion,False,legacy-not-retrospectively-reviewed
 LEG-8ae8d5bfa51c,L1,Go core / CLI / server,internal/docs/docs_test.go,298,Test,TestRewrite_OnlyTheRegion,False,legacy-not-retrospectively-reviewed
+MAP-2880392a2603,G,Go core / CLI / server,internal/docs/docs_test.go,322,reviewed-selector,TestCLIDocsCarryDedicatedTopLevelCommandHeadings,False,WODH-003
 LEG-44c53f65394a,G,Go core / CLI / server,internal/docs/hqname_test.go,67,Test,TestHQIsCalledHQEverywhereAUserCanSeeIt,False,legacy-not-retrospectively-reviewed
 LEG-f8c373186ca6,G,Go core / CLI / server,internal/docs/mobilelaunch_test.go,15,Test,TestMobileLaunchMarkContrastAndSharedSource,False,legacy-not-retrospectively-reviewed
 LEG-5b6587a973df,L1,Go core / CLI / server,internal/driver/driver_test.go,10,Test,TestRegistryMatchesFormerHookAgents,False,legacy-not-retrospectively-reviewed
@@ -8206,12 +8207,12 @@ LEG-c77bc44423da,G,CI / tooling,scripts/check_private_source_test.py,48,unittest
 LEG-3a0cbcd63152,G,CI / tooling,scripts/check_private_source_test.py,55,unittest,test_private_filenames_fail_without_repeating_the_name_in_diagnostics,False,legacy-not-retrospectively-reviewed
 LEG-36acddae2fe2,G,CI / tooling,scripts/check_private_source_test.py,63,unittest,test_unreadable_source_fails_and_exception_text_never_reaches_output,False,legacy-not-retrospectively-reviewed
 LEG-046c8bb3bdbc,G,CI / tooling,scripts/check_private_source_test.py,71,unittest,test_wrapper_clears_private_environment_before_build_or_spec_helpers,False,legacy-not-retrospectively-reviewed
-MAP-a4f326b77fc6,L1,reviewed implementation,scripts/ci.py,44,reviewed-selector,document,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
-MAP-95b2d459c856,G,reviewed implementation,scripts/ci.py,28,reviewed-selector,QUALITY_ONLY_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
-MAP-38dd12ab9f25,G,reviewed implementation,scripts/ci.py,38,reviewed-selector,GO_GATE_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
-MAP-515053c33d08,G,reviewed implementation,scripts/ci.py,257,reviewed-selector,classify,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
-MAP-17453f21e47f,L1,reviewed implementation,scripts/ci.py,172,reviewed-selector,confirmed_release_metadata_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
-MAP-0543c982fe7c,L1,reviewed implementation,scripts/ci.py,43,reviewed-selector,WEB_SHARED_MOBILE_PATHS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+MAP-a4f326b77fc6,L1,reviewed implementation,scripts/ci.py,44,reviewed-selector,document,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
+MAP-95b2d459c856,G,reviewed implementation,scripts/ci.py,28,reviewed-selector,QUALITY_ONLY_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
+MAP-38dd12ab9f25,G,reviewed implementation,scripts/ci.py,38,reviewed-selector,GO_GATE_SCRIPTS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
+MAP-515053c33d08,G,reviewed implementation,scripts/ci.py,257,reviewed-selector,classify,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
+MAP-17453f21e47f,L1,reviewed implementation,scripts/ci.py,172,reviewed-selector,confirmed_release_metadata_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
+MAP-0543c982fe7c,L1,reviewed implementation,scripts/ci.py,43,reviewed-selector,WEB_SHARED_MOBILE_PATHS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
 LEG-bb0f4dd7bc8b,G,CI / tooling,scripts/ci_test.py,36,unittest,test_docs_only_and_mixed_changes,False,legacy-not-retrospectively-reviewed
 LEG-5e8793132c96,G,CI / tooling,scripts/ci_test.py,216,unittest,test_shared_or_unknown_impact_is_full,True,legacy-not-retrospectively-reviewed
 LEG-7bbcfe8992be,G,CI / tooling,scripts/ci_test.py,227,unittest,test_recognized_modules_include_consumers,False,legacy-not-retrospectively-reviewed
@@ -8310,18 +8311,21 @@ LEG-3b2a0a11f0dd,G,CI / tooling,scripts/release_feed_test.py,128,unittest,test_p
 LEG-3ec2e6ea4c71,G,CI / tooling,scripts/release_feed_test.py,144,unittest,test_latest_failed_build_cannot_reuse_an_old_pass,False,legacy-not-retrospectively-reviewed
 LEG-f96cb8fa1137,G,CI / tooling,scripts/release_feed_test.py,154,unittest,test_frozen_recovery_source_requires_identical_current_installer_bytes,False,legacy-not-retrospectively-reviewed
 LEG-a773f7b44f33,G,CI / tooling,scripts/release_feed_test.py,167,unittest,test_slow_trickling_public_readback_stops_at_total_deadline,False,legacy-not-retrospectively-reviewed
-MAP-253bbd74b924,G,reviewed implementation,scripts/test_design.py,51,reviewed-selector,def validate(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
-MAP-0fe56134bb6e,G,reviewed implementation,scripts/test_design.py,102,reviewed-selector,def history_errors(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
-MAP-c8a2197482da,G,reviewed implementation,scripts/test_design.py,210,reviewed-selector,def refresh_catalogue(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
-MAP-1208c2119eb8,L1,reviewed implementation,scripts/test_design.py,188,reviewed-selector,def infer_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
+MAP-253bbd74b924,G,reviewed implementation,scripts/test_design.py,59,reviewed-selector,def validate(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
+MAP-0fe56134bb6e,G,reviewed implementation,scripts/test_design.py,182,reviewed-selector,def history_errors(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
+MAP-c8a2197482da,G,reviewed implementation,scripts/test_design.py,290,reviewed-selector,def refresh_catalogue(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
+MAP-1208c2119eb8,L1,reviewed implementation,scripts/test_design.py,268,reviewed-selector,def infer_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
+MAP-d1428cf67e2d,G,reviewed implementation,scripts/test_design.py,24,reviewed-selector,def load_retired(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
 TD-001-bb7e1e,G,CI / tooling,scripts/test_design_test.py,29,test,test_TD_001_valid_review_and_changed_source_guard,False,TD-001
 TD-002-bb7e1e,G,CI / tooling,scripts/test_design_test.py,41,test,test_TD_002_seal_required_fields_layers_paths,False,TD-002
 TD-003-bb7e1e,G,CI / tooling,scripts/test_design_test.py,54,test,test_TD_003_unlisted_test_missing_source_and_missing_case,False,TD-003
 TD-004-bb7e1e,G,CI / tooling,scripts/test_design_test.py,71,test,test_TD_004_history_rejects_same_commit_review_and_accepts_prior_review,False,TD-004
 TD-005-bb7e1e,G,CI / tooling,scripts/test_design_test.py,103,test,test_TD_005_removal_requires_rationale_and_absence,False,TD-005
 ND-003-bb7e1e,G,CI / tooling,scripts/test_design_test.py,128,test,test_ND_003_native_runner_uses_production_sources_and_propagates_failures,False,ND-003
-MAP-569c13220e50,G,CI / tooling,scripts/test_design_test.py,150,reviewed-selector,test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002"
-MAP-832186a00fd3,L1,CI / tooling,scripts/test_design_test.py,187,reviewed-selector,test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002"
+MAP-569c13220e50,G,CI / tooling,scripts/test_design_test.py,150,reviewed-selector,test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
+MAP-832186a00fd3,L1,CI / tooling,scripts/test_design_test.py,187,reviewed-selector,test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
+MAP-ec712c981719,G,CI / tooling,scripts/test_design_test.py,206,reviewed-selector,test_WODH_001_retired_cases_and_planned_files_validate_with_rationale,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
+MAP-01f1c6480d3a,G,CI / tooling,scripts/test_design_test.py,285,reviewed-selector,test_WODH_002_unretired_unreferenced_cases_and_missing_planned_files_fail,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
 LEG-96cb2ba94045,G,CI / tooling,scripts/vulncheck_test.py,24,unittest,test_execution_failure_even_with_partial_output_fails,False,legacy-not-retrospectively-reviewed
 LEG-fecadf66518e,G,CI / tooling,scripts/vulncheck_test.py,31,unittest,test_empty_malformed_or_missing_protocol_fails,True,legacy-not-retrospectively-reviewed
 LEG-b709631fda46,G,CI / tooling,scripts/vulncheck_test.py,36,unittest,test_valid_scan_without_findings_passes,False,legacy-not-retrospectively-reviewed

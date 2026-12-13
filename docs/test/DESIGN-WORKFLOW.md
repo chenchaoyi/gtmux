@@ -32,7 +32,11 @@ python3 scripts/test_design.py --pr-history --base <base-sha> --head <head-sha>
 
 `implementations.json` maps source paths to reviewed `cases` and literal executable
 `selectors` (use full test names). Removed paths use `removed:true` and a reason;
-new and old paths are both recorded for moves. Refresh refuses unreviewed/unmapped
+new and old paths are both recorded for moves. Historical retired cases or superseded
+absent `planned_files` that cannot be edited without breaking prior seals are recorded
+explicitly in `docs/test/retired.json` with `status: "retired"`, `design`, optional
+`replaced_by`, and `reason`; unreferenced cases and unretired missing `planned_files`
+fail validation. Refresh refuses unreviewed/unmapped
 source changes. It updates source hashes and mapped selectors; new selector rows
 are explicitly typed `reviewed-selector`, not claimed framework test discoveries.
 Review the CSV diff, preserve legacy declaration records, and remove retired entries

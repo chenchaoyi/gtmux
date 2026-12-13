@@ -317,3 +317,28 @@ func TestRewrite_OnlyTheRegion(t *testing.T) {
 		t.Errorf("a rewritten doc must pass the check; got %+v", bad)
 	}
 }
+
+// Direct anchor linking requires dedicated top-level (##) headings in both languages.
+func TestCLIDocsCarryDedicatedTopLevelCommandHeadings(t *testing.T) {
+	required := []string{"remotes", "devices", "reap", "tasks"}
+	for _, rel := range []string{"docs/cli.md", "docs/cli.zh.md"} {
+		src, err := os.ReadFile(filepath.Join("..", "..", rel))
+		if err != nil {
+			t.Fatalf("read %s: %v", rel, err)
+		}
+		lines := strings.Split(string(src), "\n")
+		for _, cmd := range required {
+			prefix := "## `gtmux " + cmd + "`"
+			found := false
+			for _, line := range lines {
+				if line == prefix || strings.HasPrefix(line, prefix+":") || strings.HasPrefix(line, prefix+"：") {
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Errorf("%s is missing dedicated top-level heading %q", rel, prefix)
+			}
+		}
+	}
+}

@@ -224,7 +224,7 @@ def web_shared_mobile(path):
 
 def document(path):
     p = PurePosixPath(path)
-    test_record = bool(re.fullmatch(r'docs/test/(?:catalogue\.json|implementations\.json|CASES\.csv|cases/(?:L[1-4]|G|M)\.csv|designs/[a-z0-9][a-z0-9-]*\.json)', path))
+    test_record = bool(re.fullmatch(r'docs/test/(?:catalogue\.json|implementations\.json|retired\.json|CASES\.csv|cases/(?:L[1-4]|G|M)\.csv|designs/[a-z0-9][a-z0-9-]*\.json)', path))
     openspec_meta = bool(re.fullmatch(r'openspec/(?:changes/(?:archive/)?[a-z0-9][a-z0-9-]*/)?\.openspec\.yaml', path))
     openspec_skill = bool(
         re.fullmatch(r'(?:\.agents|\.claude)/skills/openspec(?:-[a-z0-9-]+)?/(?:SKILL\.md|references/[a-z0-9-]+\.md)', path) or

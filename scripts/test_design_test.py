@@ -203,6 +203,108 @@ class TestDesignTests(unittest.TestCase):
         pruned = td.refresh_catalogue(self.root, refreshed, mappings, {self.plan_name: plan}, {self.path, go_path})
         self.assertEqual([c['name'] for c in pruned['files'][go_path]['cases']], ['TestA'])
 
+    def test_WODH_001_retired_cases_and_planned_files_validate_with_rationale(self):
+        plan = copy.deepcopy(self.plan)
+        plan['cases'][0]['planned_files'] = ['legacy/sample.test.ts', self.path]
+        plan['cases'].append({
+            'id': 'S-RETIRED',
+            'layer': 'L1',
+            'description': 'retired historical expectation',
+            'setup': 'synthetic',
+            'action': 'exercise',
+            'expected': 'superseded by S-1',
+            'planned_files': [self.path],
+        })
+        plan['seal'] = td.seal(plan)
+        original_seal = plan['seal']
+        retired = {
+            'cases': {
+                'S-RETIRED': {
+                    'status': 'retired',
+                    'design': self.plan_name,
+                    'replaced_by': ['S-1'],
+                    'reason': 'Superseded by S-1 after review; preserve sealed design untouched.',
+                },
+            },
+            'planned_files': {
+                'S-1': {
+                    'legacy/sample.test.ts': {
+                        'status': 'retired',
+                        'design': self.plan_name,
+                        'replaced_by': self.path,
+                        'reason': 'Implemented at sample.test.ts instead of legacy/sample.test.ts.',
+                    },
+                },
+            },
+        }
+        self.assertEqual(td.validate(self.root, self.catalogue, self.mappings, {self.plan_name: plan}, {self.path}, retired=retired), [])
+        self.assertEqual(plan['seal'], original_seal)
+
+        # Malformed retired records must fail closed.
+        bad_cases = [
+            lambda r: r['cases']['S-RETIRED'].update({'reason': '   '}),
+            lambda r: r['cases']['S-RETIRED'].update({'status': 'active'}),
+            lambda r: r['cases']['S-RETIRED'].update({'design': 'docs/test/designs/other.json'}),
+            lambda r: r['cases']['S-RETIRED'].update({'replaced_by': ['UNKNOWN']}),
+            lambda r: r['cases']['S-RETIRED'].update({'replaced_by': ['S-RETIRED']}),
+            lambda r: r['cases'].update({'NO-SUCH-CASE': {'status': 'retired', 'design': self.plan_name, 'reason': 'x'}}),
+            lambda r: r['planned_files']['S-1']['legacy/sample.test.ts'].update({'reason': ''}),
+            lambda r: r['planned_files']['S-1']['legacy/sample.test.ts'].update({'replaced_by': 'missing.test.ts'}),
+            lambda r: r['planned_files']['S-1'].update({'unplanned.test.ts': {'status': 'retired', 'design': self.plan_name, 'reason': 'x'}}),
+        ]
+        for mutate in bad_cases:
+            broken = copy.deepcopy(retired)
+            mutate(broken)
+            self.assertTrue(td.validate(self.root, self.catalogue, self.mappings, {self.plan_name: plan}, {self.path}, retired=broken))
+
+        # A retired case cannot remain actively mapped.
+        active_retired_mappings = copy.deepcopy(self.mappings)
+        active_retired_mappings[self.path]['cases'] = ['S-1', 'S-RETIRED']
+        errs = td.validate(self.root, self.catalogue, active_retired_mappings, {self.plan_name: plan}, {self.path}, retired=retired)
+        self.assertTrue(any('still actively mapped' in e for e in errs))
+
+        # A retired planned file cannot still exist on disk.
+        (self.root / 'legacy').mkdir()
+        (self.root / 'legacy/sample.test.ts').write_text('// revived\n')
+        errs = td.validate(self.root, self.catalogue, self.mappings, {self.plan_name: plan}, {self.path}, retired=retired)
+        self.assertTrue(any('still exists' in e for e in errs))
+
+        # Verify the repository's explicit historical retirements and CI policy-only classification.
+        repo_retired = td.load_retired(td.ROOT)
+        self.assertIn('KBA-003', repo_retired['cases'])
+        self.assertEqual(repo_retired['cases']['KBA-003']['status'], 'retired')
+        self.assertIn('internal/server/client_contract_test.go', repo_retired['planned_files']['CT-HTTP'])
+        self.assertEqual(repo_retired['planned_files']['CT-HTTP']['internal/server/client_contract_test.go']['status'], 'retired')
+        for design_rel in ('docs/test/designs/kb-review-alt-20261114.json', 'docs/test/designs/contracts-behavior-20261105.json'):
+            design_doc = json.loads((td.ROOT / design_rel).read_text())
+            self.assertEqual(design_doc['seal'], td.seal(design_doc))
+        import ci
+        self.assertEqual(ci.classify([td.RETIRED])['selected'], [])
+        self.assertFalse(ci.classify([td.RETIRED])['full'])
+
+    def test_WODH_002_unretired_unreferenced_cases_and_missing_planned_files_fail(self):
+        # Unreferenced reviewed case without retirement must fail closed.
+        plan_unref = copy.deepcopy(self.plan)
+        plan_unref['cases'].append({
+            'id': 'S-ORPHAN',
+            'layer': 'L1',
+            'description': 'unmapped case',
+            'setup': 'synthetic',
+            'action': 'exercise',
+            'expected': 'must be mapped or retired',
+            'planned_files': [self.path],
+        })
+        plan_unref['seal'] = td.seal(plan_unref)
+        errs = td.validate(self.root, self.catalogue, self.mappings, {self.plan_name: plan_unref}, {self.path})
+        self.assertTrue(any('Unreferenced design case' in e and 'S-ORPHAN' in e for e in errs))
+
+        # Active case listing a missing planned file without removal or retirement must fail closed.
+        plan_missing = copy.deepcopy(self.plan)
+        plan_missing['cases'][0]['planned_files'] = ['missing/moved_test.go', self.path]
+        plan_missing['seal'] = td.seal(plan_missing)
+        errs = td.validate(self.root, self.catalogue, self.mappings, {self.plan_name: plan_missing}, {self.path})
+        self.assertTrue(any('Missing planned file' in e and 'missing/moved_test.go' in e for e in errs))
+
 
 if __name__ == '__main__':
     unittest.main()

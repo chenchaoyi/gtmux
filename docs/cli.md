@@ -1957,7 +1957,7 @@ confirm and no re-send interlock. `--json` reports such a send as
 `{"delivered":true,"state":"sent"}`. Anything not provably a plain shell (vim, ssh, an
 agent the process scan missed) keeps the agent pipeline.
 
-### `gtmux tasks`
+## `gtmux tasks`
 
 `gtmux tasks [--json]` is the dispatch / needs-you ledger: every task you spawned with
 its live status (undelivered / waiting / done / working / gone), needs-you first.
@@ -1986,7 +1986,7 @@ Entries go on and off the plate with `gtmux tasks --await <task_id>` and
 `awaiting-commander` disposition, so any other disposition also takes an item off the
 plate.
 
-### `gtmux reap`
+## `gtmux reap`
 
 Resource closure failure stops worktree/branch cleanup. Any failed step retains the
 task ledger for recovery. `--json` adds `resource_closed`; closed tmux resources do not
@@ -2136,13 +2136,18 @@ token in `~/.config/gtmux/remotes.json` (0600), so afterwards a bare
 carries the tunnel URL when `gtmux tunnel` is up, else a LAN address. `gtmux devices`
 remains as an alias of the roster.
 
-### `gtmux devices --push` / `--forget-push`: inspect and clean up push tokens
+## `gtmux devices`
 
+Manage paired devices enrolled against the local `gtmux serve` instance (same roster as `gtmux pair list` / `gtmux pair revoke`):
+
+```sh
+gtmux devices [--port N]                         # list paired devices
+gtmux devices revoke <id> [--port N]             # revoke one device immediately
+gtmux devices --push [--port N]                  # annotate roster with push tokens (✓ env·kinds)
+gtmux devices --forget-push <id|orphans|all>     # drop push tokens (host-only)
 ```
-gtmux devices --push                       # roster annotated with each device's push
-                                           #   token (✓ env·kinds), plus this Mac's own and paused ones
-gtmux devices --forget-push <id|orphans|all>  # drop push tokens (host-only)
-```
+
+### Push tokens (`--push` / `--forget-push`)
 
 Push tokens are bound to the enrolled device that registered them, so
 `gtmux devices revoke <id>` already stops that device's notifications. A token registered
@@ -2161,6 +2166,22 @@ gtmux or bringing it to the front does it while this Mac is reachable. A phone w
 device was revoked has to be paired again first; reopening the app does not bring it back. `--push` shows all of this. `orphans` never removes
 this Mac's own tokens; `all` removes every token. Host-only (the local master token); a
 remote device or guest is refused.
+
+## `gtmux remotes`
+
+Manage remote gtmux servers paired with this machine (`~/.config/gtmux/remotes.json`, `0600`).
+The saved list is shared across the CLI (`gtmux attach`), Web workspace, and macOS menu-bar
+Switch Server menu.
+
+```sh
+gtmux remotes [list] [--json]                                     # list paired remote servers
+gtmux remotes add <pair-link|url> [--code C] [--name N] [--json]  # pair and save a server (or pass --token)
+gtmux remotes rename <id|url> <name>                              # rename a saved remote server
+gtmux remotes remove <id|url>                                     # remove a saved remote server
+```
+
+Guest share links (`…#code=`) are refused by `gtmux remotes add`; use an owner pairing link
+from `gtmux pair` or a server URL with `--code` or `--token`.
 
 ## `gtmux share`: scoped, revocable access for a collaborator
 
