@@ -8,7 +8,6 @@ import {relTime} from './hqZones';
 import {
   compactTok,
   contextCapacityCards,
-  isSessionWindowKind,
   PlanGroup,
   planByAgent,
   quotaGroups,
@@ -43,15 +42,6 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
   if (!hasCurrent && !oldCount && !groups.unavailable.length && !dshGap) return null;
 
   const renderQuotaCard = (g: PlanGroup, historicalCard = false) => {
-    const modelBadge = g.windows.length > 1 ? t('Multi-window', '多窗口额度') : t('Quota', '订阅额度');
-    const nonSession = g.windows.filter(w => !isSessionWindowKind(w.kind));
-    const tightWin = (nonSession.length > 0 ? nonSession : g.windows).reduce(
-      (a, b) => (b.pct > a.pct ? b : a),
-      g.windows[0],
-    );
-    const tightLeft = tightWin ? Math.max(0, 100 - Math.min(100, tightWin.pct)) : undefined;
-    const headTone = tightWin && !historicalCard ? quotaTone(tightWin.tier, tightWin.pct, dark) : null;
-
     return (
       <View
         key={`${historicalCard ? 'hist' : 'cur'}:${g.agent || g.name}`}
@@ -63,21 +53,11 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
           },
         ]}>
         <View style={styles.cardHead}>
-          <AgentAvatar agent={avatarFor(g.agent, g.name)} size={20} radius={6} bg={pal.raised} fg={pal.fg3} />
+          <AgentAvatar agent={avatarFor(g.agent, g.name)} size={18} radius={5} bg={pal.raised} fg={pal.fg3} />
           <Text style={[styles.groupName, {color: pal.fg}]} numberOfLines={1}>
             {g.name}
           </Text>
-          {!historicalCard ? (
-            <View style={[styles.badge, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
-              <Text style={[styles.badgeText, {color: pal.fg2}]}>{modelBadge}</Text>
-            </View>
-          ) : null}
           <View style={styles.spacer} />
-          {!historicalCard && tightLeft !== undefined ? (
-            <Text style={[styles.headroom, {color: headTone?.text ?? pal.fg2}]}>
-              {t(`${tightLeft}% left`, `剩 ${tightLeft}%`)}
-            </Text>
-          ) : null}
         </View>
 
         {g.windows.map(w => {
@@ -128,9 +108,6 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
   return (
     <View testID="usage-accounts">
       <Text style={[styles.section, {color: pal.fg3}]}>{t('Limits & balances', '额度与余额')}</Text>
-      <Text style={[styles.note, {color: pal.fg3}]}>
-        {t('Reported by your providers · per-agent capacity', '平台报告的额度、账户余额与会话上下文容量')}
-      </Text>
 
       <View style={styles.cardStack}>
         {groups.current.map(g => renderQuotaCard(g, false))}
@@ -143,17 +120,14 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
             <View style={styles.cardHead}>
               <AgentAvatar
                 agent={avatarFor(balance.agent, balance.agent_name)}
-                size={20}
-                radius={6}
+                size={18}
+                radius={5}
                 bg={pal.raised}
                 fg={pal.fg3}
               />
               <Text style={[styles.groupName, {color: pal.fg}]}>
                 {balance.agent === 'dsh' ? t('DeepSeek Account', 'DeepSeek 账户') : balance.agent_name}
               </Text>
-              <View style={[styles.badge, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
-                <Text style={[styles.badgeText, {color: pal.fg2}]}>{t('Balance', '余额')}</Text>
-              </View>
             </View>
             <View style={styles.balanceRows}>
               {balance.wallets.map((wallet, i) => (
@@ -180,13 +154,10 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
               testID={`usage-context-card-${card.agent}`}
               style={[styles.card, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
               <View style={styles.cardHead}>
-                <AgentAvatar agent={avatarFor(card.agent, card.name)} size={20} radius={6} bg={pal.raised} fg={pal.fg3} />
+                <AgentAvatar agent={avatarFor(card.agent, card.name)} size={18} radius={5} bg={pal.raised} fg={pal.fg3} />
                 <Text style={[styles.groupName, {color: pal.fg}]} numberOfLines={1}>
                   {card.name}
                 </Text>
-                <View style={[styles.badge, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
-                  <Text style={[styles.badgeText, {color: pal.fg3}]}>{t('Context', '上下文')}</Text>
-                </View>
                 <View style={styles.spacer} />
                 {card.sessions > 0 ? (
                   <Text style={[styles.headroom, {color: pal.fg2}]}>{sessionCount(card.sessions, zh)}</Text>
@@ -313,13 +284,6 @@ const styles = StyleSheet.create({
   },
   spacer: {flex: 1},
   groupName: {fontSize: 14, fontWeight: '700', flexShrink: 1},
-  badge: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-  },
-  badgeText: {fontSize: 10.5, fontWeight: '600'},
   headroom: {fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums']},
   window: {paddingHorizontal: 12, paddingVertical: 4, gap: 5},
   line: {flexDirection: 'row', alignItems: 'baseline', gap: 8},

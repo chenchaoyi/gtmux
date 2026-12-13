@@ -35115,7 +35115,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift": {
-      "sha256": "c3a2039b52290210d2e36b067359fa69c46aa6027cf8f8803cfaef7dc1d1d3cd",
+      "sha256": "850513b9d6effb0cce2692abcf88400d1a327954b7b1828ff39f52bba61e7fcb",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -35126,6 +35126,15 @@
           "name": "testBuiltinWhaleHasBalancedWhitespaceAndCustomIconsAreUnchanged",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-0fbdd3301eba",
+          "line": 34,
+          "kind": "reviewed-selector",
+          "name": "testUSGPOL003_AgentIconsCanonicalKeyAliasesAndUnknownFallback",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "USG-POL-003"
         }
       ]
     },
@@ -37364,7 +37373,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift": {
-      "sha256": "e8ed657181c88cf0d3ecada650b4d22a127535188140cb1f333f20c5ac361309",
+      "sha256": "b7d66579d5cecea3d17cfa9ab6248123b9839f1086ce477beb1170f67510c824",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37399,7 +37408,7 @@
           "name": "testKnowledgeCachesTopicsAndLoadsEntryDetailOnDemand",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
         },
         {
           "id": "MAP-c8e16782f03b",
@@ -37408,7 +37417,7 @@
           "name": "testLoadEntryDetailPassesRevealOnlyForSensitiveEntries",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
         },
         {
           "id": "MAP-0b674bdf7094",
@@ -37417,7 +37426,7 @@
           "name": "testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp",
           "dynamic": false,
           "layer": "L2",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
         },
         {
           "id": "MAP-6dd8245b3ebe",
@@ -37426,7 +37435,7 @@
           "name": "testINS2004_GenerateInsightsReviewAndSaveRecommendationToKB",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
         },
         {
           "id": "MAP-563150dc1101",
@@ -37435,7 +37444,7 @@
           "name": "testINS2004_InsightsReviewAndKBFallbackToCLIWhenServeUnavailable",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
         },
         {
           "id": "MAP-c88697249b71",
@@ -37444,7 +37453,16 @@
           "name": "testR1WM009_GenerateInsightsReviewDiscardsStaleGenerationPayload",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
+        },
+        {
+          "id": "MAP-0936f9273f18",
+          "line": 535,
+          "kind": "reviewed-selector",
+          "name": "testUSGPOL002_StructuredPollFailuresSurfaceActionableReasons",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
         }
       ]
     },
@@ -51424,13 +51442,13 @@
       ]
     },
     "mobileapp/src/screens/UsageSheet.test.tsx": {
-      "sha256": "6543f3bcdda514148239d2243ff128d8eee3bf33ffb1cfb179957b03a72c36af",
+      "sha256": "6b521959d771524c7a2fba2b728427267e42061de7a29b088a94388aa794e63c",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-2aba97e994c5",
-          "line": 107,
+          "line": 110,
           "kind": "it",
           "name": "is called by its name, not by its registry key",
           "dynamic": false,
@@ -51438,7 +51456,7 @@
         },
         {
           "id": "LEG-f259cfaf2c4d",
-          "line": 115,
+          "line": 118,
           "kind": "it",
           "name": "asks for an icon at all — the fallback used to carry no hint",
           "dynamic": false,
@@ -51446,7 +51464,7 @@
         },
         {
           "id": "LEG-450351da14b3",
-          "line": 134,
+          "line": 137,
           "kind": "it",
           "name": "states ctx ONCE — two roundings of it used to sit side by side",
           "dynamic": false,
@@ -51454,7 +51472,7 @@
         },
         {
           "id": "LEG-5007c47dbdef",
-          "line": 142,
+          "line": 145,
           "kind": "it",
           "name": "keeps a warned session on screen and counts only the quiet ones",
           "dynamic": false,
@@ -51478,7 +51496,7 @@
         },
         {
           "id": "LEG-dc5d89c8d69b",
-          "line": 162,
+          "line": 164,
           "kind": "it",
           "name": "lifts the machine warning out of the bottom of the page",
           "dynamic": false,
@@ -51486,7 +51504,7 @@
         },
         {
           "id": "LEG-dfdb96d9f479",
-          "line": 168,
+          "line": 170,
           "kind": "it",
           "name": "draws nothing when there is neither",
           "dynamic": false,
@@ -51494,7 +51512,7 @@
         },
         {
           "id": "LEG-7c36e1b2d4bc",
-          "line": 176,
+          "line": 178,
           "kind": "it",
           "name": "names each resource with an icon",
           "dynamic": false,
@@ -51502,7 +51520,7 @@
         },
         {
           "id": "LEG-775a63fcb598",
-          "line": 181,
+          "line": 183,
           "kind": "it",
           "name": "still encodes state three ways, so the icon can stay identity-only",
           "dynamic": false,
@@ -51510,7 +51528,7 @@
         },
         {
           "id": "LEG-4046c05b4431",
-          "line": 189,
+          "line": 191,
           "kind": "it",
           "name": "opens the idle ones back up",
           "dynamic": false,
@@ -51518,7 +51536,7 @@
         },
         {
           "id": "LEG-d96598b1f49d",
-          "line": 218,
+          "line": 220,
           "kind": "it",
           "name": "draws the heatmap by default, with the figures, the stats and the chips",
           "dynamic": false,
@@ -51526,7 +51544,7 @@
         },
         {
           "id": "LEG-4b085d225971",
-          "line": 229,
+          "line": 231,
           "kind": "it",
           "name": "switches to the weekly bars and the cumulative line",
           "dynamic": false,
@@ -51534,7 +51552,7 @@
         },
         {
           "id": "LEG-6e8e04740c2a",
-          "line": 238,
+          "line": 240,
           "kind": "it",
           "name": "keeps the seven bars for a serve without activity",
           "dynamic": false,
@@ -51542,7 +51560,7 @@
         },
         {
           "id": "LEG-8daa26038fff",
-          "line": 245,
+          "line": 247,
           "kind": "test",
           "name": "usage close announces an action rather than its test identifier",
           "dynamic": false,
@@ -51550,7 +51568,7 @@
         },
         {
           "id": "LEG-dfb0c59ba9e4",
-          "line": 254,
+          "line": 256,
           "kind": "test",
           "name": "native DSH balance keeps exact money strings separate from percentage windows",
           "dynamic": false,
@@ -51558,7 +51576,7 @@
         },
         {
           "id": "LEG-794d8a2b1e69",
-          "line": 277,
+          "line": 279,
           "kind": "it",
           "name": "keeps output visible while historical quotas and source gaps start folded",
           "dynamic": false,
@@ -51566,7 +51584,7 @@
         },
         {
           "id": "LEG-bab51363d152",
-          "line": 291,
+          "line": 293,
           "kind": "it",
           "name": "still requests the built-in icon when a live row has no icon hint",
           "dynamic": false,
@@ -51574,7 +51592,7 @@
         },
         {
           "id": "LEG-c4e189276e48",
-          "line": 297,
+          "line": 299,
           "kind": "it",
           "name": "can inspect and re-fold history and account limitations without changing current figures",
           "dynamic": false,
@@ -51582,7 +51600,7 @@
         },
         {
           "id": "LEG-6c6da13ec45f",
-          "line": 314,
+          "line": 316,
           "kind": "it",
           "name": "retains an unreadable provider inside the disclosure, without inventing a zero quota",
           "dynamic": false,
@@ -51595,7 +51613,7 @@
           "name": "usage states distinguish loading, a valid empty report and an older server",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003,MDX-004"
+          "design": "UR-003,MDX-004,USG-POL-004"
         },
         {
           "id": "MAP-0c19bc621fef",
@@ -51604,7 +51622,7 @@
           "name": "a timeout keeps the previous report, offers retry, and folds technical detail",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003,MDX-004"
+          "design": "UR-003,MDX-004,USG-POL-004"
         },
         {
           "id": "MAP-911abd5d651c",
@@ -51613,25 +51631,34 @@
           "name": "usage failure guidance follows the actual refusal or transport",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003,MDX-004"
+          "design": "UR-003,MDX-004,USG-POL-004"
         },
         {
           "id": "MAP-9e1cb875a273",
-          "line": 87,
+          "line": 90,
           "kind": "reviewed-selector",
           "name": "the shared regular sheet keeps the error card bounded and names retry in Chinese",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003,MDX-004"
+          "design": "UR-003,MDX-004,USG-POL-004"
         },
         {
           "id": "MAP-84d6257eec5e",
-          "line": 323,
+          "line": 325,
           "kind": "reviewed-selector",
           "name": "MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans",
           "dynamic": false,
           "layer": "L2",
-          "design": "UR-003,MDX-004"
+          "design": "UR-003,MDX-004,USG-POL-004"
+        },
+        {
+          "id": "MAP-75df78dee159",
+          "line": 156,
+          "kind": "reviewed-selector",
+          "name": "omits redundant quota summary lead banners even with multiple or warned windows",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "UR-003,MDX-004,USG-POL-004"
         }
       ]
     },
@@ -75965,7 +75992,7 @@
           "name": "testUSGCMP004_AgentScopeAndComparativeInsights",
           "dynamic": false,
           "layer": "L2",
-          "design": "USG-CMP-004,AGY-LMT-002"
+          "design": "USG-CMP-004,AGY-LMT-002,USG-POL-003"
         },
         {
           "id": "MAP-17f0cdea925f",
@@ -75974,53 +76001,71 @@
           "name": "testAGYLMT002_AntigravitySessionModelPaceAndTitle",
           "dynamic": false,
           "layer": "L1",
-          "design": "USG-CMP-004,AGY-LMT-002"
+          "design": "USG-CMP-004,AGY-LMT-002,USG-POL-003"
+        },
+        {
+          "id": "MAP-d6efda6030d2",
+          "line": 127,
+          "kind": "reviewed-selector",
+          "name": "testUSGPOL003_StreamlinedPaceAndUsageViewRendering",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "USG-CMP-004,AGY-LMT-002,USG-POL-003"
         }
       ],
-      "sha256": "f7aed543963c6830adc8957480ab4aff45f029b34ad6ac5e4a0335fcc96dc71c"
+      "sha256": "537735f8e0c4064a4edaad0af09955dc98a5eb07c73fcd0fd7e222b45d1295fc"
     },
     "mobileapp/src/screens/UsageComparison.test.tsx": {
       "layer": "L2",
       "stack": "reviewed implementation",
       "cases": [
         {
-          "id": "MAP-6942966da3d2",
-          "line": 127,
-          "kind": "reviewed-selector",
-          "name": "USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
-        },
-        {
           "id": "MAP-dfb0a6e504f2",
-          "line": 143,
+          "line": 152,
           "kind": "reviewed-selector",
           "name": "USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",
           "dynamic": false,
           "layer": "L2",
-          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
+          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002,USG-POL-004"
         },
         {
           "id": "MAP-3d90041d6617",
-          "line": 167,
+          "line": 176,
           "kind": "reviewed-selector",
           "name": "USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",
           "dynamic": false,
           "layer": "L2",
-          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
+          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002,USG-POL-004"
         },
         {
           "id": "MAP-f93ac8116925",
-          "line": 199,
+          "line": 208,
           "kind": "reviewed-selector",
           "name": "AGY-LMT-002 renders Antigravity multi-group weekly and 5h session-model quota windows",
           "dynamic": false,
           "layer": "L1",
-          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
+          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002,USG-POL-004"
+        },
+        {
+          "id": "MAP-c684290fb20a",
+          "line": 127,
+          "kind": "reviewed-selector",
+          "name": "USG-CMP-003 renders streamlined multi-archetype limit cards without redundant pills or elapsed filler",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002,USG-POL-004"
+        },
+        {
+          "id": "MAP-5ed5aaf55030",
+          "line": 279,
+          "kind": "reviewed-selector",
+          "name": "USG-POL-004 streamlines displayed-agents chooser without explanatory prose or capability tags",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002,USG-POL-004"
         }
       ],
-      "sha256": "4a83e3e2822274563df7d4f596d7f2b6a425eef14437113cac8e01623cb82a08"
+      "sha256": "6692a971aa67933084466a92347108660e0341bf626635343070021c5cc9c8ee"
     },
     "internal/limits/agy_test.go": {
       "layer": "L1",
@@ -84084,15 +84129,24 @@
       "cases": [
         {
           "id": "MAP-c09c72b5f7af",
-          "line": 13,
+          "line": 14,
           "kind": "reviewed-selector",
           "name": "TestC2GC005ReadCachedNeverSpawnsAndFiltersStaleAndExpiredWindows",
           "dynamic": false,
           "layer": "L2",
-          "design": "C2GC-005"
+          "design": "C2GC-005,USG-POL-001"
+        },
+        {
+          "id": "MAP-394d38755aba",
+          "line": 103,
+          "kind": "reviewed-selector",
+          "name": "TestUSGPOL001_ReadCachedPreservesDSHBalances",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2GC-005,USG-POL-001"
         }
       ],
-      "sha256": "13df9cf70bf1ed63b2ae0ed85e159cde160655ab4a705640d6724f3e1b3d3b44"
+      "sha256": "c241783f17ba143bab026c9f48d675e00781504a9c0b7f3ab432583c91befa9e"
     },
     "internal/limits/save_atomic_test.go": {
       "layer": "L2",
@@ -84530,6 +84584,22 @@
         }
       ],
       "sha256": "244b8cf654cfed1a5fc3214cb88552557d9c9a1dfa9a15bff93d18c924744ec7"
+    },
+    "internal/radar/usage_cached_limits_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-876ade76dca5",
+          "line": 17,
+          "kind": "reviewed-selector",
+          "name": "TestUSGPOL001_CollectionUsageUsesCachedLimitsWithoutSpawningProbes",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "USG-POL-001"
+        }
+      ],
+      "sha256": "aab425de986d3a6a40aa6c69426b668f81478ac0d925c3d2809b3e9aac3f1212"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

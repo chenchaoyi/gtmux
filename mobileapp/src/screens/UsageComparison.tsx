@@ -91,12 +91,7 @@ export function UsageComparison({
       testID="usage-token-breakdown"
       style={[styles.card, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
       <View style={styles.headRow}>
-        <View style={styles.headTextCol}>
-          <Text style={[styles.title, {color: pal.fg}]}>{t('Agent comparison', 'Agent 横向对比')}</Text>
-          <Text style={[styles.subtitle, {color: pal.fg3}]}>
-            {t('Share, pace & capacity across selected agents', '所选 Agent 的占比、节奏与容量对比')}
-          </Text>
-        </View>
+        <Text style={[styles.title, {color: pal.fg}]}>{t('Agent comparison', 'Agent 横向对比')}</Text>
       </View>
 
       <View style={styles.lensRow}>
@@ -233,9 +228,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
-  headTextCol: {flex: 1, gap: 2},
   title: {fontSize: 14, fontWeight: '700'},
-  subtitle: {fontSize: 11.5, lineHeight: 15},
   lensRow: {flexDirection: 'row', flexWrap: 'wrap', gap: 6},
   lensChip: {
     borderWidth: StyleSheet.hairlineWidth,

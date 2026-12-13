@@ -426,14 +426,13 @@ func hqWindowPace(_ w: HQUsageWindow, zh: Bool, now: Date = Date()) -> HQWindowP
     let ahead = delta >= 15
     let verdict: String
     if ahead {
-        verdict = zh ? "消耗快于时间进度" : "ahead of reset pace"
+        verdict = zh ? "消耗偏快" : "Ahead of pace"
     } else if delta <= -10 {
-        verdict = zh ? "余量充裕" : "comfortable headroom"
+        verdict = zh ? "余量充裕" : "Comfortable"
     } else {
-        verdict = zh ? "节奏均衡" : "on pace"
+        verdict = zh ? "节奏均衡" : "On pace"
     }
-    let label = zh ? "周期已过 \(elapsed)% · \(verdict)" : "\(elapsed)% of window elapsed · \(verdict)"
-    return HQWindowPaceInfo(leftPct: leftPct, elapsedPct: elapsed, aheadOfPace: ahead, label: label)
+    return HQWindowPaceInfo(leftPct: leftPct, elapsedPct: elapsed, aheadOfPace: ahead, label: verdict)
 }
 
 func hqContextCapacityCards(_ u: HQUsageReport, zh: Bool) -> [HQContextCapacityCard] {

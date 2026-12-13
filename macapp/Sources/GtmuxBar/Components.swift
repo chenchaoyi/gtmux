@@ -134,17 +134,56 @@ enum AgentIcons {
         image(icon: agent.icon, name: agent.agent)
     }
 
-    /// Resolve by the raw hint + display name, so ANY surface — radar, palette, the
-    /// pane browser — gets the same official icon without needing an `Agent` value.
-    static func image(icon: String, name: String) -> NSImage? {
-        let key = icon.isEmpty ? "name:\(name)" : icon
-        if let hit = cache[key] { return hit }
-        guard let img = resolve(icon: icon, name: name) else { return nil }
-        cache[key] = img
+    /// Maps canonical agent keys, aliases, and display names to the built-in icon slug.
+    static func canonicalKey(for identifier: String) -> String {
+        let normalized = identifier
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+            .replacingOccurrences(of: " ", with: "-")
+        switch normalized {
+        case "claude", "claude-code": return "claude"
+        case "codex": return "codex"
+        case "agy", "antigravity", "antigravity-cli": return "agy"
+        case "dsh", "deepseek-harness", "deepseek-account", "deepseek-账户": return "dsh"
+        case "kimi", "kimi-code": return "kimi"
+        case "gemini": return "gemini"
+        case "cursor", "cursor-agent": return "cursor"
+        case "opencode": return "opencode"
+        case "grok": return "grok"
+        case "glm": return "glm"
+        case "copilot": return "copilot"
+        case "kiro", "kiro-cli": return "kiro"
+        default: return normalized
+        }
+    }
+
+    /// Resolve by canonical agent key + display name + optional path hint, so surfaces
+    /// without live radar rows (such as Usage) still show official agent logos.
+    static func image(agentKey: String, name: String = "", icon: String = "") -> NSImage? {
+        let cacheKey = !icon.isEmpty ? icon : (!agentKey.isEmpty ? "key:\(canonicalKey(for: agentKey))" : "name:\(name)")
+        if let hit = cache[cacheKey] { return hit }
+        guard let img = resolve(icon: icon, name: name, agentKey: agentKey) else { return nil }
+        cache[cacheKey] = img
         return img
     }
 
-    private static func resolve(icon hint: String, name: String) -> NSImage? {
+    /// Resolve by the raw hint + display name, so ANY surface — radar, palette, the
+    /// pane browser — gets the same official icon without needing an `Agent` value.
+    static func image(icon: String, name: String) -> NSImage? {
+        image(agentKey: "", name: name, icon: icon)
+    }
+
+    private static func balanceBuiltinWhale(_ image: NSImage) -> NSImage {
+        NSImage(size: image.size, flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            image.draw(in: rect.insetBy(dx: rect.width * 0.1, dy: rect.height * 0.1))
+            return true
+        }
+    }
+
+    private static func resolve(icon hint: String, name: String, agentKey: String) -> NSImage? {
         let fm = FileManager.default
         if !hint.isEmpty, fm.fileExists(atPath: hint) {
             if hint.hasSuffix(".app") { return NSWorkspace.shared.icon(forFile: hint) }
@@ -153,19 +192,48 @@ enum AgentIcons {
             // The official whale fills its canvas, unlike the Codex/Claude icons.
             // Balance only our built-in copy; custom icons keep their own layout.
             if url.lastPathComponent == "dsh.png", url.deletingLastPathComponent().lastPathComponent == "agent-icons" {
-                return NSImage(size: image.size, flipped: false) { rect in
-                    NSColor.white.setFill()
-                    rect.fill()
-                    image.draw(in: rect.insetBy(dx: rect.width * 0.1, dy: rect.height * 0.1))
-                    return true
-                }
+                return balanceBuiltinWhale(image)
             }
             return image
         }
-        // no-config drop-in: ~/.config/gtmux/icons/<agent-key>.png
-        let slug = name.lowercased().replacingOccurrences(of: " ", with: "-")
-        let dropped = Paths.config("icons/\(slug).png")
-        if fm.fileExists(atPath: dropped) { return NSImage(contentsOfFile: dropped) }
+
+        var slugs: [String] = []
+        func appendSlug(_ raw: String) {
+            guard !raw.isEmpty, !raw.contains("/"), !slugs.contains(raw) else { return }
+            slugs.append(raw)
+        }
+        if !agentKey.isEmpty { appendSlug(canonicalKey(for: agentKey)) }
+        if !hint.isEmpty, !hint.contains("/") { appendSlug(canonicalKey(for: hint)) }
+        if !name.isEmpty {
+            appendSlug(canonicalKey(for: name))
+            appendSlug(name.lowercased().replacingOccurrences(of: " ", with: "-"))
+        }
+
+        for slug in slugs {
+            // 1. User drop-in: ~/.config/gtmux/icons/<slug>.png
+            let dropped = Paths.config("icons/\(slug).png")
+            if fm.fileExists(atPath: dropped), let img = NSImage(contentsOfFile: dropped) {
+                return img
+            }
+            // 2. Built-in cached PNG materialized by gtmux core: ~/.local/share/gtmux/cache/agent-icons/<slug>.png
+            let cached = Paths.data("cache/agent-icons/\(slug).png")
+            if fm.fileExists(atPath: cached), let img = NSImage(contentsOfFile: cached) {
+                return slug == "dsh" ? balanceBuiltinWhale(img) : img
+            }
+        }
+
+        // 3. Installed desktop app fallback when no PNG icon exists on disk.
+        for slug in slugs {
+            let appPath: String?
+            switch slug {
+            case "claude": appPath = "/Applications/Claude.app"
+            case "cursor": appPath = "/Applications/Cursor.app"
+            default: appPath = nil
+            }
+            if let appPath, fm.fileExists(atPath: appPath) {
+                return NSWorkspace.shared.icon(forFile: appPath)
+            }
+        }
         return nil
     }
 }

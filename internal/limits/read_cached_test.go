@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -95,6 +96,46 @@ func TestC2GC005ReadCachedNeverSpawnsAndFiltersStaleAndExpiredWindows(t *testing
 	codexWeek, ok := byLabel["codex week"]
 	if !ok || codexWeek.Stale || codexWeek.Tier != TierWarn || codexWeek.PctUsed != 92 {
 		t.Fatalf("live codex week should be merged and TierWarn, got %+v", codexWeek)
+	}
+}
+
+// USG-POL-001: ReadCached preserves cached DSH balances and status without spawning external probes.
+func TestUSGPOL001_ReadCachedPreservesDSHBalances(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("DSH_HOME", t.TempDir())
+
+	now := time.Unix(1_790_500_000, 0)
+	obs := accountObservation{
+		SourceID:   strings.Repeat("b", 32),
+		Generation: 1,
+		Status:     "ready",
+		AccountID:  strings.Repeat("a", 64),
+		Wallets:    []Wallet{{Currency: "CNY", Amount: "42.50", Kind: "recharge"}},
+	}
+	raw, err := json.Marshal(obs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ObserveDSHAccount(raw, now)
+
+	spawnedMarker := filepath.Join(home, "spawned-marker")
+	cfg := DefaultConfig
+	cfg.Command = "touch " + spawnedMarker
+
+	rep, ok := ReadCached(cfg, now)
+	if !ok {
+		t.Fatal("expected ReadCached ok=true for cached balance-only snapshot")
+	}
+	if _, err := os.Stat(spawnedMarker); !os.IsNotExist(err) {
+		t.Fatal("ReadCached spawned external limits command")
+	}
+	if rep.DSHAccountStatus != "ready" {
+		t.Fatalf("DSHAccountStatus = %q, want ready", rep.DSHAccountStatus)
+	}
+	if len(rep.Balances) != 1 || rep.Balances[0].AgentName != "DeepSeek Harness" || len(rep.Balances[0].Wallets) != 1 || rep.Balances[0].Wallets[0].Amount != "42.50" {
+		t.Fatalf("cached balances not preserved: %+v", rep.Balances)
 	}
 }
 

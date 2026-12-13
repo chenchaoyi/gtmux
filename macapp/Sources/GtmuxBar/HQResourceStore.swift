@@ -7,6 +7,61 @@ enum HQAPIResult: Sendable {
     case unavailable
 }
 
+/// Structured, user-actionable reason why a resource page poll failed.
+enum HQPageFailure: Equatable, Sendable {
+    case timeout
+    case outputTooLarge
+    case launchFailed
+    case exit(status: Int32, detail: String)
+    case decodeError
+
+    func message(l10n: L10n, hasCachedData: Bool) -> String {
+        switch self {
+        case .timeout:
+            if hasCachedData {
+                return l10n.tr(
+                    "Refresh timed out (>15s). Showing cached data — retry shortly or check gtmux serve.",
+                    "读取超时（>15s），当前显示上次缓存数据，请稍后重试或检查 gtmux serve。"
+                )
+            }
+            return l10n.tr(
+                "Refresh timed out (>15s). Retry shortly or check gtmux serve.",
+                "读取超时（>15s），请稍后重试或检查 gtmux serve。"
+            )
+        case .outputTooLarge:
+            return l10n.tr("Response exceeded size limit.", "返回数据超出上限。")
+        case .launchFailed:
+            return l10n.tr("Could not run gtmux CLI. Check installation.", "无法启动 gtmux CLI，请检查安装。")
+        case let .exit(status, detail):
+            if !detail.isEmpty {
+                return l10n.tr("Refresh failed: \(detail)", "读取失败：\(detail)")
+            }
+            return l10n.tr("Refresh failed (exit \(status)).", "读取失败（退出码 \(status)）。")
+        case .decodeError:
+            return l10n.tr("Invalid response format.", "返回数据格式异常。")
+        }
+    }
+
+    static func fromCLI(status: Int32, stderr: String) -> HQPageFailure {
+        switch status {
+        case -2: return .timeout
+        case -3: return .outputTooLarge
+        case -1: return .launchFailed
+        default:
+            return .exit(status: status, detail: sanitizeFirstLine(stderr))
+        }
+    }
+
+    private static func sanitizeFirstLine(_ raw: String) -> String {
+        let line = raw
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
+        if line.count <= 140 { return line }
+        return String(line.prefix(137)) + "…"
+    }
+}
+
 /// Cached feature data, read only for the selected visible workspace destination.
 final class HQResourceStore: ObservableObject {
     @Published private(set) var board: BoardDoc?
@@ -36,6 +91,7 @@ final class HQResourceStore: ObservableObject {
     @Published private(set) var refreshingPages: Set<HQResourcePage> = []
     @Published private(set) var loadedPages: Set<HQResourcePage> = []
     @Published private(set) var failedPages: Set<HQResourcePage> = []
+    @Published private(set) var pageFailures: [HQResourcePage: HQPageFailure] = [:]
     let knowledgeNavigation = HQKnowledgeNavigation()
     let usageNavigation = HQUsageNavigation()
     var insightsReport: HQInsightsReport? { insights }
@@ -49,12 +105,12 @@ final class HQResourceStore: ObservableObject {
     private var pendingInsightsForceRefresh = false
     private let gates = Dictionary(
         uniqueKeysWithValues: HQResourcePage.allCases.map { ($0, AgentRefreshGate()) })
-    private let read: ([String]) -> Data?
+    private let readResult: ([String]) -> GtmuxCLI.PollCLIResult
     private let postAPI: (String, Data) -> HQAPIResult
     private let captureKBCLI: (String, String) -> String?
 
     init(
-        read: @escaping ([String]) -> Data? = { GtmuxCLI.capturePoll($0) },
+        readResult: @escaping ([String]) -> GtmuxCLI.PollCLIResult = { GtmuxCLI.capturePollResult($0) },
         postAPI: @escaping (String, Data) -> HQAPIResult = { path, body in
             HQResourceStore.postLocalServeAPI(path: path, body: body)
         },
@@ -62,9 +118,42 @@ final class HQResourceStore: ObservableObject {
             HQResourceStore.captureKBViaCLI(topic: topic, lesson: lesson)
         }
     ) {
-        self.read = read
+        self.readResult = readResult
         self.postAPI = postAPI
         self.captureKBCLI = captureKBCLI
+    }
+
+    convenience init(
+        read: @escaping ([String]) -> Data?,
+        postAPI: @escaping (String, Data) -> HQAPIResult = { path, body in
+            HQResourceStore.postLocalServeAPI(path: path, body: body)
+        },
+        captureKBCLI: @escaping (String, String) -> String? = { topic, lesson in
+            HQResourceStore.captureKBViaCLI(topic: topic, lesson: lesson)
+        }
+    ) {
+        self.init(
+            readResult: { args in
+                if let data = read(args) { return .ok(data) }
+                return .failed(status: 1, stderr: "")
+            },
+            postAPI: postAPI,
+            captureKBCLI: captureKBCLI
+        )
+    }
+
+    private func read(_ args: [String]) -> Data? {
+        if case let .ok(data) = readResult(args) { return data }
+        return nil
+    }
+
+    /// Returns a concise, actionable failure message for `page` when its latest poll failed.
+    func failureMessage(for page: HQResourcePage, l10n: L10n) -> String? {
+        guard failedPages.contains(page) else { return nil }
+        if let failure = pageFailures[page] {
+            return failure.message(l10n: l10n, hasCachedData: loadedPages.contains(page))
+        }
+        return l10n.tr("Couldn’t refresh. Try again.", "读取失败，请重试。")
     }
     deinit { timer?.invalidate() }
 
@@ -380,7 +469,7 @@ final class HQResourceStore: ObservableObject {
             return
         }
         refreshingPages.insert(page)
-        let read = read
+        let readResult = readResult
         let requestInsightsGen = insightsGeneration
         let insightsArgv: [String]
         if page == .insights {
@@ -396,14 +485,20 @@ final class HQResourceStore: ObservableObject {
             insightsArgv = []
         }
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = HQResourceRead(page: page, insightsArgv: insightsArgv, read: read)
+            let result = HQResourceRead(page: page, insightsArgv: insightsArgv, read: readResult)
             DispatchQueue.main.async {
                 gate.leave()
                 self.refreshingPages.remove(page)
                 let staleInsights = (page == .insights && requestInsightsGen != self.insightsGeneration)
                 if !staleInsights {
                     if result.hasPayload { self.loadedPages.insert(page) }
-                    if result.failed { self.failedPages.insert(page) } else { self.failedPages.remove(page) }
+                    if result.failed {
+                        self.failedPages.insert(page)
+                        self.pageFailures[page] = result.failure ?? .exit(status: 1, detail: "")
+                    } else {
+                        self.failedPages.remove(page)
+                        self.pageFailures.removeValue(forKey: page)
+                    }
                     if let doc = result.board, self.board != doc {
                         self.board = doc
                     }
@@ -462,6 +557,7 @@ final class HQResourceStore: ObservableObject {
         if report != nil {
             loadedPages.insert(.insights)
             failedPages.remove(.insights)
+            pageFailures.removeValue(forKey: .insights)
         }
     }
 
@@ -720,13 +816,31 @@ private struct HQResourceRead {
     var usage: HQUsageReport?
     var memory: HQMemoryState?
     var failed = false
+    var failure: HQPageFailure?
     var hasPayload: Bool {
         board != nil || insights != nil || entries != nil || candidates != nil || resource != nil || usage != nil
     }
 
-    init(page: HQResourcePage, insightsArgv: [String], read: ([String]) -> Data?) {
+    init(page: HQResourcePage, insightsArgv: [String], read: ([String]) -> GtmuxCLI.PollCLIResult) {
+        var firstFailure: HQPageFailure?
+        func record(_ f: HQPageFailure) {
+            if firstFailure == nil { firstFailure = f }
+        }
+        func fetch(_ args: [String]) -> Data? {
+            switch read(args) {
+            case let .ok(data): return data
+            case let .failed(status, stderr):
+                record(HQPageFailure.fromCLI(status: status, stderr: stderr))
+                return nil
+            }
+        }
         func decode<T: Decodable>(_ args: [String]) -> T? {
-            read(args).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+            guard let data = fetch(args) else { return nil }
+            guard let decoded = try? JSONDecoder().decode(T.self, from: data) else {
+                record(.decodeError)
+                return nil
+            }
+            return decoded
         }
         switch page {
         case .board:
@@ -740,7 +854,13 @@ private struct HQResourceRead {
             let leads: [KBCandidate]? = decode(["capture", "--list", "--json"])
             entries = rows.map { Array($0.reversed()) }
             candidates = leads.map(groupCandidates)
-            memory = read(["hq", "--records", "--json"]).flatMap(decodeHQMemoryState)
+            if let rawMem = fetch(["hq", "--records", "--json"]) {
+                if let parsed = decodeHQMemoryState(rawMem) {
+                    memory = parsed
+                } else {
+                    record(.decodeError)
+                }
+            }
             failed = rows == nil || leads == nil || memory == nil
         case .machine:
             resource = decode(["resource", "--json"])
@@ -759,6 +879,9 @@ private struct HQResourceRead {
         case .usage:
             usage = decode(["usage", "--json"])
             failed = usage == nil
+        }
+        if failed {
+            failure = firstFailure ?? .exit(status: 1, detail: "")
         }
     }
 }

@@ -77,13 +77,10 @@ struct HQUsageView: View {
                     if allChoices.count >= 2 || !navigation.hiddenAgents.isEmpty {
                         scopeHeader(allChoices: allChoices, visibleChoices: visibleChoices, activeFocus: activeFocus, p: p)
                     }
-                    usageLead(u, p)
                     HQUsageAccounts(l10n: l10n, report: u)
                     if let h = u.history, let days = h.days, !days.isEmpty {
                         Divider()
                         Text(l10n.tr("Output tokens", "输出 Token")).font(HQTypography.rowTitle).foregroundStyle(p.fg)
-                        Text(l10n.tr("Recorded conversations · local days", "已记录的对话 · 按当地日期"))
-                            .font(HQTypography.caption).foregroundStyle(p.fg3)
                         usageTokens(h, days, comparison: comparison, p: p)
                     } else if let comp = comparison, comp.rows.count > 1 {
                         Divider()
@@ -116,6 +113,7 @@ struct HQUsageView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         scopePill(
+                            agentKey: nil,
                             label: l10n.tr("All", "全部"),
                             meta: nil,
                             warned: false,
@@ -126,6 +124,7 @@ struct HQUsageView: View {
                         }
                         ForEach(chipPool) { choice in
                             scopePill(
+                                agentKey: choice.key,
                                 label: choice.name,
                                 meta: choice.tightestPct.map { "\($0)%" },
                                 warned: choice.warned,
@@ -160,11 +159,11 @@ struct HQUsageView: View {
             if navigation.pickerOpen {
                 let accentBlue = scheme == .dark ? Theme.Quota.blueDark : Theme.Quota.blueLight
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack {
+                    HStack(spacing: 10) {
                         Text(l10n.tr("Displayed agents", "选择展示的 Agent"))
                             .font(HQTypography.rowTitle).foregroundStyle(p.fg)
                         Spacer()
-                        Button(l10n.tr("Active only", "仅选有数据")) {
+                        Button(l10n.tr("With data", "仅选有数据")) {
                             let withoutData = allChoices.filter { !$0.hasData }.map(\.key)
                             if withoutData.count < allChoices.count {
                                 navigation.hiddenAgents = Set(withoutData)
@@ -175,7 +174,7 @@ struct HQUsageView: View {
                         .font(HQTypography.caption)
                         .foregroundStyle(accentBlue)
 
-                        Button(l10n.tr("Select all", "全选")) {
+                        Button(l10n.tr("All", "全选")) {
                             navigation.hiddenAgents.removeAll()
                             navigation.focusedAgents.removeAll()
                         }
@@ -183,100 +182,59 @@ struct HQUsageView: View {
                         .font(HQTypography.caption)
                         .foregroundStyle(accentBlue)
                     }
-                    Text(l10n.tr(
-                        "Saved on this Mac. Limits, token charts, comparison, and sessions follow your selection.",
-                        "保存在本机；额度、图表、对比分析与会话列表会同步按所选 Agent 过滤。"
-                    ))
-                    .font(HQTypography.caption).foregroundStyle(p.fg3)
 
-                    ForEach(allChoices) { c in
-                        let checked = !navigation.hiddenAgents.contains(c.key)
-                        Button {
-                            navigation.toggleHidden(c.key, allChoices: allChoices)
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: checked ? "checkmark.square.fill" : "square")
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(checked ? accentBlue : p.fg3)
-                                Text(c.name).font(HQTypography.caption).foregroundStyle(p.fg)
-                                Text("· " + capabilityLabel(c)).font(HQTypography.caption).foregroundStyle(p.fg3)
-                                Spacer()
-                                if c.weekOut > 0 {
-                                    Text(hqCompactTok(c.weekOut)).font(HQTypography.code).foregroundStyle(p.fg2)
-                                } else if let pct = c.tightestPct {
-                                    Text("\(pct)%").font(HQTypography.code).foregroundStyle(p.fg2)
+                    VStack(spacing: 0) {
+                        ForEach(Array(allChoices.enumerated()), id: \.element.id) { idx, c in
+                            let checked = !navigation.hiddenAgents.contains(c.key)
+                            Button {
+                                navigation.toggleHidden(c.key, allChoices: allChoices)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: checked ? "checkmark.square.fill" : "square")
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundStyle(checked ? accentBlue : p.fg3)
+                                    HQUsageAgentIcon(agentKey: c.key, name: c.name, size: 16)
+                                    Text(c.name).font(HQTypography.body).foregroundStyle(p.fg)
+                                    Spacer()
+                                    if c.weekOut > 0 {
+                                        Text(hqCompactTok(c.weekOut)).font(HQTypography.code).foregroundStyle(p.fg2)
+                                    } else if let pct = c.tightestPct {
+                                        Text("\(pct)%").font(HQTypography.code).foregroundStyle(p.fg2)
+                                    }
                                 }
+                                .padding(.vertical, 6)
+                                .contentShape(Rectangle())
                             }
-                            .padding(.vertical, 3)
-                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            .overlay(alignment: .top) {
+                                if idx > 0 { Divider().overlay(p.divider) }
+                            }
                         }
-                        .buttonStyle(.plain)
                     }
                 }
-                .padding(11)
+                .padding(12)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(p.rowSelected.opacity(0.3)))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
             }
         }
     }
 
-    private func capabilityLabel(_ c: HQUsageAgentChoice) -> String {
-        var parts: [String] = []
-        if c.account == "quota" { parts.append(l10n.tr("Quota", "订阅额度")) }
-        else if c.account == "balance" { parts.append(l10n.tr("Balance", "账户余额")) }
-        if c.tokens { parts.append(l10n.tr("Tokens & ctx", "Token 与上下文")) }
-        if parts.isEmpty { parts.append(l10n.tr("Status only", "仅会话状态")) }
-        return parts.joined(separator: " · ")
-    }
-
-    private func scopePill(label: String, meta: String?, warned: Bool, selected: Bool, p: Theme.Palette, action: @escaping () -> Void) -> some View {
+    private func scopePill(agentKey: String?, label: String, meta: String?, warned: Bool, selected: Bool, p: Theme.Palette, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
+                if let agentKey {
+                    HQUsageAgentIcon(agentKey: agentKey, name: label, size: 16)
+                }
                 Text(label).font(HQTypography.caption).foregroundStyle(selected ? p.fg : p.fg2)
                 if let meta {
                     Text(meta).font(HQTypography.code).foregroundStyle(warned ? Theme.Status.errored : p.fg3)
                 }
             }
-            .padding(.horizontal, 10).padding(.vertical, 4.5)
+            .padding(.horizontal, 10).padding(.vertical, 5)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected ? p.rowSelected : p.rowSelected.opacity(0.28)))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(selected ? p.fg3 : p.divider, lineWidth: 1))
         }
         .buttonStyle(.plain)
-    }
-
-    @ViewBuilder private func usageLead(_ u: HQUsageReport, _ p: Theme.Palette) -> some View {
-        let all = (u.limits?.windows ?? []).filter { $0.stale != true }
-        let weekly = all.filter {
-            if let k = $0.kind, !k.isEmpty { return !hqIsSessionWindowKind(k) }
-            let n = hqWindowName($0).lowercased()
-            return n != "session" && !n.hasPrefix("5h")
-        }
-        let pool = weekly.isEmpty ? all : weekly
-        if hqUsageShowsLead(all), let t = pool.max(by: { $0.pctUsed < $1.pctUsed }) {
-            let name = t.agentName ?? t.agent ?? ""
-            HStack(spacing: 8) {
-                Text("\(t.pctUsed)%").font(HQTypography.title).foregroundStyle(p.fg)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(
-                        l10n.tr(
-                            "Highest usage: \(name) \(hqWindowTitle(t, zh: zh))",
-                            "用量最高：\(name) \(hqWindowTitle(t, zh: zh))")
-                    )
-                    .font(HQTypography.rowTitle).foregroundStyle(p.fg)
-                    let r = hqResetTitle(t, zh: zh)
-                    if !r.isEmpty {
-                        Text(l10n.tr("resets \(r)", "重置于 \(r)")).font(HQTypography.caption).foregroundStyle(p.fg3)
-                    }
-                }
-                Spacer()
-            }
-            .padding(10)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.rowSelected.opacity(0.5))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
-        }
     }
 
     @ViewBuilder private func usageTokens(
@@ -460,13 +418,9 @@ struct HQUsageView: View {
         }()
 
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(l10n.tr("Agent comparison", "Agent 横向对比"))
-                        .font(HQTypography.rowTitle).foregroundStyle(p.fg)
-                    Text(l10n.tr("Share, pace & capacity across selected agents", "所选 Agent 的占比、节奏与容量对比"))
-                        .font(HQTypography.caption).foregroundStyle(p.fg3)
-                }
+            HStack(alignment: .center) {
+                Text(l10n.tr("Agent comparison", "Agent 横向对比"))
+                    .font(HQTypography.rowTitle).foregroundStyle(p.fg)
                 Spacer()
                 Picker("", selection: $navigation.compareMetric) {
                     Text(l10n.tr("7d output", "近 7 天")).tag(HQCompareMetric.weekOut)
@@ -516,6 +470,7 @@ struct HQUsageView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Circle().fill(barColor).frame(width: 7, height: 7)
+                        HQUsageAgentIcon(agentKey: r.agent, name: r.name, size: 16)
                         Text(r.name).font(HQTypography.caption).foregroundStyle(p.fg)
                         if metric != .capacity, sumShare > 0, sorted.count > 1 {
                             Text("\(sharePct)%").font(HQTypography.code).foregroundStyle(p.fg3)
@@ -659,6 +614,7 @@ struct HQUsageView: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(shown, id: \.identity) { s in
                     HStack(spacing: 10) {
+                        HQUsageAgentIcon(agentKey: s.agentKey, name: s.agent ?? s.agentKey, size: 18)
                         Text(s.paneID ?? "—").font(HQTypography.code).foregroundStyle(p.fg3).frame(
                             width: 44, alignment: .leading)
                         VStack(alignment: .leading, spacing: 1) {

@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1887 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1888 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4609 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3119 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4614 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3121 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1393,6 +1393,10 @@
 | USG-CMP-002 | Unchecking or focusing agents updates the lead card, limit cards, 7d/366d activity figures, comparative share percentages, and session list to the active agent set, persists hidden agents via storage, and offers Reset/All recovery. |
 | USG-CMP-003 | Quota cards show plan badges, % used/% left headroom, and factual elapsed-vs-used pace; wallet balances keep exact currency strings unsummed; context-tracked agents surface peak session context and burn rate with an explicit no-local-quota label; and stale quota bars remain separated under History & sources. |
 | USG-CMP-004 | Both Mobile and macOS render accurate stacked share proportions, per-agent share/momentum/I-O/context metrics, and factual workload-shift, headroom, and context-pressure insights without inventing billing figures or clashing with status colors. |
+| USG-POL-001 | External limits command sentinel file is never created; unexpired cached windows and DSH balances (with AgentName and DSHAccountStatus) are returned; expired windows are omitted. |
+| USG-POL-002 | Timeout reports >15s timeout with cached-data hint when loaded (and omits cached-data hint before first load); output-limit, launch-failure, stderr exit, and decode errors each emit distinct actionable EN/ZH copy; cached usage remains intact and retry clears the failure. |
+| USG-POL-003 | AgentIcons resolves canonical aliases (agy/Antigravity, codex, claude/Claude Code, dsh/DeepSeek Harness, kimi/Kimi Code, gemini, cursor, opencode) and returns nil for unknown agents; hqWindowPace preserves elapsedPct while omitting elapsed-window filler text; streamlined macOS Usage and failure banner render cleanly in EN/ZH and Light/Dark. |
+| USG-POL-004 | No redundant highest-quota lead card (machine warning banner still surfaces when active); no decorative provider/chooser/comparison subtitles, grey type pills (Quota/Multi-window/Balance/Context), chooser capability tags, duplicate remaining percentages, or elapsed-window pace filler; AbortError maps to timeout failure while preserving cached usage. |
 | UR-001 | The 34-second HTTP-200-equivalent report is shown; the stalled read is classified as timeout, the next valid report is shown, and the late old report cannot overwrite it. |
 | UR-002 | Valid empty reports remain data, 404 is unsupported, other failures throw typed causes; no failure becomes zero usage or a fabricated report. |
 | UR-003 | Loading and empty are distinct; retry is available only where it can help; prior usage remains visibly labelled; technical details begin folded; actions and alerts have accessible roles/labels. |

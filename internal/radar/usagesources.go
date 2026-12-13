@@ -17,7 +17,11 @@ type UsageSource struct {
 }
 
 func relevantUsageSources(rep UsageReport, panes []Pane) []UsageSource {
-	return usageSources(rep, panes, toolpath.Look)
+	sources := usageSources(rep, panes, toolpath.Look)
+	for _, s := range sources {
+		_ = BuiltinIconPath(s.Agent)
+	}
+	return sources
 }
 func usageSources(rep UsageReport, panes []Pane, look func(string) string) []UsageSource {
 	observed := map[string]bool{}

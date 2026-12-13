@@ -92,8 +92,9 @@ func (c *Collection) Usage() UsageReport {
 		rep.Types = append(rep.Types, *a)
 	}
 	sort.Slice(rep.Types, func(i, j int) bool { return rep.Types[i].AgentKey < rep.Types[j].AgentKey })
-	// Real subscription-window remaining (cached; never spawns per call unless stale).
-	rep.Limits, _ = limits.Get(limits.LoadConfig(), false, now)
+	// Real subscription-window remaining and cached balances (cache-only; background
+	// refresh runs in serve slowtick so usage polling never blocks on external probes).
+	rep.Limits, _ = limits.ReadCached(limits.LoadConfig(), now)
 	// Local machine resources (cheap sampling; the warn NUDGE is emitted only from
 	// the serve tick, not here — see slowTickEval — so no read-check-write race).
 	rep.Resource = CurrentResource()
