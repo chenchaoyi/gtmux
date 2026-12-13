@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.260',
+    en: [
+      '- New "Needs review" unread tracking across Mac, Web, iPhone, iPad, and Android: sessions that finish while you are away automatically appear in a clean Needs review section until you inspect or reply to them, and you can manually bookmark any session to keep it pinned until you mark it read.',
+      '- Streamlined first-run onboarding and pairing on mobile and macOS: a calm welcome flow leads straight into a compact QR scanner card with inline macOS and Linux setup commands, smart link detection hides extra token fields automatically, and macOS Settings now lets you add and manage remote hosts natively.',
+      '- Accurate session status after startup trust prompts: accepting a project trust gate or clearing an unsubmitted draft now returns idle sessions straight to normal instead of lingering as "Needs your reply", including narrow Antigravity CLI panes.',
+    ],
+    zh: [
+      '- 全端新增「待回看 / Unread」未读会话标记（Mac / Web / iPhone / iPad / Android）：Agent 在你离开期间跑完任务会自动归入「待回看」分组，点开、聚焦或发送新指令后自动已读；也支持随时手动标记书签保留置顶，以及一键「全部已看」。',
+      '- 全新渐进式新用户引导与跨端配对体验：移动端改版为简洁欢迎首屏 + 同容器圆角扫码卡片，取景框下方直接提供 macOS / Linux 一键复制配对指引，手动粘贴配对或分享链接自动免填令牌；macOS「设置 › 远程与分享」同步新增远端主机管理与添加弹窗。',
+      '- 修复启动信任弹窗通过后的会话状态误判：通过目录信任弹窗或清空未发草稿后，空闲会话立即恢复正常状态，不再残留误报「需要你回应」，同步加固窄窗格 Antigravity 占位提示识别。',
+    ],
+  },
+  {
     version: '1.0.259',
     en: [
       '- Cleaner, instant Usage view on macOS and mobile: usage refresh now reads cached quota snapshots instead of hanging on slow provider probes, failures show clear causes and next steps, every agent displays its logo consistently, and cluttering banners, subtitles, and expired Claude windows are removed.',
