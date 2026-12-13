@@ -52,7 +52,7 @@ LEG-c80d14946a66,L4,RN / mobile harness,mobileapp/e2e/__tests__/share-delivery-s
 LEG-e84922a05923,L4,RN / mobile harness,mobileapp/e2e/__tests__/share-delivery-shot.test.ts,117,it,shows them in Chinese too,False,legacy-not-retrospectively-reviewed
 LEG-d7710de65486,L4,RN / mobile harness,mobileapp/e2e/__tests__/share-revoke-confirm.test.ts,34,run,"Revoke asks first: Cancel revokes nothing, Revoke revokes that link",False,legacy-not-retrospectively-reviewed
 LEG-98b56f9859ca,L4,RN / mobile harness,mobileapp/e2e/__tests__/smoke.test.ts,17,it,launches to the connection page and rejects an unreachable server,False,legacy-not-retrospectively-reviewed
-LEG-00d7b33727c0,L4,RN / mobile harness,mobileapp/e2e/__tests__/smoke.test.ts,53,live,pairs with a live server and reaches the radar,False,legacy-not-retrospectively-reviewed
+LEG-00d7b33727c0,L4,RN / mobile harness,mobileapp/e2e/__tests__/smoke.test.ts,64,live,pairs with a live server and reaches the radar,False,legacy-not-retrospectively-reviewed
 LEG-68e773245ca6,L4,RN / mobile harness,mobileapp/e2e/__tests__/split-shell.test.ts,41,it,"shows the sidebar beside the main pane, and opens everything in place",False,legacy-not-retrospectively-reviewed
 LEG-b28df398091a,L4,RN / mobile harness,mobileapp/e2e/__tests__/sse-reconnect.test.ts,43,it,comes back to connected without a relaunch,False,legacy-not-retrospectively-reviewed
 LEG-03b63117b1fe,L4,RN / mobile harness,mobileapp/e2e/__tests__/sse-serve-restart.test.ts,50,it,"reconnects on its own, without a relaunch",False,legacy-not-retrospectively-reviewed
@@ -93,9 +93,10 @@ LEG-f78442eb1f72,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,272,check,
 LEG-33aeea4a70db,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,279,check,28-file-upload-and-send,False,legacy-not-retrospectively-reviewed
 LEG-8a1dd3780a1b,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,315,check,30-native-pdf-pages-and-scroll,False,legacy-not-retrospectively-reviewed
 LEG-ee0968c7d8ff,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,320,check,31-native-file-trace,False,legacy-not-retrospectively-reviewed
-MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
-MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
-MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
+MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+MAP-c416cc20e408,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,194,reviewed-selector,await check('14-owner-reconnect-persisted',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
 MAP-ef5264e03fa7,L4,reviewed implementation,tests/web/artifact-lifetime.test.cjs,29,reviewed-selector,LAP-008 another tab switches to a guest and signs out,False,"LAP-008,LAP-009"
 MAP-f9189f690459,L4,reviewed implementation,tests/web/artifact-lifetime.test.cjs,60,reviewed-selector,LAP-008 resizing retires a pending reader,False,"LAP-008,LAP-009"
 MAP-ff125c9f699b,L4,reviewed implementation,tests/web/artifact-lifetime.test.cjs,73,reviewed-selector,LAP-009 oversized related image leaves the rest of the report readable,False,"LAP-008,LAP-009"

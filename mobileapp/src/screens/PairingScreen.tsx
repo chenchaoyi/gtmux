@@ -1,31 +1,59 @@
-// PairingScreen — "Add a Mac". Manual host+token entry (works on the simulator), or
-// Scan, which opens ScanScreen (react-native-camera-kit, a real device's camera) for the
-// pairing QR that `gtmux pair` / `gtmux tunnel` print.
+// PairingScreen — progressive onboarding and host pairing.
+// First run starts on a calm Welcome Hero (Get Started, View demo, quick prefs).
+// Returning users adding another host jump directly to Step 2 (Connect to Host)
+// inside a bottom-docked rounded sheet (portrait phone) or centered floating card
+// (iPad / wide / compact landscape).
 
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
+  BackHandler,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import {LoadingMark} from '../ui/LoadingMark';
-import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {GtmuxClient} from '../api/client';
-import {useApp} from '../state/AppContext';
-import {EnrollError, PairedMac, enrollAndSave, normalizeHost, parsePairingQR, parseShareLink, redeemShareCodeAndSave} from '../pairing/qr';
+import {ThemePref, useApp} from '../state/AppContext';
+import {LangPref} from '../i18n';
+import {
+  EnrollError,
+  PairedMac,
+  enrollAndSave,
+  normalizeHost,
+  parsePairingQR,
+  redeemShareCodeAndSave,
+} from '../pairing/qr';
+import {
+  GuidePlatform,
+  OnboardingStep,
+  canSubmitManual,
+  detectPastedLink,
+  initialOnboardingStep,
+  stepBack,
+} from '../pairing/onboardingFlow';
 import {checkServer} from '../pairing/deadline';
 import {deviceLabel} from '../pairing/deviceName';
 import {BrandMark} from '../ui/BrandMark';
-import {StatusColor} from '../ui/theme';
+import {LoadingMark} from '../ui/LoadingMark';
+import {BRAND, StatusColor} from '../ui/theme';
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  CloseIcon,
+  GearIcon,
+  PlayCircleIcon,
+  QrIcon,
+  ServerIcon,
+} from '../ui/OnboardingIcons';
 import {ScanScreen} from './ScanScreen';
+import {OnboardingSetupGuide} from './OnboardingSetupGuide';
 import {TestIds} from '../constants/testIds';
-import {MODAL_ORIENTATIONS} from '../ui/modalOrientations';
 
 // A share link's code as `gtmux share new` prints it: eight letters and digits in two
 // groups of four, with or without the dash (internal/server/sharecode.go). A token may
@@ -41,15 +69,37 @@ function thisDeviceLabel(): string {
   return deviceLabel(Platform.OS, c?.interfaceIdiom);
 }
 
-// onCancel, when provided, renders a Cancel control — set when PairingScreen is
-// presented as the "Add a Mac" sheet from ServersScreen (vs. the bare first run).
-export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => void; onDemo?: () => void; onPaired?: () => void} = {}) {
-  const {t, pal, pair, lang, activeUrl} = useApp();
+export function PairingScreen({
+  onCancel,
+  onDemo,
+  onPaired,
+  firstRun,
+}: {
+  onCancel?: () => void;
+  onDemo?: () => void;
+  onPaired?: () => void;
+  firstRun?: boolean;
+} = {}) {
+  const app = useApp();
+  const {t, pal, pair, lang, activeUrl} = app;
+  const langPref: LangPref = app.langPref ?? 'system';
+  const themePref: ThemePref = app.themePref ?? 'system';
+  const setLangPref = app.setLangPref;
+  const setThemePref = app.setThemePref;
+  const isFirstRun = firstRun ?? !onCancel;
+
+  const {width, height} = useWindowDimensions();
+  const isCardLayout = width >= 600 || height < 500;
+
+  const [step, setStep] = useState<OnboardingStep>(() => initialOnboardingStep(isFirstRun));
+  const [guidePlatform, setGuidePlatform] = useState<GuidePlatform | null>(null);
+  const [quickPrefsOpen, setQuickPrefsOpen] = useState(false);
   const [host, setHost] = useState('');
   const [token, setToken] = useState('');
+  const [customName, setCustomName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [scanning, setScanning] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const scanEpoch = useRef(0);
   const scanSession = scanEpoch.current;
@@ -59,7 +109,7 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
   const active = useRef(activeUrl);
   active.current = activeUrl;
   const pendingSave = useRef<PairedMac | null>(null);
-  const [saving, setSaving] = useState(false);
+
   useEffect(() => {
     alive.current = true;
     return () => { alive.current = false; };
@@ -74,17 +124,50 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
     setSaving(false);
   }, [activeUrl]);
 
-  const cancel = () => {
+  const cancel = useCallback(() => {
     scanEpoch.current++;
     operation.current++;
     running.current = false;
     pendingSave.current = null;
     onCancel?.();
-  };
+  }, [onCancel]);
+
+  const handleBack = useCallback((): boolean => {
+    if (quickPrefsOpen) {
+      setQuickPrefsOpen(false);
+      return true;
+    }
+    if (saving) return true;
+    const res = stepBack(step, isFirstRun, guidePlatform !== null);
+    if (res.closeGuide) {
+      setGuidePlatform(null);
+      return true;
+    }
+    if (res.nextStep) {
+      if (step === 'qr') scanEpoch.current++;
+      setError('');
+      setStep(res.nextStep);
+      return true;
+    }
+    if (res.dismiss && onCancel) {
+      cancel();
+      return true;
+    }
+    return false;
+  }, [quickPrefsOpen, saving, step, isFirstRun, guidePlatform, onCancel, cancel]);
+
+  useEffect(() => {
+    if (!BackHandler || typeof BackHandler.addEventListener !== 'function') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', handleBack);
+    return () => sub?.remove?.();
+  }, [handleBack]);
 
   // One admission gate for camera callbacks, manual taps and retries. React state
   // alone cannot lock two callbacks delivered before the next render.
-  const run = async (work: (save: (m: PairedMac) => Promise<void>, current: () => boolean) => Promise<void>, share = false) => {
+  const run = async (
+    work: (save: (m: PairedMac) => Promise<void>, current: () => boolean) => Promise<void>,
+    share = false,
+  ) => {
     if (running.current || !alive.current) return;
     running.current = true;
     const id = ++operation.current;
@@ -130,14 +213,36 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
     }
   };
 
-  const connectWith = (base: string, tok: string, name: string, scope: 'owner' | 'guest' = 'owner', maybeCode = false) =>
+  const applyCustomName = (m: PairedMac, preferred: string): PairedMac => {
+    const trimmed = preferred.trim();
+    if (!trimmed) return m;
+    const serverOwnName = m.macName || (m.name && m.name !== trimmed ? m.name : undefined);
+    return {
+      ...m,
+      name: trimmed,
+      ...(serverOwnName ? {macName: serverOwnName} : {}),
+    };
+  };
+
+  const connectWith = (
+    base: string,
+    tok: string,
+    name: string,
+    scope: 'owner' | 'guest' = 'owner',
+    maybeCode = false,
+    preferredName = '',
+  ) =>
     run(async (save, current) => {
       const found = await checkServer(new GtmuxClient(base, tok));
       if (!current()) return;
       if (found === 'ok') {
-        await save({url: base, token: tok, name, scope});
+        await save(applyCustomName({url: base, token: tok, name, scope}, preferredName));
       } else if (found === 'rejected' && maybeCode) {
-        await redeemShareCodeAndSave({kind: 'guestCode', url: base, code: tok, name}, thisDeviceLabel(), save);
+        await redeemShareCodeAndSave(
+          {kind: 'guestCode', url: base, code: tok, name},
+          thisDeviceLabel(),
+          m => save(applyCustomName(m, preferredName)),
+        );
       } else {
         setError(t(found === 'unreachable' ? 'cantReach' : 'badToken'));
       }
@@ -148,27 +253,60 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
     // A code already redeemed must never be submitted again merely because the
     // Keychain was locked. Retry saving the issued credential in this sheet.
     const pending = pendingSave.current;
-    if (pending) { void run(save => save(pending)); return; }
-    const guest = parseShareLink(host.trim());
-    if (guest?.kind === 'guestCode') {
-      void run(save => redeemShareCodeAndSave(guest, thisDeviceLabel(), save), true);
+    if (pending) {
+      void run(save => save(pending));
       return;
     }
-    if (guest) { void connectWith(guest.url, guest.token, guest.name, 'guest'); return; }
+    const preferred = customName.trim();
+    const detected = detectPastedLink(host);
+    if (detected) {
+      const parsed = detected.parsed;
+      if (parsed.kind === 'guestCode') {
+        void run(
+          save => redeemShareCodeAndSave(parsed, thisDeviceLabel(), m => save(applyCustomName(m, preferred))),
+          true,
+        );
+        return;
+      }
+      if (parsed.kind === 'guest') {
+        void connectWith(parsed.url, parsed.token, parsed.name, 'guest', false, preferred);
+        return;
+      }
+      if (parsed.kind === 'paired') {
+        void connectWith(parsed.url, parsed.token, parsed.name, 'owner', false, preferred);
+        return;
+      }
+      void run(
+        save => enrollAndSave(parsed, thisDeviceLabel(), m => save(applyCustomName(m, preferred))),
+      );
+      return;
+    }
     const base = normalizeHost(host);
     if (!base || !token.trim()) {
       setError(t(!base ? 'pairNeedAddress' : 'pairNeedToken'));
       return;
     }
-    void connectWith(base, token.trim(), base.replace(/^https?:\/\//, ''), 'owner', SHARE_CODE.test(token.trim()));
+    void connectWith(
+      base,
+      token.trim(),
+      base.replace(/^https?:\/\//, ''),
+      'owner',
+      SHARE_CODE.test(token.trim()),
+      preferred,
+    );
   };
 
   const onScanned = (raw: string) => {
     if (running.current || !alive.current) return;
-    setScanning(false);
+    setGuidePlatform(null);
+    setStep('choose');
     let res;
-    try { res = parsePairingQR(raw); }
-    catch { setError(t('pairInvalidQR')); return; }
+    try {
+      res = parsePairingQR(raw);
+    } catch {
+      setError(t('pairInvalidQR'));
+      return;
+    }
     // A deliberate new scan replaces a failed save's retry target.
     pendingSave.current = null;
     if (res.kind === 'paired' || res.kind === 'guest') {
@@ -182,141 +320,470 @@ export function PairingScreen({onCancel, onDemo, onPaired}: {onCancel?: () => vo
     }
   };
 
-  return (
-    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} testID={TestIds.pairing.screen}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.flex}>
-        {onCancel && (
-          <TouchableOpacity
-            onPress={cancel}
-            disabled={saving}
-            hitSlop={hitC}
-            style={styles.cancel}
-            accessibilityRole="button"
-            accessibilityLabel={lang === 'zh' ? '返回' : 'Back'}>
-            <Text style={[styles.cancelText, {color: pal.fg2}]}>‹ {t('cancel')}</Text>
-          </TouchableOpacity>
-        )}
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <View style={styles.column}>
-          <BrandMark size={48} neutral={pal.fg3} />
-          <Text style={[styles.brand, {color: pal.fg}]}>gtmux</Text>
-          <Text style={[styles.title, {color: pal.fg}]}>{t('addMac')}</Text>
-          <Text style={[styles.subtitle, {color: pal.fg2}]}>
-            {lang === 'zh'
-              ? '在服务器上运行 gtmux pair，扫码连接。也可以手动输入地址和 token。'
-              : 'Run gtmux pair on your server and scan the code. Or enter the address and token below.'}
-          </Text>
+  const openQr = () => {
+    if (running.current) return;
+    setError('');
+    setGuidePlatform(null);
+    scanEpoch.current++;
+    setStep('qr');
+  };
 
+  const openManual = () => {
+    if (running.current) return;
+    if (step === 'qr') scanEpoch.current++;
+    setError('');
+    setGuidePlatform(null);
+    setStep('manual');
+  };
+
+  const detected = detectPastedLink(host);
+  const manualReady = canSubmitManual(host, token) || Boolean(pendingSave.current);
+
+  const heroContent = (
+    <View style={styles.heroCenter}>
+      <BrandMark size={60} neutral={pal.fg3} />
+      <Text style={[styles.heroBrand, {color: pal.fg3}]}>gtmux</Text>
+      <Text style={[styles.heroTitle, {color: pal.fg}]}>
+        {lang === 'zh' ? '你的 Agent 舰队，随时掌控。' : 'Your agents, anywhere.'}
+      </Text>
+      <Text style={[styles.heroSubtitle, {color: pal.fg2}]}>
+        {lang === 'zh'
+          ? '连接 gtmux 服务器，随时查看并调度你的 Agent 会话。'
+          : 'Connect to a gtmux server to monitor and steer your sessions.'}
+      </Text>
+
+      {step === 'welcome' && (
+        <View style={styles.heroActions}>
           <TouchableOpacity
-            testID={TestIds.pairing.scan}
-            accessibilityLabel={t('scanQR')}
+            testID={TestIds.pairing.getStarted}
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '开始连接' : 'Get Started'}
             activeOpacity={0.85}
-            style={styles.qrBtn}
-            disabled={busy}
+            style={styles.primaryPill}
             onPress={() => {
-              if (running.current) return;
+              setQuickPrefsOpen(false);
               setError('');
-              scanEpoch.current++;
-              setScanning(true);
+              setStep('choose');
             }}>
-            <Text style={styles.qrText}>◉  {t('scanQR')}</Text>
-          </TouchableOpacity>
-
-          <Text style={[styles.or, {color: pal.fg3}]}>—— {t('manualEntry')} ——</Text>
-
-          <Text style={[styles.label, {color: pal.fg2}]}>{t('host')}</Text>
-          <TextInput
-            testID={TestIds.pairing.host}
-            editable={!busy && !pendingSave.current}
-            value={host}
-            onChangeText={setHost}
-            placeholder="192.168.1.20:8765"
-            placeholderTextColor={pal.fg3}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            style={[styles.input, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.surface}]}
-          />
-
-          <Text style={[styles.label, {color: pal.fg2}]}>{t('token')}</Text>
-          <TextInput
-            testID={TestIds.pairing.token}
-            editable={!busy && !pendingSave.current}
-            value={token}
-            onChangeText={setToken}
-            placeholder="serve-token"
-            placeholderTextColor={pal.fg3}
-            autoCapitalize="none"
-            autoCorrect={false}
-            secureTextEntry
-            style={[styles.input, {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.surface}]}
-          />
-
-          {!!error && (
-            <Text testID={TestIds.pairing.error} style={styles.error}>
-              {error}
+            <Text style={styles.primaryPillText}>
+              {lang === 'zh' ? '开始连接' : 'Get Started'}
             </Text>
-          )}
-
-          <TouchableOpacity
-            testID={TestIds.pairing.connect}
-            accessibilityRole="button"
-            accessibilityLabel={t(pendingSave.current ? 'pairSaveRetry' : 'connect')}
-            style={[styles.connect, busy && styles.connectBusy]}
-            onPress={connect}
-            disabled={busy}>
-            {busy ? (
-              <LoadingMark color="#fff" highlightColor="#fff" accessible={false} />
-            ) : (
-              <Text style={styles.connectText}>{t(pendingSave.current ? 'pairSaveRetry' : 'connect')}</Text>
-            )}
           </TouchableOpacity>
 
-          {/* Escape hatch for someone without a Mac handy (e.g. an App Store
-              reviewer): a clickable tour with sample data. A badged SECONDARY CARD
-              (F7① — the old dim link was invisible), still clearly subordinate to
-              the two real pairing paths above. */}
           {onDemo && (
             <TouchableOpacity
               disabled={busy}
               onPress={() => { cancel(); onDemo(); }}
-              style={[styles.demoCard, {borderColor: pal.divider, backgroundColor: pal.surface}]}
+              activeOpacity={0.75}
+              style={[styles.demoPill, {borderColor: pal.divider, backgroundColor: pal.surface}]}
               accessibilityRole="button"
               accessibilityLabel={lang === 'zh' ? '查看演示' : 'View demo'}>
-              <View style={[styles.demoBadge, {borderColor: StatusColor.working}]}>
-                <Text style={[styles.demoBadgeText, {color: StatusColor.working}]}>DEMO</Text>
-              </View>
-              <View style={styles.demoBody}>
-                <Text style={[styles.demoTitle, {color: pal.fg}]}>
-                  {lang === 'zh' ? '查看演示' : 'View demo'}
-                </Text>
-                <Text style={[styles.demoSub, {color: pal.fg3}]}>
-                  {lang === 'zh' ? '样例数据 · 无需任何服务器' : 'Sample data · no server needed'}
-                </Text>
-              </View>
-              <Text style={[styles.demoChevron, {color: pal.fg3}]}>›</Text>
+              <PlayCircleIcon size={17} color={pal.fg2} />
+              <Text style={[styles.demoPillText, {color: pal.fg}]}>
+                {lang === 'zh' ? '查看演示' : 'View demo'}
+              </Text>
             </TouchableOpacity>
           )}
+        </View>
+      )}
+    </View>
+  );
+
+  const backButtonLabel =
+    step === 'choose' && !isFirstRun
+      ? (lang === 'zh' ? '关闭' : 'Close')
+      : (lang === 'zh' ? '返回' : 'Back');
+
+  const showCloseGlyph = step === 'choose' && !isFirstRun;
+
+  return (
+    <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} testID={TestIds.pairing.screen}>
+      {/* Calm Welcome Hero layer — stays visible softly dimmed behind Steps 2 and 3. */}
+      <View
+        pointerEvents={step === 'welcome' ? 'auto' : 'none'}
+        style={[styles.heroLayer, step !== 'welcome' && styles.heroDimmed]}>
+        {heroContent}
+
+        {step === 'welcome' && (
+          <View style={styles.welcomeFooter}>
+            {quickPrefsOpen && (
+              <View
+                testID="pairing-quick-prefs-sheet"
+                style={[styles.quickPrefsCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                <Text style={[styles.quickPrefsLabel, {color: pal.fg2}]}>
+                  {lang === 'zh' ? '语言' : 'Language'}
+                </Text>
+                <View style={styles.prefRow}>
+                  {(
+                    [
+                      ['system', lang === 'zh' ? '跟随系统' : 'System'],
+                      ['en', 'English'],
+                      ['zh', '中文'],
+                    ] as const
+                  ).map(([val, label]) => {
+                    const activeOpt = langPref === val;
+                    return (
+                      <TouchableOpacity
+                        key={val}
+                        testID={`pairing-pref-lang-${val}`}
+                        accessibilityRole="button"
+                        accessibilityState={{selected: activeOpt}}
+                        onPress={() => setLangPref?.(val)}
+                        style={[
+                          styles.prefChip,
+                          {
+                            borderColor: activeOpt ? BRAND : pal.divider,
+                            backgroundColor: activeOpt ? pal.rowSelected : pal.raised,
+                          },
+                        ]}>
+                        <Text style={[styles.prefChipText, {color: activeOpt ? pal.fg : pal.fg2}]}>
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Text style={[styles.quickPrefsLabel, styles.quickPrefsLabelGap, {color: pal.fg2}]}>
+                  {lang === 'zh' ? '外观' : 'Appearance'}
+                </Text>
+                <View style={styles.prefRow}>
+                  {(
+                    [
+                      ['system', lang === 'zh' ? '跟随系统' : 'System'],
+                      ['light', lang === 'zh' ? '浅色' : 'Light'],
+                      ['dark', lang === 'zh' ? '深色' : 'Dark'],
+                    ] as const
+                  ).map(([val, label]) => {
+                    const activeOpt = themePref === val;
+                    return (
+                      <TouchableOpacity
+                        key={val}
+                        testID={`pairing-pref-theme-${val}`}
+                        accessibilityRole="button"
+                        accessibilityState={{selected: activeOpt}}
+                        onPress={() => setThemePref?.(val)}
+                        style={[
+                          styles.prefChip,
+                          {
+                            borderColor: activeOpt ? BRAND : pal.divider,
+                            backgroundColor: activeOpt ? pal.rowSelected : pal.raised,
+                          },
+                        ]}>
+                        <Text style={[styles.prefChipText, {color: activeOpt ? pal.fg : pal.fg2}]}>
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            <TouchableOpacity
+              testID={TestIds.pairing.quickPrefs}
+              accessibilityRole="button"
+              accessibilityLabel={lang === 'zh' ? '语言与外观' : 'Language and appearance'}
+              accessibilityState={{expanded: quickPrefsOpen}}
+              hitSlop={hitC}
+              activeOpacity={0.75}
+              onPress={() => setQuickPrefsOpen(v => !v)}
+              style={[
+                styles.gearBtn,
+                {
+                  backgroundColor: pal.surface,
+                  borderColor: quickPrefsOpen ? BRAND : pal.divider,
+                },
+              ]}>
+              <GearIcon size={18} color={quickPrefsOpen ? BRAND : pal.fg2} />
+            </TouchableOpacity>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-      {/* A Modal renders OUTSIDE the app's SafeAreaProvider, so the scanner's own
-          SafeAreaView would see 0 insets and its title would sit under the Dynamic
-          Island. Re-establish the provider inside the modal so the top inset is real. */}
-      <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={scanning} animationType="slide" onRequestClose={() => { scanEpoch.current++; setScanning(false); }}>
-        <SafeAreaProvider>
-          {scanning && <ScanScreen
-            onClose={() => { scanEpoch.current++; setScanning(false); }}
-            onScanned={raw => {
-              if (scanEpoch.current !== scanSession) return;
-              scanEpoch.current++;
-              onScanned(raw);
-            }}
-          />}
-        </SafeAreaProvider>
-      </Modal>
+        )}
+      </View>
+
+      {/* Progressive bottom sheet (portrait phone) or centered floating card (iPad / wide / landscape). */}
+      {step !== 'welcome' && (
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={[
+            styles.overlay,
+            isCardLayout ? styles.overlayCard : styles.overlaySheet,
+          ]}>
+          <View
+            testID="pairing-sheet-container"
+            style={[
+              styles.sheet,
+              isCardLayout ? styles.sheetCard : styles.sheetDocked,
+              {backgroundColor: pal.surface, borderColor: pal.divider},
+            ]}>
+            {!isCardLayout && (
+              <View style={styles.grabberWrap}>
+                <View style={[styles.grabber, {backgroundColor: pal.divLoud}]} />
+              </View>
+            )}
+
+            <View style={styles.sheetHeader}>
+              {(!showCloseGlyph || onCancel) ? (
+                <TouchableOpacity
+                  testID={TestIds.pairing.back}
+                  onPress={() => { handleBack(); }}
+                  disabled={saving}
+                  hitSlop={hitC}
+                  accessibilityRole="button"
+                  accessibilityLabel={backButtonLabel}
+                  style={[styles.circleBtn, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
+                  {showCloseGlyph ? (
+                    <CloseIcon size={18} color={pal.fg2} />
+                  ) : (
+                    <ChevronLeftIcon size={18} color={pal.fg2} />
+                  )}
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.headerSpacer} />
+              )}
+
+              <Text style={[styles.sheetTitle, {color: pal.fg}]} numberOfLines={1}>
+                {step === 'choose'
+                  ? (lang === 'zh' ? '连接主机' : 'Connect to Host')
+                  : step === 'qr'
+                    ? (lang === 'zh' ? '扫码配对' : 'Pair via QR Code')
+                    : (lang === 'zh' ? '添加主机' : 'Add Host')}
+              </Text>
+
+              <View style={styles.headerSpacer} />
+            </View>
+
+            <ScrollView
+              contentContainerStyle={styles.sheetScroll}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}>
+              {step === 'choose' && (
+                <View style={styles.stepContent}>
+                  <Text style={[styles.sheetSubtitle, {color: pal.fg2}]}>
+                    {lang === 'zh'
+                      ? '扫描主机配对码，或手动输入服务器地址。'
+                      : 'Scan a pairing QR code or enter your server address.'}
+                  </Text>
+
+                  {!!error && (
+                    <Text testID={TestIds.pairing.error} style={styles.error}>
+                      {error}
+                    </Text>
+                  )}
+
+                  {pendingSave.current && (
+                    <TouchableOpacity
+                      testID={TestIds.pairing.connect}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('pairSaveRetry')}
+                      style={[styles.primaryPill, busy && styles.pillBusy]}
+                      onPress={connect}
+                      disabled={busy}>
+                      {busy ? (
+                        <LoadingMark color="#fff" highlightColor="#fff" accessible={false} />
+                      ) : (
+                        <Text style={styles.primaryPillText}>{t('pairSaveRetry')}</Text>
+                      )}
+                    </TouchableOpacity>
+                  )}
+
+                  <TouchableOpacity
+                    testID={TestIds.pairing.scan}
+                    accessibilityRole="button"
+                    accessibilityLabel={lang === 'zh' ? '扫码配对' : 'Pair via QR Code'}
+                    activeOpacity={0.85}
+                    style={[styles.primaryPill, styles.pillWithIcon, busy && styles.pillBusy]}
+                    disabled={busy}
+                    onPress={openQr}>
+                    {busy && !pendingSave.current ? (
+                      <LoadingMark color="#fff" highlightColor="#fff" accessible={false} />
+                    ) : (
+                      <>
+                        <QrIcon size={18} color="#fff" />
+                        <Text style={styles.primaryPillText}>
+                          {lang === 'zh' ? '扫码配对' : 'Pair via QR Code'}
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    testID={TestIds.pairing.manual}
+                    accessibilityRole="button"
+                    accessibilityLabel={lang === 'zh' ? '手动输入' : 'Set Up Manually'}
+                    activeOpacity={0.78}
+                    disabled={busy}
+                    onPress={openManual}
+                    style={[
+                      styles.secondaryPill,
+                      {borderColor: pal.divider, backgroundColor: pal.raised},
+                      busy && styles.pillBusy,
+                    ]}>
+                    <Text style={[styles.secondaryPillText, {color: pal.fg}]}>
+                      {lang === 'zh' ? '手动输入' : 'Set Up Manually'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {step === 'qr' && (
+                <View style={styles.stepContent}>
+                  <Text style={[styles.sheetSubtitle, {color: pal.fg2}]}>
+                    {lang === 'zh'
+                      ? '将镜头对准「配对设备」或 gtmux pair 显示的二维码。'
+                      : 'Point your camera at the QR code from “Pair a device” or gtmux pair.'}
+                  </Text>
+
+                  <ScanScreen
+                    embedded
+                    onClose={() => {
+                      scanEpoch.current++;
+                      setGuidePlatform(null);
+                      setStep('choose');
+                    }}
+                    onSwitchManual={openManual}
+                    onScanned={raw => {
+                      if (scanEpoch.current !== scanSession) return;
+                      scanEpoch.current++;
+                      onScanned(raw);
+                    }}
+                  />
+
+                  {!!error && (
+                    <Text testID={TestIds.pairing.error} style={styles.error}>
+                      {error}
+                    </Text>
+                  )}
+
+                  <OnboardingSetupGuide
+                    activePlatform={guidePlatform}
+                    onSelectPlatform={setGuidePlatform}
+                  />
+                </View>
+              )}
+
+              {step === 'manual' && (
+                <View style={styles.stepContent}>
+                  <Text style={[styles.sheetSubtitle, {color: pal.fg2}]}>
+                    {lang === 'zh'
+                      ? '粘贴完整配对链接，或填写服务器地址与凭证。'
+                      : 'Paste a pairing link or enter your server address and token.'}
+                  </Text>
+
+                  <Text style={[styles.label, {color: pal.fg2}]}>
+                    {lang === 'zh' ? '服务器地址或配对链接' : 'Server Address'}
+                  </Text>
+                  <TextInput
+                    testID={TestIds.pairing.host}
+                    editable={!busy && !pendingSave.current}
+                    value={host}
+                    onChangeText={setHost}
+                    placeholder="https://…/#c=…  or  studio.local:8765"
+                    placeholderTextColor={pal.fg3}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="url"
+                    style={[
+                      styles.input,
+                      {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.raised},
+                    ]}
+                  />
+
+                  {detected ? (
+                    <View
+                      testID="pairing-link-detected"
+                      style={[
+                        styles.detectedBadge,
+                        {borderColor: pal.divider, backgroundColor: pal.raised},
+                      ]}>
+                      <CheckIcon size={16} color={StatusColor.idle} />
+                      <Text style={[styles.detectedText, {color: pal.fg}]}>
+                        {detected.kind === 'guest' || detected.kind === 'guestCode'
+                          ? (lang === 'zh' ? '已识别分享链接' : 'Share link detected')
+                          : (lang === 'zh' ? '已识别配对链接' : 'Pairing link detected')}
+                      </Text>
+                    </View>
+                  ) : (
+                    <>
+                      <Text style={[styles.label, {color: pal.fg2}]}>
+                        {lang === 'zh' ? 'Token 或分享码' : 'Token or Share Code'}
+                      </Text>
+                      <TextInput
+                        testID={TestIds.pairing.token}
+                        editable={!busy && !pendingSave.current}
+                        value={token}
+                        onChangeText={setToken}
+                        placeholder="serve-token"
+                        placeholderTextColor={pal.fg3}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        secureTextEntry
+                        style={[
+                          styles.input,
+                          {color: pal.fg, borderColor: pal.divider, backgroundColor: pal.raised},
+                        ]}
+                      />
+                    </>
+                  )}
+
+                  <Text style={[styles.label, {color: pal.fg2}]}>
+                    {lang === 'zh' ? '主机名称（可选）' : 'Host Name'}
+                  </Text>
+                  <View
+                    style={[
+                      styles.nameInputWrap,
+                      {borderColor: pal.divider, backgroundColor: pal.raised},
+                    ]}>
+                    <ServerIcon size={17} color={pal.fg3} />
+                    <TextInput
+                      testID={TestIds.pairing.name}
+                      editable={!busy && !pendingSave.current}
+                      value={customName}
+                      onChangeText={setCustomName}
+                      placeholder={lang === 'zh' ? '主机名称（可选）' : 'Name (optional)'}
+                      placeholderTextColor={pal.fg3}
+                      autoCapitalize="words"
+                      autoCorrect={false}
+                      style={[styles.nameInput, {color: pal.fg}]}
+                    />
+                  </View>
+
+                  {!!error && (
+                    <Text testID={TestIds.pairing.error} style={styles.error}>
+                      {error}
+                    </Text>
+                  )}
+
+                  <TouchableOpacity
+                    testID={TestIds.pairing.connect}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(pendingSave.current ? 'pairSaveRetry' : 'connect')}
+                    style={[
+                      styles.primaryPill,
+                      !manualReady && styles.pillDimmed,
+                      busy && styles.pillBusy,
+                    ]}
+                    onPress={connect}
+                    disabled={busy}>
+                    {busy ? (
+                      <LoadingMark color="#fff" highlightColor="#fff" accessible={false} />
+                    ) : (
+                      <Text style={styles.primaryPillText}>
+                        {t(pendingSave.current ? 'pairSaveRetry' : 'connect')}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+
+                  <OnboardingSetupGuide
+                    activePlatform={guidePlatform}
+                    onSelectPlatform={setGuidePlatform}
+                  />
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      )}
     </SafeAreaView>
   );
 }
@@ -325,54 +792,268 @@ const hitC = {top: 10, bottom: 10, left: 10, right: 10};
 
 const styles = StyleSheet.create({
   safe: {flex: 1},
-  flex: {flex: 1},
-  cancel: {paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2},
-  cancelText: {fontSize: 16, fontWeight: '500'},
-  container: {padding: 24, paddingTop: 18},
-  column: {width: '100%', maxWidth: 560, alignSelf: 'center'},
-  brand: {fontSize: 15, fontWeight: '700', opacity: 0.6, marginTop: 14, marginBottom: 4},
-  title: {fontSize: 28, fontWeight: '700', marginBottom: 10},
-  subtitle: {fontSize: 13.5, lineHeight: 19, marginBottom: 26},
-  // The primary path — a filled accent button so it clearly reads as tappable.
-  qrBtn: {
-    backgroundColor: '#06B6D4',
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
+  heroLayer: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: 28,
+    paddingTop: 32,
+    paddingBottom: 20,
   },
-  qrText: {fontSize: 16, fontWeight: '700', color: '#fff'},
-  or: {textAlign: 'center', marginVertical: 22, fontSize: 12},
-  label: {fontSize: 12, fontWeight: '600', marginBottom: 6},
-  input: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+  heroDimmed: {
+    opacity: 0.3,
+  },
+  heroCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: 420,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  heroBrand: {
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    marginTop: 14,
+  },
+  heroTitle: {
+    fontSize: 28,
+    lineHeight: 34,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 12,
+  },
+  heroSubtitle: {
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+    marginTop: 10,
+    maxWidth: 340,
+  },
+  heroActions: {
+    width: '100%',
+    maxWidth: 320,
+    marginTop: 32,
+    gap: 12,
+  },
+  primaryPill: {
+    backgroundColor: BRAND,
+    borderRadius: 24,
+    minHeight: 50,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillWithIcon: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  primaryPillText: {
+    color: '#fff',
     fontSize: 16,
-    marginBottom: 18,
+    fontWeight: '700',
   },
-  error: {color: '#EF4444', marginBottom: 14, fontSize: 13},
-  connect: {
-    backgroundColor: '#06B6D4',
-    borderRadius: 12,
-    paddingVertical: 15,
+  secondaryPill: {
+    borderRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 50,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    marginTop: 6,
+    justifyContent: 'center',
   },
-  connectBusy: {opacity: 0.7},
-  connectText: {color: '#fff', fontSize: 16, fontWeight: '700'},
-  demoCard: {
+  secondaryPillText: {
+    fontSize: 15.5,
+    fontWeight: '600',
+  },
+  demoPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 18,
-    padding: 12,
-    borderRadius: 12,
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 24,
     borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 46,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
   },
-  demoBadge: {borderWidth: 1, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1},
-  demoBadgeText: {fontSize: 10, fontWeight: '700', letterSpacing: 0.06},
-  demoBody: {flex: 1, marginLeft: 10},
-  demoTitle: {fontSize: 14, fontWeight: '600'},
-  demoSub: {fontSize: 12, marginTop: 1},
-  demoChevron: {fontSize: 17, fontWeight: '300', marginLeft: 8},
+  demoPillText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  pillDimmed: {
+    opacity: 0.55,
+  },
+  pillBusy: {
+    opacity: 0.72,
+  },
+  welcomeFooter: {
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  gearBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickPrefsCard: {
+    width: '100%',
+    maxWidth: 320,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 14,
+  },
+  quickPrefsLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+  quickPrefsLabelGap: {
+    marginTop: 12,
+  },
+  prefRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  prefChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  prefChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(0,0,0,0.34)',
+  },
+  overlaySheet: {
+    justifyContent: 'flex-end',
+  },
+  overlayCard: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  sheet: {
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  sheetDocked: {
+    width: '100%',
+    maxHeight: '88%',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderBottomWidth: 0,
+  },
+  sheetCard: {
+    width: '100%',
+    maxWidth: 440,
+    maxHeight: '90%',
+    borderRadius: 28,
+  },
+  grabberWrap: {
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 2,
+  },
+  grabber: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
+  circleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerSpacer: {
+    width: 36,
+    height: 36,
+  },
+  sheetTitle: {
+    flex: 1,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+    paddingHorizontal: 8,
+  },
+  sheetScroll: {
+    paddingHorizontal: 24,
+    paddingBottom: 28,
+  },
+  stepContent: {
+    gap: 12,
+  },
+  sheetSubtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  label: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    marginBottom: -4,
+  },
+  input: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15.5,
+  },
+  nameInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    minHeight: 46,
+  },
+  nameInput: {
+    flex: 1,
+    paddingVertical: 11,
+    fontSize: 15.5,
+  },
+  detectedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  detectedText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
+  error: {
+    color: StatusColor.waiting,
+    fontSize: 13,
+    lineHeight: 18,
+  },
 });

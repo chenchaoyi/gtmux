@@ -1,6 +1,6 @@
-// ScanScreen — the camera QR scanner for pairing (MOBILE §6). A dimmed overlay
-// with a clear scan window (corner brackets + a moving scan line) over the live
-// camera; reads a gtmux pairing QR and hands the raw string to the pairing flow.
+// ScanScreen — the camera QR scanner for pairing (MOBILE §6). Supports both
+// an embedded rounded viewfinder inside the progressive onboarding sheet and
+// the standalone full-screen modal mode for backwards compatibility.
 
 import React, {useEffect, useRef, useState} from 'react';
 import {Animated, AppState, Linking, Platform, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View} from 'react-native';
@@ -8,23 +8,33 @@ import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Camera, CameraType} from 'react-native-camera-kit';
 import {useApp} from '../state/AppContext';
 import {cameraPermission} from '../native/cameraPermission';
+import {paletteFor} from '../ui/theme';
 
 const CYAN = '#06B6D4';
 
 export function ScanScreen({
   onClose,
   onScanned,
+  embedded = false,
+  onSwitchManual,
 }: {
   onClose: () => void;
   onScanned: (raw: string) => void;
+  embedded?: boolean;
+  onSwitchManual?: () => void;
 }) {
-  const {lang} = useApp();
+  const app = useApp();
+  const lang = app?.lang ?? 'en';
+  const pal = app?.pal ?? paletteFor('dark');
   const {width, height} = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const compact = height < 500;
   // Leave the title, cancel action and safe areas visible on a landscape phone.
   const win = Math.max(100, Math.min(256, width - insets.left - insets.right - 48,
     height - insets.top - insets.bottom - 136));
+  const embeddedSize = Math.max(180, Math.min(256, width - 88, Math.floor(height * 0.34)));
+  const frameSize = embedded ? embeddedSize : win;
+
   const [cameraAllowed, setCameraAllowed] = useState(Platform.OS !== 'android');
   const [cameraDenied, setCameraDenied] = useState(false);
   useEffect(() => {
@@ -51,7 +61,88 @@ export function ScanScreen({
     return () => { done.current = true; anim.stop(); };
   }, [scan]);
 
-  const translateY = scan.interpolate({inputRange: [0, 1], outputRange: [10, win - 10]});
+  const translateY = scan.interpolate({inputRange: [0, 1], outputRange: [12, Math.max(24, frameSize - 12)]});
+
+  if (embedded) {
+    return (
+      <View style={styles.embeddedWrap}>
+        <View
+          testID="pairing-qr-frame"
+          style={[
+            styles.embeddedFrame,
+            {
+              width: frameSize,
+              height: frameSize,
+              borderColor: pal.divider,
+              backgroundColor: cameraDenied ? pal.raised : '#0B0C0F',
+            },
+          ]}>
+          {cameraDenied ? (
+            <View style={styles.embeddedDenied}>
+              <Text style={[styles.deniedTitle, {color: pal.fg}]}>
+                {lang === 'zh' ? '相机权限未开启' : 'Camera access is off'}
+              </Text>
+              <Text style={[styles.deniedSub, {color: pal.fg2}]}>
+                {lang === 'zh'
+                  ? '请开启相机权限以扫描配对二维码，或改用手动输入。'
+                  : 'Allow camera access to scan a pairing QR code, or enter your host manually.'}
+              </Text>
+              <View style={styles.deniedActions}>
+                <TouchableOpacity
+                  testID="pairing-camera-settings"
+                  accessibilityRole="button"
+                  style={styles.deniedPrimary}
+                  onPress={() => {void Linking.openSettings();}}>
+                  <Text style={styles.deniedPrimaryText}>
+                    {lang === 'zh' ? '前往设置' : 'Open Settings'}
+                  </Text>
+                </TouchableOpacity>
+                {onSwitchManual && (
+                  <TouchableOpacity
+                    testID="pairing-camera-manual"
+                    accessibilityRole="button"
+                    style={[styles.deniedSecondary, {borderColor: pal.divider, backgroundColor: pal.surface}]}
+                    onPress={() => {
+                      done.current = true;
+                      onSwitchManual();
+                    }}>
+                    <Text style={[styles.deniedSecondaryText, {color: pal.fg}]}>
+                      {lang === 'zh' ? '改用手动输入' : 'Set Up Manually'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          ) : (
+            <>
+              {cameraAllowed && (
+                <Camera
+                  style={StyleSheet.absoluteFill}
+                  cameraType={CameraType.Back}
+                  scanBarcode
+                  onReadCode={(e: any) => {
+                    if (done.current) return;
+                    const v = e?.nativeEvent?.codeStringValue;
+                    if (v) {
+                      done.current = true;
+                      onScanned(String(v));
+                    }
+                  }}
+                />
+              )}
+              <View pointerEvents="none" style={styles.embeddedOverlay}>
+                <View style={[styles.corner, styles.tlInset]} />
+                <View style={[styles.corner, styles.trInset]} />
+                <View style={[styles.corner, styles.blInset]} />
+                <View style={[styles.corner, styles.brInset]} />
+                <Animated.View style={[styles.scanLine, {transform: [{translateY}]}]} />
+              </View>
+            </>
+          )}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
@@ -110,6 +201,67 @@ export function ScanScreen({
 const DIM = 'rgba(0,0,0,0.6)';
 
 const styles = StyleSheet.create({
+  embeddedWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  embeddedFrame: {
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  embeddedOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  embeddedDenied: {
+    flex: 1,
+    padding: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  deniedTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  deniedSub: {
+    fontSize: 12.5,
+    lineHeight: 17,
+    textAlign: 'center',
+  },
+  deniedActions: {
+    width: '100%',
+    gap: 8,
+    marginTop: 6,
+  },
+  deniedPrimary: {
+    backgroundColor: CYAN,
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  deniedPrimaryText: {
+    color: '#fff',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  deniedSecondary: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  deniedSecondaryText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
   permission: {padding: 24, backgroundColor: '#202027'},
   root: {flex: 1, backgroundColor: '#000'},
   dimTop: {flex: 1, backgroundColor: DIM, paddingHorizontal: 28},
@@ -118,15 +270,19 @@ const styles = StyleSheet.create({
   middle: {flexDirection: 'row'},
   dimSide: {flex: 1, backgroundColor: DIM},
   window: {},
-  corner: {position: 'absolute', width: 30, height: 30, borderColor: CYAN},
+  corner: {position: 'absolute', width: 28, height: 28, borderColor: CYAN},
   tl: {top: -2, left: -2, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 10},
   tr: {top: -2, right: -2, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 10},
   bl: {bottom: -2, left: -2, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 10},
   br: {bottom: -2, right: -2, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 10},
+  tlInset: {top: 12, left: 12, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 10},
+  trInset: {top: 12, right: 12, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 10},
+  blInset: {bottom: 12, left: 12, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 10},
+  brInset: {bottom: 12, right: 12, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 10},
   scanLine: {
     position: 'absolute',
-    left: 10,
-    right: 10,
+    left: 14,
+    right: 14,
     height: 2,
     backgroundColor: CYAN,
     borderRadius: 2,

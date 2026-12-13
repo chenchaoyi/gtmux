@@ -590,7 +590,7 @@ const [restoreMac, setRestoreMac] = useState<PairedMac | null>(null);
         {/* Fresh provider: inside a RN Modal, safe-area insets are otherwise zero,
             so PairingScreen's Cancel collided with the status-bar clock (REVIEW P0). */}
         <SafeAreaProvider>
-          {adding && <PairingScreen onCancel={() => setAdding(false)} onPaired={() => setAdding(false)} onDemo={() => { setAdding(false); setDemo(true); }} />}
+          {adding && <PairingScreen firstRun={servers.length === 0} onCancel={() => setAdding(false)} onPaired={() => setAdding(false)} onDemo={() => { setAdding(false); setDemo(true); }} />}
         </SafeAreaProvider>
       </Modal>
 

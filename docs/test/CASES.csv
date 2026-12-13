@@ -4501,6 +4501,10 @@ LEG-79c27288e89b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHisto
 LEG-ea6adb80a7ee,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHistoryTests.swift,95,XCTest,testLateOldQueryCannotReplaceNewFilter,False,legacy-not-retrospectively-reviewed
 LEG-e3d028e27d81,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHistoryTests.swift,116,XCTest,testBaselineRefusesOldCLIAndNonExternalPayloads,False,legacy-not-retrospectively-reviewed
 LEG-85799d2d53a1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHistoryTests.swift,131,XCTest,testRulesCoverUnknownAndSampledActivityInBothLanguages,False,legacy-not-retrospectively-reviewed
+MAP-67215c8d6dc3,L1,macapp:swift,macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift,7,reviewed-selector,testMakeAddRemoteBodySmartDetectionAndClassification,False,ONB-005
+MAP-2a6a8cfca072,L1,macapp:swift,macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift,62,reviewed-selector,testAddRemoteHostStateValidationLinkDetectionAndOSGuides,False,ONB-005
+MAP-d78682b6ef57,L1,macapp:swift,macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift,105,reviewed-selector,testAddAndRemoveRemotePostToLocalServe,False,ONB-005
+MAP-117212c0f2b8,L1,macapp:swift,macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift,147,reviewed-selector,testPairingCodeContentUpdatedMobileHint,False,ONB-005
 LEG-7dabdf279027,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift,6,XCTest,testBuiltinWhaleHasBalancedWhitespaceAndCustomIconsAreUnchanged,False,legacy-not-retrospectively-reviewed
 MAP-0fbdd3301eba,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift,34,reviewed-selector,testUSGPOL003_AgentIconsCanonicalKeyAliasesAndUnknownFallback,False,USG-POL-003
 LEG-15108ead5031,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentRefreshGateTests.swift,6,XCTest,testOnlyOneConcurrentRefreshCanEnter,False,legacy-not-retrospectively-reviewed
@@ -5402,7 +5406,7 @@ LEG-d7710de65486,L4,RN / mobile harness,mobileapp/e2e/__tests__/share-revoke-con
 LEG-1edbdfb14040,M,RN / mobile harness,mobileapp/e2e/__tests__/site-shots.test.ts,140,it,"captures every store frame, the radar to the Macs, with real marks",False,legacy-not-retrospectively-reviewed
 LEG-c93e0d283c40,M,RN / mobile harness,mobileapp/e2e/__tests__/site-shots.test.ts,230,it,"captures every store frame, the split shell to the knowledge sheet, with real marks",False,legacy-not-retrospectively-reviewed
 LEG-98b56f9859ca,L4,RN / mobile harness,mobileapp/e2e/__tests__/smoke.test.ts,17,it,launches to the connection page and rejects an unreachable server,False,legacy-not-retrospectively-reviewed
-LEG-00d7b33727c0,L4,RN / mobile harness,mobileapp/e2e/__tests__/smoke.test.ts,53,live,pairs with a live server and reaches the radar,False,legacy-not-retrospectively-reviewed
+LEG-00d7b33727c0,L4,RN / mobile harness,mobileapp/e2e/__tests__/smoke.test.ts,64,live,pairs with a live server and reaches the radar,False,legacy-not-retrospectively-reviewed
 LEG-68e773245ca6,L4,RN / mobile harness,mobileapp/e2e/__tests__/split-shell.test.ts,41,it,"shows the sidebar beside the main pane, and opens everything in place",False,legacy-not-retrospectively-reviewed
 LEG-b28df398091a,L4,RN / mobile harness,mobileapp/e2e/__tests__/sse-reconnect.test.ts,43,it,comes back to connected without a relaunch,False,legacy-not-retrospectively-reviewed
 LEG-03b63117b1fe,L4,RN / mobile harness,mobileapp/e2e/__tests__/sse-serve-restart.test.ts,50,it,"reconnects on its own, without a relaunch",False,legacy-not-retrospectively-reviewed
@@ -5470,9 +5474,10 @@ LEG-33aeea4a70db,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,279,check,
 LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,293,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
 LEG-8a1dd3780a1b,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,315,check,30-native-pdf-pages-and-scroll,False,legacy-not-retrospectively-reviewed
 LEG-ee0968c7d8ff,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,320,check,31-native-file-trace,False,legacy-not-retrospectively-reviewed
-MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
-MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
-MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
+MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+MAP-c416cc20e408,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,194,reviewed-selector,await check('14-owner-reconnect-persisted',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
 LEG-95b0bcda12ce,M,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,15,it,opens the disclosure,False,legacy-not-retrospectively-reviewed
 MAP-b7861a3a01d5,G,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,14,reviewed-selector,gated(,False,DG-001
 LEG-490318c4a70a,M,RN / mobile harness,mobileapp/e2e/capture/knowledge-shot.test.ts,14,it,opens from the header and drills into an entry,False,legacy-not-retrospectively-reviewed
@@ -6050,6 +6055,11 @@ LEG-ad4329346190,L1,RN / mobile harness,mobileapp/src/pairing/follow.test.ts,40,
 LEG-56893edb1e28,L1,RN / mobile harness,mobileapp/src/pairing/follow.test.ts,44,it,a probe that throws is just an address that did not answer,False,legacy-not-retrospectively-reviewed
 LEG-800630e94bfa,L1,RN / mobile harness,mobileapp/src/pairing/follow.test.ts,53,it,stops at the first answer instead of trying the rest,False,legacy-not-retrospectively-reviewed
 LEG-6d088ccf5ffd,L1,RN / mobile harness,mobileapp/src/pairing/follow.test.ts,65,it,trims space and trailing slashes,False,legacy-not-retrospectively-reviewed
+MAP-f2e1ab5fe9fb,L2,mobile:jest,mobileapp/src/pairing/onboardingFlow.test.ts,10,reviewed-selector,initialOnboardingStep starts on welcome for first run and choose for returning users,False,"ONB-001,ONB-002,ONB-003,ONB-004"
+MAP-1988e8d33603,L2,mobile:jest,mobileapp/src/pairing/onboardingFlow.test.ts,15,reviewed-selector,"stepBack unwinds open guide first, then qr/manual to choose, then welcome or dismiss",False,"ONB-001,ONB-002,ONB-003,ONB-004"
+MAP-5650a12ede5f,L2,mobile:jest,mobileapp/src/pairing/onboardingFlow.test.ts,25,reviewed-selector,"detectPastedLink recognizes owner #c=, gtmux://, pairing JSON, and guest share links",False,"ONB-001,ONB-002,ONB-003,ONB-004"
+MAP-f8d72f50cff2,L2,mobile:jest,mobileapp/src/pairing/onboardingFlow.test.ts,64,reviewed-selector,canSubmitManual enables submit for complete links or host plus token,False,"ONB-001,ONB-002,ONB-003,ONB-004"
+MAP-5c742b6d4e52,L2,mobile:jest,mobileapp/src/pairing/onboardingFlow.test.ts,73,reviewed-selector,SETUP_GUIDES provides bilingual copyable commands for macOS and Linux,False,"ONB-001,ONB-002,ONB-003,ONB-004"
 LEG-2208b33d4d59,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,4,it,parses a valid v1 pairing code (token in QR),False,legacy-not-retrospectively-reviewed
 LEG-e06b127d7144,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,16,it,parses a v2 enroll code (no token in QR),False,legacy-not-retrospectively-reviewed
 LEG-94c81673ce63,L1,RN / mobile harness,mobileapp/src/pairing/qr.test.ts,23,it,rejects a v2 code with no enrollCode,False,legacy-not-retrospectively-reviewed
@@ -6474,9 +6484,14 @@ LEG-06e0836de5d8,L2,RN / mobile harness,mobileapp/src/screens/ManageMacScreen.te
 LEG-74c189cc1077,L2,RN / mobile harness,mobileapp/src/screens/ManageMacScreen.test.tsx,186,test,a read in flight for the previous Mac never lands,False,legacy-not-retrospectively-reviewed
 MAP-8ba6e369b276,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,23,reviewed-selector,MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type,False,"MOB-AUD-001,MOB-AUD-002"
 MAP-d988dabc293f,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,60,reviewed-selector,MOB-AUD-002 UsageSheet empty weekBars,False,"MOB-AUD-001,MOB-AUD-002"
+MAP-a45f5fe41038,L2,mobile:jest,mobileapp/src/screens/OnboardingFlow.test.tsx,77,reviewed-selector,"first-run opens Welcome Hero with Get Started, View demo, and quick Language/Appearance sheet",False,"ONB-001,ONB-002,ONB-003,ONB-004"
+MAP-f11da49ba2d2,L2,mobile:jest,mobileapp/src/screens/OnboardingFlow.test.tsx,105,reviewed-selector,"progressive sheet transitions and Android hardware Back unwind guide, step, welcome, and dismiss",False,"ONB-001,ONB-002,ONB-003,ONB-004"
+MAP-d5487d478089,L2,mobile:jest,mobileapp/src/screens/OnboardingFlow.test.tsx,145,reviewed-selector,embedded QR step renders ScanScreen embedded and toggles macOS/Linux copyable setup guide,False,"ONB-001,ONB-002,ONB-003,ONB-004"
+MAP-fa6072aaa639,L2,mobile:jest,mobileapp/src/screens/OnboardingFlow.test.tsx,172,reviewed-selector,"smart manual entry auto-detects owner #c= link, hides token input, and applies optional custom host name",False,"ONB-001,ONB-002,ONB-003,ONB-004"
+MAP-5ba146504a4b,L2,mobile:jest,mobileapp/src/screens/OnboardingFlow.test.tsx,200,reviewed-selector,wide iPad viewport uses centered floating card layout while portrait phone docks sheet at bottom,False,"ONB-001,ONB-002,ONB-003,ONB-004"
 LEG-d831ea83c3d9,G,RN / mobile harness,mobileapp/src/screens/PairingScreen.demo.test.tsx,20,test.each(),capture selector matches the real %s demo button and visible action,True,legacy-not-retrospectively-reviewed
 LEG-0ddd58175ffe,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.demo.test.tsx,40,test,capture refuses an unsupported language instead of taking the wrong localized image,False,legacy-not-retrospectively-reviewed
-LEG-0f072ea2b339,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.empty.test.tsx,33,test.each(),"address %j, token %j: names the field and tries nothing",True,legacy-not-retrospectively-reviewed
+LEG-0f072ea2b339,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.empty.test.tsx,44,test.each(),"address %j, token %j: names the field and tries nothing",True,legacy-not-retrospectively-reviewed
 LEG-bf4f0be14f0c,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,39,test,two callbacks in the same frame redeem and save exactly once; another scan can open,False,legacy-not-retrospectively-reviewed
 LEG-3b0e7a40f050,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,49,test.each(),a response after %s cannot save or select the previous target,True,legacy-not-retrospectively-reviewed
 LEG-aa0ffe43de50,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,59,test,closing and reopening the camera ignores an old callback and admits the new scan,False,legacy-not-retrospectively-reviewed
@@ -6484,13 +6499,13 @@ LEG-1e5b9f8b4a89,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repe
 LEG-c33bcb8d8718,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,79,test.each(),"used/expired code says to get a new code (%s), preserving the saved connection",True,legacy-not-retrospectively-reviewed
 LEG-8b17893109e4,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,87,test,a timeout on server A is not cleared by an unrelated previous server response,False,legacy-not-retrospectively-reviewed
 LEG-4eeb783e956f,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,97,test,manual double tap before React renders only redeems once,False,legacy-not-retrospectively-reviewed
-LEG-2c2035a2d527,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,105,test,a successful repeat pair dismisses the add sheet instead of leaving it loading,False,legacy-not-retrospectively-reviewed
-LEG-d0b3b292d9ab,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,112,test,no network response stops loading at the deadline and permits a fresh scan,False,legacy-not-retrospectively-reviewed
-LEG-547beef59254,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,56,test,a pasted link with a code is redeemed and kept as a guest,False,legacy-not-retrospectively-reviewed
-LEG-a07d3beceda1,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,62,test,an address and a code said as two lines are redeemed the same way,False,legacy-not-retrospectively-reviewed
-LEG-7fa833e84e02,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,70,test,an eight-character token the Mac accepts connects as a token,False,legacy-not-retrospectively-reviewed
-LEG-bc1b2baa779a,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,77,test,a Mac that cannot be reached is not asked to redeem anything,False,legacy-not-retrospectively-reviewed
-LEG-622a81fdc983,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,86,test.each(),"a share code answered %i says %s, and nothing is saved",True,legacy-not-retrospectively-reviewed
+LEG-2c2035a2d527,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,106,test,a successful repeat pair dismisses the add sheet instead of leaving it loading,False,legacy-not-retrospectively-reviewed
+LEG-d0b3b292d9ab,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.repeat.test.tsx,114,test,no network response stops loading at the deadline and permits a fresh scan,False,legacy-not-retrospectively-reviewed
+LEG-547beef59254,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,66,test,a pasted link with a code is redeemed and kept as a guest,False,legacy-not-retrospectively-reviewed
+LEG-a07d3beceda1,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,72,test,an address and a code said as two lines are redeemed the same way,False,legacy-not-retrospectively-reviewed
+LEG-7fa833e84e02,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,80,test,an eight-character token the Mac accepts connects as a token,False,legacy-not-retrospectively-reviewed
+LEG-bc1b2baa779a,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,87,test,a Mac that cannot be reached is not asked to redeem anything,False,legacy-not-retrospectively-reviewed
+LEG-622a81fdc983,L2,RN / mobile harness,mobileapp/src/screens/PairingScreen.sharecode.test.tsx,101,test.each(),"a share code answered %i says %s, and nothing is saved",True,legacy-not-retrospectively-reviewed
 LEG-ee94fbd927b2,L2,RN / mobile harness,mobileapp/src/screens/PaneBrowserHQ.test.tsx,37,test.each(),HQ header keeps collapse keys and focus in %s browser,True,legacy-not-retrospectively-reviewed
 LEG-5d4c3766bb71,L2,RN / mobile harness,mobileapp/src/screens/PaneBrowserReadFailure.test.tsx,70,test.each(),"a first read that fails says so, not ""no panes"" (%s)",True,legacy-not-retrospectively-reviewed
 LEG-ad6ab670b5e8,L2,RN / mobile harness,mobileapp/src/screens/PaneBrowserReadFailure.test.tsx,82,test.each(),"an empty list is still ""no panes"" (%s)",True,legacy-not-retrospectively-reviewed

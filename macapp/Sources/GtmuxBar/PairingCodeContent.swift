@@ -23,6 +23,10 @@ struct PairingDeliveryValues {
         terminal = "gtmux attach '\(browser)'"
         qr = Pairing.payload(info, enrollCode: code)
     }
+
+    static func mobileAppHint(_ l10n: L10n) -> String {
+        l10n.tr("Get Started → Pair via QR Code", "开始连接 → 扫码配对")
+    }
 }
 
 struct PairingCodeContent<Connection: View>: View {
@@ -41,7 +45,7 @@ struct PairingCodeContent<Connection: View>: View {
                 let values = PairingDeliveryValues(info: info, code: code)
                 CodeDeliveryBlock(l10n: l10n, qrText: values.qr,
                                   linkValue: values.browser, terminalValue: values.terminal,
-                                  appHint: l10n.tr("Pair → Scan", "配对 → 扫一扫"))
+                                  appHint: PairingDeliveryValues.mobileAppHint(l10n))
             } else if pairStore.pairFailed {
                 Text(l10n.tr("Could not create a pairing code yet. Retrying…", "暂时无法生成配对码，正在重试…"))
                     .font(.system(size: 12)).foregroundStyle(.secondary)

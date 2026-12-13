@@ -18,9 +18,20 @@ describe('smoke', () => {
     const driver = getDriver();
     await cleanLaunch();
 
+    const getStarted = driver.$(`~${TestIds.pairing.getStarted}`);
+    try {
+      await getStarted.waitForDisplayed({timeout: 20_000});
+      await getStarted.click();
+      const manual = driver.$(`~${TestIds.pairing.manual}`);
+      await manual.waitForDisplayed({timeout: 10_000});
+      await manual.click();
+    } catch (err) {
+      return captureOnFailure('no-pairing-form', err);
+    }
+
     const connect = driver.$(`~${TestIds.pairing.connect}`);
     try {
-      await connect.waitForDisplayed({timeout: 20_000});
+      await connect.waitForDisplayed({timeout: 10_000});
     } catch (err) {
       return captureOnFailure('no-pairing-form', err);
     }
@@ -54,7 +65,11 @@ describe('smoke', () => {
     const driver = getDriver();
     await cleanLaunch();
 
-    await driver.$(`~${TestIds.pairing.connect}`).waitForDisplayed({timeout: 20_000});
+    await driver.$(`~${TestIds.pairing.getStarted}`).waitForDisplayed({timeout: 20_000});
+    await driver.$(`~${TestIds.pairing.getStarted}`).click();
+    await driver.$(`~${TestIds.pairing.manual}`).waitForDisplayed({timeout: 10_000});
+    await driver.$(`~${TestIds.pairing.manual}`).click();
+    await driver.$(`~${TestIds.pairing.connect}`).waitForDisplayed({timeout: 10_000});
     await settle(1000); // modal animating in
     await typeInto(TestIds.pairing.host, process.env.GTMUX_E2E_URL!);
     await typeInto(TestIds.pairing.token, process.env.GTMUX_E2E_TOKEN!, {secure: true});

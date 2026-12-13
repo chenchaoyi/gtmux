@@ -24,6 +24,12 @@ async function render() {
   await act(async () => {
     tree = renderer.create(<PairingScreen />);
   });
+  await act(async () => {
+    field(tree, TestIds.pairing.getStarted).props.onPress();
+  });
+  await act(async () => {
+    field(tree, TestIds.pairing.manual).props.onPress();
+  });
   return tree;
 }
 const field = (tree: renderer.ReactTestRenderer, id: string) => tree.root.findByProps({testID: id});

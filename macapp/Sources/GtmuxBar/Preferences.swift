@@ -85,6 +85,7 @@ struct PreferencesView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject private var notifications = NotificationManager.shared
     @ObservedObject var remote = RemoteAccess.shared
+    @ObservedObject private var remoteServers = RemoteServersStore.shared
     @ObservedObject private var directServers = DirectServerStore.shared
     @ObservedObject var serverMode = ServerModeStore.shared
     @ObservedObject var refreshSignal = PreferencesRefresh()
@@ -111,6 +112,9 @@ struct PreferencesView: View {
     @State private var showDirectCode = false
     @State private var backendRevert = 0
     @State private var showPairSheet = false
+    @State private var showAddRemoteSheet = false
+    @State private var removeRemoteTarget: RemoteServerSummary?
+    @State private var remoteRemoveError: String?
     @State private var showNewShareSheet = false
     @State private var renameDevice: PairedDevice?
     // The share link whose per-link scope editor is expanded ("" = none).
@@ -185,6 +189,7 @@ struct PreferencesView: View {
 
     private func refreshAll() {
         remote.refresh()
+        remoteServers.refreshList(probe: true)
         share.refresh()
         share.loadDetail()
         share.clearLastMintedLink()
@@ -326,6 +331,11 @@ struct PreferencesView: View {
                         pairSection
                     }
 
+                    // REMOTE HOSTS — other Macs or Linux machines paired via local serve.
+                    Section(l10n.tr("Remote hosts", "远端主机")) {
+                        remoteHostsSection
+                    }
+
                     // SHARE — collaborators, least privilege, per-link scope.
                     Section(l10n.tr("Sharing", "分享")) {
                         if share.grantsStale {
@@ -398,6 +408,12 @@ struct PreferencesView: View {
         .sheet(isPresented: $showPairSheet) {
             PairDeviceSheet(l10n: l10n) { showPairSheet = false; pairStore.refresh() }
         }
+        .sheet(isPresented: $showAddRemoteSheet) {
+            AddRemoteHostSheet(l10n: l10n, store: remoteServers) {
+                showAddRemoteSheet = false
+                remoteServers.refreshList(probe: true)
+            }
+        }
         .sheet(isPresented: $showNewShareSheet) {
             NewShareSheet(l10n: l10n, share: share, store: store) { showNewShareSheet = false }
         }
@@ -439,6 +455,86 @@ struct PreferencesView: View {
                 Text(l10n.tr("“\(name)” · \(detail)\n\nIt stops working immediately and must be paired again to reconnect.",
                              "“\(name)” · \(detail)\n\n它将立即失效，需重新配对才能再次连接。"))
             }
+        }
+        .alert(
+            l10n.tr("Remove remote host?", "移除远端主机？"),
+            isPresented: Binding(get: { removeRemoteTarget != nil },
+                                 set: { if !$0 { removeRemoteTarget = nil } }),
+            presenting: removeRemoteTarget
+        ) { target in
+            Button(l10n.tr("Remove", "移除"), role: .destructive) {
+                remoteRemoveError = nil
+                Task {
+                    let res = await remoteServers.removeRemote(id: target.id)
+                    if case .failure(let err) = res {
+                        await MainActor.run {
+                            remoteRemoveError = err.localizedMessage(l10n)
+                        }
+                    }
+                }
+            }
+            Button(l10n.tr("Cancel", "取消"), role: .cancel) {}
+        } message: { target in
+            Text(l10n.tr("“\(target.name)” will be removed from this Mac's remote hosts list. You can pair it again later.",
+                         "“\(target.name)”将从此 Mac 的远端主机列表中移除，之后可随时重新配对。"))
+        }
+    }
+
+    @ViewBuilder private var remoteHostsSection: some View {
+        if remoteServers.remotes.isEmpty {
+            Text(l10n.tr("Connect other Mac or Linux servers running gtmux to monitor and switch between them from the menu bar.",
+                         "连接其他运行 gtmux 的 Mac 或 Linux 服务器，即可在菜单栏统一查看和切换。"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ForEach(remoteServers.remotes) { host in
+                let displayHost = host.url
+                    .replacingOccurrences(of: "https://", with: "")
+                    .replacingOccurrences(of: "http://", with: "")
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(host.online == true ? Theme.Status.idle : Color.secondary.opacity(0.45))
+                        .frame(width: 8, height: 8)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(host.name)
+                            .font(.system(size: 12, weight: .medium))
+                            .lineLimit(1)
+                        Text(displayHost)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Button {
+                        removeRemoteTarget = host
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.borderless)
+                    .help(l10n.tr("Remove remote host", "移除远端主机"))
+                }
+            }
+        }
+        if let err = remoteRemoveError, !err.isEmpty {
+            Text(err)
+                .font(.system(size: 11))
+                .foregroundStyle(warningTextColor)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        HStack {
+            Button {
+                remoteRemoveError = nil
+                showAddRemoteSheet = true
+            } label: {
+                Label(l10n.tr("Add remote host…", "添加远端主机…"), systemImage: "plus.circle")
+                    .font(.system(size: 12))
+            }
+            Spacer(minLength: 0)
         }
     }
 

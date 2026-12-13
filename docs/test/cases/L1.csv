@@ -2996,6 +2996,10 @@ LEG-79c27288e89b,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHisto
 LEG-ea6adb80a7ee,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHistoryTests.swift,95,XCTest,testLateOldQueryCannotReplaceNewFilter,False,legacy-not-retrospectively-reviewed
 LEG-e3d028e27d81,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHistoryTests.swift,116,XCTest,testBaselineRefusesOldCLIAndNonExternalPayloads,False,legacy-not-retrospectively-reviewed
 LEG-85799d2d53a1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AccessHistoryTests.swift,131,XCTest,testRulesCoverUnknownAndSampledActivityInBothLanguages,False,legacy-not-retrospectively-reviewed
+MAP-67215c8d6dc3,L1,macapp:swift,macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift,7,reviewed-selector,testMakeAddRemoteBodySmartDetectionAndClassification,False,ONB-005
+MAP-2a6a8cfca072,L1,macapp:swift,macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift,62,reviewed-selector,testAddRemoteHostStateValidationLinkDetectionAndOSGuides,False,ONB-005
+MAP-d78682b6ef57,L1,macapp:swift,macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift,105,reviewed-selector,testAddAndRemoveRemotePostToLocalServe,False,ONB-005
+MAP-117212c0f2b8,L1,macapp:swift,macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift,147,reviewed-selector,testPairingCodeContentUpdatedMobileHint,False,ONB-005
 LEG-7dabdf279027,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift,6,XCTest,testBuiltinWhaleHasBalancedWhitespaceAndCustomIconsAreUnchanged,False,legacy-not-retrospectively-reviewed
 LEG-15108ead5031,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentRefreshGateTests.swift,6,XCTest,testOnlyOneConcurrentRefreshCanEnter,False,legacy-not-retrospectively-reviewed
 LEG-e0086069768a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/BoardOutlineTests.swift,8,XCTest,testSplitsAtH2AndKeepsTheHeadingText,False,legacy-not-retrospectively-reviewed
