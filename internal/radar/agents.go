@@ -26,6 +26,7 @@ import (
 	"github.com/chenchaoyi/gtmux/assets"
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/agents"
+	"github.com/chenchaoyi/gtmux/internal/ansi"
 	"github.com/chenchaoyi/gtmux/internal/conversation"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
@@ -239,6 +240,48 @@ func PaneHasScreenAsk(paneID string) bool {
 		}
 	}
 	return false
+}
+
+// screenDerivedWaitCleared reports whether a screen-derived waiting marker
+// ("startup", "draft", or "permission" on screen-approval-only agents like agy/kiro)
+// is contradicted by the pane's current screen capture.
+//
+// `stuckDispatchSweep` persists waiting/<pane> = "startup" or "draft" for a tracked
+// dispatch blocked before its first turn, and "permission" for agents without a
+// PermissionRequest hook. Once the user accepts the startup trust gate or clears the
+// draft, an idle pre-turn pane emits no hook to clear that marker — without screen
+// reconciliation it stays stuck as red `waiting` ("Needs your reply") for the full
+// waitStaleGrace window (15 minutes).
+func screenDerivedWaitCleared(agent, markerKind, colorCap, plainCap string) bool {
+	if plainCap == "" && colorCap != "" {
+		plainCap = ansi.Strip(colorCap)
+	}
+	// Never clear while a live actionable approval/choice menu is still visible.
+	if prompt.ActionableWaitingOptions(plainCap) != nil {
+		return false
+	}
+	switch markerKind {
+	case "startup":
+		// Fail safe when the capture is unreadable/empty.
+		if strings.TrimSpace(plainCap) == "" {
+			return false
+		}
+		return !prompt.IsStartupGate(colorCap, agent)
+	case "draft":
+		if strings.TrimSpace(colorCap) == "" {
+			return false
+		}
+		if prompt.IsStartupGate(colorCap, agent) {
+			return false
+		}
+		draft, structured := dispatch.DraftOfColored(colorCap)
+		return structured && strings.TrimSpace(draft) == ""
+	case "permission":
+		key := agents.KeyForLabel(agent)
+		return key == "agy" || key == "kiro"
+	default:
+		return false
+	}
 }
 
 // classifyStuck is the pure decision behind StuckDispatchKind: given a pane's COLOR
@@ -1555,19 +1598,33 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 				state.Remove(state.WaitingPath(id))
 				delete(waiting, id)
 			}
-			// Antigravity emits no PermissionRequest hook: any permission marker on its
-			// pane came from a screen menu. Once that menu leaves the screen, restore
-			// working (leaving the marker for resolvedTransitionSweep/hook cleanup) or
-			// clear back to idle if no turn is active.
-			if agents.KeyForLabel(agent) == "agy" && status == "waiting" &&
-				state.ReadMarker(state.WaitingPath(id)) == "permission" &&
-				prompt.ActionableWaitingOptions(capture(id)) == nil {
-				if turnInProgress(id, activityAt, now) {
-					status = "working"
-				} else {
-					state.Remove(state.WaitingPath(id))
-					delete(waiting, id)
-					status = "idle"
+			// Reconcile screen-derived waiting markers ("startup", "draft", and
+			// screen-only "permission" on agy/kiro) against the live pane frame.
+			// Accepting a trust gate or clearing an unsubmitted draft on a pre-turn
+			// idle pane emits no hook, so without this check the marker keeps the pane
+			// stuck as red `waiting` ("Needs your reply") for the entire 15m grace.
+			if status == "waiting" {
+				if markerKind := state.ReadMarker(state.WaitingPath(id)); markerKind == "startup" || markerKind == "draft" || markerKind == "permission" {
+					var colorCap, plainCap string
+					if markerKind == "startup" || markerKind == "draft" {
+						colorCap = tmux.CaptureFullColor(id)
+						plainCap = ansi.Strip(colorCap)
+					} else if key := agents.KeyForLabel(agent); key == "agy" || key == "kiro" {
+						plainCap = capture(id)
+					}
+					if screenDerivedWaitCleared(agent, markerKind, colorCap, plainCap) {
+						if turnInProgress(id, activityAt, now) {
+							status = "working"
+							if markerKind == "startup" || markerKind == "draft" {
+								state.Remove(state.WaitingPath(id))
+								delete(waiting, id)
+							}
+						} else {
+							state.Remove(state.WaitingPath(id))
+							delete(waiting, id)
+							status = "idle"
+						}
+					}
 				}
 			}
 			// A shared Codex app-server can deliver an ownerless PermissionRequest

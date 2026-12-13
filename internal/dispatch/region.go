@@ -595,8 +595,26 @@ func isMutedFGToken(fg string) bool {
 }
 
 func isKnownModePlaceholder(draft string) bool {
-	s := strings.TrimSpace(draft)
-	return !strings.Contains(s, "\n") && strings.Contains(s, " mode: ") && strings.HasSuffix(s, "(shift+tab to cycle)")
+	s := strings.Join(strings.Fields(draft), " ")
+	if s == "" {
+		return false
+	}
+	if strings.Contains(s, " mode: ") && strings.HasSuffix(s, "(shift+tab to cycle)") {
+		return true
+	}
+	// Narrow panes can truncate the trailing `(shift+tab to cycle)` suffix while
+	// keeping the uniform muted foreground style checked by uniformDraftFG.
+	for _, prefix := range []string{
+		"Auto mode: edits & safe commands auto-approved",
+		"Accept-edits mode: file edits auto-approved",
+		"Plan mode: research & plan only",
+		"Best-of-N mode: parallel arms",
+	} {
+		if strings.HasPrefix(s, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func parseStyledLine(s string) []styledRune {

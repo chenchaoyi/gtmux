@@ -98,3 +98,59 @@ func TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts
 		t.Fatalf("active-color pasted wake in agy must stay detectable for stuck-Enter repair: (%q, %v)", draft, structured)
 	}
 }
+
+// SSW-002: Narrow panes can truncate or wrap Antigravity's muted mode placeholder
+// (dropping `(shift+tab to cycle)` or splitting across two lines without a matching
+// footer). Uniform muted placeholders must still read as an empty composer while
+// unstyled user text with the same wording remains protected.
+func TestSSW002_NarrowCroppedAndWrappedAgyModePlaceholders(t *testing.T) {
+	rule := "\x1b[38;2;65;72;104m" + strings.Repeat("─", 52) + "\x1b[39m"
+	prompt := "\x1b[38;2;122;162;247m>\x1b[39m "
+	muted := "\x1b[38;2;126;134;173m"
+	resetFG := "\x1b[39m"
+
+	truncated := strings.Join([]string{
+		"Antigravity CLI 1.5.30",
+		rule,
+		prompt + muted + "Auto mode: edits & safe commands auto-approved" + resetFG,
+		rule,
+	}, "\n")
+	if draft, structured := DraftOfColored(truncated); !structured || draft != "" {
+		t.Fatalf("truncated muted agy placeholder: DraftOfColored = (%q, %v), want (\"\", true)", draft, structured)
+	}
+	if reason, ok := Reach(IO{
+		CaptureColor: func() string { return truncated },
+		InMode:       func() bool { return false },
+		Sleep:        func() {},
+	}); !ok || reason != "" {
+		t.Fatalf("truncated muted agy placeholder: Reach = (%q, %v), want (\"\", true)", reason, ok)
+	}
+
+	wrapped := strings.Join([]string{
+		"Antigravity CLI 1.5.30",
+		rule,
+		prompt + muted + "Auto mode: edits & safe commands auto-approved" + resetFG,
+		"  " + muted + "(shift+tab to cycle)" + resetFG,
+		rule,
+	}, "\n")
+	if draft, structured := DraftOfColored(wrapped); !structured || draft != "" {
+		t.Fatalf("wrapped muted agy placeholder: DraftOfColored = (%q, %v), want (\"\", true)", draft, structured)
+	}
+
+	unstyledTruncated := strings.Join([]string{
+		"Antigravity CLI 1.5.30",
+		rule,
+		prompt + "Auto mode: edits & safe commands auto-approved",
+		rule,
+	}, "\n")
+	if draft, structured := DraftOfColored(unstyledTruncated); !structured || draft == "" {
+		t.Fatalf("unstyled truncated placeholder typed by user must stay protected: (%q, %v)", draft, structured)
+	}
+	if reason, ok := Reach(IO{
+		CaptureColor: func() string { return unstyledTruncated },
+		InMode:       func() bool { return false },
+		Sleep:        func() {},
+	}); ok || reason != ReachDraft {
+		t.Fatalf("unstyled truncated placeholder: Reach = (%q, %v), want (%q, false)", reason, ok, ReachDraft)
+	}
+}
