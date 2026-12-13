@@ -17,7 +17,15 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 CATALOGUE = 'docs/test/catalogue.json'
 MAPPING = 'docs/test/implementations.json'
+RETIRED = 'docs/test/retired.json'
 LAYERS = {'L1', 'L2', 'L3', 'L4', 'G', 'M'}
+
+
+def load_retired(root):
+    path = root / RETIRED
+    if not path.is_file():
+        return {'cases': {}, 'planned_files': {}}
+    return json.loads(path.read_text())
 
 
 def sha(data):
@@ -48,7 +56,7 @@ def tracked(root):
     return set(raw.decode().rstrip('\0').split('\0')) - {''}
 
 
-def validate(root, catalogue, mappings, plans, paths):
+def validate(root, catalogue, mappings, plans, paths, retired=None):
     errors = []
     cases = {}
     for name, plan in plans.items():
@@ -77,6 +85,8 @@ def validate(root, catalogue, mappings, plans, paths):
             errors.append('Missing/unsafe catalogue source: ' + path)
         elif item.get('sha256') != sha((root / path).read_bytes()):
             errors.append('Catalogue source changed: ' + path)
+    mapped_cases = set()
+    active_cases = set()
     for path, item in mappings.items():
         if not safe(path):
             errors.append('Unsafe implementation path'); continue
@@ -87,6 +97,9 @@ def validate(root, catalogue, mappings, plans, paths):
         elif path not in source:
             errors.append('Implementation missing from catalogue: ' + path)
         for key in item.get('cases', []):
+            mapped_cases.add(key)
+            if not removed:
+                active_cases.add(key)
             if key not in cases or path not in cases[key][1]['planned_files']:
                 errors.append('Implementation outside reviewed design: ' + path)
         if not item.get('cases'):
@@ -96,6 +109,73 @@ def validate(root, catalogue, mappings, plans, paths):
             selectors = item.get('selectors', [])
             if not selectors or any(not isinstance(s, str) or not s or s not in text for s in selectors):
                 errors.append('Missing implementation selector: ' + path)
+    retired_data = {'cases': {}, 'planned_files': {}} if retired is None else retired
+    if not isinstance(retired_data, dict) or not set(retired_data).issubset({'cases', 'planned_files'}):
+        errors.append('Invalid retired registry structure')
+        retired_cases, retired_planned = {}, {}
+    else:
+        retired_cases = retired_data.get('cases', {})
+        retired_planned = retired_data.get('planned_files', {})
+        if not isinstance(retired_cases, dict) or not isinstance(retired_planned, dict):
+            errors.append('Invalid retired registry sections')
+            retired_cases, retired_planned = {}, {}
+    valid_retired_cases = set()
+    for key, entry in retired_cases.items():
+        if key not in cases:
+            errors.append('Retired case not found in designs: ' + str(key))
+            continue
+        if (not isinstance(entry, dict) or entry.get('status') != 'retired' or
+                not isinstance(entry.get('reason'), str) or not entry.get('reason').strip() or
+                entry.get('design') != cases[key][0]):
+            errors.append('Invalid retired case record: ' + key)
+            continue
+        if 'replaced_by' in entry:
+            replacements = entry['replaced_by']
+            if (not isinstance(replacements, list) or not replacements or
+                    any(not isinstance(r, str) or r not in cases or r == key for r in replacements)):
+                errors.append('Invalid retired case replacement: ' + key)
+                continue
+        if key in active_cases:
+            errors.append('Retired case is still actively mapped: ' + key)
+            continue
+        valid_retired_cases.add(key)
+    valid_retired_planned = {}
+    for key, file_entries in retired_planned.items():
+        if key not in cases or not isinstance(file_entries, dict) or not file_entries:
+            errors.append('Invalid retired planned_file case: ' + str(key))
+            continue
+        planned_set = set(cases[key][1].get('planned_files', []))
+        for pf, entry in file_entries.items():
+            if not safe(pf) or pf not in planned_set:
+                errors.append('Retired planned file not in design case: ' + key + ' / ' + str(pf))
+                continue
+            if (not isinstance(entry, dict) or entry.get('status') != 'retired' or
+                    not isinstance(entry.get('reason'), str) or not entry.get('reason').strip() or
+                    entry.get('design') != cases[key][0]):
+                errors.append('Invalid retired planned_file record: ' + key + ' / ' + pf)
+                continue
+            if (root / pf).exists():
+                errors.append('Retired planned file still exists: ' + pf)
+                continue
+            if pf in mappings and not mappings[pf].get('removed'):
+                errors.append('Retired planned file is still actively mapped: ' + pf)
+                continue
+            if 'replaced_by' in entry:
+                rb = entry['replaced_by']
+                if not isinstance(rb, str) or not safe(rb) or not (root / rb).is_file():
+                    errors.append('Invalid retired planned_file replacement: ' + key + ' / ' + pf)
+                    continue
+            valid_retired_planned.setdefault(key, set()).add(pf)
+    for key, (plan_name, case) in cases.items():
+        if key not in mapped_cases and key not in valid_retired_cases:
+            errors.append('Unreferenced design case (map or retire): ' + plan_name + ' / ' + key)
+        if key in valid_retired_cases:
+            continue
+        for pf in case.get('planned_files', []):
+            if not safe(pf):
+                continue
+            if not (root / pf).exists() and not mappings.get(pf, {}).get('removed') and pf not in valid_retired_planned.get(key, set()):
+                errors.append('Missing planned file (restore, remove, or retire): ' + key + ' / ' + pf)
     return errors
 
 
@@ -207,7 +287,7 @@ def infer_stack(path):
     return 'reviewed implementation'
 
 
-def refresh_catalogue(root, catalogue, mappings, plans, paths):
+def refresh_catalogue(root, catalogue, mappings, plans, paths, retired=None):
     """Only mapped changes may update the baseline; existing records stay explicit."""
     result = json.loads(json.dumps(catalogue))
     for path in sorted(set(result['files']) | set(mappings) | {p for p in paths if is_test(p)}):
@@ -255,7 +335,7 @@ def refresh_catalogue(root, catalogue, mappings, plans, paths):
             key = 'MAP-' + sha((path + '|' + selector).encode())[:12]
             if not any(c.get('name') == selector for c in item['cases']):
                 item['cases'].append({'id': key, 'line': next(i + 1 for i, line in enumerate(text.splitlines()) if selector in line), 'kind': 'reviewed-selector', 'name': selector, 'dynamic': False, 'layer': matched[0]['layer'], 'design': mapped_design})
-    errors = validate(root, result, mappings, plans, paths)
+    errors = validate(root, result, mappings, plans, paths, retired=retired)
     if errors:
         raise ValueError('; '.join(errors))
     return result
@@ -286,11 +366,12 @@ def main():
             return 0
         catalogue = json.loads((root / CATALOGUE).read_text())
         mappings = json.loads((root / MAPPING).read_text())
+        retired = load_retired(root)
         plans = {p.relative_to(root).as_posix(): json.loads(p.read_text()) for p in (root / 'docs/test/designs').glob('*.json')}
         if args.refresh:
-            catalogue = refresh_catalogue(root, catalogue, mappings, plans, tracked(root))
+            catalogue = refresh_catalogue(root, catalogue, mappings, plans, tracked(root), retired=retired)
             (root / CATALOGUE).write_text(json.dumps(catalogue, ensure_ascii=False, indent=2) + '\n')
-        errors = validate(root, catalogue, mappings, plans, tracked(root))
+        errors = validate(root, catalogue, mappings, plans, tracked(root), retired=retired)
         csv_path = root / 'docs/test/CASES.csv'
         expected = render_csv(catalogue)
         if args.write_index or args.refresh:

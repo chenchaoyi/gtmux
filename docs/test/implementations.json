@@ -2525,6 +2525,14 @@
       "TestWTR004NormalTransportStillRequiredAndHistoricalTrustIgnored"
     ]
   },
+  "internal/docs/docs_test.go": {
+    "cases": [
+      "WODH-003"
+    ],
+    "selectors": [
+      "TestCLIDocsCarryDedicatedTopLevelCommandHeadings"
+    ]
+  },
   "internal/docs/hqname_test.go": {
     "cases": [
       "UCP-001"
@@ -10979,7 +10987,8 @@
       "MDH-003",
       "DCC-001",
       "ARP-001",
-      "CIH-001"
+      "CIH-001",
+      "WODH-001"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
@@ -11112,9 +11121,12 @@
       "TD-004",
       "TD-005",
       "WFH-001",
-      "ENG-002"
+      "ENG-002",
+      "WODH-001",
+      "WODH-002"
     ],
     "selectors": [
+      "def load_retired(",
       "def validate(",
       "def history_errors(",
       "def refresh_catalogue(",
@@ -11130,7 +11142,9 @@
       "TD-005",
       "ND-003",
       "WFH-001",
-      "ENG-002"
+      "ENG-002",
+      "WODH-001",
+      "WODH-002"
     ],
     "selectors": [
       "test_TD_001_valid_review_and_changed_source_guard",
@@ -11140,7 +11154,9 @@
       "test_TD_005_removal_requires_rationale_and_absence",
       "test_ND_003_native_runner_uses_production_sources_and_propagates_failures",
       "test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases",
-      "test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack"
+      "test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack",
+      "test_WODH_001_retired_cases_and_planned_files_validate_with_rationale",
+      "test_WODH_002_unretired_unreferenced_cases_and_missing_planned_files_fail"
     ]
   },
   "scripts/workflow_guard_test.py": {

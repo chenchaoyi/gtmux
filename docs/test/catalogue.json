@@ -12339,7 +12339,7 @@
       "sha256": "640d6ae2c380fddbd2694b88f05df022084518f5afff44fc1f980061964e6b3b"
     },
     "internal/docs/docs_test.go": {
-      "sha256": "680dbb7681d55332b15991399576045fb07d9f95f2089a0ab1840e652d6634d1",
+      "sha256": "43aa3543338823b97df1fa79c30d1713b6b84e5a4b77d125f711c7696e4eee3d",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -12414,6 +12414,15 @@
           "name": "TestRewrite_OnlyTheRegion",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-2880392a2603",
+          "line": 322,
+          "kind": "reviewed-selector",
+          "name": "TestCLIDocsCarryDedicatedTopLevelCommandHeadings",
+          "dynamic": false,
+          "layer": "G",
+          "design": "WODH-003"
         }
       ]
     },
@@ -64380,7 +64389,7 @@
           "name": "document",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
         },
         {
           "id": "MAP-95b2d459c856",
@@ -64389,7 +64398,7 @@
           "name": "QUALITY_ONLY_SCRIPTS",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
         },
         {
           "id": "MAP-38dd12ab9f25",
@@ -64398,7 +64407,7 @@
           "name": "GO_GATE_SCRIPTS",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
         },
         {
           "id": "MAP-515053c33d08",
@@ -64407,7 +64416,7 @@
           "name": "classify",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
         },
         {
           "id": "MAP-17453f21e47f",
@@ -64416,7 +64425,7 @@
           "name": "confirmed_release_metadata_only",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
         },
         {
           "id": "MAP-0543c982fe7c",
@@ -64425,10 +64434,10 @@
           "name": "WEB_SHARED_MOBILE_PATHS",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001"
         }
       ],
-      "sha256": "52d3e7a9c9001b4a2fc5b4bc6e881f51f83dcf32ece96c26b84fb9c5242e28ae"
+      "sha256": "b2db47c0a80ec0c6b772a023926d5150b527e1185dd641c45b8848852039942c"
     },
     "scripts/ci_test.py": {
       "sha256": "a24267d2e4cd1620b419e2bdbe679213c330c795242e3a56b6fb857f04ab2d4d",
@@ -65227,45 +65236,54 @@
       "cases": [
         {
           "id": "MAP-253bbd74b924",
-          "line": 51,
+          "line": 59,
           "kind": "reviewed-selector",
           "name": "def validate(",
           "dynamic": false,
           "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
         },
         {
           "id": "MAP-0fe56134bb6e",
-          "line": 102,
+          "line": 182,
           "kind": "reviewed-selector",
           "name": "def history_errors(",
           "dynamic": false,
           "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
         },
         {
           "id": "MAP-c8a2197482da",
-          "line": 210,
+          "line": 290,
           "kind": "reviewed-selector",
           "name": "def refresh_catalogue(",
           "dynamic": false,
           "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
         },
         {
           "id": "MAP-1208c2119eb8",
-          "line": 188,
+          "line": 268,
           "kind": "reviewed-selector",
           "name": "def infer_stack",
           "dynamic": false,
           "layer": "L1",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
+        },
+        {
+          "id": "MAP-d1428cf67e2d",
+          "line": 24,
+          "kind": "reviewed-selector",
+          "name": "def load_retired(",
+          "dynamic": false,
+          "layer": "G",
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
         }
       ],
-      "sha256": "e0fb1718c0abfbe69a1a565c1d569fb30736f14b4508d57cf40a63c49491a30a"
+      "sha256": "5cb2833d25f902132558afdb0128129abe4b7300ccf1be8741caea2a805bafb9"
     },
     "scripts/test_design_test.py": {
-      "sha256": "8a713c571c3a225d567248711264b3891f3cfba1fa3368ca3c2d0e9c1a1ec590",
+      "sha256": "f467a8e442b7b827018c44b206c4794cbaca90e3a7a138ffffa62054f5dcef88",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
@@ -65330,7 +65348,7 @@
           "name": "test_WFH_001_incremental_case_addition_preserves_untouched_historical_cases",
           "dynamic": false,
           "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
         },
         {
           "id": "MAP-832186a00fd3",
@@ -65339,7 +65357,25 @@
           "name": "test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack",
           "dynamic": false,
           "layer": "L1",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002"
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
+        },
+        {
+          "id": "MAP-ec712c981719",
+          "line": 206,
+          "kind": "reviewed-selector",
+          "name": "test_WODH_001_retired_cases_and_planned_files_validate_with_rationale",
+          "dynamic": false,
+          "layer": "G",
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
+        },
+        {
+          "id": "MAP-01f1c6480d3a",
+          "line": 285,
+          "kind": "reviewed-selector",
+          "name": "test_WODH_002_unretired_unreferenced_cases_and_missing_planned_files_fail",
+          "dynamic": false,
+          "layer": "G",
+          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
         }
       ]
     },

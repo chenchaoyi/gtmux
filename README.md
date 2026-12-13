@@ -137,6 +137,7 @@ Guides: [Phone, iPad and browser guide](docs/guides/phone-and-web.md) · [Attach
 - **Inline `/` commands and skills:** type `/` in the Web or mobile composer to filter and invoke agent slash commands and local skills, with execution receipts recorded in the conversation.
 - **Background tasks and subagents:** active parallel subagents and background commands surface directly below the conversation with tap-to-inspect live output.
 - **Trace, Git Diff, and screenshots:** inspect ordered prompts and tool calls in **Trace**, review repository changes in **Diff**, or capture annotated screenshots (`⌥⌘4` on macOS, or `gtmux screenshot`) and send them directly to a pane.
+- **Session Insights (`gtmux insights`):** incrementally index local transcripts across agents with zero model calls to surface prompt/rework ratios, active hours, tool failure loops, and dormant skills, with opt-in redacted coaching reviews across CLI, Web, macOS, and mobile.
 
 Guides: [Screenshots for local agents](docs/guides/agent-screenshots.md) · [Browser controls and Trace](docs/guides/phone-and-web.md#browser-controls).
 
@@ -153,10 +154,11 @@ When several agents run in parallel, `gtmux digest` summarizes active panes with
 
 - **Situation board and verified dispatch:** HQ maintains `notes/board.md` across context resets, dispatches tasks with delivery verification (`gtmux spawn`), and cleans up merged worktrees (`gtmux reap`).
 - **Proactive habits with collision guard:** supports user preference rules (`preference`), machine-enforced quiet hours (`hqSchedule`), neglect/stuck-work sensors, and a real-time `Yield-to-Commander` check so HQ backs off whenever you are actively typing or focused in a pane.
+- **Unified HQ Decisions & Calibration:** one inbox across Web, macOS, and mobile keeps blocking decisions strictly above non-blocking HQ suggestions, paired with a 30-day judgment scorecard, per-category `Auto` / `Active` / `Quiet` overrides, and missed-alert (omission) reporting.
 - **Cross-surface knowledge base (KMS):** browse, search, approve, and edit Markdown entries with conflict detection and revision history from the CLI, Mac menu bar, mobile app, or Web floating HQ Hub. Corrections, `gtmux capture`, and daily model-free log mining (`gtmux knowledge mine`) feed the ledger; `gtmux knowledge consult` and `gtmux spawn --inject-kb` inject scoped non-sensitive rules before work starts.
 - **Encrypted sensitive vault:** entries marked `--sensitive` (accounts, host IPs, SSH key paths) are encrypted at rest with cgo-free `age` X25519 (macOS Keychain, Linux Secret Service, or `0600` key file fallback), redacted in rendered files, excluded from shared prompts, and backed up via `gtmux knowledge vault backup`.
 
-Guides: [Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge base](docs/knowledge.md) · [Proactive HQ architecture](docs/design/PROACTIVE-HQ.md).
+Guides: [Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge base](docs/knowledge.md) · [Proactive HQ architecture](docs/design/PROACTIVE-HQ.md) · [Unified Decisions & Calibration](docs/design/UNIFIED-DECISIONS-AND-CALIBRATION.md).
 
 ### 6. Agent integrations
 

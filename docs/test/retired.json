@@ -1,0 +1,24 @@
+{
+  "cases": {
+    "KBA-003": {
+      "status": "retired",
+      "design": "docs/test/designs/kb-review-alt-20261114.json",
+      "replaced_by": [
+        "KBAR-001",
+        "KBAR-002",
+        "KBAR-003"
+      ],
+      "reason": "Retired after independent P1 review on 6afe22bc: historical nil supersedes must not restore old translations. Replaced by KBAR-001 through KBAR-003 in internal/knowledge/review_alt_replay_test.go while preserving the original sealed design untouched."
+    }
+  },
+  "planned_files": {
+    "CT-HTTP": {
+      "internal/server/client_contract_test.go": {
+        "status": "retired",
+        "design": "docs/test/designs/contracts-behavior-20261105.json",
+        "replaced_by": "internal/app/client_contract_test.go",
+        "reason": "Go HTTP contract test was implemented under internal/app/client_contract_test.go instead of internal/server/client_contract_test.go; original sealed design retains both paths untouched."
+      }
+    }
+  }
+}

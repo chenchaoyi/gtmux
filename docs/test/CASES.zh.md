@@ -11,7 +11,7 @@
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 152 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 539 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 543 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -1443,6 +1443,9 @@
 | WEB-AUD-002 | style.css defines .appr-btn/.rb-chip/.step-load-full and full-width <=600px bottom sheets; All-Panes fold headers are button elements with singular/plural EN counts; ZH relTime uses Chinese units; briefing copy avoids jargon. |
 | WWP-001 | Both panels remain visible and separate without moving the first. The 1024-pixel layout uses the room below. Chat histories and drafts stay with their own pane. The fixture receives exactly one request for the selected pane. |
 | WWP-002 | The two saved geometries stay exact while a third tile chooses open space. The fixture receives no message. |
+| WODH-001 | Valid retired records pass with zero errors and historical design seals remain untouched; every malformed retired record produces an explicit validation error; docs/test/retired.json is classified as a policy-only test record. |
+| WODH-002 | Validation fails closed with explicit diagnostics naming the unreferenced design case or missing planned file. |
+| WODH-003 | All four commands have dedicated top-level `##` headings in both English and Chinese CLI docs so direct anchors resolve consistently. |
 | WKH-001 | Concurrent redeems, moves, and revocations preserve every non-revoked account without cross-PoP overwrites, duplicate ports, or KV 429 failures; legacy registry:v1 imports once into SQLite storage while uninitialized deployments still omit X-Gtmux-Authfile; and scheduled sweeps persist reap:cursor cleanly and still run reconcileActiveCount when the time budget expires. |
 | WKH-002 | Unauthenticated or mismatched-secret /direct/servers requests return only public servers and omit current/reserved servers without leaking device existence, while valid device secrets disclose current and code-reserved servers; /direct/revoke enforces constant-time admin/sync bearer auth and removes accounts before deleting the code; rotating addresses within one IPv6 /64 share one cap:ip bucket; and reapDevice returns false immediately on non-pending tombstones with zero Cloudflare API calls. |
 | WKH-003 | Invalid APNs tokens return 400 {"error":"bad token"} before provider calls; APNs fetch passes AbortSignal.timeout(8000) on alert and Live Activity paths and returns 502 on timeout; bearer tokens compare via SHA-256 digests in constant time; per-IP /64 bursts past RELAY_IP_RPM return 429; and client FCM validation errors (liveActivity, oversized >4096B payload, bad token) return 400 while unconfigured FCM returns 503 and bad server credentials return 502. |

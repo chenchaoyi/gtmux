@@ -137,6 +137,7 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 - **内联 `/` 命令与 Skills：** 在 Web 和移动端输入框键入 `/` 即可检索并执行各 Agent 的斜杠命令与本地技能，执行回执直接留在对话记录中。
 - **后台并发子任务：** 正在运行的并行 subagent 与后台命令会直接展示在会话底部，点击即可切入实时输出。
 - **轨迹、Git Diff 与截图：** 在 **Trace** 按时序核查提示词和工具调用，在 **Diff** 审阅代码改动，或用 Mac 菜单栏 `⌥⌘4` / 本地 `gtmux screenshot` 截图标注后直接投递给指定会话。
+- **会话洞察（`gtmux insights`）：** 零模型调用增量索引多 Agent 本机日志，统计 Prompt 返工率、活跃时段热力图、工具连续报错与沉睡技能，并在 CLI、Web、macOS 与移动端支持按需脱敏深度复盘。
 
 相关指南：[给本地 agent 使用的截图能力](docs/guides/agent-screenshots.zh.md) · [浏览器操作与轨迹](docs/guides/phone-and-web.zh.md#网页操作)。
 
@@ -153,10 +154,11 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 - **态势板与带核验派活：** HQ 用 `notes/board.md` 跨上下文重置保存任务和阻塞点，用 `gtmux spawn` 派活并确认消息真正落地，用 `gtmux reap` 安全清理已合并的 worktree。
 - **主动式机制与防撞护栏：** 支持用户偏好条目（`preference`）、配置驱动的静默时段（`hqSchedule`）、卡滞与遗忘巡检，以及 `Yield-to-Commander` 实时退让检查：你正在窗格里输入或操作时，HQ 会自动让位避免冲突。
+- **统一待你拍板与 HQ 调教校准：** 在 Web、macOS 与移动端将阻塞待决严格置于非阻塞 HQ 建议之上，配套近 30 天判断成绩单、分类 `Auto` / `Active` / `Quiet` 主动度覆盖以及漏报上报。
 - **跨端知识库（KMS）：** 可在 CLI、Mac 菜单栏、移动端或 Web 浮动 HQ 中心直接检索、审阅、带并发冲突保护地在线编辑 Markdown 知识条目并查看修订历史。日常纠错、`gtmux capture` 与每日免模型日志挖掘（`gtmux knowledge mine`）都会汇入台账；派活或排查前，`gtmux knowledge consult` 与 `gtmux spawn --inject-kb` 自动带出匹配项目的非敏感规则。
 - **静态加密敏感库：** 标记为 `--sensitive` 的账号、内网地址或 SSH 密钥路径默认采用无 cgo 的 `age` X25519 静态加密落盘（自动适配 macOS Keychain、Linux Secret Service 或 `0600` 密钥文件回退），渲染视图自动脱敏，绝不混入普通 Agent 指令，并支持 `gtmux knowledge vault backup` 备份。
 
-相关指南：[使用 HQ 协调任务](docs/guides/hq-supervisor.zh.md) · [HQ 知识库](docs/knowledge.zh.md) · [Proactive HQ 架构设计](docs/design/PROACTIVE-HQ.zh.md)。
+相关指南：[使用 HQ 协调任务](docs/guides/hq-supervisor.zh.md) · [HQ 知识库](docs/knowledge.zh.md) · [Proactive HQ 架构设计](docs/design/PROACTIVE-HQ.zh.md) · [统一决策与调教校准](docs/design/UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)。
 
 ### 6. 多 Agent 适配器接入
 

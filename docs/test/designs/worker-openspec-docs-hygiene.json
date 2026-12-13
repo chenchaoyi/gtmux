@@ -1,0 +1,58 @@
+{
+  "id": "worker-openspec-docs-hygiene",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation agent (self-review, not independent approval)",
+    "date": "2026-12-13",
+    "decision": "Proceed with explicit test-design retirement governance and bilingual CLI heading coverage",
+    "notes": "Reviewed retired-case and retired-planned-file validation in scripts/test_design.py so historical anomalies (KBA-003 unreferenced retired case and CT-HTTP superseded planned file internal/server/client_contract_test.go) are explicitly audited via docs/test/retired.json without tampering with historical design seals. Verified fail-closed behavior for unretired unreferenced cases, unretired missing planned files, and malformed retirement records. Also reviewed dedicated top-level heading guard for remotes, devices, reap, and tasks in docs/cli.md and docs/cli.zh.md. All tests use isolated synthetic temporary fixtures or read-only repo docs; no real user state, devices, or deployments."
+  },
+  "cases": [
+    {
+      "id": "WODH-001",
+      "layer": "G",
+      "description": "Explicitly retired design cases and retired planned files pass test_design validation with recorded rationale while preserving historical seals untouched, and malformed retired records fail closed.",
+      "setup": "Isolated temporary workspace with sealed design plans containing a retired case (no mapping) and an active case with a superseded absent planned file, plus valid and deliberately damaged retired registries; also inspect real repo retired.json entries for KBA-003 and CT-HTTP and CI classification for docs/test/retired.json.",
+      "action": "Run test_design.validate with valid retired records and with malformed records (missing reason, wrong design path, invalid replacement, actively mapped retired case, still-existing retired planned file, unknown case ID); verify original sealed plan hashes and ci.classify policy-only handling.",
+      "expected": "Valid retired records pass with zero errors and historical design seals remain untouched; every malformed retired record produces an explicit validation error; docs/test/retired.json is classified as a policy-only test record.",
+      "planned_files": [
+        "scripts/test_design.py",
+        "scripts/test_design_test.py",
+        "scripts/ci.py"
+      ],
+      "surfaces": [
+        "CI / test tooling"
+      ]
+    },
+    {
+      "id": "WODH-002",
+      "layer": "G",
+      "description": "Non-retired unreferenced design cases and non-retired missing planned files fail closed in test_design validation.",
+      "setup": "Isolated temporary workspace with sealed design plans containing (a) a reviewed case with no implementation mapping and no retired.cases entry, and (b) an active case with a missing planned_files path that is neither marked removed in implementations.json nor listed in retired.planned_files.",
+      "action": "Run test_design.validate on each unretired anomaly.",
+      "expected": "Validation fails closed with explicit diagnostics naming the unreferenced design case or missing planned file.",
+      "planned_files": [
+        "scripts/test_design.py",
+        "scripts/test_design_test.py"
+      ],
+      "surfaces": [
+        "CI / test tooling"
+      ]
+    },
+    {
+      "id": "WODH-003",
+      "layer": "G",
+      "description": "Both docs/cli.md and docs/cli.zh.md expose dedicated top-level (##) command headings for remotes, devices, reap, and tasks.",
+      "setup": "Repository docs/cli.md and docs/cli.zh.md files.",
+      "action": "Scan level-2 Markdown headings in docs/cli.md and docs/cli.zh.md and verify top-level headings for `gtmux remotes`, `gtmux devices`, `gtmux reap`, and `gtmux tasks`.",
+      "expected": "All four commands have dedicated top-level `##` headings in both English and Chinese CLI docs so direct anchors resolve consistently.",
+      "planned_files": [
+        "internal/docs/docs_test.go"
+      ],
+      "surfaces": [
+        "CLI / bilingual docs"
+      ]
+    }
+  ],
+  "seal": "c6cd90a487cbea067a49bbea6d2f4e47e553442ea01361e755b2f86c9a5ab6d7"
+}
