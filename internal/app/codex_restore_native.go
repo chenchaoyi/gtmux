@@ -324,18 +324,31 @@ func (s *nativeRestoreSelection) sourceUnchanged() bool {
 }
 
 func (s *nativeRestoreSelection) unchanged(loc string) bool {
+	return s.unchangedReason(loc) == ""
+}
+
+func (s *nativeRestoreSelection) unchangedReason(loc string) string {
 	if s == nil {
-		return true
+		return ""
 	}
-	if s.ReadError != nil || s.IncumbentError != nil || resurrectLastSave() != s.Path {
-		return false
+	if s.ReadError != nil {
+		return "read-error"
+	}
+	if s.IncumbentError != nil {
+		return "incumbent-error"
+	}
+	if resurrectLastSave() != s.Path {
+		return "last-save-changed"
 	}
 	body, err := restoreArchiveDigest(s.Path)
 	if err != nil || !bytes.Equal(body, s.Digest) {
-		return false
+		return "save-digest-changed"
 	}
 	current, err := nativeRestoreReadIncumbent(loc)
-	return err == nil && current == s.Incumbent
+	if err != nil || current != s.Incumbent {
+		return "incumbent-changed"
+	}
+	return ""
 }
 
 func nativeRestoreRevision(rec resume.Record, incumbent resume.NativeRestoreIncumbent) (string, error) {
@@ -588,11 +601,15 @@ func tryNativeRestore(pane, loc string, rec resume.Record, cache map[nativeResto
 	return tryNativeRestoreContext(context.Background(), pane, loc, rec, cache, mode, used)
 }
 func tryNativeRestoreContext(ctx context.Context, pane, loc string, rec resume.Record, cache map[nativeRestoreBinary]nativeRestoreCapability, mode resumeMode, used map[string]bool, selections ...*nativeRestoreSelection) (resumeAttempt, bool, bool) {
+	if rec.Agent != "codex" {
+		return resumeAttempt{}, false, false
+	}
 	var selected *nativeRestoreSelection
 	if len(selections) > 0 {
 		selected = selections[0]
 	}
-	if !selected.unchanged(loc) {
+	if reason := selected.unchangedReason(loc); reason != "" {
+		restoreLogf("restore.resume", "resume[target-changed] pane=%s loc=%s agent=%s reason=%s", pane, loc, rec.Agent, reason)
 		return resumeAttempt{Pane: pane, Loc: loc, Record: rec, State: "target-changed"}, true, false
 	}
 	plan, handled, why := prepareNativeRestoreContext(ctx, pane, loc, rec, cache)
@@ -600,6 +617,9 @@ func tryNativeRestoreContext(ctx context.Context, pane, loc string, rec resume.R
 		return resumeAttempt{}, false, false
 	}
 	if plan == nil {
+		if why == "target-changed" {
+			restoreLogf("restore.resume", "resume[target-changed] pane=%s loc=%s agent=%s reason=native-prepare-target-changed", pane, loc, rec.Agent)
+		}
 		return resumeAttempt{Pane: pane, Loc: loc, Record: rec, State: why}, true, false
 	}
 	plan.Selection = selected

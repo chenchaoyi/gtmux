@@ -428,6 +428,14 @@
       "TestC2GC008AppSharedStateFilesPublishAtomicallyWithPrivateMode"
     ]
   },
+  "internal/app/backstopsave_test.go": {
+    "cases": [
+      "RBR-001"
+    ],
+    "selectors": [
+      "TestRBR001BackstopDefersDuringRestoreLeaseAndSettleGrace"
+    ]
+  },
   "internal/app/c2_hq_hardening_test.go": {
     "cases": [
       "C2HQ-001",
@@ -492,7 +500,8 @@
   "internal/app/codex_restore_native_test.go": {
     "cases": [
       "CNRV4-001",
-      "CNRV4-003"
+      "CNRV4-003",
+      "RBR-002"
     ],
     "selectors": [
       "TestCNR101CapabilityBoundToNativeBinary",
@@ -505,7 +514,8 @@
       "TestCNR109NativePackageClassifierRefusesWrapperAndChangedMetadata",
       "TestCNR102ExecutableFailureNeverChoosesCompatibility",
       "TestCNR102IncumbentChangesRefuseBeforeWrite",
-      "TestCNR102ConfiguredProxyTargetsNativeCommand"
+      "TestCNR102ConfiguredProxyTargetsNativeCommand",
+      "TestRBR002NonCodexSkipsNativeArchiveCheckAndCodexReportsReason"
     ]
   },
   "internal/app/command_output_test.go": {

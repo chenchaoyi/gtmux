@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -39,14 +40,65 @@ const (
 	backstopArmedYield = 8 * time.Second
 	// A failed save should be retried, but not on every 20-second serve tick.
 	backstopFailedRetry = 2 * time.Minute
+	// backstopRestoreGrace: wait briefly after a restore completes before allowing
+	// the backstop to overwrite `last`, so freshly launched agents finish booting
+	// instead of being snapshotted as bare shells.
+	backstopRestoreGrace = 3 * time.Minute
 	// restoreWarnStaleAfter: at restore time, a save older than this is a red flag — a
 	// healthy setup saves every few minutes, so a day-old save means autosave is dead.
 	restoreWarnStaleAfter = 24 * time.Hour
+
+	continuumLastSaveOpt  = "@continuum-save-last-timestamp"
+	restoreCompletedAtOpt = "@gtmux_restore_completed_at"
 )
 
 // backstopSaving is a single-flight guard so overlapping slow ticks can't launch two
 // concurrent save.sh subprocesses.
 var backstopSaving atomic.Bool
+
+var (
+	backstopServerUp      = tmux.ServerUp
+	backstopTmuxOpt       = tmuxOpt
+	backstopRestoreActive = restoreExecutionActive
+	backstopSleep         = time.Sleep
+	backstopRunSave       = driveResurrectSave
+	backstopNow           = time.Now
+)
+
+// restoreExecutionActive reports whether a gtmux restore holds the cross-process
+// restore-execution lease. The probe is non-blocking and releases immediately on
+// acquisition so background checks never block a user-initiated restore.
+func restoreExecutionActive() bool {
+	lease, err := restoreExecutionLease()
+	if err != nil {
+		return true
+	}
+	lease.Close()
+	return false
+}
+
+// deferAutosaveForRestore bumps both tmux-continuum's last-save timestamp and
+// gtmux's post-restore settle marker on the live tmux server so neither autosaver
+// overwrites `last` with bare shells during or immediately after restore.
+func deferAutosaveForRestore(now time.Time) {
+	stamp := strconv.FormatInt(now.Unix(), 10)
+	tmux.OK("set-option", "-gq", continuumLastSaveOpt, stamp)
+	tmux.OK("set-option", "-gq", restoreCompletedAtOpt, stamp)
+}
+
+// withinRestoreSaveGrace reports whether the tmux server recorded a restore
+// completion within backstopRestoreGrace of now.
+func withinRestoreSaveGrace(raw string, now time.Time) bool {
+	ts, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+	if err != nil || ts <= 0 {
+		return false
+	}
+	at := time.Unix(ts, 0)
+	if now.Before(at) {
+		return false
+	}
+	return now.Sub(at) < backstopRestoreGrace
+}
 
 // A successful save.sh run can leave `last` untouched when the layout did not
 // change. The pointer's old mtime is therefore not evidence that the backstop
@@ -183,12 +235,21 @@ func driveResurrectSave(script string) bool {
 // autosave has stopped it keeps the save fresh. The save runs in its own goroutine (a
 // slow save.sh must not stall the tick) under a single-flight guard.
 func maybeBackstopSave() {
-	if !tmux.ServerUp() {
+	if !backstopServerUp() {
 		return
 	}
-	statusRight := tmuxOpt("status-right")
+	if backstopRestoreActive() {
+		restoreLogf("restore.backstop", "maybeBackstopSave: skipped — restore is in progress")
+		return
+	}
+	now := backstopNow()
+	if withinRestoreSaveGrace(backstopTmuxOpt(restoreCompletedAtOpt), now) {
+		restoreLogf("restore.backstop", "maybeBackstopSave: skipped — within %v post-restore settle grace", backstopRestoreGrace)
+		return
+	}
+	statusRight := backstopTmuxOpt("status-right")
 	lastAt, lastOK := readBackstopAttempt()
-	if !shouldAttemptBackstop(statusRight, resurrectLastSave(), lastAt, lastOK, time.Now()) {
+	if !shouldAttemptBackstop(statusRight, resurrectLastSave(), lastAt, lastOK, now) {
 		return
 	}
 	if !backstopSaving.CompareAndSwap(false, true) {
@@ -201,19 +262,29 @@ func maybeBackstopSave() {
 		// wake-from-sleep, and letting continuum's save land first turns that collision
 		// into a no-op instead of two concurrent save_all runs.
 		if statusRightHasContinuumTrigger(statusRight) {
-			time.Sleep(backstopArmedYield)
-			if !shouldBackstopSave(statusRight, resurrectLastSave(), time.Now()) {
+			backstopSleep(backstopArmedYield)
+			if !shouldBackstopSave(statusRight, resurrectLastSave(), backstopNow()) {
 				restoreLogf("restore.backstop", "maybeBackstopSave: stood down — the autosaver saved during the %v grace", backstopArmedYield)
 				return
 			}
 		}
+		// Re-check restore lease and post-restore settle grace immediately before
+		// running save.sh so a restore that started during the yield is never clobbered.
+		if backstopRestoreActive() {
+			restoreLogf("restore.backstop", "maybeBackstopSave: stood down — restore is in progress")
+			return
+		}
+		if withinRestoreSaveGrace(backstopTmuxOpt(restoreCompletedAtOpt), backstopNow()) {
+			restoreLogf("restore.backstop", "maybeBackstopSave: stood down — within %v post-restore settle grace", backstopRestoreGrace)
+			return
+		}
 		socket, pid := tmux.Display("", "#{socket_path}"), tmux.Display("", "#{pid}")
-		started := time.Now().Unix()
+		started := backstopNow().Unix()
 		writeBackstopReceipt(newBackstopReceipt(started, false, socket, pid, ""))
 		restoreLogf("restore.backstop", "maybeBackstopSave: save unchanged for >= %v (autosave trigger present=%v) — saving ourselves",
 			backstopStaleAfter(statusRight), statusRightHasContinuumTrigger(statusRight))
-		if driveResurrectSave(resurrectSaveScript()) {
-			writeBackstopReceipt(newBackstopReceipt(time.Now().Unix(), true, socket, pid, resurrectLastSave()))
+		if backstopRunSave(resurrectSaveScript()) {
+			writeBackstopReceipt(newBackstopReceipt(backstopNow().Unix(), true, socket, pid, resurrectLastSave()))
 		}
 	}()
 }

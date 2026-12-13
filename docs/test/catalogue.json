@@ -1403,13 +1403,13 @@
       ]
     },
     "internal/app/backstopsave_test.go": {
-      "sha256": "980de9531a45e31b3b8fa58fa88a54d05a7be1d4ef840730fdb104c6af6994d3",
+      "sha256": "124446728709ccffa839c6f0e2a19aa50e1ebf8ef4b3a215d6be5f9660c1683d",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-d007adef63bd",
-          "line": 19,
+          "line": 26,
           "kind": "Test",
           "name": "TestBackstopSaveRunsTheScriptQuietly",
           "dynamic": false,
@@ -1417,7 +1417,7 @@
         },
         {
           "id": "LEG-7e5e6d916e9f",
-          "line": 36,
+          "line": 43,
           "kind": "Test",
           "name": "TestBackstopFiresWhenAnArmedAutosaveIsNotActuallySaving",
           "dynamic": false,
@@ -1425,7 +1425,7 @@
         },
         {
           "id": "LEG-00523e2ac298",
-          "line": 54,
+          "line": 61,
           "kind": "Test",
           "name": "TestBackstopStandsDownWhileSavesKeepLanding",
           "dynamic": false,
@@ -1441,7 +1441,7 @@
         },
         {
           "id": "LEG-1dc481e06139",
-          "line": 76,
+          "line": 83,
           "kind": "Test",
           "name": "TestAnArmedAutosaverGetsMoreRopeThanAMissingOne",
           "dynamic": false,
@@ -1449,7 +1449,7 @@
         },
         {
           "id": "LEG-86f3bd2a12d7",
-          "line": 92,
+          "line": 99,
           "kind": "Test",
           "name": "TestBackstopFiresWhenThereIsNoSaveAtAll",
           "dynamic": false,
@@ -1457,7 +1457,7 @@
         },
         {
           "id": "LEG-f45ed3d29fda",
-          "line": 100,
+          "line": 107,
           "kind": "Test",
           "name": "TestBackstopSuccessfulUnchangedSaveWaitsForNextInterval",
           "dynamic": false,
@@ -1465,7 +1465,7 @@
         },
         {
           "id": "LEG-9a403d070c5f",
-          "line": 114,
+          "line": 121,
           "kind": "Test",
           "name": "TestBackstopFailedSaveRetriesWithoutTickStorm",
           "dynamic": false,
@@ -1473,11 +1473,20 @@
         },
         {
           "id": "LEG-ea555d920b5b",
-          "line": 125,
+          "line": 132,
           "kind": "Test",
           "name": "TestBackstopAttemptMarkerSurvivesRestart",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-e19d28df8162",
+          "line": 144,
+          "kind": "reviewed-selector",
+          "name": "TestRBR001BackstopDefersDuringRestoreLeaseAndSettleGrace",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "RBR-001"
         }
       ]
     },
@@ -69233,105 +69242,114 @@
       "cases": [
         {
           "id": "MAP-8a4106253ad4",
-          "line": 36,
+          "line": 37,
           "kind": "reviewed-selector",
           "name": "TestCNR101CapabilityBoundToNativeBinary",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-d60f0dd41b6e",
-          "line": 140,
+          "line": 141,
           "kind": "reviewed-selector",
           "name": "TestCNR102RestoreTargetRecheckedBeforeWrite",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-57f1588cdf35",
-          "line": 174,
+          "line": 175,
           "kind": "reviewed-selector",
           "name": "TestCNR103ReservePrecedesProductionSend",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-c8b2597f46db",
-          "line": 217,
+          "line": 218,
           "kind": "reviewed-selector",
           "name": "TestCNR104UncertainWriteNeverReplays",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-f6343284dbd6",
-          "line": 255,
+          "line": 256,
           "kind": "reviewed-selector",
           "name": "TestCNR105TypeModeNeverPressesEnter",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-d4a7056548ff",
-          "line": 273,
+          "line": 274,
           "kind": "reviewed-selector",
           "name": "TestCNR106LeaseChild",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-f1473975a6bb",
-          "line": 278,
+          "line": 279,
           "kind": "reviewed-selector",
           "name": "TestCNR106AttemptLeaseAcrossProcesses",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-24d3c61bba70",
-          "line": 318,
+          "line": 319,
           "kind": "reviewed-selector",
           "name": "TestCNR109NativePackageClassifierRefusesWrapperAndChangedMetadata",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-f2fac5bc69f5",
-          "line": 401,
+          "line": 402,
           "kind": "reviewed-selector",
           "name": "TestCNR102ExecutableFailureNeverChoosesCompatibility",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-c525550a2589",
-          "line": 465,
+          "line": 466,
           "kind": "reviewed-selector",
           "name": "TestCNR102IncumbentChangesRefuseBeforeWrite",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         },
         {
           "id": "MAP-3d87c76df13d",
-          "line": 570,
+          "line": 571,
           "kind": "reviewed-selector",
           "name": "TestCNR102ConfiguredProxyTargetsNativeCommand",
           "dynamic": false,
           "layer": "L2",
-          "design": "CNRV4-001,CNRV4-003"
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
+        },
+        {
+          "id": "MAP-1ebe95deb706",
+          "line": 602,
+          "kind": "reviewed-selector",
+          "name": "TestRBR002NonCodexSkipsNativeArchiveCheckAndCodexReportsReason",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CNRV4-001,CNRV4-003,RBR-002"
         }
       ],
-      "sha256": "a3f0cfacbc00b36ba88bc13d3a3f83c4d12d97aca224545b74a90329a31f2766"
+      "sha256": "fca241b28a8cb16945a1035e3a5b0603e070d28c063428ddf143c6c63ca66328"
     },
     "internal/app/restore_serial_test.go": {
       "layer": "L2",

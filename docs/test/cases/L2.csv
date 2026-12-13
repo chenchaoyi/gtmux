@@ -67,6 +67,7 @@ MAP-5ca59e22715c,L2,reviewed implementation,internal/app/artifact_preview_test.g
 MAP-99f641958692,L2,reviewed implementation,internal/app/artifact_preview_test.go,72,reviewed-selector,TestLAP002RegistrationAndOpenUseSameLocalURL,False,"LAP-001,LAP-002"
 MAP-ea497453c688,L2,go:internal,internal/app/artifact_prune_test.go,15,reviewed-selector,TestACD004_DoctorAndCLIPruneConversationPreviews,False,ACD-004
 MAP-35eca931b3dc,L2,go:internal,internal/app/atomic_state_files_test.go,11,reviewed-selector,TestC2GC008AppSharedStateFilesPublishAtomicallyWithPrivateMode,False,C2GC-008
+MAP-e19d28df8162,L2,Go core / CLI / server,internal/app/backstopsave_test.go,144,reviewed-selector,TestRBR001BackstopDefersDuringRestoreLeaseAndSettleGrace,False,RBR-001
 MAP-0dd7537fa4da,L2,go:internal,internal/app/c2_hq_hardening_test.go,33,reviewed-selector,TestC2HQ001_WorkspaceOverviewAliasMatchesListOverview,False,"C2HQ-001,C2HQ-003,C2HQ-008"
 MAP-3d0d07091ff7,L2,go:internal,internal/app/c2_hq_hardening_test.go,65,reviewed-selector,TestC2HQ003_WorkspaceHelpDocumentsObservationKindMatrix,False,"C2HQ-001,C2HQ-003,C2HQ-008"
 MAP-4bff41651f44,L2,go:internal,internal/app/c2_hq_hardening_test.go,91,reviewed-selector,TestC2HQ008_ProposalCreateFailureMarksAutoAdviceMoot,False,"C2HQ-001,C2HQ-003,C2HQ-008"
@@ -82,17 +83,18 @@ LEG-4c8a67259028,L2,Go core / CLI / server,internal/app/cloudflared_security_tes
 LEG-ff081e20fac0,L2,Go core / CLI / server,internal/app/cloudflared_security_test.go,42,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-645e4b6f5574,L2,reviewed implementation,internal/app/codex_managed_restore_test.go,15,reviewed-selector,TestManagedRestorePreservesBridge,False,"CRMB-001,CRMB-002"
 MAP-ee76e5eeea4f,L2,reviewed implementation,internal/app/codex_managed_restore_test.go,117,reviewed-selector,TestManagedRestoreNoStandaloneFallback,False,"CRMB-001,CRMB-002"
-MAP-8a4106253ad4,L2,reviewed implementation,internal/app/codex_restore_native_test.go,36,reviewed-selector,TestCNR101CapabilityBoundToNativeBinary,False,"CNRV4-001,CNRV4-003"
-MAP-d60f0dd41b6e,L2,reviewed implementation,internal/app/codex_restore_native_test.go,140,reviewed-selector,TestCNR102RestoreTargetRecheckedBeforeWrite,False,"CNRV4-001,CNRV4-003"
-MAP-57f1588cdf35,L2,reviewed implementation,internal/app/codex_restore_native_test.go,174,reviewed-selector,TestCNR103ReservePrecedesProductionSend,False,"CNRV4-001,CNRV4-003"
-MAP-c8b2597f46db,L2,reviewed implementation,internal/app/codex_restore_native_test.go,217,reviewed-selector,TestCNR104UncertainWriteNeverReplays,False,"CNRV4-001,CNRV4-003"
-MAP-f6343284dbd6,L2,reviewed implementation,internal/app/codex_restore_native_test.go,255,reviewed-selector,TestCNR105TypeModeNeverPressesEnter,False,"CNRV4-001,CNRV4-003"
-MAP-d4a7056548ff,L2,reviewed implementation,internal/app/codex_restore_native_test.go,273,reviewed-selector,TestCNR106LeaseChild,False,"CNRV4-001,CNRV4-003"
-MAP-f1473975a6bb,L2,reviewed implementation,internal/app/codex_restore_native_test.go,278,reviewed-selector,TestCNR106AttemptLeaseAcrossProcesses,False,"CNRV4-001,CNRV4-003"
-MAP-24d3c61bba70,L2,reviewed implementation,internal/app/codex_restore_native_test.go,318,reviewed-selector,TestCNR109NativePackageClassifierRefusesWrapperAndChangedMetadata,False,"CNRV4-001,CNRV4-003"
-MAP-f2fac5bc69f5,L2,reviewed implementation,internal/app/codex_restore_native_test.go,401,reviewed-selector,TestCNR102ExecutableFailureNeverChoosesCompatibility,False,"CNRV4-001,CNRV4-003"
-MAP-c525550a2589,L2,reviewed implementation,internal/app/codex_restore_native_test.go,465,reviewed-selector,TestCNR102IncumbentChangesRefuseBeforeWrite,False,"CNRV4-001,CNRV4-003"
-MAP-3d87c76df13d,L2,reviewed implementation,internal/app/codex_restore_native_test.go,570,reviewed-selector,TestCNR102ConfiguredProxyTargetsNativeCommand,False,"CNRV4-001,CNRV4-003"
+MAP-8a4106253ad4,L2,reviewed implementation,internal/app/codex_restore_native_test.go,37,reviewed-selector,TestCNR101CapabilityBoundToNativeBinary,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-d60f0dd41b6e,L2,reviewed implementation,internal/app/codex_restore_native_test.go,141,reviewed-selector,TestCNR102RestoreTargetRecheckedBeforeWrite,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-57f1588cdf35,L2,reviewed implementation,internal/app/codex_restore_native_test.go,175,reviewed-selector,TestCNR103ReservePrecedesProductionSend,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-c8b2597f46db,L2,reviewed implementation,internal/app/codex_restore_native_test.go,218,reviewed-selector,TestCNR104UncertainWriteNeverReplays,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-f6343284dbd6,L2,reviewed implementation,internal/app/codex_restore_native_test.go,256,reviewed-selector,TestCNR105TypeModeNeverPressesEnter,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-d4a7056548ff,L2,reviewed implementation,internal/app/codex_restore_native_test.go,274,reviewed-selector,TestCNR106LeaseChild,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-f1473975a6bb,L2,reviewed implementation,internal/app/codex_restore_native_test.go,279,reviewed-selector,TestCNR106AttemptLeaseAcrossProcesses,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-24d3c61bba70,L2,reviewed implementation,internal/app/codex_restore_native_test.go,319,reviewed-selector,TestCNR109NativePackageClassifierRefusesWrapperAndChangedMetadata,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-f2fac5bc69f5,L2,reviewed implementation,internal/app/codex_restore_native_test.go,402,reviewed-selector,TestCNR102ExecutableFailureNeverChoosesCompatibility,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-c525550a2589,L2,reviewed implementation,internal/app/codex_restore_native_test.go,466,reviewed-selector,TestCNR102IncumbentChangesRefuseBeforeWrite,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-3d87c76df13d,L2,reviewed implementation,internal/app/codex_restore_native_test.go,571,reviewed-selector,TestCNR102ConfiguredProxyTargetsNativeCommand,False,"CNRV4-001,CNRV4-003,RBR-002"
+MAP-1ebe95deb706,L2,reviewed implementation,internal/app/codex_restore_native_test.go,602,reviewed-selector,TestRBR002NonCodexSkipsNativeArchiveCheckAndCodexReportsReason,False,"CNRV4-001,CNRV4-003,RBR-002"
 MAP-f767974bfca8,L2,reviewed implementation,internal/app/conversation_read_test.go,15,reviewed-selector,TestCAS003PaneAssociationIsNotAnEmptyConversation,False,"CAS-003,PBI-001"
 MAP-257fab42a586,L2,reviewed implementation,internal/app/conversation_read_test.go,66,reviewed-selector,TestPBI001_CrossAgentPaneRefusesStaleTranscriptAndProfile,False,"CAS-003,PBI-001"
 LEG-ba12d8af1486,L2,Go core / CLI / server,internal/app/devices_push_test.go,16,Test,TestListPush_ShowsEveryPausedToken,False,legacy-not-retrospectively-reviewed
