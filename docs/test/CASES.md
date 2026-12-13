@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1885 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1887 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4608 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3113 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4609 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3119 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1161,6 +1161,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |
 | RHT-001 | Short names get 20pt 1-line (18pt sidebar); 'ccy Office MBP2025' on 390pt iPhone fits on 1 line at <= 18pt with adjustsFontSizeToFit enabled; ultra-long / CJK / reconnecting names switch to numberOfLines=2 with 15pt font and 18pt lineHeight (36pt <= 40pt); ellipsizeMode is always 'middle'. |
 | RHT-002 | All ordering, hitSlop, and adaptive title wiring assertions pass without regressing existing radarTitle contracts. |
+| RLH-001 | Only eligible records older than maxAge (closed, replied with FetchedAt>0 or Delivered==true, and non-user pending reports whose source/pane PID is dead or <=0) are appended verbatim to archive/YYYY-MM.jsonl (0600) and removed from the hot directory. Unread/undelivered replies, live-PID pending reports, pending user-directed requests, pending asks, claimed records, and fresh records stay hot. Get and GetFromExistingStore transparently return verbatim archived records (including >64 KiB bodies) searching newest month first; Fetch on an already-fetched archived Codex record succeeds read-only; Put on an archived ID preserves conflict/idempotency; List and Inbox remain hot-only; ListArchived deduplicates and sorts; re-archiving a crash-duplicate removes the hot file without duplicating the JSONL entry. |
+| RLH-002 | The stale closed record moves to archive/YYYY-MM.jsonl and leaves the hot directory while remaining readable via relay.Get; the fresh closed record stays hot and visible in relay.List. |
+| RLH-003 | Every layout resolves to logical store name 'relay', IsKnownRuntimeStore('relay') is true, and measureStateStorage counts all archive bytes under working runtime storage with zero unclassified bytes. |
+| RLH-004 | Expired ResetUnix Claude windows and >5h-old ResetUnix==0 session windows are omitted from both Get and ReadCached (clearing stale Warn when no live weekly window warns); unexpired cached windows and <5h-old session windows remain visible; live Codex windows and fresh live Claude command results continue rendering normally. |
+| RLH-005 | Each recognized resource target fires with a resource-specific reason only when its own reading is present and within normal thresholds, unaffected by unrelated stressed or unread resources; empty and unrecognized targets preserve whole-machine Machine.Complete() && Machine.Tier == '' with 'host resources back to normal'. |
+| RLH-006 | Missing panes trigger 'pane <target> exited' only when backed by a verified non-nil LivePanes snapshot confirming absence (and location targets are not falsely marked exited by an ID-only map). Live panes present in LivePanes and unreachable/nil LivePanes fail safe without triggering; holdTriggerSweep probes tmux lazily only when a watched pane is missing from env.Agents. |
 | MRC-001 | Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError. |
 | RWN-001 | Only annotated vX.Y.Z tags targeting the exact green-CI commit with non-empty, contiguous user: and user-zh: blocks pass; lightweight tags, missing language blocks, split/orphan bullets, and fenced-only markers fail closed before goreleaser or Mac builds run. |
 | RWN-002 | Selecting only macos_release_source guard scripts keeps full=False and selected=[], running unit tests in the mandatory policy job without unrelated mobile or desktop builds. |

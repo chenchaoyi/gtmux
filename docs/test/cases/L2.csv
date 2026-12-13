@@ -379,7 +379,8 @@ MAP-6d2a56c8d3b3,L2,reviewed implementation,internal/hq/attention_publication_te
 MAP-20be41ebaa2b,L2,Go core / CLI / server,internal/hq/board_shape_test.go,8,reviewed-selector,TestRunbookSpecifiesTheBoardShape,False,"HQIL-001,HQIL-003"
 MAP-08bda85982b1,L2,go:internal,internal/hq/c2_hardening_test.go,22,reviewed-selector,TestC2HQ004_UnreadSensorNotSuppressedByOrphanedLegacyUncertain,False,"C2HQ-004,C2HQ-008"
 MAP-91a54125d001,L2,go:internal,internal/hq/c2_hardening_test.go,95,reviewed-selector,TestC2HQ008_MinePassDoesNotCommitLedgerOnSpoolFailure,False,"C2HQ-004,C2HQ-008"
-MAP-83a78b3dd5b3,L2,Go core / CLI / server,internal/hq/diskhygiene_test.go,277,reviewed-selector,TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers,False,C2HQ-008
+MAP-83a78b3dd5b3,L2,Go core / CLI / server,internal/hq/diskhygiene_test.go,279,reviewed-selector,TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers,False,"C2HQ-008,RLH-002"
+MAP-150054e5c3ef,L2,Go core / CLI / server,internal/hq/diskhygiene_test.go,318,reviewed-selector,TestRLH002_DiskHygieneArchivesStaleRelayRecords,False,"C2HQ-008,RLH-002"
 MAP-99b86a9378f3,L2,reviewed implementation,internal/hq/dreamdiagnostics_test.go,13,reviewed-selector,TestDreamDiagnosticsClassifiedBoundedAndPrivate,False,KBDREAM-DIAGNOSTICS
 MAP-f188a5a64e53,L2,reviewed implementation,internal/hq/dreamexec_test.go,15,reviewed-selector,TestDreamCLIModelSelectionAndIsolation,False,"KBDREAM-EXECUTOR,MER-003"
 MAP-21a1b3d6966f,L2,reviewed implementation,internal/hq/dreamexec_test.go,43,reviewed-selector,TestDreamCLIParsesTerminalUsageAndRejectsTools,False,"KBDREAM-EXECUTOR,MER-003"
@@ -390,7 +391,9 @@ MAP-d05c83523017,L2,reviewed implementation,internal/hq/hardening_test.go,19,rev
 MAP-c94c27b769bc,L2,reviewed implementation,internal/hq/hardening_test.go,57,reviewed-selector,TestCHH008_ManagedSnapshotPointsSkipsArchiveDecompression,False,CHH-008
 MAP-0bf991e05831,L2,reviewed implementation,internal/hq/hardening_test.go,78,reviewed-selector,TestCHH008_PruneDeadCodexFrontendSocketsAndMineErrorBackoff,False,CHH-008
 MAP-cf6fb0f0bb97,L2,Go core / CLI / server,internal/hq/help_test.go,79,reviewed-selector,TestSCV004HelpIncludesCalibrationSubcommand,False,SCV-004
-MAP-b56d1baeada5,L2,go:internal,internal/hq/holdwatch_test.go,11,reviewed-selector,TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds,False,PHP3-004
+MAP-b56d1baeada5,L2,go:internal,internal/hq/holdwatch_test.go,16,reviewed-selector,TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds,False,"PHP3-004,RLH-005,RLH-006"
+MAP-28c08d1d8463,L2,go:internal,internal/hq/holdwatch_test.go,57,reviewed-selector,TestRLH005_ResourceOKPerResourceTargets,False,"PHP3-004,RLH-005,RLH-006"
+MAP-27f4b8ec323c,L2,go:internal,internal/hq/holdwatch_test.go,180,reviewed-selector,TestRLH006_PaneDoneVanishedPaneDetection,False,"PHP3-004,RLH-005,RLH-006"
 MAP-1b1c3d5256d8,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,53,reviewed-selector,TestUCP001HQRejectsEmptyEqualsFlags,False,UCP-001
 MAP-600d62837f38,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,82,reviewed-selector,TestUCP001HQHelpWorkspaceAndLocalizedArchiveErrors,False,UCP-001
 MAP-d6cd13ff80b3,L2,Go core / CLI / server,internal/hq/hq_test.go,56,reviewed-selector,TestStorageBoundaryUpgradePreservesLocalRulesAndExistingRecords,False,"HQIL-001,HQIL-002,STOR-002"
@@ -633,6 +636,7 @@ MAP-bb0c4b4f89c6,L2,reviewed implementation,internal/knowledge/vault_test.go,65,
 MAP-6d6742c69a23,L2,reviewed implementation,internal/knowledge/vault_test.go,107,reviewed-selector,TestVaultRefusesSymlinksAndUnrelatedDirectory,False,KBMEM-VAULT
 MAP-e5c7426d0d21,L2,reviewed implementation,internal/knowledge/vault_test.go,128,reviewed-selector,TestVaultPublicationKeepsOldSnapshotsAndReadOnlyFiles,False,KBMEM-VAULT
 MAP-d4d6a13bd8e5,L2,Go core / CLI / server,internal/launchhost/agent_test.go,82,reviewed-selector,TestAgentHandoffPreservesPreciseObservationTime,False,HRB-014
+MAP-e4453ca81cdd,L2,go:internal,internal/limits/expired_claude_test.go,11,reviewed-selector,TestRLH004_GetOmitsExpiredCachedClaudeWindows,False,RLH-004
 MAP-c09c72b5f7af,L2,go:internal,internal/limits/read_cached_test.go,13,reviewed-selector,TestC2GC005ReadCachedNeverSpawnsAndFiltersStaleAndExpiredWindows,False,C2GC-005
 MAP-aea66a5e47d9,L2,go:internal,internal/limits/save_atomic_test.go,8,reviewed-selector,TestC2GC008LimitsSavePublishesAtomicallyWithPrivateMode,False,C2GC-008
 LEG-c41c1a54df5d,L2,Go core / CLI / server,internal/memdiag/server_test.go,224,Test,TestRequestBoundaries,False,legacy-not-retrospectively-reviewed
@@ -658,6 +662,7 @@ MAP-981c45e6de6f,L2,reviewed implementation,internal/radar/energy_gather_test.go
 MAP-345866479160,L2,reviewed implementation,internal/radar/hardening_test.go,15,reviewed-selector,TestCHH005_IdleSinceFastPathAndCachedAgentsSnapshot,False,"CHH-004,CHH-005"
 MAP-f8bc4e82bd07,L2,reviewed implementation,internal/radar/hq_title_test.go,14,reviewed-selector,TestHQAgentTaskUsesCurrentCodexName,False,"HCO-003,HCT-003"
 MAP-95b503a0bcfb,L2,reviewed implementation,internal/radar/observed_identity_test.go,13,reviewed-selector,TestSID004HistoricalProjectionIsUniqueAndDoesNotBorrowAuthority,False,SID-004
+MAP-3ecc755d8e74,L2,go:internal,internal/relay/archive_test.go,13,reviewed-selector,TestRLH001_ArchiveStaleEligibilityAndLosslessColdFallback,False,RLH-001
 MAP-081f78baa59f,L2,reviewed implementation,internal/relay/inbox_test.go,30,reviewed-selector,TestRBL002InboxCoalescesConcurrentNoticesAndPreservesReceipts,False,RBL-002
 MAP-6010cd28478a,L2,reviewed implementation,internal/relay/inbox_test.go,95,reviewed-selector,TestRBL002FreshnessLegacyAndBoundedSourceWait,False,RBL-002
 MAP-1e34bec3e596,L2,reviewed implementation,internal/relay/inbox_test.go,145,reviewed-selector,TestRBL002InboxSortsReplyTimeAndRechecksStalenessAtClaim,False,RBL-002
@@ -1194,7 +1199,8 @@ MAP-1169cc12d98e,L2,go:internal,internal/state/pbt_test.go,205,reviewed-selector
 MAP-807d64adb483,L2,go:internal,internal/state/pbt_test.go,353,reviewed-selector,TestPBT016_FrameAndCPUThrottleCacheEquivalence,False,"PBT-006,PBT-016"
 MAP-c2cbd0d02497,L2,reviewed implementation,internal/state/privatewrite_durability_test.go,14,reviewed-selector,TestPrivateWriteRetriesDirectorySyncAfterRename,False,PRIVATEWRITE-DIRECTORY-SYNC
 MAP-495d9fb7b0a9,L2,Go core / CLI / server,internal/state/privatewrite_test.go,201,reviewed-selector,TestPrivateWritePrePublicationFailurePreservesOriginal,False,KBCARRIER-ATOMIC
-MAP-2f041f09b6d9,L2,go:internal,internal/state/r1_hardening_test.go,5,reviewed-selector,TestR1H009_StorageStoreNameRecognizesWorkflowStores,False,R1H-009
+MAP-2f041f09b6d9,L2,go:internal,internal/state/r1_hardening_test.go,5,reviewed-selector,TestR1H009_StorageStoreNameRecognizesWorkflowStores,False,"R1H-009,RLH-003"
+MAP-f1e193b1fea6,L2,go:internal,internal/state/r1_hardening_test.go,36,reviewed-selector,TestRLH003_StorageStoreNameClassifiesRelayArchive,False,"R1H-009,RLH-003"
 MAP-9139d9ae92c4,L2,go:internal,internal/state/storage_service_profiles_test.go,9,reviewed-selector,TestFindStorageServiceProfileRemoteLinkAndLegacySelfTunnel,False,RLR-004
 MAP-ce0c43988257,L2,go:internal,internal/state/with_lease_test.go,10,reviewed-selector,TestC2GC008WithLeaseSerializesContendedCallers,False,C2GC-008
 MAP-247c4d81b321,L2,reviewed implementation,internal/state/workflow_layout_test.go,11,reviewed-selector,TestGSW001WorkflowStorageRoundTrip,False,"GSW-001,GSW-002"

@@ -208,6 +208,7 @@ LEG-59e77ab9e3c1,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go
 LEG-b2647ff53c45,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,79,Test,TestStorageDoesNotFollowExternalSymlinks,False,legacy-not-retrospectively-reviewed
 LEG-16ee1faeb7f9,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,93,Test,TestStorageMissingStateIsKnownEmpty,False,legacy-not-retrospectively-reviewed
 LEG-a109448efbef,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,100,Test,TestStorageCategoriesIncludeBackupAndEvidence,False,legacy-not-retrospectively-reviewed
+MAP-7ba4ec5b5cca,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,116,reviewed-selector,TestRLH003_MeasureStateStorageClassifiesRelayArchiveAsRuntime,False,RLH-003
 MAP-20dc5264eacb,L1,reviewed implementation,internal/app/doctor_layout_alias_test.go,11,reviewed-selector,TestGSS011DoctorAliasSharesLayoutAdmission,False,GSS-011
 MAP-e7f675c91bc6,L1,reviewed implementation,internal/app/doctor_layout_dsh_test.go,17,reviewed-selector,TestGSS004GroupedLayoutPreservesDSHRegistration,False,GSS-004
 MAP-fe12560cb15e,L1,reviewed implementation,internal/app/doctor_layout_safety_test.go,13,reviewed-selector,TestGSS005CLIStorageAdmission,False,"GSS-005,GSS-007"
@@ -1457,9 +1458,9 @@ MAP-51fb46c07480,L1,go:internal,internal/hq/core_hardening_test.go,59,reviewed-s
 LEG-9057602d2f60,L1,Go core / CLI / server,internal/hq/deadpanes_test.go,14,Test,TestDeadPaneSweepIsThrottled,False,legacy-not-retrospectively-reviewed
 LEG-b323b94a7257,L1,Go core / CLI / server,internal/hq/deadpanes_test.go,41,Test,TestDeadPaneSweepMarkerIsNotPaneKeyed,False,legacy-not-retrospectively-reviewed
 LEG-8d2f19127b22,L1,Go core / CLI / server,internal/hq/desktop_policy_test.go,14,Test,TestDesktopDebtAndHQPullUseTheSameConsentWindow,False,legacy-not-retrospectively-reviewed
-LEG-71ee5f81f3d0,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,68,Test,TestPruneDir,False,legacy-not-retrospectively-reviewed
-LEG-247cd98ca75c,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,138,Test,TestDiskHygieneSweep,False,legacy-not-retrospectively-reviewed
-LEG-4c52936d0ced,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,229,Test,TestHygieneKeepsALivePanesMarkers,False,legacy-not-retrospectively-reviewed
+LEG-71ee5f81f3d0,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,70,Test,TestPruneDir,False,legacy-not-retrospectively-reviewed
+LEG-247cd98ca75c,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,140,Test,TestDiskHygieneSweep,False,legacy-not-retrospectively-reviewed
+LEG-4c52936d0ced,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,231,Test,TestHygieneKeepsALivePanesMarkers,False,legacy-not-retrospectively-reviewed
 LEG-203ef54cdfff,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,243,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-884d7b483789,L1,go:internal,internal/hq/distill_calibration_test.go,10,reviewed-selector,TestPHP4002_DistillCalibrationHintAndZeroChangeGate,False,"PHP4-002,PHP4-004"
 MAP-9303e9f33c93,L1,go:internal,internal/hq/distill_calibration_test.go,38,reviewed-selector,TestPHP4004_PlaybookV83CoversPhase4Guidance,False,"PHP4-002,PHP4-004"

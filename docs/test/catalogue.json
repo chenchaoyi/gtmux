@@ -2332,7 +2332,7 @@
       "sha256": "6a999e58035bd42da78af97d80230237bea5449a4db0c4ce119d85c78d65f3d0"
     },
     "internal/app/doctor_diskusage_test.go": {
-      "sha256": "de0b57e54ce1fa0598462c89704c3ac5484db0f292d86b1ed21d00d6dddbee63",
+      "sha256": "48d25eaad9739f853003e98c29dcef25ff12e87c9dc7f78c25cb4b0afc10650e",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -2375,6 +2375,15 @@
           "name": "TestStorageCategoriesIncludeBackupAndEvidence",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-7ba4ec5b5cca",
+          "line": 116,
+          "kind": "reviewed-selector",
+          "name": "TestRLH003_MeasureStateStorageClassifiesRelayArchiveAsRuntime",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RLH-003"
         }
       ]
     },
@@ -15695,13 +15704,13 @@
       ]
     },
     "internal/hq/diskhygiene_test.go": {
-      "sha256": "02d89963f2757918c5c1417af23df9f4fd7750d8e2b1cdc920a5d335cf43fb0a",
+      "sha256": "c00eff4d2aa1610bd1331ee9def4bace9374e75d3c89d2d5d45f0db7c7449882",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-62f056701ee0",
-          "line": 14,
+          "line": 16,
           "kind": "Test",
           "name": "TestTrimFileTail",
           "dynamic": false,
@@ -15709,7 +15718,7 @@
         },
         {
           "id": "LEG-71ee5f81f3d0",
-          "line": 68,
+          "line": 70,
           "kind": "Test",
           "name": "TestPruneDir",
           "dynamic": false,
@@ -15717,7 +15726,7 @@
         },
         {
           "id": "LEG-247cd98ca75c",
-          "line": 138,
+          "line": 140,
           "kind": "Test",
           "name": "TestDiskHygieneSweep",
           "dynamic": false,
@@ -15725,7 +15734,7 @@
         },
         {
           "id": "LEG-4c52936d0ced",
-          "line": 229,
+          "line": 231,
           "kind": "Test",
           "name": "TestHygieneKeepsALivePanesMarkers",
           "dynamic": false,
@@ -15741,12 +15750,21 @@
         },
         {
           "id": "MAP-83a78b3dd5b3",
-          "line": 277,
+          "line": 279,
           "kind": "reviewed-selector",
           "name": "TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers",
           "dynamic": false,
           "layer": "L2",
-          "design": "C2HQ-008"
+          "design": "C2HQ-008,RLH-002"
+        },
+        {
+          "id": "MAP-150054e5c3ef",
+          "line": 318,
+          "kind": "reviewed-selector",
+          "name": "TestRLH002_DiskHygieneArchivesStaleRelayRecords",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "C2HQ-008,RLH-002"
         }
       ]
     },
@@ -81247,15 +81265,33 @@
       "cases": [
         {
           "id": "MAP-b56d1baeada5",
-          "line": 11,
+          "line": 16,
           "kind": "reviewed-selector",
           "name": "TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP3-004"
+          "design": "PHP3-004,RLH-005,RLH-006"
+        },
+        {
+          "id": "MAP-28c08d1d8463",
+          "line": 57,
+          "kind": "reviewed-selector",
+          "name": "TestRLH005_ResourceOKPerResourceTargets",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP3-004,RLH-005,RLH-006"
+        },
+        {
+          "id": "MAP-27f4b8ec323c",
+          "line": 180,
+          "kind": "reviewed-selector",
+          "name": "TestRLH006_PaneDoneVanishedPaneDetection",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PHP3-004,RLH-005,RLH-006"
         }
       ],
-      "sha256": "79f0704497e5091127eeb7bcaa1fbf5c1dc1539b28f631b72e958af9b760a667"
+      "sha256": "548d37104df89e0f69001595dc10821742c09e744c9ee351f3e68030db0f69ce"
     },
     "internal/hq/proactive_p3_pbt_test.go": {
       "layer": "L2",
@@ -83515,10 +83551,19 @@
           "name": "TestR1H009_StorageStoreNameRecognizesWorkflowStores",
           "dynamic": false,
           "layer": "L2",
-          "design": "R1H-009"
+          "design": "R1H-009,RLH-003"
+        },
+        {
+          "id": "MAP-f1e193b1fea6",
+          "line": 36,
+          "kind": "reviewed-selector",
+          "name": "TestRLH003_StorageStoreNameClassifiesRelayArchive",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "R1H-009,RLH-003"
         }
       ],
-      "sha256": "28082005b1c5ad606bf21e9d073b8df660e21194090eeb24b36c42c636ead66a"
+      "sha256": "5c4507e41d110bb95637c55ad4679b7005867e78c15e53ab51ee0a7cd0444a48"
     },
     "internal/usage/r1_hardening_test.go": {
       "layer": "L2",
@@ -84417,6 +84462,38 @@
         }
       ],
       "sha256": "8d71cfe9c7c015209cbda8f5e56e10968e4c75cc059b0fd7c1c0abd6d442d7be"
+    },
+    "internal/limits/expired_claude_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-e4453ca81cdd",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestRLH004_GetOmitsExpiredCachedClaudeWindows",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "RLH-004"
+        }
+      ],
+      "sha256": "388e4c87dca1fd19613e3a1ebebd78bd9c81abcd8ea1e1fa94c598944b0b79dc"
+    },
+    "internal/relay/archive_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-3ecc755d8e74",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "TestRLH001_ArchiveStaleEligibilityAndLosslessColdFallback",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "RLH-001"
+        }
+      ],
+      "sha256": "244b8cf654cfed1a5fc3214cb88552557d9c9a1dfa9a15bff93d18c924744ec7"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

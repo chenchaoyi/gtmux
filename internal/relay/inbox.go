@@ -2,6 +2,7 @@ package relay
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"time"
 )
@@ -87,6 +88,11 @@ func FetchContext(ctx context.Context, id string, s Source) (Request, error) {
 	var out Request
 	err := transactionContext(ctx, func() error {
 		r, err := read(id)
+		archived := false
+		if errors.Is(err, ErrMissing) && validID(id) {
+			r, err = readArchived(id)
+			archived = err == nil
+		}
 		if err != nil {
 			return err
 		}
@@ -94,6 +100,9 @@ func FetchContext(ctx context.Context, id string, s Source) (Request, error) {
 			return ErrState
 		}
 		if r.State == "replied" && r.ReplyChannel == "inbox" && r.FetchedAt == 0 {
+			if archived {
+				return ErrState
+			}
 			r.FetchedAt = time.Now().Unix()
 			if err = write(r); err != nil {
 				return err
