@@ -85,6 +85,9 @@ type AgentStatus struct {
 	CompletionID string
 	CompletedAt  int64  // Unix nanoseconds of the verified completion
 	Instance     string // exact pane/session incarnation, not its display title
+	NeedsReview  bool
+	ReviewSource string
+	ReviewAt     int64
 }
 
 func (a AgentStatus) explicitNotifyConsent() bool {
@@ -482,6 +485,16 @@ func (h *hub) broadcast(ev sseEvent) {
 		}
 	}
 	h.mu.Unlock()
+}
+
+// bumpAgents increments the agents SSE revision and broadcasts a refresh hint
+// without emitting any alert or push notification.
+func (h *hub) bumpAgents() {
+	h.mu.Lock()
+	h.rev++
+	rev := h.rev
+	h.mu.Unlock()
+	h.broadcast(agentsEvent(rev))
 }
 
 // tick takes one snapshot, diffs it against the previous, and broadcasts the

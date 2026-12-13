@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/radar"
+	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
 
@@ -56,10 +58,10 @@ func agentsSummary(panes []radar.Pane) string {
 	return s + " · " + strings.Join(parts, " · ")
 }
 
-// cmdAgents implements `gtmux agents [--watch] [--popup] [--json [--pane %N]]`.
+// cmdAgents implements `gtmux agents [--watch] [--popup] [--json [--pane %N]] [--unread] [--mark-unread %N] [--mark-read %N] [--clear-all-unread]`.
 func cmdAgents(args []string) int {
-	watch, popup, asJSON := false, false, false
-	pane := ""
+	watch, popup, asJSON, unreadOnly, clearAllUnread := false, false, false, false, false
+	pane, markUnread, markRead := "", "", ""
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch a {
@@ -72,6 +74,32 @@ func cmdAgents(args []string) int {
 			popup = true // close the TUI after a jump (used by the prefix+a popup)
 		case "--json":
 			asJSON = true
+		case "--unread":
+			unreadOnly = true
+		case "--clear-all-unread":
+			clearAllUnread = true
+		case "--mark-unread":
+			i++
+			if i >= len(args) {
+				i18n.Sae("--mark-unread requires a pane ID", "--mark-unread 需要窗格 ID")
+				return 1
+			}
+			markUnread = args[i]
+			if !state.IsPaneID(markUnread) {
+				i18n.Sae("invalid pane ID", "窗格 ID 无效")
+				return 1
+			}
+		case "--mark-read", "--clear-unread":
+			i++
+			if i >= len(args) {
+				i18n.Sae(a+" requires a pane ID", a+" 需要窗格 ID")
+				return 1
+			}
+			markRead = args[i]
+			if !state.IsPaneID(markRead) {
+				i18n.Sae("invalid pane ID", "窗格 ID 无效")
+				return 1
+			}
 		case "--pane":
 			i++
 			if i >= len(args) {
@@ -79,23 +107,45 @@ func cmdAgents(args []string) int {
 				return 1
 			}
 			pane = args[i]
-			if len(pane) < 2 || pane[0] != '%' {
+			if !state.IsPaneID(pane) {
 				i18n.Sae("invalid pane ID", "窗格 ID 无效")
 				return 1
-			}
-			for _, c := range pane[1:] {
-				if c < '0' || c > '9' {
-					i18n.Sae("invalid pane ID", "窗格 ID 无效")
-					return 1
-				}
 			}
 		default:
 			i18n.Sae("gtmux agents: unknown option '"+a+"'", "gtmux agents: 未知选项 '"+a+"'")
 			return 2
 		}
 	}
+	if clearAllUnread || markUnread != "" || markRead != "" {
+		if watch || popup || asJSON || pane != "" || unreadOnly {
+			i18n.Sae("review flag mutations cannot be combined with listing options", "待回看标记修改不能与列表选项同时使用")
+			return 2
+		}
+		if clearAllUnread {
+			if err := radar.ClearAllReviewFlags(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			i18n.Say("Cleared all review flags.", "已清除全部待回看标记。")
+			return 0
+		}
+		if markUnread != "" {
+			if err := radar.MarkReviewFlag(markUnread, radar.ReviewSourceManual, time.Now()); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			i18n.Say("Marked "+markUnread+" as needs review.", "已将 "+markUnread+" 标为待回看。")
+			return 0
+		}
+		if err := radar.ClearReviewFlag(markRead); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		i18n.Say("Marked "+markRead+" as read.", "已将 "+markRead+" 标为已看。")
+		return 0
+	}
 	if pane != "" {
-		if !asJSON || watch || popup {
+		if !asJSON || watch || popup || unreadOnly {
 			i18n.Sae("--pane requires --json without --watch or --popup", "--pane 须与 --json 同用，不可与 --watch 或 --popup 同用")
 			return 1
 		}
@@ -111,6 +161,16 @@ func cmdAgents(args []string) int {
 	// sensed by their hooks) with no tmux server too: the radar then scans no panes and
 	// still adds them. Printing [] here first dropped them (%12, 2026-10-06).
 	if asJSON {
+		if unreadOnly {
+			panes := filterUnreadPanes(radar.GatherAgents())
+			b, err := radar.AgentsJSONBytesFromPanes(panes)
+			if err != nil {
+				i18n.Sae("json error: "+err.Error(), "json 错误："+err.Error())
+				return 1
+			}
+			fmt.Println(string(b))
+			return 0
+		}
 		return agentsJSON()
 	}
 	if !tmux.ServerUp() {
@@ -122,12 +182,29 @@ func cmdAgents(args []string) int {
 	}
 
 	panes := radar.GatherAgents()
+	if unreadOnly {
+		panes = filterUnreadPanes(panes)
+	}
 	fmt.Print(agentsTable(panes))
 	if len(panes) == 0 {
-		i18n.Say("No coding-agent panes found.", "没有发现 coding-agent 的 pane。")
+		if unreadOnly {
+			i18n.Say("No unread sessions.", "没有待回看的会话。")
+		} else {
+			i18n.Say("No coding-agent panes found.", "没有发现 coding-agent 的 pane。")
+		}
 		return 0
 	}
 	return 0
+}
+
+func filterUnreadPanes(panes []radar.Pane) []radar.Pane {
+	out := make([]radar.Pane, 0, len(panes))
+	for _, p := range panes {
+		if p.NeedsReview {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // agentsTable renders the whole `gtmux agents` screen: the header, one line per pane and
@@ -180,6 +257,14 @@ func agentsTable(panes []radar.Pane) string {
 		if p.Latest {
 			done = i18n.Yellow + i18n.Tr("  latest", "  最近完成") + i18n.Reset
 		}
+		review := ""
+		if p.NeedsReview {
+			if p.ReviewSource == radar.ReviewSourceManual {
+				review = i18n.Cyan + i18n.Tr("  ★ review", "  ★ 待回看") + i18n.Reset
+			} else {
+				review = i18n.Cyan + i18n.Tr("  ● unread", "  ● 待回看") + i18n.Reset
+			}
+		}
 		location := p.Loc
 		if p.DesktopClient() == "unconfirmed" {
 			location = i18n.Tr("external session", "外部会话")
@@ -187,12 +272,12 @@ func agentsTable(panes []radar.Pane) string {
 		if host := p.LaunchHostDisplay(); host != nil {
 			location = host.Name
 		}
-		fmt.Fprintf(&b, "%s%s%s %s%s%s %s%s%s %s%s%s %s%s%s%s\n",
+		fmt.Fprintf(&b, "%s%s%s %s%s%s %s%s%s %s%s%s %s%s%s%s%s\n",
 			color, glyph, i18n.Reset,
 			color, i18n.PadRight(label, 8), i18n.Reset,
 			i18n.Bold, i18n.PadRight(p.Agent, 12), i18n.Reset,
 			i18n.Bold, i18n.PadRight(location, 22), i18n.Reset,
-			task, dot, i18n.Dim+" "+p.PaneID+i18n.Reset, done)
+			task, dot, i18n.Dim+" "+p.PaneID+i18n.Reset, done, review)
 	}
 	examplePane := ""
 	for _, p := range panes {

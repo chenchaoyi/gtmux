@@ -30,7 +30,7 @@ var groupedStores = map[string]string{
 	"active": "panes", "awaited": "panes", "bg": "panes", "cpu": "panes",
 	"crashburst": "panes", "enrolled": "panes", "finished": "panes", "frame": "panes",
 	"goal": "panes", "goalchanged": "panes", "helper-sessions": "panes",
-	"last-finished": "panes", "sends": "panes", "tab-order": "panes", "tabalert-saved-titles": "panes",
+	"last-finished": "panes", "review-flags": "panes", "sends": "panes", "tab-order": "panes", "tabalert-saved-titles": "panes",
 	"terminal-lifecycle": "panes", "turn-id": "panes", "turn-outcome": "panes",
 	"usagewarn": "panes", "usagewarn-gate": "panes", "waiting": "panes", "watched": "panes", "watchdog": "panes",
 

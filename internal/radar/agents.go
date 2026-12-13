@@ -576,6 +576,10 @@ type Pane struct {
 	// (waiting/working/idle), just "a pane you asked to keep an eye on". Never
 	// auto-added; dropped when its pane closes.
 	Watched bool
+	// Human-side cross-surface review/unread state (session-review-flag).
+	NeedsReview  bool
+	ReviewSource string
+	ReviewAt     int64
 }
 
 // Role exposes the pane's role ("supervisor" for HQ, else "") to callers outside
@@ -669,6 +673,10 @@ type agentJSON struct {
 	// coding agent — it carries no agent status. Surfaces render it as a distinct
 	// watched row. Additive + omitempty: absent for agent rows.
 	Watched bool `json:"watched,omitempty"`
+	// Human-side cross-surface review/unread state (session-review-flag).
+	NeedsReview  bool   `json:"needs_review,omitempty"`
+	ReviewSource string `json:"review_source,omitempty"`
+	ReviewAt     int64  `json:"review_at,omitempty"`
 }
 
 // isSpinnerGlyph reports whether r is a frame of an animated "working" spinner an agent
@@ -1874,6 +1882,9 @@ func gatherAgentsScoped(codexScope *transcript.CodexPathScope, targetPane string
 	// Guard on non-empty: a transient empty scan must never reap every marker.
 	if targetPane == "" && len(livePanes) > 0 {
 		state.ReapOrphanTurnMarkers(livePanes)
+		ApplyReviewFlags(panes, livePanes)
+	} else {
+		ApplyReviewFlags(panes, nil)
 	}
 	sortPanes(panes)
 	return panes, procs
@@ -2519,6 +2530,12 @@ func AgentsJSONBytes() ([]byte, error) {
 	return agentsJSONBytes(GatherAgents())
 }
 
+// AgentsJSONBytesFromPanes marshals a caller-supplied pane slice into the
+// stable `gtmux agents --json` array contract.
+func AgentsJSONBytesFromPanes(panes []Pane) ([]byte, error) {
+	return agentsJSONBytes(panes)
+}
+
 func agentsJSONBytes(panes []Pane) ([]byte, error) {
 	out := make([]agentJSON, 0, len(panes))
 	for _, p := range panes {
@@ -2541,6 +2558,9 @@ func agentsJSONBytes(panes []Pane) ([]byte, error) {
 			InMode:        p.inMode,
 			Detached:      p.detached,
 			Watched:       p.Watched,
+			NeedsReview:   p.NeedsReview,
+			ReviewSource:  p.ReviewSource,
+			ReviewAt:      p.ReviewAt,
 		})
 	}
 	return json.MarshalIndent(out, "", "  ")

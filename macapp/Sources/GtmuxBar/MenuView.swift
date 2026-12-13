@@ -69,13 +69,13 @@ struct MenuView: View {
     }
 
     private var query: String { searchActive ? searchText : "" }
-    private var sections: [(status: Status, errored: Bool, agents: [Agent])] {
-        store.sections(query: query)
+    private var sections: [AgentStore.RadarSection] {
+        store.radarSections(query: query)
     }
     // Keyboard navigation only walks rows in EXPANDED sections (A4): a collapsed
     // section's agents are hidden, so ↑/↓ skip them.
     private var flat: [Agent] {
-        sections.filter { !collapse.isCollapsed($0.status, errored: $0.errored) }.flatMap { $0.agents }
+        sections.filter { !collapse.isCollapsed($0.status, errored: $0.errored, needsReview: $0.needsReview) }.flatMap { $0.agents }
     }
 
     var body: some View {
@@ -185,6 +185,12 @@ struct MenuView: View {
             if press.modifiers == .command && press.characters.lowercased() == "f" {
                 if !searchActive { toggleSearch() } else { searchFocused = true }
                 return .handled
+            }
+            if press.modifiers == [.option, .command] && press.characters.lowercased() == "u" {
+                if !remoteServers.isViewingRemote, selected >= 0, selected < flat.count {
+                    toggleReviewFlag(flat[selected])
+                    return .handled
+                }
             }
             if remoteServers.isViewingRemote {
                 guard let n = Self.replyOptionNumber(
@@ -896,10 +902,12 @@ struct MenuView: View {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     ForEach(listItems) { item in
                         switch item {
-                        case let .header(status, errored, count):
-                            SectionHeader(status: status, errored: errored, count: count,
-                                          collapsed: collapse.isCollapsed(status, errored: errored), l10n: l10n) {
-                                collapse.toggle(status, errored: errored)
+                        case let .header(status, errored, needsReview, count):
+                            SectionHeader(status: status, errored: errored, needsReview: needsReview, count: count,
+                                          collapsed: collapse.isCollapsed(status, errored: errored, needsReview: needsReview),
+                                          l10n: l10n,
+                                          onClearAll: needsReview ? { clearAllReviewFlags() } : nil) {
+                                collapse.toggle(status, errored: errored, needsReview: needsReview)
                                 selected = 0
                             }
                         case let .agent(agent, idx):
@@ -908,15 +916,16 @@ struct MenuView: View {
                                              expanded: expanded == agent.paneID,
                                              canReply: agent.state == .waiting, l10n: l10n,
                                              onReply: { toggleExpand(agent) },
-                                             onJump: { onJump(agent) },
+                                             onJump: { jumpAndAutoClear(agent) },
                                              onScreenshot: { onScreenshot(agent) },
-                                             onLocalWorkspace: { onAction(.localWorkspace) })
+                                             onLocalWorkspace: { onAction(.localWorkspace) },
+                                             onToggleReview: { toggleReviewFlag(agent) })
                                     .onHover { if $0 { selected = idx } }
-                                    .onTapGesture { onJump(agent) }
+                                    .onTapGesture { jumpAndAutoClear(agent) }
                                 if agent.state == .waiting, expanded == agent.paneID {
                                     WaitingReplyView(agent: agent, l10n: l10n,
                                                      onSend: { n in onSend(agent, n); expanded = nil },
-                                                     onJump: { onJump(agent) },
+                                                     onJump: { jumpAndAutoClear(agent) },
                                                      onOptionsLoaded: { opts in
                                                          if expanded == agent.paneID {
                                                              expandedOptionNumbers = Set(opts.map(\.n))
@@ -978,7 +987,7 @@ struct MenuView: View {
     /// Flattened list of section headers + agent rows, each with a stable id, so
     /// SwiftUI reconciles a single identity space (no cross-section staleness).
     enum ListItem: Identifiable {
-        case header(Status, Bool, Int) // status, errored-section?, count
+        case header(Status, Bool, Bool, Int) // status, errored?, needsReview?, count
         case agent(Agent, Int) // agent + its flat index (for keyboard selection)
         case desktopHeader(Int)
         case nativeHeader(Int)  // the "Elsewhere / 不在 tmux" category header
@@ -987,10 +996,10 @@ struct MenuView: View {
         case watched(Agent)     // a user-promoted plain pane (focus + unwatch)
         var id: String {
             switch self {
-            case let .header(s, errored, _): return "h:" + (errored ? "errored" : s.rawValue)
-            // status is part of the identity → a status change rebuilds the row,
-            // so the badge can never go stale (defends the working/waiting bug).
-            case let .agent(a, _): return "a:" + a.id + ":" + a.status
+            case let .header(s, errored, needsReview, _):
+                return "h:" + (errored ? "errored" : needsReview ? "needs_review" : s.rawValue)
+            // status and review state are part of the identity so section moves rebuild cleanly.
+            case let .agent(a, _): return "a:" + a.id + ":" + a.status + ":" + (a.needsReview ? (a.reviewSource ?? "auto") : "0")
             case .desktopHeader: return "h:desktop"
             case .nativeHeader: return "h:native"
             case let .native(a): return "n:" + a.id + ":" + a.status
@@ -1004,10 +1013,8 @@ struct MenuView: View {
         var items: [ListItem] = []
         var idx = 0
         for section in sections {
-            items.append(.header(section.status, section.errored, section.agents.count))
-            // The errored section folds on its own key, not idle's — folding "finished"
-            // must not hide the failures too.
-            if collapse.isCollapsed(section.status, errored: section.errored) { continue }
+            items.append(.header(section.status, section.errored, section.needsReview, section.agents.count))
+            if collapse.isCollapsed(section.status, errored: section.errored, needsReview: section.needsReview) { continue }
             for a in section.agents {
                 items.append(.agent(a, idx))
                 idx += 1
@@ -1324,7 +1331,30 @@ struct MenuView: View {
             return
         }
         guard selected >= 0, selected < flat.count else { return }
-        onJump(flat[selected])
+        jumpAndAutoClear(flat[selected])
+    }
+
+    private func jumpAndAutoClear(_ agent: Agent) {
+        if !agent.paneID.isEmpty && agent.needsReview && agent.reviewSource == "auto" {
+            ReviewFlagClient.send(pane: agent.paneID, action: .autoClear) { [store] in
+                store.refresh()
+            }
+        }
+        onJump(agent)
+    }
+
+    private func toggleReviewFlag(_ agent: Agent) {
+        guard !agent.paneID.isEmpty else { return }
+        let action: ReviewFlagClient.Action = agent.needsReview ? .clear : .mark
+        ReviewFlagClient.send(pane: agent.paneID, action: action) { [store] in
+            store.refresh()
+        }
+    }
+
+    private func clearAllReviewFlags() {
+        ReviewFlagClient.send(pane: nil, action: .clearAll) { [store] in
+            store.refresh()
+        }
     }
     /// Validate digit reply shortcuts so digits never hijack active search, modifier chords,
     /// or option numbers that were not loaded for the expanded waiting row.
@@ -1365,47 +1395,64 @@ private struct SectionHeader: View {
     let status: Status
     /// True for the errored section — amber, and titled "errored", not "idle".
     var errored = false
+    /// True for the dynamic "Needs review" section between Waiting and Working.
+    var needsReview = false
     let count: Int
     let collapsed: Bool
     @ObservedObject var l10n: L10n
+    var onClearAll: (() -> Void)? = nil
     var onToggle: () -> Void
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let p = Theme.Palette.of(scheme)
-        // Whole header is a fold toggle (A4): count stays visible when collapsed;
-        // a Hide/Show label + a chevron that rotates ▶ (folded) ↔ ▼ (open).
-        Button(action: onToggle) {
-            HStack(spacing: 6) {
-                Text(title.uppercased()).font(Theme.Font.section).kerning(0.5)
-                    // Amber for errored — the colour the row's own ⚠ already uses. NOT
-                    // red: red means an agent is asking you something you can answer.
-                    .foregroundStyle(errored ? Theme.Status.errored
-                                     : status == .waiting ? Theme.Status.waiting : p.fg3)
-                Text("\(count)").font(.system(size: 9, weight: .bold)).foregroundStyle(p.fg3)
-                Spacer()
-                Text(collapsed ? l10n.tr("Show", "展开") : l10n.tr("Hide", "收起"))
-                    .font(Theme.Font.footer).foregroundStyle(p.fg3)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold)).foregroundStyle(p.fg3)
-                    .rotationEffect(.degrees(collapsed ? 0 : 90))
-                    .animation(.easeInOut(duration: 0.15), value: collapsed)
+        HStack(spacing: 6) {
+            Button(action: onToggle) {
+                HStack(spacing: 6) {
+                    Text(title.uppercased()).font(Theme.Font.section).kerning(0.5)
+                        .foregroundStyle(errored ? Theme.Status.errored
+                                         : needsReview ? Theme.Status.working
+                                         : status == .waiting ? Theme.Status.waiting : p.fg3)
+                    Text("\(count)").font(.system(size: 9, weight: .bold)).foregroundStyle(p.fg3)
+                    Spacer()
+                }
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 2)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            if let onClearAll {
+                Button(action: onClearAll) {
+                    Text(l10n.tr("Clear all", "全部已看"))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Theme.Status.working)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Theme.Status.working.opacity(0.12)))
+                }
+                .buttonStyle(.plain)
+                .help(l10n.tr("Clear all review flags", "清除全部待回看标记"))
+            }
+            Button(action: onToggle) {
+                HStack(spacing: 4) {
+                    Text(collapsed ? l10n.tr("Show", "展开") : l10n.tr("Hide", "收起"))
+                        .font(Theme.Font.footer).foregroundStyle(p.fg3)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(p.fg3)
+                        .rotationEffect(.degrees(collapsed ? 0 : 90))
+                        .animation(.easeInOut(duration: 0.15), value: collapsed)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 12).padding(.top, 7).padding(.bottom, 2)
     }
 
     private var title: String {
         if errored { return l10n.tr("Errored", "出错") }
+        if needsReview { return l10n.tr("Needs review", "待回看") }
         switch status {
         case .waiting: return l10n.tr("Needs you", "需要你")
         case .working: return l10n.tr("Working", "运行中")
-        // Align to the canonical status language (mobile + the agent row already say
-        // idle/空闲): "Completed" over-claimed finality — a finished turn that left a
-        // background task running read as fully done. "Idle" is accurate for both the
-        // clean-done and the background-running case.
         case .idle:    return l10n.tr("Idle", "空闲")
         case .running: return l10n.tr("Idle", "空闲")
         }
@@ -1583,6 +1630,7 @@ private struct AgentRowView: View {
     var onJump: () -> Void = {}
     var onScreenshot: () -> Void = {}
     var onLocalWorkspace: () -> Void = {}
+    var onToggleReview: () -> Void = {}
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -1594,6 +1642,9 @@ private struct AgentRowView: View {
                     // line 1: the agent's own session name (bold).
                     Text(agent.primary).font(Theme.Font.session).foregroundStyle(p.fg)
                         .lineLimit(1).truncationMode(.tail).help(agent.primary)
+                    if agent.needsReview {
+                        reviewIndicator(p)
+                    }
                     if agent.isNative { tag(l10n.tr("native", "原生"), p) }
                     // Modifiers on line 1 (mutually exclusive, errored wins): errored
                     // ⚠, background-running ⧗ (idle but bg work still in flight), latest.
@@ -1670,9 +1721,28 @@ private struct AgentRowView: View {
             }
             if !agent.isNative && !agent.paneID.isEmpty {
                 Divider()
+                Button(agent.needsReview
+                       ? l10n.tr("Mark as read", "标为已看")
+                       : l10n.tr("Mark as unread", "标为待回看"),
+                       action: onToggleReview)
+                Divider()
                 Button(l10n.tr("Screenshot to This Agent", "截图发给此会话"), action: onScreenshot)
                 Button(l10n.tr("Open Local Workspace", "打开本机工作台"), action: onLocalWorkspace)
             }
+        }
+    }
+
+    @ViewBuilder private func reviewIndicator(_ p: Theme.Palette) -> some View {
+        if agent.reviewSource == "manual" {
+            Image(systemName: "bookmark.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.Status.working)
+                .help(l10n.tr("Marked for review", "已手动标为待回看"))
+        } else {
+            Circle()
+                .fill(Theme.Status.working)
+                .frame(width: 7, height: 7)
+                .help(l10n.tr("Finished while away", "后台完成待回看"))
         }
     }
 

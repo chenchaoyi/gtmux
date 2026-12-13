@@ -224,6 +224,12 @@ func TurnIDPath(pane string) string { return StorePath("turn-id", pane) }
 func TerminalLifecycleDir() string             { return StorePath("terminal-lifecycle") }
 func TerminalLifecyclePath(pane string) string { return filepath.Join(TerminalLifecycleDir(), pane) }
 
+// ReviewFlagsDir holds per-pane human review/unread flags.
+func ReviewFlagsDir() string { return StorePath("review-flags") }
+
+// ReviewFlagPath is the review-flag record for a tmux pane id.
+func ReviewFlagPath(pane string) string { return filepath.Join(ReviewFlagsDir(), pane) }
+
 // ReapOrphanTurnMarkers deletes the per-pane TURN-STATE markers (active / waiting /
 // finished) for panes NOT in `live` — panes tmux no longer has (an agent exited and
 // its pane was closed, or the whole session went away). These markers are keyed by
@@ -236,7 +242,7 @@ func ReapOrphanTurnMarkers(live map[string]bool) int {
 	removed := 0
 	// watched/ is included: a watched plain pane is dropped from the radar the moment
 	// its pane closes (tiered-pane-control), the same lifecycle as the turn markers.
-	for _, dir := range []string{ActiveDir(), WaitingDir(), FinishedDir(), WatchedDir(), BackgroundDir(), UsageWarnDir(), StorePath("usagewarn-gate"), StorePath("turn-outcome"), StorePath("turn-error"), StorePath("turn-id"), TerminalLifecycleDir()} {
+	for _, dir := range []string{ActiveDir(), WaitingDir(), FinishedDir(), WatchedDir(), BackgroundDir(), UsageWarnDir(), StorePath("usagewarn-gate"), StorePath("turn-outcome"), StorePath("turn-error"), StorePath("turn-id"), TerminalLifecycleDir(), ReviewFlagsDir()} {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			continue
@@ -277,7 +283,7 @@ func IsPaneID(name string) bool {
 // panePlainDirs are the state directories whose every pane-keyed entry is named by the
 // bare pane id. They are swept together because they share one lifecycle: the pane.
 var panePlainDirs = []string{
-	"active", "waiting", "finished", "watched", "turn-outcome", "turn-error", "turn-id", "terminal-lifecycle", // turn state (also ReapOrphanTurnMarkers')
+	"active", "waiting", "finished", "watched", "review-flags", "turn-outcome", "turn-error", "turn-id", "terminal-lifecycle", // turn state (also ReapOrphanTurnMarkers')
 	"enrolled",       // "HQ has met this pane" — the new-session dedup
 	"goal",           // the pane's last user-direct goal, read back by the done wake
 	"goalchanged",    // the goal-changed wake's dedup record

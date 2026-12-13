@@ -1375,6 +1375,27 @@ export class GtmuxClient {
     return r.ok;
   }
 
+  // setReviewFlag mutates host-persisted human review/unread flags (`POST /api/review-flag`).
+  // Older servers return 404/405; returns false cleanly without throwing unhandled errors.
+  async setReviewFlag(
+    pane: string | null,
+    action: 'mark' | 'clear' | 'auto_clear' | 'clear_all',
+  ): Promise<boolean> {
+    try {
+      const body: Record<string, string> = {action};
+      if (pane) body.pane = pane;
+      const r = await tfetch(`${this.base}/api/review-flag`, {
+        method: 'POST',
+        headers: {...this.h(), 'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+      });
+      if (r.status === 404 || r.status === 405) return false;
+      return r.ok;
+    } catch {
+      return false;
+    }
+  }
+
   // options returns a waiting pane's interactive 1/2/3 choice block (parsed by the
   // SAME Go parser the menu-bar uses), for the approval card. [] when none parse.
   async options(id: string, signal?: AbortSignal): Promise<ReplyOption[]> {

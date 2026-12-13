@@ -669,6 +669,9 @@ export function makeDemoClient(lang: 'en' | 'zh', onAgents?: (agents: Agent[]) =
     async upload(): Promise<UploadResult> {
       return {path: '~/Uploads/demo.png'};
     },
+    async setReviewFlag(): Promise<boolean> {
+      return true;
+    },
   };
   return fake as DemoClient;
 }

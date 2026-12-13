@@ -84,7 +84,7 @@ import {DuoWorkbenchToggle} from '../duo/DuoWorkbenchToggle';
 import {DuoDualPaneView} from '../duo/DuoDualPaneView';
 import {DuoTabletopLayout} from '../duo/DuoTabletopLayout';
 import {HoverPressable} from '../ui/HoverPressable';
-import {SidebarIcon} from '../ui/Icons';
+import {BookmarkIcon, SidebarIcon} from '../ui/Icons';
 import {KeyBus} from '../keys/bus';
 import {draftKeyFor} from '../state/drafts';
 import {historyScope} from '../state/history';
@@ -207,7 +207,7 @@ function PaneDetailView({
   // In full-screen the container drops its top edge so content uses the whole screen,
   // which means the floating exit control has to clear the Dynamic Island on its own.
   const insets = useSafeAreaInsets();
-  const {client, agents, conn, isGuest, inputPanes, demo} = useAgents();
+  const {client, agents, conn, isGuest, inputPanes, demo, refresh} = useAgents();
   const {pal, lang, fontPref, mac, returnSends, defaultDetailMode} = useApp();
   // The regular shell means we're the iPad's main pane (never a phone, in either
   // orientation — see ui/layout). The chat caps at a reading width there, and the
@@ -249,6 +249,39 @@ function PaneDetailView({
   // row never appears.
   const isHQ = live.role === 'supervisor';
   const focused = useScreenFocused();
+  const autoClearedKey = useRef<string>('');
+  const [reviewOverride, setReviewOverride] = useState<{pane: string; value: boolean} | null>(null);
+  const isFlagged = reviewOverride && reviewOverride.pane === live.pane_id ? reviewOverride.value : !!live.needs_review;
+  useEffect(() => {
+    setReviewOverride(null);
+  }, [live.pane_id, live.needs_review, live.review_source]);
+  useEffect(() => {
+    if (isGuest || isNative || !live.pane_id || !live.needs_review || live.review_source !== 'auto') return;
+    const key = `${client.base}|${live.pane_id}|${live.review_at ?? 0}`;
+    if (autoClearedKey.current === key) return;
+    autoClearedKey.current = key;
+    if (typeof client.setReviewFlag !== 'function') return;
+    client.setReviewFlag(live.pane_id, 'auto_clear')
+      .then(ok => {
+        if (ok) {
+          setReviewOverride({pane: live.pane_id, value: false});
+          refresh?.();
+        }
+      })
+      .catch(() => {});
+  }, [client, isGuest, isNative, live.pane_id, live.needs_review, live.review_source, live.review_at, refresh]);
+  const toggleReviewFlag = useCallback(() => {
+    if (isGuest || isNative || !live.pane_id || typeof client.setReviewFlag !== 'function') return;
+    const next = !isFlagged;
+    const action = next ? 'mark' : 'clear';
+    setReviewOverride({pane: live.pane_id, value: next});
+    client.setReviewFlag(live.pane_id, action)
+      .then(ok => {
+        if (ok) refresh?.();
+        else setReviewOverride(null);
+      })
+      .catch(() => setReviewOverride(null));
+  }, [client, isGuest, isNative, live.pane_id, isFlagged, refresh]);
   const [tasks, setTasks] = useState<BackgroundTask[]>([]);
   const [tasksOpen, setTasksOpen] = useState(false);
   useEffect(() => {
@@ -1347,6 +1380,22 @@ function PaneDetailView({
               </ChromeText>
             </View>
           </TouchableOpacity>
+          {!isGuest && !isNative && !!live.pane_id && (
+            <TouchableOpacity
+              testID={TestIds.detail.reviewToggle}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isFlagged
+                  ? (lang === 'zh' ? '标为已看' : 'Mark as read')
+                  : (lang === 'zh' ? '标为待回看' : 'Mark as unread')
+              }
+              accessibilityState={{selected: isFlagged}}
+              onPress={toggleReviewFlag}
+              hitSlop={hit}
+              style={styles.sidebarBtn}>
+              <BookmarkIcon size={18} color={isFlagged ? StatusColor.working : pal.fg2} filled={isFlagged} />
+            </TouchableOpacity>
+          )}
         </View>
       )}
 

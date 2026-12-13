@@ -11,6 +11,7 @@ import {ChromeText as Text} from './ChromeText';
 import {Agent, canReadConversation, primary, secondary} from '../api/types';
 import {Lang, statusLabel} from '../i18n';
 import {AgentAvatar} from './AgentAvatar';
+import {BookmarkIcon} from './Icons';
 import {ERRORED_COLOR, MONO_FONT, Palette, Size, StatusColor} from './theme';
 import {StatusBadge} from './StatusBadge';
 import {TestIds} from '../constants/testIds';
@@ -33,6 +34,7 @@ export function AgentRow({
   onPress,
   onLongPress,
   selected = false,
+  showReview = true,
 }: {
   agent: Agent;
   pal: Palette;
@@ -45,6 +47,7 @@ export function AgentRow({
   // lives in the sheet.
   onLongPress?: () => void;
   selected?: boolean;
+  showReview?: boolean;
 }) {
   const isWaiting = agent.status === 'waiting';
   // A window repaint is not a completion time when the core cannot establish one.
@@ -160,6 +163,18 @@ export function AgentRow({
           <Text style={[styles.primary, {color: pal.fg}]} numberOfLines={1}>
             {primary(agent)}
           </Text>
+          {showReview && agent.needs_review && (
+            agent.review_source === 'manual' ? (
+              <View style={styles.reviewMark} testID={`agent-review-manual-${agent.pane_id}`}>
+                <BookmarkIcon size={14} color={StatusColor.working} filled />
+              </View>
+            ) : (
+              <View
+                style={[styles.reviewDot, {backgroundColor: StatusColor.working}]}
+                testID={`agent-review-auto-${agent.pane_id}`}
+              />
+            )
+          )}
           {agent.source === 'native' && (
             <View style={[styles.branchChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
               <Text style={[styles.branchText, {color: pal.fg3}]} numberOfLines={1}>{(agent.current_client === 'unconfirmed' || agent.client === 'chatgpt_desktop') ? (agent.follow?.hq ? (lang === 'zh' ? 'HQ 跟进中' : 'HQ following') : (lang === 'zh' ? '仅显示状态' : 'Status only')) : (lang === 'zh' ? '外部' : 'External')}</Text>
@@ -224,6 +239,8 @@ const styles = StyleSheet.create({
   text: {flex: 1, minWidth: 0},
   line1: {flexDirection: 'row', alignItems: 'center'},
   primary: {fontSize: 15, fontWeight: '600', flexShrink: 1},
+  reviewMark: {marginLeft: 6, flexShrink: 0, alignItems: 'center', justifyContent: 'center'},
+  reviewDot: {width: 7, height: 7, borderRadius: 3.5, marginLeft: 6, flexShrink: 0},
   latest: {fontSize: 11, fontWeight: '600', marginLeft: 8},
   line2: {flexDirection: 'row', alignItems: 'center', marginTop: 2},
   // The text yields first and the chip keeps its natural width, capped at half the line.

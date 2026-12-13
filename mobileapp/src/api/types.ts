@@ -8,7 +8,7 @@ export type StatusName = 'waiting' | 'working' | 'idle' | 'running';
 // failure. It gets its own bucket because "finished" and "stopped on an error" call for
 // different things from the reader, and burying the second among the first is how a
 // session that needs a human sat under a green ✓.
-export type SectionKey = StatusName | 'native' | 'watched' | 'errored' | 'desktop';
+export type SectionKey = StatusName | 'native' | 'watched' | 'errored' | 'needs_review' | 'desktop';
 
 export interface SessionFollowSettings {
   hq: boolean; notify: boolean; knowledge: boolean; revision: number;
@@ -90,6 +90,10 @@ export interface Agent {
   // watched (tiered-pane-control): a user-promoted PLAIN pane, not an agent — no
   // agent status. Absent/false for agent rows.
   watched?: boolean;
+  // Human-side cross-surface review/unread state (session-review-flag).
+  needs_review?: boolean;
+  review_source?: 'auto' | 'manual';
+  review_at?: number;
 }
 
 // PaneRow mirrors `gtmux panes --json` (GET /api/panes) — EVERY tmux pane, tiered
@@ -263,6 +267,9 @@ export function toAgent(raw: any): Agent {
     // the "Watched / 关注" section, NOT the RUNNING bucket (its "" status defaults to
     // 'running'). Without this the section fix never fires.
     watched: b('watched') || undefined,
+    needs_review: b('needs_review') || undefined,
+    review_source: raw?.review_source === 'auto' || raw?.review_source === 'manual' ? raw.review_source : undefined,
+    review_at: n('review_at'),
   };
 }
 

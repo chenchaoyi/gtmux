@@ -409,7 +409,13 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		// OpCursor frames so the attach client has the authoritative cursor without
 		// emulating a terminal. `alternate_on` is the precise full-screen-TUI signal.
 		AttachCursor:        attachCursor,
-		Focus:               func(id string) error { return panefocus.FocusPaneByID(id) },
+		Focus: func(id string) error {
+			err := panefocus.FocusPaneByID(id)
+			if err == nil && state.IsPaneID(id) {
+				_, _ = radar.AutoClearReviewFlag(id)
+			}
+			return err
+		},
 		Send:                sendToPane,
 		SendWithReceipt:     sendToPaneWithReceipt,
 		SendWithMode:        sendToPaneWithMode,
@@ -1337,7 +1343,11 @@ func sendToPane(id, text, key string, enter bool, sendID string) error {
 }
 
 func sendToPaneWithReceipt(id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
-	return sendToPaneWithMode(id, text, key, enter, sendID, "")
+	rec, err := sendToPaneWithMode(id, text, key, enter, sendID, "")
+	if err == nil && state.IsPaneID(id) {
+		_, _ = radar.AutoClearReviewFlag(id)
+	}
+	return rec, err
 }
 
 func sendToPaneWithMode(id, text, key string, enter bool, sendID, mode string) (server.InputReceipt, error) {
@@ -2218,7 +2228,9 @@ func serveHostInfoWithID(serverID string) any {
 // stream (%12, 2026-10-06). With no server the radar scans no panes, and its orphan-marker
 // sweep does not run on an empty scan.
 func serveAgentStatuses() []server.AgentStatus {
-	return agentStatusesFromPanes(radar.RefreshAgentsSnapshot())
+	panes := radar.RefreshAgentsSnapshot()
+	serveReviewSampler.observe(panes)
+	return agentStatusesFromPanes(panes)
 }
 
 // serveCachedAgentStatuses reads the 1.5s-cached radar snapshot so fan-out callers
@@ -2253,6 +2265,7 @@ func agentStatusesFromPanes(panes []radar.Pane) []server.AgentStatus {
 			Bg: p.Bg, BgCount: p.BgCount, BgText: p.BgText, BgSig: bgSig,
 			EndReason: p.EndReason, Errored: p.Errored, ErrorText: p.ErrorText, Confirmed: p.Confirmed, CompletionID: p.CompletionID, CompletedAt: p.CompletedAt, Instance: p.Instance,
 			Since: p.Since, Role: p.Role(), SessionID: p.NativeSessionID(), HomeID: p.NativeHomeID(), Client: p.DesktopClient(), StatusOnly: p.StatusOnlyDesktop(), Notify: p.DesktopNotifications(),
+			NeedsReview: p.NeedsReview, ReviewSource: p.ReviewSource, ReviewAt: p.ReviewAt,
 		})
 	}
 	return out

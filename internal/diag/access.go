@@ -54,6 +54,7 @@ var accessOperations = map[string][2]string{
 	"routes":            {"Change connection route", "切换连接线路"},
 	"server_mode":       {"Change server mode", "更改服务器模式"},
 	"follow":            {"Change session follow-up", "更改会话跟进"},
+	"review_flag":       {"Update session review flag", "更新会话待回看标记"},
 	"knowledge_write":   {"Update knowledge base", "更新知识库"},
 	"live_open":         {"Live connection opened", "实时连接已建立"},
 	"live_close":        {"Live connection closed", "实时连接已断开"},
