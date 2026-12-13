@@ -1,0 +1,60 @@
+{
+  "id": "usage-cross-platform-polish",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, agent self-review",
+    "date": "2026-12-13",
+    "decision": "Approve Go cache-only usage limits, macOS actionable failure diagnostics and agent logos, and macOS/Mobile Usage decluttering parity tests before implementation",
+    "notes": "Self-reviewed by the implementing agent before editing any test code. Covers Go radar/limits cache-only behavior without external probes, macOS structured CLI poll failure diagnostics and bounded banner, macOS agent icon alias resolution and streamlined Usage rendering, and Mobile UsageSheet/UsageAccounts/UsageComparison cross-platform parity."
+  },
+  "cases": [
+    {
+      "id": "USG-POL-001",
+      "layer": "L1",
+      "description": "radar.Collection.Usage() and limits.ReadCached() serve cached windows and DSH balances while omitting expired windows and never spawning external probes",
+      "setup": "Isolated HOME, CODEX_HOME, and DSH_HOME containing usage.json configured with a sentinel-creating limitsCommand, cached limits.json with one live Claude window and one expired Claude window, and a fresh DSH account balance observation.",
+      "action": "Invoke limits.ReadCached and radar.NewCollection().Usage() inside a synthetic fixture without live tmux panes.",
+      "expected": "External limits command sentinel file is never created; unexpired cached windows and DSH balances (with AgentName and DSHAccountStatus) are returned; expired windows are omitted.",
+      "planned_files": [
+        "internal/limits/read_cached_test.go",
+        "internal/radar/usage_cached_limits_test.go"
+      ]
+    },
+    {
+      "id": "USG-POL-002",
+      "layer": "L1",
+      "description": "macOS HQResourceStore maps PollCLIResult failures (timeout, output limit, launch failure, non-zero exit with stderr, decode error) to actionable EN/ZH messages while preserving cached snapshots",
+      "setup": "HQResourceStore initialized with injected PollCLIResult stubs returning initial valid usage data followed by each failure status (-2, -3, -1, exit 2 with stderr, invalid JSON) and then recovery.",
+      "action": "Start and refresh the usage page across failure modes and inspect pageFailures, failureMessage(for:l10n:), loadedPages, and cached usage snapshot.",
+      "expected": "Timeout reports >15s timeout with cached-data hint when loaded (and omits cached-data hint before first load); output-limit, launch-failure, stderr exit, and decode errors each emit distinct actionable EN/ZH copy; cached usage remains intact and retry clears the failure.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift"
+      ]
+    },
+    {
+      "id": "USG-POL-003",
+      "layer": "L2",
+      "description": "macOS Usage resolves agent logos by canonical key/alias, drops elapsed-window pace filler, and renders streamlined Usage views with agent logos and bounded failure banner",
+      "setup": "Built-in icon fixtures under assets/agent-icons plus multi-agent HQUsageReport fixtures with quotas, balances, and sessions across EN/ZH and Light/Dark.",
+      "action": "Resolve canonical keys and icons through AgentIcons, compute window pace via hqWindowPace, and render HQUsageView, HQUsageAccounts, and HQResourcesView failure state.",
+      "expected": "AgentIcons resolves canonical aliases (agy/Antigravity, codex, claude/Claude Code, dsh/DeepSeek Harness, kimi/Kimi Code, gemini, cursor, opencode) and returns nil for unknown agents; hqWindowPace preserves elapsedPct while omitting elapsed-window filler text; streamlined macOS Usage and failure banner render cleanly in EN/ZH and Light/Dark.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift"
+      ]
+    },
+    {
+      "id": "USG-POL-004",
+      "layer": "L2",
+      "description": "Mobile UsageSheet and UsageAccounts match streamlined cross-platform hierarchy without redundant quota lead, decorative subtitles, grey type pills, or duplicate remaining/used percentages",
+      "setup": "Multi-agent UsageReport fixtures (Claude, Codex, Antigravity, Kimi, DeepSeek Harness) with quotas, balances, sessions, and failure states including AbortError timeout.",
+      "action": "Render UsageSheet across EN/ZH and light/dark themes, toggle agent filter chips and displayed-agents chooser, and trigger failure states.",
+      "expected": "No redundant highest-quota lead card (machine warning banner still surfaces when active); no decorative provider/chooser/comparison subtitles, grey type pills (Quota/Multi-window/Balance/Context), chooser capability tags, duplicate remaining percentages, or elapsed-window pace filler; AbortError maps to timeout failure while preserving cached usage.",
+      "planned_files": [
+        "mobileapp/src/screens/UsageComparison.test.tsx",
+        "mobileapp/src/screens/UsageSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "cc48e86e1f9c23352570d3f1c0be0188ed4787fac038ab8f10ab6d10ab965e9e"
+}
