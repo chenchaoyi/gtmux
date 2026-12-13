@@ -917,7 +917,8 @@ LEG-331027a8e577,L1,Go core / CLI / server,internal/diag/diag_test.go,307,Test,T
 LEG-7a15b6edd253,L1,Go core / CLI / server,internal/diag/diag_test.go,334,Test,TestParseLevelAndString,False,legacy-not-retrospectively-reviewed
 LEG-a0eba6f3f480,L1,Go core / CLI / server,internal/diag/diag_test.go,350,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-291a9676d8eb,L1,go:internal,internal/diag/pbt_test.go,11,reviewed-selector,TestPBT004_RedactZeroLeakageAndIdempotence,False,PBT-004
-MAP-a59ec76c9e66,L1,reviewed implementation,internal/dispatch/agy_placeholder_test.go,13,reviewed-selector,TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts,False,PSP-003
+MAP-a59ec76c9e66,L1,reviewed implementation,internal/dispatch/agy_placeholder_test.go,13,reviewed-selector,TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts,False,"PSP-003,SSW-002"
+MAP-f4a8557497ea,L1,reviewed implementation,internal/dispatch/agy_placeholder_test.go,106,reviewed-selector,TestSSW002_NarrowCroppedAndWrappedAgyModePlaceholders,False,"PSP-003,SSW-002"
 LEG-5cad8d388db0,L1,Go core / CLI / server,internal/dispatch/attention_test.go,10,Test,TestDispositionRoundTripAndLegacy,False,legacy-not-retrospectively-reviewed
 LEG-11940cef4f3f,L1,Go core / CLI / server,internal/dispatch/attention_test.go,39,Test,TestSetDispositionRecordsHow,False,legacy-not-retrospectively-reviewed
 LEG-8a5e700e01f4,L1,Go core / CLI / server,internal/dispatch/attention_test.go,60,Test,TestRetiredFieldsStillLoad,False,legacy-not-retrospectively-reviewed
@@ -2374,6 +2375,7 @@ LEG-996496857617,L1,Go core / CLI / server,internal/radar/profiles_registry_test
 MAP-ab846e907357,L1,go:internal,internal/radar/resource_history_test.go,9,reviewed-selector,TestMDX002_ResourceHistoryRingBoundedAndThrottled,False,MDX-002
 LEG-8a4e7c7f2786,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,12,Test,TestServeSnapshotSharesWorkAndDoesNotExposeMutableStorage,False,legacy-not-retrospectively-reviewed
 LEG-401ff527feec,L1,Go core / CLI / server,internal/radar/snapshotcache_test.go,54,Test,TestServeSnapshotDoesNotCrossProfileHomes,False,legacy-not-retrospectively-reviewed
+MAP-e0ba756ac8cb,L1,go:internal,internal/radar/startup_wait_clear_test.go,12,reviewed-selector,TestSSW001_ScreenDerivedWaitCleared,False,SSW-001
 LEG-4497bf595ac4,L1,Go core / CLI / server,internal/radar/stuck_test.go,5,Test,TestClassifyStuck,False,legacy-not-retrospectively-reviewed
 LEG-5e81f8e4bf9a,L1,Go core / CLI / server,internal/radar/stuck_test.go,41,Test,TestClassifyStuck_QuotedGatePhraseInScrollback,False,legacy-not-retrospectively-reviewed
 LEG-fda65dc84586,L1,Go core / CLI / server,internal/radar/stuckpicker_test.go,24,Test,TestClassifyStuck_ResumeMenuIsNotADraft,False,legacy-not-retrospectively-reviewed

@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1899 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1900 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4618 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4620 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3150 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
@@ -445,6 +445,8 @@
 | EFT-001 | Every follower goroutine terminates cleanly before t.Setenv restores HOME, eliminating post-teardown state.home() panics under repeated -race runs. |
 | FCR-001 | Only the row separators and the normal footer remain. |
 | FCR-002 | Both idle frames produce an empty structured draft. Both lines of the real draft survive exactly, excluding its ghost text and the status footer. |
+| SSW-001 | Returns true for startup when IsStartupGate is false and no actionable menu is visible (even when pre-turn idle), true for draft when DraftOfColored reports an empty structured composer, true for permission on screen-only agents (agy/kiro) when no actionable menu is visible, and false whenever an active gate, approval menu, real user draft, unreadable capture, or hook-driven Claude/Codex wait is present. |
+| SSW-002 | Uniform muted truncated or wrapped Antigravity mode placeholders return ("", true) from DraftOfColored and ("", true) from Reach; unstyled user text with the exact same wording still returns a non-empty draft and ReachDraft. |
 | FOCUS-001 | Literal and decorated versions of the complete session match; differently quoted, truncated, unrelated, wrong-separator and empty identities do not. Existing ordinary/decorated titles and bare trailing-whitespace tolerance remain supported. |
 | FOCUS-002 | A literal match wins across all tabs before tolerant decoration fallback. With only a decorated match it is selected. The chosen record, indices and trailing title bytes remain unchanged; no match and empty session return false. Multiple literal tabs retain first-match order. |
 | GCF-001 | Late screen-confirmed wake batches settle deterministically via settleEarlierAttempts so AuditEventWakeDelivered always matches wantDelivered even when subprocess CLI execution exceeds 150ms. |

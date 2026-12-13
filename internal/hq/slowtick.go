@@ -389,8 +389,9 @@ func resolvedTransitionSweep(gather func() []radar.Pane) {
 		// flicker guard, paid once per edge rather than per pane per tick.
 		screenWaits := false
 		if p.Status != "waiting" && last != "" {
-			cap := tmux.CaptureFull(pane)
-			screenWaits = prompt.ActionableWaitingOptions(cap) != nil || prompt.IsStartupGate(cap, p.Agent)
+			colorCap := tmux.CaptureFullColor(pane)
+			plainCap := tmux.CaptureFull(pane)
+			screenWaits = prompt.ActionableWaitingOptions(plainCap) != nil || prompt.IsStartupGate(colorCap, p.Agent)
 		}
 		switch v, kind := resolvedDecide(p.Status, last, markerKind, screenWaits); v {
 		case resolvedTrack:
