@@ -194,4 +194,3 @@ func ApplyReviewFlags(panes []Pane, livePanes map[string]bool) {
 		}
 	}
 }
-

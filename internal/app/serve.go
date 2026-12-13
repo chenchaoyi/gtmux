@@ -408,7 +408,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		// attach-predictive-echo: the pane's cursor CELL + alt-screen flag, streamed as
 		// OpCursor frames so the attach client has the authoritative cursor without
 		// emulating a terminal. `alternate_on` is the precise full-screen-TUI signal.
-		AttachCursor:        attachCursor,
+		AttachCursor: attachCursor,
 		Focus: func(id string) error {
 			err := panefocus.FocusPaneByID(id)
 			if err == nil && state.IsPaneID(id) {
