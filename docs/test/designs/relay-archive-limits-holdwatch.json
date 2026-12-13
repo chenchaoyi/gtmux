@@ -1,0 +1,80 @@
+{
+  "id": "relay-archive-limits-holdwatch",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation subagent, self-review before implementation",
+    "date": "2026-12-13",
+    "decision": "Cover lossless cold relay archival, expired cached Claude window omission, and HQ hold trigger refinements across unit and integration boundaries",
+    "notes": "Covers three Go core and HQ improvements: (1) lossless cold archive for stale relay records under relay/archive/YYYY-MM.jsonl with transparent Get/GetFromExistingStore/Fetch fallback, hot-only List/Inbox, disk-hygiene wiring, and doctor storage classification across all three layouts; (2) omitting expired cached Claude windows (by ResetUnix and 5h session ObservedAt age) in limits.Get and limits.ReadCached without breaking unexpired caches or live refreshes; (3) per-resource target evaluation for HoldTriggerResourceOK (disk/battery/memory/mem/load/cpu plus empty/unknown fallback) and safe vanished-pane detection for HoldTriggerPaneDone guarded against missing or errored tmux snapshots. Synthetic unit/integration fixtures only; no live tmux server, live Claude CLI, or production state touched."
+  },
+  "cases": [
+    {
+      "id": "RLH-001",
+      "layer": "L2",
+      "description": "Lossless cold archival of stale relay records with transparent cold read fallback and crash-safe deduplication",
+      "setup": "Isolated HOME with hot relay records spanning closed, replied+fetched, replied+delivered, replied+unread, pending hq reports with dead/zero/live PIDs, pending user-directed reports, pending asks, claimed records, fresh records, multi-month UTC timestamps, a large (>64 KiB) body, and a simulated pre-existing crash-duplicate JSONL entry.",
+      "action": "Run relay.ArchiveStale(now, maxAge) under the relay transaction lock, inspect hot files and archive/YYYY-MM.jsonl files, then call relay.Get, relay.GetFromExistingStore, relay.Fetch, relay.Put, relay.List, relay.Inbox, and relay.ListArchived.",
+      "expected": "Only eligible records older than maxAge (closed, replied with FetchedAt>0 or Delivered==true, and non-user pending reports whose source/pane PID is dead or <=0) are appended verbatim to archive/YYYY-MM.jsonl (0600) and removed from the hot directory. Unread/undelivered replies, live-PID pending reports, pending user-directed requests, pending asks, claimed records, and fresh records stay hot. Get and GetFromExistingStore transparently return verbatim archived records (including >64 KiB bodies) searching newest month first; Fetch on an already-fetched archived Codex record succeeds read-only; Put on an archived ID preserves conflict/idempotency; List and Inbox remain hot-only; ListArchived deduplicates and sorts; re-archiving a crash-duplicate removes the hot file without duplicating the JSONL entry.",
+      "planned_files": [
+        "internal/relay/archive_test.go"
+      ]
+    },
+    {
+      "id": "RLH-002",
+      "layer": "L2",
+      "description": "Periodic disk hygiene sweep automatically archives stale relay records without dropping cold lookup",
+      "setup": "Isolated HOME with both a stale closed relay record (>30d old) and a fresh closed relay record (<30d old) in the hot relay store, with tmux stubbed as no-server.",
+      "action": "Invoke diskHygieneSweep(now) and inspect hot relay files, archive/YYYY-MM.jsonl, relay.List, and relay.Get.",
+      "expected": "The stale closed record moves to archive/YYYY-MM.jsonl and leaves the hot directory while remaining readable via relay.Get; the fresh closed record stays hot and visible in relay.List.",
+      "planned_files": [
+        "internal/hq/diskhygiene_test.go"
+      ]
+    },
+    {
+      "id": "RLH-003",
+      "layer": "L1",
+      "description": "Relay archive JSONL files classify as known runtime relay storage in all storage layouts and doctor disk usage",
+      "setup": "Relative archive paths for flat (relay/archive/2026-10.jsonl), grouped (layout-v2/inbox/relay/archive/2026-10.jsonl), and purpose (hq/inbox/relay/archive/2026-10.jsonl) layouts, plus a temporary state root containing those files for measureStateStorage.",
+      "action": "Call state.StorageStoreName, state.IsKnownRuntimeStore, and app.measureStateStorage.",
+      "expected": "Every layout resolves to logical store name 'relay', IsKnownRuntimeStore('relay') is true, and measureStateStorage counts all archive bytes under working runtime storage with zero unclassified bytes.",
+      "planned_files": [
+        "internal/state/r1_hardening_test.go",
+        "internal/app/doctor_diskusage_test.go"
+      ]
+    },
+    {
+      "id": "RLH-004",
+      "layer": "L2",
+      "description": "limits.Get and limits.ReadCached omit expired cached Claude windows while preserving unexpired caches and fresh reads",
+      "setup": "Isolated HOME and CODEX_HOME with cached limits.json containing (a) expired Claude week/session windows (ResetUnix <= now), (b) a cached Claude session window without ResetUnix whose ObservedAt/At is >5h old, (c) a cached Claude session window without ResetUnix observed <5h ago, and (d) an unexpired stale Claude week window (ResetUnix > now), paired with failing/disabled Claude command, live Codex windows, and a fresh live command run.",
+      "action": "Call limits.Get (disabled/failing/backoff and fresh) and limits.ReadCached at now.",
+      "expected": "Expired ResetUnix Claude windows and >5h-old ResetUnix==0 session windows are omitted from both Get and ReadCached (clearing stale Warn when no live weekly window warns); unexpired cached windows and <5h-old session windows remain visible; live Codex windows and fresh live Claude command results continue rendering normally.",
+      "planned_files": [
+        "internal/limits/expired_claude_test.go"
+      ]
+    },
+    {
+      "id": "RLH-005",
+      "layer": "L1",
+      "description": "HoldTriggerResourceOK evaluates per-resource targets independently and preserves whole-machine fallback",
+      "setup": "HoldTriggerEnv snapshots with selective resource stress or incomplete readings across disk, battery (on battery vs AC vs desktop N/A), memory, and load.",
+      "action": "Evaluate HoldTriggerResourceOK for targets 'disk', 'battery', 'memory', 'mem', 'load', 'cpu' (including mixed case and whitespace), empty '', and an unrecognized target.",
+      "expected": "Each recognized resource target fires with a resource-specific reason only when its own reading is present and within normal thresholds, unaffected by unrelated stressed or unread resources; empty and unrecognized targets preserve whole-machine Machine.Complete() && Machine.Tier == '' with 'host resources back to normal'.",
+      "planned_files": [
+        "internal/hq/holdwatch_test.go"
+      ]
+    },
+    {
+      "id": "RLH-006",
+      "layer": "L2",
+      "description": "HoldTriggerPaneDone detects genuinely exited panes safely and fails safe when tmux pane state is unknown",
+      "setup": "HoldTriggerEnv fixtures and an isolated hqworkspace Store with external on_pane_done holds targeting pane IDs (%99, %10) and pane locations (work:0.0), paired with verified LivePanes maps (pane absent, pane present, empty server, ID-only map) and nil/errored tmux probes.",
+      "action": "Evaluate EvaluateHoldTriggerPredicate directly and run holdTriggerSweep with injected holdLivePanes.",
+      "expected": "Missing panes trigger 'pane <target> exited' only when backed by a verified non-nil LivePanes snapshot confirming absence (and location targets are not falsely marked exited by an ID-only map). Live panes present in LivePanes and unreachable/nil LivePanes fail safe without triggering; holdTriggerSweep probes tmux lazily only when a watched pane is missing from env.Agents.",
+      "planned_files": [
+        "internal/hq/holdwatch_test.go"
+      ]
+    }
+  ],
+  "seal": "62c3c4e5a2736c29566bcfe5181223e681dccf4fbf5e9947577e059c01901810"
+}
