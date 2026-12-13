@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.259",
+    "en": [
+      "Cleaner, faster Usage view on Android: usage refreshes stay snappy without provider-probe timeouts, failures explain what happened while keeping cached data visible, and cluttering banners, badges, and redundant quota text are stripped away.",
+      "Host-synced push snooze & safer sends: snoozing a waiting notification now registers directly on the host server (with fallback for older hosts), and rapid duplicate sends are safely coalesced."
+    ],
+    "zh": [
+      "Android「用量」页更简洁流畅：用量刷新不再因外部配额探测超时卡顿，报错时保留已有快照并明确原因，同时精简冗余总览卡片、多余标签与重复百分比文案。",
+      "推送暂缓同步宿主机、发送更稳健：暂缓等待提醒会直接同步到宿主机生效（兼容旧版本宿主机），并对短时重复发送进行合并防重。"
+    ]
+  },
+  {
     "version": "1.0.258",
     "en": [
       "More reliable Android notifications & previews: reply actions and notification cleanup stay dependable across long delays or clock shifts, foreground push alerts appear as expected on Radar and Settings, and in-app web previews handle custom headers, ports, and display scaling cleanly.",
