@@ -6,21 +6,28 @@ Agent status in gtmux (`waiting`, `working`, `idle`) is fully automatic. When se
 Benchmarking Rex's `Mark as Unread` (`⌥⌘U`) highlights how a lightweight human-attention marker bridges the gap between automated agent liveness and human review state.
 
 ## What Changes
-- Introduce a host-persisted, cross-surface **Needs Review / Unread** marker on agent panes/sessions, distinct from automatic agent status (`waiting`/`working`/`idle`).
-- Support two complementary triggers (exact default policy to be finalized before implementation):
-  1. **Manual toggle**: mark or clear any pane as unread / needs-review from CLI, macOS menu bar, Web, iPhone, or iPad.
-  2. **Automatic "finished unseen" trigger (optional / configurable)**: automatically mark a pane as unread when an agent transitions from `working` to `idle` while unfocused/unattended, and clear automatically when the user views or focuses the pane (or replies to it).
-- Expose unread state through Go core (`internal/radar` + `gtmux serve` HTTP/SSE API) so all surfaces stay in sync without polling logs or duplicating state.
-
-## Open Design Questions
-1. **Auto-mark vs Manual-only**: Should completed unattended turns (`working → idle`) automatically become `unread` (like an inbox where reading clears it), or should `unread` be strictly manual-only (or both: auto-unread on finish + manual pin/mark-unread)?
-2. **Clear semantics**: Does opening a pane in Mobile/Web or focusing it in macOS/Ghostty clear `unread` immediately, after a short dwell (e.g. 2s), or only via explicit action / user reply?
-3. **Radar placement**: Should unread `idle` sessions sit in a lightweight collapsible section between `Waiting` and `Working`/`Idle` (e.g. "Needs review" / "待回看"), or stay in `Idle` with a prominent dot + filter chip?
-4. **HQ / Notification interaction**: Should unread markers stay strictly human-side UI state (never waking HQ or firing extra push notifications), or should HQ's situation board optionally see long-unreviewed finished sessions?
+- Introduce a host-persisted, cross-surface **Needs review / Unread** marker (`needs_review`, `review_source`, `review_at`) stored per pane in `review-flags/<pane>`, distinct from automatic agent liveness (`waiting`/`working`/`idle`).
+- **Dual-track trigger (`1A`)**:
+  1. **Auto-unread (`source: "auto"`)**: Automatically set when a non-supervisor (`role != "supervisor"`) agent completes a turn (`working → idle` with worked duration `>= 3s` to filter blips) while unfocused/unattended (`!tmux.Attended(pane)`). Never downgrades an existing `"manual"` flag to `"auto"`.
+  2. **Manual flag (`source: "manual"`)**: User can explicitly mark or clear any pane (including HQ if explicitly toggled) from CLI, macOS menu bar, Web, iPhone, iPad, or Android.
+- **Clear semantics (`2A`)**:
+  - `auto_clear`: Clears only `"auto"` flags (never clears `"manual"` flags). Fired automatically when viewing the pane in Mobile/Web, focusing via `gtmux focus` or macOS menu bar click, when host sampling observes local `tmux.Attended(pane)` becoming focused, when sending a new instruction (`UserPromptSubmit` hook / `POST /api/send` / `gtmux send`), or when a pane transitions back into `working`.
+  - `clear`: Explicit user "Mark as read / 标为已看" clears both `"auto"` and `"manual"`.
+  - `clear_all`: Explicit user "Clear all / 全部已看" clears all review flags on the host.
+  - `mark`: Explicit user "Mark as unread / 标为待回看" sets `"manual"`, persisting across view/focus until explicitly cleared.
+- **Radar placement (`3A`)**:
+  - Render a dynamic collapsible **"Needs review" / "待回看"** section directly between **Waiting (`等待输入`)** and **Working (`运行中`)** on macOS, Web, iPhone, iPad, and Android.
+  - Hidden completely at 0 items (zero visual noise).
+  - Lifts non-waiting/non-working (`idle` / `running`) panes with `needs_review == true` out of `Idle` into `Needs review` (sorted by `review_at` descending) so no pane appears twice; `waiting` and `working` panes remain in their liveness sections with a subtle bookmark/dot badge if flagged.
+  - Section header includes a compact **"Clear all" / "全部已看"** action.
+  - Distinct visual indicators: `"auto"` renders a crisp teal/blue accent dot (never red/amber); `"manual"` renders a crisp vector bookmark icon (`>= 14px` SVG stroke on Web/Mobile, SF Symbol `bookmark.fill` on macOS).
+- **Strict HQ / Notification / Guest boundaries (`4`)**:
+  - Strictly human-side cross-surface reading state: never emits HQ wake events, never triggers push notifications, and never touches HQ board/tasks.
+  - Strictly owner-only: `POST /api/review-flag` returns `403 Forbidden` for `scopeGuest`, and guest `GET /api/agents` responses strip `needs_review`, `review_source`, and `review_at`.
 
 ## Surfaces
-- **CLI / terminal**: `gtmux agents` displays the unread indicator; add a lightweight verb/flag (or `gtmux agents --unread` / mark command) to toggle and filter review flags.
-- **macOS menubar**: Show unread indicator in popover & desktop workspace, support context-menu toggle and keyboard shortcut (`⌥⌘U` or aligned shortcut), and sync clear-on-focus if auto-clear is chosen.
-- **phone (iOS / Android)**: Show unread badge/section on Radar, support swipe-row toggle and quick "Mark read / Mark unread" action in Detail header.
-- **iPad**: Same Radar/Detail unread affordances inside the split workspace sidebar and detail header.
-- **Web**: Same unread indicator, filter/section behavior, and toggle action; guest share links remain read-only and never see or mutate owner review flags.
+- **CLI / terminal**: `gtmux agents` renders an unread indicator and adds `--unread`, `--mark-unread %pane`, `--mark-read %pane`, and `--clear-all-unread`; `gtmux focus %pane` and `gtmux send` automatically fire `auto_clear`.
+- **macOS menubar**: Popover (`MenuView`) renders dynamic collapsible "Needs review" / "待回看" section between Waiting and Working with "Clear all", distinct auto-dot vs manual `bookmark.fill` badge, context-menu toggle ("Mark as unread" / "Mark as read"), and automatic `auto_clear` on clicking/focusing an auto-unread row.
+- **phone (iOS / Android)**: Shared `RadarPanel` renders the dynamic collapsible "Needs review" / "待回看" section between Waiting and Working with "Clear all", distinct auto-dot vs `>= 14px` SVG bookmark icon, long-press action sheet toggle, and `DetailScreen` header bookmark toggle + automatic `auto_clear` on opening an auto-unread pane (graceful `404`/`405` legacy fallback).
+- **iPad**: Inherits the exact same `RadarPanel` (sidebar) and `DetailScreen` (detail header) review-flag section, indicators, long-press toggle, header toggle, and auto-clear behavior inside `SplitShell`.
+- **Web**: Owner mode renders the dynamic collapsible "Needs review" / "待回看" section between Waiting and Working with "Clear all", distinct auto-dot vs `>= 14px` SVG bookmark icon, per-row/detail toggle, and `auto_clear` on viewing an auto-unread pane; guest share links remain read-only and never see or mutate owner review flags.
