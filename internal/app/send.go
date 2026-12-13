@@ -16,6 +16,8 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/hq"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/prompt"
+	"github.com/chenchaoyi/gtmux/internal/radar"
+	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
 
@@ -317,6 +319,9 @@ func cmdSend(args []string) int {
 				return reportSendFailure(paneID, text, dispatch.InputFailureResult(err, 0), attached, asJSON)
 			}
 			events.AuditSend(paneID, statePlainSent, text, time.Now().Unix())
+			if state.IsPaneID(paneID) {
+				_, _ = radar.AutoClearReviewFlag(paneID)
+			}
 			if asJSON {
 				b, _ := json.Marshal(sendJSON{Delivered: true, State: statePlainSent, Attachments: attached})
 				fmt.Println(string(b))
@@ -339,6 +344,9 @@ func cmdSend(args []string) int {
 		// interlock keeps only an overwritten hash. Refusals are journaled too — the
 		// attempt is part of the audit.
 		events.AuditSend(paneID, string(res.State), text, time.Now().Unix())
+		if state.IsPaneID(paneID) {
+			_, _ = radar.AutoClearReviewFlag(paneID)
+		}
 		if res.Delivered {
 			// HQ (or whoever drives `gtmux send`) awaits this pane's completion
 			// (done-wake-keyed-on-awaited): mark it so its next `done` wakes HQ even when
@@ -377,6 +385,9 @@ func cmdSend(args []string) int {
 				return reportSendFailure(id, text, dispatch.InputFailureResult(err, 0), attached, asJSON)
 			}
 			events.AuditSend(id, statePlainSent, text, time.Now().Unix())
+			if state.IsPaneID(id) {
+				_, _ = radar.AutoClearReviewFlag(id)
+			}
 			if asJSON {
 				printSendJSON(sendJSON{Delivered: true, State: statePlainSent, Attachments: attached})
 			}
@@ -398,6 +409,9 @@ func cmdSend(args []string) int {
 			return reportSendFailure(id, text, result, attached, asJSON)
 		}
 		events.AuditSend(id, statePlainSent, text, time.Now().Unix())
+		if state.IsPaneID(id) {
+			_, _ = radar.AutoClearReviewFlag(id)
+		}
 		if asJSON {
 			printSendJSON(sendJSON{Delivered: result.Delivered, State: string(result.State), JudgedBy: result.JudgedBy,
 				Evidence: result.Evidence, Attachments: attached})

@@ -84756,6 +84756,233 @@
         }
       ],
       "sha256": "7a32129ab1369f9f5ab298508b867bc2ee933b9c1be4e359f1ac949cd9ebbaa8"
+    },
+    "internal/app/reviewflag_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-c82d6fdb1ad3",
+          "line": 11,
+          "kind": "reviewed-selector",
+          "name": "TestCLIAgentsReviewFlagCommandsAndTable",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-004"
+        },
+        {
+          "id": "MAP-f604ba8d92ab",
+          "line": 61,
+          "kind": "reviewed-selector",
+          "name": "TestServeReviewFlagSamplerLifecycle",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-004"
+        }
+      ],
+      "sha256": "4a9a7bb825425396e1d45b072ca052c821d78057a50eb035e24c3eb5b44a43ec"
+    },
+    "internal/hook/reviewflag_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-ff4482600b9d",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestHookReviewFlagLifecycle",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-001,REV-002"
+        }
+      ],
+      "sha256": "0f27980bcaba93adacfc9e8274516a777d2bddab0325c03ad971ff9fbb284625"
+    },
+    "internal/radar/reviewflag_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-225e8bc39f62",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "TestReviewFlagAutoMarkAndManualProtection",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-001,REV-002"
+        },
+        {
+          "id": "MAP-85155fa0271d",
+          "line": 69,
+          "kind": "reviewed-selector",
+          "name": "TestReviewFlagTransitionsAndClearSemantics",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-001,REV-002"
+        },
+        {
+          "id": "MAP-d70b21a76f3c",
+          "line": 117,
+          "kind": "reviewed-selector",
+          "name": "TestReviewFlagPruningAndJSONOverlay",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-001,REV-002"
+        }
+      ],
+      "sha256": "8a25ceb8f2410605608a52e2116d62bfce1e8308a9031f65fb1fdfc189b0efc2"
+    },
+    "internal/server/reviewflag_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-12e176541ef2",
+          "line": 14,
+          "kind": "reviewed-selector",
+          "name": "TestReviewFlagEndpointOwnerAndGuestBoundaries",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-003"
+        }
+      ],
+      "sha256": "c32fe1f16302493f96344af64852630622c328aed188deb06a88e5bdf1436b13"
+    },
+    "internal/server/web/reviewflag.test.cjs": {
+      "layer": "L2",
+      "stack": "go:testdata",
+      "cases": [
+        {
+          "id": "MAP-343542ce44fa",
+          "line": 110,
+          "kind": "reviewed-selector",
+          "name": "Web radar places Needs review between Waiting and Working with no Idle duplicates and Clear all",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-005"
+        },
+        {
+          "id": "MAP-7eaaea23d394",
+          "line": 170,
+          "kind": "reviewed-selector",
+          "name": "Web radar hides Needs review when empty and strips all review UI for guests",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-005"
+        }
+      ],
+      "sha256": "1769e4e283d4ed4dd33385462299c59bea8779ae6f309a1deb8ffc1e64026055"
+    },
+    "macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift": {
+      "layer": "L2",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-8cd6906fff9f",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "testAgentDecodingReviewFlagFieldsAndBackwardCompatibility",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-005"
+        },
+        {
+          "id": "MAP-fe8a871af46a",
+          "line": 37,
+          "kind": "reviewed-selector",
+          "name": "testRadarSectionsPlaceNeedsReviewBetweenWaitingAndWorkingWithoutDuplicates",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-005"
+        },
+        {
+          "id": "MAP-aa7f43301d8d",
+          "line": 84,
+          "kind": "reviewed-selector",
+          "name": "testNeedsReviewSectionDisappearsWhenEmpty",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-005"
+        },
+        {
+          "id": "MAP-126775e71130",
+          "line": 92,
+          "kind": "reviewed-selector",
+          "name": "testReviewFlagRequestConstructionLocalAndRemote",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-005"
+        }
+      ],
+      "sha256": "07adbc3e1e25cdc3c3ea7defd8119621b67fa150ae2c2b93be360208cc460259"
+    },
+    "mobileapp/src/api/reviewflag.test.ts": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-5b5c62353f4b",
+          "line": 12,
+          "kind": "reviewed-selector",
+          "name": "toAgent decodes review flag fields and defaults cleanly when absent",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-006"
+        },
+        {
+          "id": "MAP-4c489c05b643",
+          "line": 31,
+          "kind": "reviewed-selector",
+          "name": "setReviewFlag posts JSON payload and handles 200, legacy 404/405, and network errors cleanly",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-006"
+        }
+      ],
+      "sha256": "b697db79ffb3c33cecd584bb8935f7f036d0d2e8dd00fde11f1d39dd9f04ead3"
+    },
+    "mobileapp/src/screens/ReviewFlag.test.tsx": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-f6a4976b554b",
+          "line": 40,
+          "kind": "reviewed-selector",
+          "name": "sections() places Needs review between Waiting and Working with no duplicates and hides for guests",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-006"
+        },
+        {
+          "id": "MAP-4458ddb9668a",
+          "line": 62,
+          "kind": "reviewed-selector",
+          "name": "buildRowSheet exposes Mark as unread / Mark as read toggle for tmux panes",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-006"
+        },
+        {
+          "id": "MAP-feb891a6e482",
+          "line": 73,
+          "kind": "reviewed-selector",
+          "name": "RadarPanel renders Needs review with Clear all in owner mode and hides it for guests",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-006"
+        },
+        {
+          "id": "MAP-a52b29028dd6",
+          "line": 135,
+          "kind": "reviewed-selector",
+          "name": "DetailView auto-clears auto unread panes on open, preserves manual flags, and toggles via header button",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-006"
+        }
+      ],
+      "sha256": "a2c1c83b65bbdf56458d34eb9fc68b5f0bf3bb5a35ee62dbcb727875517e6f69"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

@@ -5011,3 +5011,110 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .hq-ins-rec-btn:disabled {
   cursor: default;
 }
+
+/* Session review / unread markers (session-review-flag, UI-CRAFT.md) */
+.section-head-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.section-head-wrap .section-toggle {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.section-toggle.needs_review .section-name {
+  color: var(--working);
+}
+.review-clear-all {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 4px 10px;
+  margin-right: 12px;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--working);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.review-clear-all:hover {
+  background: var(--hover);
+  border-color: var(--working);
+}
+.review-clear-all:active {
+  transform: translateY(1px);
+}
+.review-clear-all:focus-visible {
+  outline: 2px solid var(--working);
+  outline-offset: 1px;
+}
+.row .primary,
+.tree-row .tr-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.row .primary-label,
+.tree-row .tr-name-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.review-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--working);
+}
+.review-badge.auto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--working);
+}
+.review-badge.manual svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.review-toggle-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg3);
+  cursor: pointer;
+}
+.review-toggle-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.review-toggle-btn.is-flagged {
+  color: var(--working);
+}
+.review-toggle-btn.is-flagged svg {
+  fill: currentColor;
+}
+.review-toggle-btn:hover {
+  background: var(--hover);
+  color: var(--working);
+}
+.review-toggle-btn:active {
+  transform: translateY(1px);
+}
+.review-toggle-btn:focus-visible {
+  outline: 2px solid var(--working);
+  outline-offset: 1px;
+}
+

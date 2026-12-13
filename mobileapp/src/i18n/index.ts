@@ -47,6 +47,7 @@ const S: Dict = {
   idle: {en: 'idle', zh: '空闲'},
   running: {en: 'idle', zh: '空闲'},
   errored: {en: 'errored', zh: '出错'},
+  needs_review: {en: 'Needs review', zh: '待回看'},
   desktop: {en: 'External conversations', zh: '外部会话'},
   native: {en: 'Elsewhere', zh: '不在 tmux'},
   watched: {en: 'Watched', zh: '关注'},

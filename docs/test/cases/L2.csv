@@ -218,6 +218,8 @@ MAP-a31621313faf,L2,reviewed implementation,internal/app/restore_startup_receipt
 MAP-54bad8843802,L2,reviewed implementation,internal/app/restore_visibility_test.go,90,reviewed-selector,TestRRVLocalTimeoutVisibleBeforeNextPreparation,False,"RRV-001,RRV-002,RRSO-003"
 MAP-cf0179917a35,L2,reviewed implementation,internal/app/restore_visibility_test.go,139,reviewed-selector,TestRRVRemoteFinalStoreRetainsFirstIssueFact,False,"RRV-001,RRV-002,RRSO-003"
 MAP-4e1e34ccdf4a,L2,reviewed implementation,internal/app/restore_wrapper_cancel_test.go,17,reviewed-selector,TestCompatibilityCancellationDuringFinalTargetQuery,False,RWC-001
+MAP-c82d6fdb1ad3,L2,go:internal,internal/app/reviewflag_test.go,11,reviewed-selector,TestCLIAgentsReviewFlagCommandsAndTable,False,REV-004
+MAP-f604ba8d92ab,L2,go:internal,internal/app/reviewflag_test.go,61,reviewed-selector,TestServeReviewFlagSamplerLifecycle,False,REV-004
 MAP-5a676c7255b7,L2,reviewed implementation,internal/app/screenshot_deadline_test.go,13,reviewed-selector,TestASC007TargetReadStopsAtCancellationBeforeMintOrSend,False,ASC-007
 MAP-a7175f174f65,L2,reviewed implementation,internal/app/screenshot_send_input_budget_test.go,16,reviewed-selector,TestASC009StalledNoteHasNoClaimOrSendAfterDeadline,False,ASC-009
 MAP-8890e9017044,L2,reviewed implementation,internal/app/screenshot_send_test.go,16,reviewed-selector,TestASC004And005ScreenshotDeliveryUsesExactTargetAndDurableAcceptance,False,"ASC-004,ASC-005"
@@ -359,6 +361,7 @@ MAP-b6f17e043c12,L2,Go core / CLI / server,internal/hook/detach_test.go,15,revie
 MAP-4b73c7d8f413,L2,go:internal,internal/hook/hq_agy_foreground_test.go,24,reviewed-selector,TestAHR002_HQAgyDetachedHookWitnessesForegroundClient,False,AHR-002
 MAP-90bde5daa0e7,L2,reviewed implementation,internal/hook/hq_claude_foreground_test.go,22,reviewed-selector,TestHQClaudeHookFollowsForegroundShellChild,False,HRB-016
 MAP-12d0b2f69c9b,L2,Go core / CLI / server,internal/hook/resumeowner_test.go,123,reviewed-selector,TestAgyPromptlessSubagentCannotStealPane,False,"ASI-002,PBI-002"
+MAP-ff4482600b9d,L2,go:internal,internal/hook/reviewflag_test.go,10,reviewed-selector,TestHookReviewFlagLifecycle,False,"REV-001,REV-002"
 MAP-00ea30fa95ff,L2,go:internal,internal/hq/actionlock_test.go,10,reviewed-selector,TestPHP2002_ActionLeaseMutualExclusionAndYieldIntegration,False,"PHP2-002,R3H-006"
 MAP-47bacefb56f4,L2,go:internal,internal/hq/agy_dsh_rotation_test.go,202,reviewed-selector,TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness,False,"AHR-002,HQ-AD-002"
 MAP-9b9c261b96f9,L2,reviewed implementation,internal/hq/attention_decision_recovery_test.go,17,reviewed-selector,TestHND014WorkspaceDecisionWaitsForDurableReservation,False,"HND-013,HND-014"
@@ -663,6 +666,9 @@ MAP-981c45e6de6f,L2,reviewed implementation,internal/radar/energy_gather_test.go
 MAP-345866479160,L2,reviewed implementation,internal/radar/hardening_test.go,15,reviewed-selector,TestCHH005_IdleSinceFastPathAndCachedAgentsSnapshot,False,"CHH-004,CHH-005"
 MAP-f8bc4e82bd07,L2,reviewed implementation,internal/radar/hq_title_test.go,14,reviewed-selector,TestHQAgentTaskUsesCurrentCodexName,False,"HCO-003,HCT-003"
 MAP-95b503a0bcfb,L2,reviewed implementation,internal/radar/observed_identity_test.go,13,reviewed-selector,TestSID004HistoricalProjectionIsUniqueAndDoesNotBorrowAuthority,False,SID-004
+MAP-225e8bc39f62,L2,go:internal,internal/radar/reviewflag_test.go,12,reviewed-selector,TestReviewFlagAutoMarkAndManualProtection,False,"REV-001,REV-002"
+MAP-85155fa0271d,L2,go:internal,internal/radar/reviewflag_test.go,69,reviewed-selector,TestReviewFlagTransitionsAndClearSemantics,False,"REV-001,REV-002"
+MAP-d70b21a76f3c,L2,go:internal,internal/radar/reviewflag_test.go,117,reviewed-selector,TestReviewFlagPruningAndJSONOverlay,False,"REV-001,REV-002"
 MAP-3ecc755d8e74,L2,go:internal,internal/relay/archive_test.go,13,reviewed-selector,TestRLH001_ArchiveStaleEligibilityAndLosslessColdFallback,False,RLH-001
 MAP-081f78baa59f,L2,reviewed implementation,internal/relay/inbox_test.go,30,reviewed-selector,TestRBL002InboxCoalescesConcurrentNoticesAndPreservesReceipts,False,RBL-002
 MAP-6010cd28478a,L2,reviewed implementation,internal/relay/inbox_test.go,95,reviewed-selector,TestRBL002FreshnessLegacyAndBoundedSourceWait,False,RBL-002
@@ -973,6 +979,7 @@ LEG-4d62a9043dc2,L2,Go core / CLI / server,internal/server/repeat_pairing_test.g
 LEG-26bb95b84a0e,L2,Go core / CLI / server,internal/server/repeat_pairing_test.go,104,Test,TestRepeatPairingExpiryAndRestart,False,legacy-not-retrospectively-reviewed
 MAP-9620b4543648,L2,reviewed implementation,internal/server/restore_test.go,11,reviewed-selector,TestRestoreOwnerContractNeverStartsOnRead,False,RSR-001
 MAP-348612dc54c3,L2,reviewed implementation,internal/server/restore_test.go,60,reviewed-selector,TestRestoreKnownFailureCodesStayDistinct,False,RSR-001
+MAP-12e176541ef2,L2,go:internal,internal/server/reviewflag_test.go,14,reviewed-selector,TestReviewFlagEndpointOwnerAndGuestBoundaries,False,REV-003
 LEG-2308573a9eca,L2,Go core / CLI / server,internal/server/rostersave_test.go,17,Test,TestTheRosterOnDiskNeverGoesBackwards,False,legacy-not-retrospectively-reviewed
 LEG-672531fc931d,L2,Go core / CLI / server,internal/server/rostersave_test.go,36,Test,TestAMintedCodeIsOnDiskBeforeItIsHandedOut,False,legacy-not-retrospectively-reviewed
 LEG-34f6134a00fa,L2,Go core / CLI / server,internal/server/routes_test.go,49,Test,TestTheOwnerSeesEveryRouteWithItsOwnAddress,False,legacy-not-retrospectively-reviewed
@@ -1167,6 +1174,8 @@ MAP-e73758978a96,L2,reviewed implementation,internal/server/web/hq-matter.test.c
 MAP-e4fdf4c72cbb,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,193,reviewed-selector,HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels,False,"HITL-007,HCS-005,CHO-002,SUH-002"
 MAP-7846cdca2bc9,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,244,reviewed-selector,CHO-002 Web hq-matter classifies external-held open matter with active execution participant as Following,False,"HITL-007,HCS-005,CHO-002,SUH-002"
 MAP-adca5e991fc5,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,296,reviewed-selector,SUH-002 Web renderMatterList collapsible On hold summary renders 14px SVG chevron,False,"HITL-007,HCS-005,CHO-002,SUH-002"
+MAP-343542ce44fa,L2,go:testdata,internal/server/web/reviewflag.test.cjs,110,reviewed-selector,Web radar places Needs review between Waiting and Working with no Idle duplicates and Clear all,False,REV-005
+MAP-7eaaea23d394,L2,go:testdata,internal/server/web/reviewflag.test.cjs,170,reviewed-selector,Web radar hides Needs review when empty and strips all review UI for guests,False,REV-005
 MAP-9ae55673f21a,L2,reviewed implementation,internal/server/web/session-header.test.cjs,21,reviewed-selector,WHS-001 canonical states,False,WHS-001
 MAP-b9a18ce7b270,L2,reviewed implementation,internal/server/web/session-header.test.cjs,37,reviewed-selector,WHS-001 unchanged polls,False,WHS-001
 MAP-f83b75552847,L2,reviewed implementation,internal/server/web/session-header.test.cjs,52,reviewed-selector,WHS-001 focused state,False,WHS-001
@@ -1282,6 +1291,10 @@ MAP-3a924ebce1a4,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectio
 MAP-364c27c2e2f5,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectionTests.swift,28,reviewed-selector,testDetectsDirectModeFromLegacySelfTunnelPlist,False,RLR-004
 MAP-6ecf4fb2c258,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectionTests.swift,38,reviewed-selector,testDetectsStandardLanAndOffModes,False,RLR-004
 MAP-9a1f99f206ec,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RestoreMenuActionTests.swift,5,reviewed-selector,testRestoreDispatchPolicyKeepsActualProgressPopoverVisible,False,RSR-008
+MAP-8cd6906fff9f,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,5,reviewed-selector,testAgentDecodingReviewFlagFieldsAndBackwardCompatibility,False,REV-005
+MAP-fe8a871af46a,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,37,reviewed-selector,testRadarSectionsPlaceNeedsReviewBetweenWaitingAndWorkingWithoutDuplicates,False,REV-005
+MAP-aa7f43301d8d,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,84,reviewed-selector,testNeedsReviewSectionDisappearsWhenEmpty,False,REV-005
+MAP-126775e71130,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,92,reviewed-selector,testReviewFlagRequestConstructionLocalAndRemote,False,REV-005
 MAP-fffefe900850,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift,29,reviewed-selector,testHRW011AttentionUsesActualConsumerWithoutWaitingAndRespectsGuards,False,"HRW-011,MSH-003"
 MAP-a968227ee19e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,7,reviewed-selector,testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct,False,"SCW-003,SSI-003"
 MAP-f5d04607e020,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,30,reviewed-selector,testSSI003BothLanguagesDescribeQueuedAndActiveInputTruthfully,False,"SCW-003,SSI-003"
@@ -1374,6 +1387,8 @@ MAP-83d7e8ba39c5,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,1002,re
 MAP-6e80021de7d9,L2,RN / mobile harness,mobileapp/src/api/client.test.ts,461,reviewed-selector,PSS-002 POSTs duration_sec and optional token to /api/push/snooze and reports unsupported on 404/405,False,"UR-002,RDR-004,KBS-005,MRU-003,MRU-004,R3H-002,PSS-002"
 MAP-31b87a6ca685,L2,reviewed implementation,mobileapp/src/api/restore.visibility.test.ts,3,reviewed-selector,RRV003 preserves optional first issue state and accepts old receipts,False,RRV-003
 MAP-514985ebd5bd,L2,reviewed implementation,mobileapp/src/api/restore.visibility.test.ts,8,reviewed-selector,RRV003 rejects malformed first issue state %p,False,RRV-003
+MAP-5b5c62353f4b,L2,mobile:jest,mobileapp/src/api/reviewflag.test.ts,12,reviewed-selector,toAgent decodes review flag fields and defaults cleanly when absent,False,REV-006
+MAP-4c489c05b643,L2,mobile:jest,mobileapp/src/api/reviewflag.test.ts,31,reviewed-selector,"setReviewFlag posts JSON payload and handles 200, legacy 404/405, and network errors cleanly",False,REV-006
 MAP-d269546f4a32,L2,reviewed implementation,mobileapp/src/api/sendDeadline.test.ts,10,reviewed-selector,MSD-004 bounds a hung %s and never retries or accepts a late answer,False,MSD-004
 MAP-b95d01602bb2,L2,reviewed implementation,mobileapp/src/api/sendDeadline.test.ts,29,reviewed-selector,"MSD-004 keeps exact receipts, legacy success and the server refusal",False,MSD-004
 MAP-c2a5d2e02192,L2,reviewed implementation,mobileapp/src/api/sendFailureCode.test.ts,6,reviewed-selector,SFR-003 keeps the optional known %s refusal,False,SFR-003
@@ -1705,6 +1720,10 @@ MAP-19a9941dbee1,L2,reviewed implementation,mobileapp/src/screens/RestoreSession
 MAP-157d7028a843,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.test.tsx,58,reviewed-selector,local persistence failure prevents POST; stale preview refresh discards only an explicitly refused request,False,RSR-007
 MAP-f59c85149c2b,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx,15,reviewed-selector,RRV003 shows timeout and original uncertainty in %s,False,"RRV-003,RRSO-005"
 MAP-30e2eca43fe2,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx,28,reviewed-selector,RRSO-005 renders launching and process-running labels in %s,False,"RRV-003,RRSO-005"
+MAP-f6a4976b554b,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,40,reviewed-selector,sections() places Needs review between Waiting and Working with no duplicates and hides for guests,False,REV-006
+MAP-4458ddb9668a,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,62,reviewed-selector,buildRowSheet exposes Mark as unread / Mark as read toggle for tmux panes,False,REV-006
+MAP-feb891a6e482,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,73,reviewed-selector,RadarPanel renders Needs review with Clear all in owner mode and hides it for guests,False,REV-006
+MAP-a52b29028dd6,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,135,reviewed-selector,"DetailView auto-clears auto unread panes on open, preserves manual flags, and toggles via header button",False,REV-006
 LEG-387d5b0c6c01,L2,RN / mobile harness,mobileapp/src/screens/ScanScreen.repeat.test.tsx,13,test.each(),scan window leaves controls reachable at %i × %i,True,legacy-not-retrospectively-reviewed
 LEG-1cb0f6c7d8ad,L2,RN / mobile harness,mobileapp/src/screens/ScanScreen.repeat.test.tsx,24,test,native camera callbacks emit once; cancel makes a queued frame inert,False,legacy-not-retrospectively-reviewed
 MAP-61d8afae7661,L2,reviewed implementation,mobileapp/src/screens/ScreenFocusPolling.test.tsx,117,reviewed-selector,"RadarPanel, DetailView, and HQView pass AbortSignal, pause polling on blur or background, and resume on focus",False,CPH-003

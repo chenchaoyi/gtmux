@@ -10,6 +10,20 @@ export function ReloadIcon({size = 18, color = '#fff'}: {size?: number; color?: 
   </Svg>;
 }
 
+export function BookmarkIcon({size = 16, color = '#06B6D4', filled = false}: {size?: number; color?: string; filled?: boolean}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? color : 'none'}>
+      <Path
+        d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"
+        stroke={color}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 export function InfoIcon({size = 20, color = '#fff'}: {size?: number; color?: string}) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={1.5} />

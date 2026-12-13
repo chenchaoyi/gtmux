@@ -1,0 +1,83 @@
+{
+  "id": "session-review-flag",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-13",
+    "decision": "Verify end-to-end session review flag storage, lifecycle, owner-only HTTP/SSE boundaries, CLI, macOS, Web, and Mobile surfaces",
+    "notes": "Covers approved product decisions 1A (dual-track auto+manual), 2A (auto_clear preserves manual; clear/clear_all clear both), 3A (dynamic Needs review section between Waiting and Working, hidden when empty, no duplicates in Idle), and 4 (strict human-side state with zero HQ wakes or push alerts, owner-only mutation, and guest payload stripping). Automated unit, HTTP, Swift, Node, and Jest tests run in isolated temp homes and mocked servers; real Ghostty/device visual inspection is outside unit test scope."
+  },
+  "cases": [
+    {
+      "id": "REV-001",
+      "layer": "L2",
+      "description": "Auto-mark on unattended non-supervisor working-to-idle turns, skipping attended panes, supervisor panes, and <3s blips, preserving manual flags, and pruning dead panes",
+      "setup": "Isolated temp HOME with synthetic tmux pane IDs, review-flags store under grouped layout, and hook/radar turn completion helpers.",
+      "action": "Invoke RecordTurnCompletion and hook Stop for unattended >=3s worker turns, <3s blips, attended panes, supervisor panes, existing manual flags, and dead-pane sweeps.",
+      "expected": "Only unattended non-supervisor turns >=3s write source=auto with marked_at (0600); existing manual flags are never downgraded to auto; invalid pane IDs are rejected; dead pane flags are pruned by ReadReviewFlags and state dead-pane reapers.",
+      "planned_files": [
+        "internal/radar/reviewflag_test.go",
+        "internal/hook/reviewflag_test.go"
+      ]
+    },
+    {
+      "id": "REV-002",
+      "layer": "L2",
+      "description": "Review flag state transitions and clear semantics (auto_clear vs clear vs clear_all vs mark, plus new prompt/working transitions)",
+      "setup": "Isolated temp HOME with auto-flagged and manual-flagged panes.",
+      "action": "Execute MarkReviewFlag, AutoClearReviewFlag, ClearReviewFlag, ClearAllReviewFlags, and hook UserPromptSubmit across auto and manual flags.",
+      "expected": "auto_clear and UserPromptSubmit clear auto flags only and preserve manual flags untouched; clear removes both auto and manual flags; mark sets manual; clear_all removes all host review flags.",
+      "planned_files": [
+        "internal/radar/reviewflag_test.go",
+        "internal/hook/reviewflag_test.go"
+      ]
+    },
+    {
+      "id": "REV-003",
+      "layer": "L2",
+      "description": "Owner-only POST /api/review-flag, guest 403 rejection, guest GET /api/agents field stripping, SSE revision bump, and zero HQ wake or push side effects",
+      "setup": "In-process gtmux Server with owner token, paired device token, scoped guest share token, mock AgentsJSON, SSE hub, and push/alert observers.",
+      "action": "POST mark/auto_clear/clear/clear_all as owner and guest; GET /api/agents as owner and guest; observe SSE events and push/alert hooks.",
+      "expected": "Owner POST succeeds (200 ok:true), mutates host flags, and bumps SSE agents revision with zero alerts/pushes/wakes; invalid methods/actions/panes return 405/400; guest POST returns 403 Forbidden; guest GET /api/agents strips needs_review, review_source, and review_at.",
+      "planned_files": [
+        "internal/server/reviewflag_test.go"
+      ]
+    },
+    {
+      "id": "REV-004",
+      "layer": "L2",
+      "description": "CLI gtmux agents review-flag flags (--unread, --mark-unread, --mark-read, --clear-all-unread) and focus/send auto-clear preserving manual flags",
+      "setup": "Isolated temp HOME with flagged panes and synthetic radar panes.",
+      "action": "Run CLI helpers for --mark-unread, --unread, --mark-read, --clear-all-unread, text output rendering, and focus/send auto-clear hooks.",
+      "expected": "CLI marks manual flags, filters unread rows, clears individual and all flags, renders unread markers in agentsTable, and auto-clears only auto flags on focus/send while preserving manual flags.",
+      "planned_files": [
+        "internal/app/reviewflag_test.go"
+      ]
+    },
+    {
+      "id": "REV-005",
+      "layer": "L2",
+      "description": "macOS menu bar and Web mirror dynamic Needs review section between Waiting and Working, no Idle duplicates, distinct auto/manual badges, Clear all, and Web guest hiding",
+      "setup": "macOS Swift Agent decoding/section grouping fixtures and Web app.js DOM/state tests with owner and guest scopes.",
+      "action": "Decode agents with and without review fields; compute section groups with waiting, working, flagged idle, unflagged idle, and empty review sets; test Web mark/clear/auto_clear/clear_all and guest rendering.",
+      "expected": "Needs review renders between Waiting and Working only when non-empty, lifts flagged idle panes sorted by review_at desc with zero duplicates in Idle, keeps waiting/working in place with badges, distinguishes auto dot vs manual bookmark, fires auto_clear on opening auto panes, and hides all review UI for Web guests.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift",
+        "internal/server/web/reviewflag.test.cjs"
+      ]
+    },
+    {
+      "id": "REV-006",
+      "layer": "L2",
+      "description": "Mobile (iPhone/iPad/Android) RadarPanel dynamic Needs review section, RowSheet and DetailScreen bookmark toggles, Detail auto_clear with 404/405 fallback, Clear all, and guest hiding",
+      "setup": "Jest + React Native renderer for RadarPanel, RowSheet, DetailScreen, and ApiClient with mock server responses including 200 and legacy 404/405.",
+      "action": "Render RadarPanel in owner and guest modes, press Clear all, open RowSheet toggle, mount DetailScreen for auto and manual unread panes, and invoke ApiClient.setReviewFlag against 200 and 404/405 endpoints.",
+      "expected": "Needs review appears between Waiting and Working only when non-empty in owner mode with zero duplicates in Idle; Clear all posts clear_all; RowSheet and DetailScreen toggle mark/clear; DetailScreen fires auto_clear only for auto unread panes; legacy 404/405 returns false cleanly without throwing; guest hides all review UI.",
+      "planned_files": [
+        "mobileapp/src/screens/ReviewFlag.test.tsx",
+        "mobileapp/src/api/reviewflag.test.ts"
+      ]
+    }
+  ],
+  "seal": "0e887024cf02e45e98b9a7bf8cffd9df4e1aa0b4d61568b6fe3d5a77f00a5387"
+}

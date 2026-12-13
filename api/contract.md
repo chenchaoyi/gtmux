@@ -114,6 +114,9 @@ focused or sent input.
 | `can_read_conversation` | bool? | Verified public history in this server's configured Codex or DSH home. Read-only; no input or consent grant. |
 | `follow` | object? | Verified native conversation policy: `hq`, `notify`, `knowledge` (booleans), `revision` (integer), optional `follow_since`/`knowledge_since` (Unix seconds) and `knowledge_revision` (learning-interval identity). Missing settings default to all false; old cores omit this field. Status-only external conversation rows do not count toward managed attention. |
 | `watched` | bool? | a user-promoted PLAIN pane (tiered-pane-control), not an agent; omitted for agents |
+| `needs_review` | bool? | human-side review/unread marker (`session-review-flag`); omitted when false and always stripped for guests |
+| `review_source` | string? | `"auto"` (unattended turn completion) or `"manual"` (user-pinned); stripped for guests |
+| `review_at` | int? | Unix epoch seconds when the review flag was set; stripped for guests |
 | `icon` | string? | identity-icon hint (`.app`/image path); omitted if none |
 | `activity_at` `since` | int? | epoch seconds (last activity / current-state start) |
 | `since_uncertain` | bool? | Explicitly unknown state duration. When true, omit elapsed text and do not borrow `activity_at`; absent/false retains legacy clock behavior. Also present on digest rows when applicable. |
@@ -151,6 +154,23 @@ metadata-only audit receipt. Conflicting saves retain the existing policy.
 Status: 400 malformed body/ID; 401 missing/invalid credential; 403 guest; 409 stale
 revision; 422 unverified ID or unavailable/ambiguous home; 500 failed write; 503 unavailable callback.
 Older servers return 404; clients must show an update instruction rather than pretend save.
+
+### `POST /api/review-flag` — update host review / unread flags (OWNER only)
+
+Full-scope callers (master token or paired devices) mutate per-pane human review flags
+stored under `review-flags/<pane>`. Guest share tokens receive `403 Forbidden`.
+
+Request JSON:
+`{"pane":"%12","action":"mark"|"clear"|"auto_clear"|"clear_all"}`
+
+- `mark`: sets `source: "manual"` on `pane` (persists across focus/open until explicitly cleared).
+- `clear`: removes any review flag (`auto` or `manual`) on `pane`.
+- `auto_clear`: removes only an `"auto"` flag on `pane` (never clears `"manual"`).
+- `clear_all`: removes all review flags on the host (`pane` may be omitted).
+
+Response: `200 {"ok":true}`. Mutations bump the SSE `agents` revision without emitting
+alerts, push notifications, or HQ wake events. Older servers return `404`/`405`; clients
+fall back cleanly without failing navigation.
 
 ### `GET /api/panes` — every tmux pane (tiered-pane-control)
 

@@ -21,7 +21,7 @@ import {buildPaneAskPrompt} from './hqPrompt';
 // What a phone is actually for here is unblocking: a session that is waiting wants an
 // answer, and every session sometimes wants "carry on" or "stop". Those are one tap away
 // now instead of two screens.
-export type SheetActionKey = 'reply' | 'continue' | 'stop' | 'ask-hq' | 'diff' | 'jump' | 'follow';
+export type SheetActionKey = 'reply' | 'continue' | 'stop' | 'ask-hq' | 'diff' | 'jump' | 'follow' | 'review';
 
 export type SheetGroup = 'answer' | 'go' | 'drive' | 'look';
 
@@ -74,7 +74,7 @@ export function askHQPromptForPane(paneId: string, lang: Lang): string {
   return buildPaneAskPrompt({paneID: paneId, zh: lang === 'zh'});
 }
 
-export function buildRowSheet(a: Agent, lang: Lang, nowSecs: number): RowSheetModel {
+export function buildRowSheet(a: Agent, lang: Lang, nowSecs: number, opts?: {allowReview?: boolean}): RowSheetModel {
   const zh = lang === 'zh';
   const native = a.source === 'native';
   const watched = !!a.watched;
@@ -167,7 +167,19 @@ export function buildRowSheet(a: Agent, lang: Lang, nowSecs: number): RowSheetMo
     });
   }
 
-  // LOOK — read-only, last.
+  // LOOK — read-only & human review state, last.
+  if (opts?.allowReview && !native && a.pane_id) {
+    actions.push({
+      key: 'review',
+      group: 'look',
+      title: a.needs_review
+        ? (zh ? '标为已看' : 'Mark as read')
+        : (zh ? '标为待回看' : 'Mark as unread'),
+      sub: a.needs_review
+        ? (zh ? '清除此会话的待回看标记' : 'Clear the review marker on this session')
+        : (zh ? '手动钉住待回看，打开会话不会自动清除' : 'Pin for later review (persists across open)'),
+    });
+  }
   if (a.branch && !native) {
     actions.push({
       key: 'diff',

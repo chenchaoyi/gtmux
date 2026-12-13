@@ -110,7 +110,8 @@ export interface Section {
 // stable, since an idle agent's `since` is frozen at its last activity); every
 // other section is by `primary` case-insensitively. Mirrors the server's sortPanes
 // + AgentStore.sections so all surfaces agree.
-export function sections(agents: Agent[]): Section[] {
+export function sections(agents: Agent[], opts?: {owner?: boolean}): Section[] {
+  const showReview = opts?.owner !== false;
   const out: Section[] = [];
   // ERRORED first among the non-waiting sections: a session that stopped on a failure
   // needs a person, and it will do nothing further until one arrives. It is NOT folded
@@ -121,6 +122,16 @@ export function sections(agents: Agent[]): Section[] {
       a.role !== 'supervisor' && !a.watched && !statusOnlyDesktop(a))
     .sort((l, r) => (r.since ?? 0) - (l.since ?? 0));
 
+  const needsReview = showReview
+    ? agents
+        .filter(a => sectionStatus(a.status) === 'idle' && !(a.status === 'idle' && a.error) &&
+          !!a.needs_review && a.source !== 'native' && a.role !== 'supervisor' && !a.watched && !statusOnlyDesktop(a))
+        .sort((l, r) => {
+          const diff = (r.review_at ?? r.since ?? 0) - (l.review_at ?? l.since ?? 0);
+          return diff !== 0 ? diff : (r.since ?? 0) - (l.since ?? 0);
+        })
+    : [];
+
   for (const st of SECTION_ORDER) {
     // Native (non-tmux) sessions and WATCHED plain panes are their own trailing
     // categories, not mixed in; the supervisor (role) renders as the HQ card above the
@@ -128,8 +139,10 @@ export function sections(agents: Agent[]): Section[] {
     // 'running' on decode), so without this it would fall into the RUNNING bucket
     // instead of its own "Watched / 关注" section (mirrors the menu-bar).
     const rows = agents
-      // An ERRORED idle session is pulled out below — it is not "finished".
+      // An ERRORED idle session is pulled out above, and flagged idle/running sessions
+      // are lifted into Needs review in owner mode so no pane appears twice.
       .filter(a => sectionStatus(a.status) === st && !(a.status === 'idle' && a.error) &&
+        !(st === 'idle' && showReview && a.needs_review) &&
         a.source !== 'native' && a.role !== 'supervisor' && !a.watched && !statusOnlyDesktop(a))
       .sort((l, r) =>
         st === 'idle'
@@ -138,7 +151,10 @@ export function sections(agents: Agent[]): Section[] {
       );
     if (rows.length) out.push({status: st, agents: rows});
     // Right after "needs you", before "working".
-    if (st === 'waiting' && errored.length) out.push({status: 'errored', agents: errored});
+    if (st === 'waiting') {
+      if (errored.length) out.push({status: 'errored', agents: errored});
+      if (needsReview.length) out.push({status: 'needs_review', agents: needsReview});
+    }
   }
   // "Watched": user-pinned PLAIN panes (tiered-pane-control) — a distinct section, no
   // agent status. Placed above natives (your own pinned tmux panes are nearer than

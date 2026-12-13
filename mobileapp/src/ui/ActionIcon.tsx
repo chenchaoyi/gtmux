@@ -12,7 +12,7 @@ import React from 'react';
 import Svg, {Circle, Path, Rect} from 'react-native-svg';
 import {SIcon} from './SettingsIcons';
 
-export type ActionIconName = 'reply' | 'continue' | 'stop' | 'ask-hq' | 'diff' | 'jump';
+export type ActionIconName = 'reply' | 'continue' | 'stop' | 'ask-hq' | 'diff' | 'jump' | 'review';
 
 export function ActionIcon({name, color, size = 20}: {name: ActionIconName; color: string; size?: number}) {
   if (name === 'diff') return <SIcon name="diff" size={size} color={color} />;
@@ -42,6 +42,9 @@ export function ActionIcon({name, color, size = 20}: {name: ActionIconName; colo
           <Path d="M18.5 5.5 11 13" {...stroke} />
           <Path d="M18 14v3.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 17.5v-10A1.5 1.5 0 0 1 6.5 6H10" {...stroke} />
         </>
+      )}
+      {name === 'review' && (
+        <Path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" {...stroke} />
       )}
     </Svg>
   );

@@ -11,7 +11,7 @@
   // says how an idle turn ENDED. It sits right after "needs you" because a session stopped
   // on a failure needs a person — but NOT inside it, because that section means an agent is
   // asking something you can answer, and an error is not a question.
-  var ORDER = ['waiting', 'errored', 'working', 'idle'];
+  var ORDER = ['waiting', 'errored', 'needs_review', 'working', 'idle'];
   // A quiet presentation group does not rewrite lifecycle evidence on the row.
   function sectionStatus(status) { return status === 'waiting' || status === 'working' ? status : 'idle'; }
   var LABEL; // the section and status words, in the reader's language: set beside T below
@@ -519,7 +519,7 @@
   var ZH = resolveZH(langPref);
   function T(en, zh) { return ZH ? zh : en; }
   function refreshLabels() {
-    LABEL = {waiting: T('needs attention', '待处理'), errored: T('errored', '出错'), working: T('working', '运行中'), idle: T('idle', '空闲'), running: T('idle', '空闲')};
+    LABEL = {waiting: T('needs attention', '待处理'), errored: T('errored', '出错'), needs_review: T('Needs review', '待回看'), working: T('working', '运行中'), idle: T('idle', '空闲'), running: T('idle', '空闲')};
   }
   refreshLabels();
 
@@ -1077,7 +1077,55 @@
   }
 
   var collapsedSections = new Set();
-  try { JSON.parse(lsGet('gtmux.collapsedSections', '[]')).forEach(function (key) { if (['hq', 'waiting', 'errored', 'working', 'idle', 'native', 'external'].includes(key)) collapsedSections.add(key); }); } catch (e) {}
+  try { JSON.parse(lsGet('gtmux.collapsedSections', '[]')).forEach(function (key) { if (['hq', 'waiting', 'errored', 'needs_review', 'working', 'idle', 'native', 'external'].includes(key)) collapsedSections.add(key); }); } catch (e) {}
+  function canUseReviewFlags() { return isOwnerScope(); }
+  function postReviewFlag(pane, action) {
+    if (!canUseReviewFlags()) return Promise.resolve(false);
+    var body = pane ? {pane: pane, action: action} : {action: action};
+    return api('/api/review-flag', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    }).then(function (r) {
+      if (!r || !r.ok) return false;
+      lastSig = ''; lastTreeSig = '';
+      if (typeof pollRadar === 'function' && $('radar') && !$('radar').hidden) pollRadar();
+      if (typeof pollWB === 'function' && $('workbench') && !$('workbench').hidden) pollWB();
+      return true;
+    }).catch(function () { return false; });
+  }
+  function reviewBadgeEl(a) {
+    if (!canUseReviewFlags() || !a || !a.needs_review) return null;
+    if (a.review_source === 'manual') {
+      var bm = el('span', 'review-badge manual');
+      bm.innerHTML = uiIcon('bookmark');
+      bm.title = T('Marked for review', '已手动标为待回看');
+      bm.setAttribute('aria-label', bm.title);
+      return bm;
+    }
+    var dot = el('span', 'review-badge auto');
+    dot.title = T('Finished while away', '后台完成待回看');
+    dot.setAttribute('aria-hidden', 'true');
+    return dot;
+  }
+  function reviewToggleBtn(a) {
+    if (!canUseReviewFlags() || !a || !hasPane(a)) return null;
+    var btn = el('button', 'review-toggle-btn' + (a.needs_review ? ' is-flagged' : ''));
+    btn.type = 'button';
+    btn.dataset.reviewToggle = a.pane_id;
+    var label = a.needs_review ? T('Mark as read', '标为已看') : T('Mark as unread', '标为待回看');
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', String(!!a.needs_review));
+    btn.innerHTML = uiIcon('bookmark');
+    btn.onclick = function (e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (e && e.preventDefault) e.preventDefault();
+      var nextAction = a.needs_review ? 'clear' : 'mark';
+      postReviewFlag(a.pane_id, nextAction);
+    };
+    return btn;
+  }
   function rowSummary(a, node) {
     var message = a.error && a.error_text || a.bg && a.bg_text || '';
     node.textContent = message || secondary(a); node.title = node.textContent;
@@ -1098,7 +1146,24 @@
       try { localStorage.setItem('gtmux.collapsedSections', JSON.stringify(Array.from(collapsedSections))); } catch (e) {}
       sync(); lastSig = ''; lastTreeSig = ''; // Other entry point must pick up the same preference on its next poll.
     };
-    sync(); section.appendChild(button); section.appendChild(body); root.appendChild(section); return body;
+    sync();
+    if (key === 'needs_review' && canUseReviewFlags()) {
+      var headWrap = el('div', 'section-head-wrap needs_review');
+      headWrap.appendChild(button);
+      var clearBtn = el('button', 'review-clear-all', T('Clear all', '全部已看'));
+      clearBtn.type = 'button';
+      clearBtn.dataset.action = 'clear-all-review';
+      clearBtn.setAttribute('aria-label', T('Clear all review flags', '清除全部待回看标记'));
+      clearBtn.onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        postReviewFlag(null, 'clear_all');
+      };
+      headWrap.appendChild(clearBtn);
+      section.appendChild(headWrap);
+    } else {
+      section.appendChild(button);
+    }
+    section.appendChild(body); root.appendChild(section); return body;
   }
 
   // ---- radar ------------------------------------------------------------
@@ -1110,7 +1175,11 @@
     var av = avatarEl(a, 0, true);
 
     var text = document.createElement('div'); text.className = 'text';
-    var p = document.createElement('div'); p.className = 'primary'; p.textContent = primary(a);
+    var p = document.createElement('div'); p.className = 'primary';
+    var pLabel = el('span', 'primary-label', primary(a));
+    p.appendChild(pLabel);
+    var rb = reviewBadgeEl(a);
+    if (rb) p.appendChild(rb);
     var s = document.createElement('div'); s.className = 'secondary'; s.textContent = secondary(a);
     rowSummary(a, s);
     text.appendChild(p); text.appendChild(s);
@@ -1120,6 +1189,8 @@
     var t = a.since_uncertain === true ? '' : relTime(a.since || (a.status !== 'idle' ? a.activity_at : 0));
     if (t) { var tm = document.createElement('span'); tm.className = 'time'; tm.textContent = t; right.appendChild(tm); }
     var ag = document.createElement('span'); ag.className = 'agent'; ag.textContent = a.agent || ''; ag.hidden = isNative(a); right.appendChild(ag);
+    var rt = reviewToggleBtn(a);
+    if (rt) right.appendChild(rt);
     // Native (non-tmux) agents are SENSED read-only: no pane to open → a "native" tag
     // instead of the chevron, and no click target (mirrors the app/menu-bar).
     if (isNative(a)) {
@@ -1138,12 +1209,13 @@
 
   function renderRadar(agents) {
     // only repaint when something actually changed (avoids list flicker every poll)
-    var sig = JSON.stringify(agents.map(function (a) { return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.activity_at, a.status, a.task, a.since, a.since_uncertain, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.bg_items, a.queued_prompts]; }));
+    var owner = canUseReviewFlags();
+    var sig = JSON.stringify([owner, agents.map(function (a) { return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.activity_at, a.status, a.task, a.since, a.since_uncertain, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.bg_items, a.queued_prompts, a.needs_review, a.review_source, a.review_at]; })]);
     if (sig === lastSig) return;
     lastSig = sig;
     // tmux agents bucket by status; native (non-tmux) agents are SENSED read-only, so
     // they get their own "Elsewhere" section at the end (mirrors the app / menu-bar).
-    var by = {waiting: [], errored: [], working: [], idle: []};
+    var by = {waiting: [], errored: [], needs_review: [], working: [], idle: []};
     var natives = [], desktops = [], supervisors = [];
     agents.forEach(function (a) {
       if (a.role === 'supervisor') { supervisors.push(a); return; }
@@ -1151,8 +1223,11 @@
       // An idle turn that ended on a failure is not "finished" — it was sitting under a
       // green tick among the completed ones.
       if (a.status === 'idle' && a.error) { by.errored.push(a); return; }
-      by[sectionStatus(a.status)].push(a);
+      var st = sectionStatus(a.status);
+      if (st === 'idle' && owner && a.needs_review) { by.needs_review.push(a); return; }
+      by[st].push(a);
     });
+    by.needs_review.sort(function (x, y) { return (y.review_at || 0) - (x.review_at || 0); });
     var root = $('radar'); root.innerHTML = '';
     function section(key, label, list) {
       if (!list.length) return;
@@ -3759,6 +3834,9 @@
     curPane = a.pane_id; curAgent = a; paneMode = a.agent ? (initialMode || preferredPaneMode) : 'term'; $('bar').hidden = false; $('back').hidden = false; $('mode').hidden = !a.agent; $('gear').hidden = false; $('panes-btn').hidden = true; if ($('kb-btn')) $('kb-btn').hidden = true;
     $('title').textContent = primary(a); $('sub').textContent = (a.agent ? a.agent + ' · ' : '') + secondary(a);
     clearInterval(radarTimer); radarTimer = null;
+    if (canUseReviewFlags() && a.needs_review && a.review_source === 'auto') {
+      postReviewFlag(a.pane_id, 'auto_clear');
+    }
     applyMode();
   }
   // applyMode shows the active pane tab and (re)starts ONLY that tab's poll loop.
@@ -7939,7 +8017,7 @@
       ZH,
       Array.from(collapsedSections).sort(),
       agents.map(function (a) {
-        return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.status, a.task, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.bg_items, a.queued_prompts];
+        return [a.pane_id, a.source, a.session_id, a.home_id, a.current_client, a.observed_conversation, a.launch_host, a.client, a.follow, a.project, a.terminal, a.session, a.loc, a.agent, a.role, a.status, a.task, a.icon, a.error, a.error_text, a.bg, a.bg_count, a.bg_text, a.bg_items, a.queued_prompts, a.needs_review, a.review_source, a.review_at];
       }),
     ]);
     if (treeSig === lastTreeSig && root.children.length > 0) return;
@@ -7949,19 +8027,19 @@
       focusedSection = focused && focused.dataset && focused.dataset.section,
       focusedHQHub = !!(focused && focused.getAttribute && focused.getAttribute('data-testid') === 'hq-hub-btn');
     var match = function (a) { return !q || (primary(a) + ' ' + (a.agent || '') + ' ' + (a.session || '') + ' ' + (a.pane_id || '')).toLowerCase().indexOf(q) !== -1; };
-    // Every section in ORDER needs its own bucket. `errored` had none, so the loop
-    // below read `undefined.length` on its pass and threw: the rail rendered the first
-    // group and stopped, and the failure also fell through to the poll's catch, which
-    // parked the connection dot on "reconnecting" while the board kept updating.
-    var by = {waiting: [], errored: [], working: [], idle: []}, natives = [], supervisors = [];
+    var owner = canUseReviewFlags();
+    var by = {waiting: [], errored: [], needs_review: [], working: [], idle: []}, natives = [], supervisors = [];
     agents.forEach(function (a) {
       if (!match(a)) return;
       if (isHQPane(a)) { supervisors.push(a); return; }
       if (!hasPane(a)) { natives.push(a); return; }
       // Same rule as the radar: an idle turn that ended on a failure is not finished.
       if (a.status === 'idle' && a.error) { by.errored.push(a); return; }
-      by[sectionStatus(a.status)].push(a);
+      var st = sectionStatus(a.status);
+      if (st === 'idle' && owner && a.needs_review) { by.needs_review.push(a); return; }
+      by[st].push(a);
     });
+    by.needs_review.sort(function (x, y) { return (y.review_at || 0) - (x.review_at || 0); });
     root.innerHTML = '';
     if (supervisors.length) {
       var hq = rosterSection(root, 'hq', T('Headquarters', 'HQ'), supervisors.length, true, 'tree-hq');
@@ -8005,11 +8083,16 @@
     row.draggable = !!tileKey(a);
     row.appendChild(avatarEl(a, 24, true));
     var tx = document.createElement('div'); tx.className = 'tr-text';
-    var nm = document.createElement('div'); nm.className = 'tr-name'; nm.textContent = primary(a);
+    var nm = document.createElement('div'); nm.className = 'tr-name';
+    nm.appendChild(el('span', 'tr-name-label', primary(a)));
+    var trb = reviewBadgeEl(a);
+    if (trb) nm.appendChild(trb);
     var sb = document.createElement('div'); sb.className = 'tr-sub'; sb.textContent = secondary(a);
     rowSummary(a, sb);
     tx.appendChild(nm); tx.appendChild(sb); row.appendChild(tx);
     if (!hasPane(a)) { row.classList.add('native'); if(!readableConversation(a)) return row; }
+    var trToggle = reviewToggleBtn(a);
+    if (trToggle) row.appendChild(trToggle);
     var g = document.createElement('span'); g.className = 'tr-grip'; g.innerHTML = uiIcon('grip'); row.appendChild(g);
     row.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/pane', tileKey(a)); e.dataTransfer.effectAllowed = 'copy'; });
     row.ondblclick = function () { addTile(a); };
@@ -8093,6 +8176,9 @@
   }
   function addTile(a, pos) {
     if (!tileKey(a)) return null;
+    if (canUseReviewFlags() && hasPane(a) && a.needs_review && a.review_source === 'auto') {
+      postReviewFlag(a.pane_id, 'auto_clear');
+    }
     var existing = null; WB.tiles.forEach(function (t) { if (t.id === tileKey(a)) existing = t; });
     if (existing) { existing.el.style.zIndex = ++zTop; return existing; }
     var board = $('board');

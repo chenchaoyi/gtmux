@@ -1611,6 +1611,15 @@
       "TestSavedCodexRestoreRecordIsNotLiveAuthority"
     ]
   },
+  "internal/app/reviewflag_test.go": {
+    "cases": [
+      "REV-004"
+    ],
+    "selectors": [
+      "TestCLIAgentsReviewFlagCommandsAndTable",
+      "TestServeReviewFlagSamplerLifecycle"
+    ]
+  },
   "internal/app/route_test.go": {
     "cases": [
       "MER-002"
@@ -2754,6 +2763,15 @@
     "selectors": [
       "TestAgyPromptlessSubagentCannotStealPane",
       "TestPBI002_CrossAgentTakeoverAndLauncherIsolation"
+    ]
+  },
+  "internal/hook/reviewflag_test.go": {
+    "cases": [
+      "REV-001",
+      "REV-002"
+    ],
+    "selectors": [
+      "TestHookReviewFlagLifecycle"
     ]
   },
   "internal/hook/turn_error_test.go": {
@@ -5278,6 +5296,17 @@
       "TestMDX002_ResourceHistoryRingBoundedAndThrottled"
     ]
   },
+  "internal/radar/reviewflag_test.go": {
+    "cases": [
+      "REV-001",
+      "REV-002"
+    ],
+    "selectors": [
+      "TestReviewFlagAutoMarkAndManualProtection",
+      "TestReviewFlagTransitionsAndClearSemantics",
+      "TestReviewFlagPruningAndJSONOverlay"
+    ]
+  },
   "internal/radar/stuck_test.go": {
     "cases": [
       "PBT-002"
@@ -6060,6 +6089,14 @@
       "TestRestoreKnownFailureCodesStayDistinct"
     ]
   },
+  "internal/server/reviewflag_test.go": {
+    "cases": [
+      "REV-003"
+    ],
+    "selectors": [
+      "TestReviewFlagEndpointOwnerAndGuestBoundaries"
+    ]
+  },
   "internal/server/send_failure_code_test.go": {
     "cases": [
       "SFR-002"
@@ -6466,6 +6503,15 @@
       "R1WM-005 Session Tools preserves dedup & skips hidden polls, pollConversation skips hidden polls, and KB errors stay visible",
       "R1WM-006 offline/read-only HQ keeps workspace open with notice, applyLanguagePref refreshes views, and remote dialogs use forms + DELETE errors",
       "R1WM-007 UI Craft §1 and §2 SVG disclosure chevrons, no raw Unicode › pseudo-elements, and 44px mobile tab targets"
+    ]
+  },
+  "internal/server/web/reviewflag.test.cjs": {
+    "cases": [
+      "REV-005"
+    ],
+    "selectors": [
+      "Web radar places Needs review between Waiting and Working with no Idle duplicates and Clear all",
+      "Web radar hides Needs review when empty and strips all review UI for guests"
     ]
   },
   "internal/server/web/session-header.test.cjs": {
@@ -7682,6 +7728,17 @@
       "testRestoreDispatchPolicyKeepsActualProgressPopoverVisible"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift": {
+    "cases": [
+      "REV-005"
+    ],
+    "selectors": [
+      "testAgentDecodingReviewFlagFieldsAndBackwardCompatibility",
+      "testRadarSectionsPlaceNeedsReviewBetweenWaitingAndWorkingWithoutDuplicates",
+      "testNeedsReviewSectionDisappearsWhenEmpty",
+      "testReviewFlagRequestConstructionLocalAndRemote"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift": {
     "cases": [
       "HRW-011",
@@ -8625,6 +8682,15 @@
     "selectors": [
       "RRV003 preserves optional first issue state and accepts old receipts",
       "RRV003 rejects malformed first issue state %p"
+    ]
+  },
+  "mobileapp/src/api/reviewflag.test.ts": {
+    "cases": [
+      "REV-006"
+    ],
+    "selectors": [
+      "toAgent decodes review flag fields and defaults cleanly when absent",
+      "setReviewFlag posts JSON payload and handles 200, legacy 404/405, and network errors cleanly"
     ]
   },
   "mobileapp/src/api/sendDeadline.test.ts": {
@@ -9610,6 +9676,17 @@
     "selectors": [
       "RRV003 shows timeout and original uncertainty in %s",
       "RRSO-005 renders launching and process-running labels in %s"
+    ]
+  },
+  "mobileapp/src/screens/ReviewFlag.test.tsx": {
+    "cases": [
+      "REV-006"
+    ],
+    "selectors": [
+      "sections() places Needs review between Waiting and Working with no duplicates and hides for guests",
+      "buildRowSheet exposes Mark as unread / Mark as read toggle for tmux panes",
+      "RadarPanel renders Needs review with Clear all in owner mode and hides it for guests",
+      "DetailView auto-clears auto unread panes on open, preserves manual flags, and toggles via header button"
     ]
   },
   "mobileapp/src/screens/ScreenFocusPolling.test.tsx": {

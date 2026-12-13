@@ -235,6 +235,10 @@ struct Agent: Identifiable, Equatable {
     // coding agent — no agent status. Rendered in its OWN "watched" section below the
     // agent sections, visually distinct. false = a normal agent.
     var watched = false
+    // Human-side cross-surface review/unread state (session-review-flag).
+    var needsReview = false
+    var reviewSource: String? = nil
+    var reviewAt: Int? = nil
 
     var id: String {
         if !paneID.isEmpty { return paneID }
@@ -326,6 +330,9 @@ extension Agent: Decodable {
         bgItems = (try? c.decode([BackgroundItem].self, forKey: .bgItems)) ?? []
         detached = b(.detached)
         watched = b(.watched)
+        needsReview = b(.needsReview)
+        reviewSource = try? c.decode(String.self, forKey: .reviewSource)
+        reviewAt = try? c.decode(Int.self, forKey: .reviewAt)
     }
     enum CodingKeys: String, CodingKey {
         case observedConversation = "observed_conversation"
@@ -343,6 +350,9 @@ extension Agent: Decodable {
         case bgCount = "bg_count"
         case bgText = "bg_text"
         case bgItems = "bg_items"
+        case needsReview = "needs_review"
+        case reviewSource = "review_source"
+        case reviewAt = "review_at"
     }
 }
 
@@ -535,6 +545,76 @@ final class AgentStore: ObservableObject {
             }
         }
         return out
+    }
+
+    struct RadarSection: Equatable {
+        let status: Status
+        let errored: Bool
+        let needsReview: Bool
+        let agents: [Agent]
+    }
+
+    /// Groups tmux worker agents into Waiting -> Errored -> Needs review -> Working -> Idle,
+    /// lifting flagged idle/running panes out of Idle (sorted by reviewAt desc) so no pane
+    /// appears twice and Needs review disappears when empty.
+    func radarSections(query: String) -> [RadarSection] {
+        Self.groupRadarSections(agents, query: query)
+    }
+
+    static func groupRadarSections(_ agents: [Agent], query: String = "") -> [RadarSection] {
+        let eligible = agents.filter { !$0.isNative && !$0.isSupervisor && !$0.watched && matchesFilter($0, query) }
+        var out: [RadarSection] = []
+
+        let waiting = eligible
+            .filter { $0.state.section == .waiting }
+            .sorted { $0.primary.localizedCaseInsensitiveCompare($1.primary) == .orderedAscending }
+        if !waiting.isEmpty {
+            out.append(RadarSection(status: .waiting, errored: false, needsReview: false, agents: waiting))
+        }
+
+        let errored = eligible
+            .filter { $0.errored && $0.state == .idle }
+            .sorted { $0.since > $1.since }
+        if !errored.isEmpty {
+            out.append(RadarSection(status: .idle, errored: true, needsReview: false, agents: errored))
+        }
+
+        let review = eligible
+            .filter { $0.state.section == .idle && !$0.errored && $0.needsReview }
+            .sorted {
+                let a = $0.reviewAt ?? $0.since
+                let b = $1.reviewAt ?? $1.since
+                if a != b { return a > b }
+                return $0.since > $1.since
+            }
+        if !review.isEmpty {
+            out.append(RadarSection(status: .idle, errored: false, needsReview: true, agents: review))
+        }
+
+        let working = eligible
+            .filter { $0.state.section == .working }
+            .sorted { $0.primary.localizedCaseInsensitiveCompare($1.primary) == .orderedAscending }
+        if !working.isEmpty {
+            out.append(RadarSection(status: .working, errored: false, needsReview: false, agents: working))
+        }
+
+        let idle = eligible
+            .filter { $0.state.section == .idle && !$0.errored && !$0.needsReview }
+            .sorted { $0.since > $1.since }
+        if !idle.isEmpty {
+            out.append(RadarSection(status: .idle, errored: false, needsReview: false, agents: idle))
+        }
+
+        return out
+    }
+
+    private static func matchesFilter(_ a: Agent, _ q: String) -> Bool {
+        let q = q.trimmingCharacters(in: .whitespacesAndNewlines)
+        if q.isEmpty { return true }
+        let hay = [a.session, a.loc, a.agent, a.task, a.paneID, a.project, a.terminal, a.tab, a.errorText, a.bgText]
+            .joined(separator: " ")
+            .lowercased()
+        return q.lowercased().split(separator: " ").allSatisfy { hay.contains($0) }
     }
 
     /// The live supervisor (中控) session, if any — rendered as the HQ card above

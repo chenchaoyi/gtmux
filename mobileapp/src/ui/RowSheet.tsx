@@ -42,6 +42,7 @@ export function RowSheet({
   onAct,
   loadOptions,
   onFollow,
+  onToggleReview,
 }: {
   agent: Agent | null;
   pal: Palette;
@@ -51,6 +52,7 @@ export function RowSheet({
   onDiff: (a: Agent) => void;
   onAct: (a: Agent, act: {kind: 'option' | 'continue' | 'stop' | 'ask-hq'; n?: number}) => void;
   onFollow?: (a: Agent) => void;
+  onToggleReview?: (a: Agent) => void;
   loadOptions?: (a: Agent) => Promise<ReplyOption[]>;
 }) {
   const [leavingForFollow, setLeavingForFollow] = React.useState(false);
@@ -97,12 +99,12 @@ export function RowSheet({
 
   if (!agent) return null;
 
-  const m = buildRowSheet(agent, lang, Math.floor(Date.now() / 1000));
+  const m = buildRowSheet(agent, lang, Math.floor(Date.now() / 1000), {allowReview: !!onToggleReview});
   if (!onJump) m.actions = m.actions.filter(a => a.key !== 'jump');
   if (!onFollow) m.actions = m.actions.filter(a => a.key !== 'follow');
   const accent = agent.error ? ERRORED_COLOR : StatusColor[agent.status] ?? pal.fg3;
   const icons: Record<SheetActionKey, ActionIconName> = {
-    follow: 'ask-hq', reply: 'reply', continue: 'continue', stop: 'stop', 'ask-hq': 'ask-hq', diff: 'diff', jump: 'jump',
+    follow: 'ask-hq', reply: 'reply', continue: 'continue', stop: 'stop', 'ask-hq': 'ask-hq', diff: 'diff', jump: 'jump', review: 'review',
   };
 
   const run = (key: SheetActionKey) => {
@@ -116,6 +118,7 @@ export function RowSheet({
     onClose();
     if (key === 'jump') onJump?.(agent);
     else if (key === 'diff') onDiff(agent);
+    else if (key === 'review') onToggleReview?.(agent);
     else if (key === 'reply') onAct(agent, {kind: 'option'});
     else if (key === 'continue') onAct(agent, {kind: 'continue'});
     else if (key === 'stop') onAct(agent, {kind: 'stop'});

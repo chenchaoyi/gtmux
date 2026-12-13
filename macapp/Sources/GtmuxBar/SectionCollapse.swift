@@ -15,17 +15,25 @@ final class SectionCollapse: ObservableObject {
         collapsed = Set(raw.split(separator: ",").map(String.init))
     }
 
-    /// The errored section folds on its OWN key: folding "finished" must not take the
-    /// failures with it, which is what a shared key would do (both are idle sessions).
-    private func key(_ s: Status, errored: Bool) -> String { errored ? "errored" : s.rawValue }
+    /// The errored and needs-review sections fold on their own keys so folding Idle
+    /// never hides errored or unreviewed sessions.
+    private func key(_ s: Status, errored: Bool, needsReview: Bool) -> String {
+        if errored { return "errored" }
+        if needsReview { return "needs_review" }
+        return s.rawValue
+    }
 
-    func isCollapsed(_ s: Status, errored: Bool = false) -> Bool { collapsed.contains(key(s, errored: errored)) }
+    func isCollapsed(_ s: Status, errored: Bool = false, needsReview: Bool = false) -> Bool {
+        collapsed.contains(key(s, errored: errored, needsReview: needsReview))
+    }
 
     enum ExternalGroup: String { case elsewhere, external }
     func isCollapsed(_ group: ExternalGroup) -> Bool { collapsed.contains(group.rawValue) }
     func toggle(_ group: ExternalGroup) { toggleKey(group.rawValue) }
 
-    func toggle(_ s: Status, errored: Bool = false) { toggleKey(key(s, errored: errored)) }
+    func toggle(_ s: Status, errored: Bool = false, needsReview: Bool = false) {
+        toggleKey(key(s, errored: errored, needsReview: needsReview))
+    }
 
     private func toggleKey(_ k: String) {
         if collapsed.contains(k) { collapsed.remove(k) } else { collapsed.insert(k) }

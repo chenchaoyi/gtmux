@@ -1183,11 +1183,13 @@ func Run(stdin io.Reader, args []string) int {
 	priorWaitKind := ""
 	hadWaiting := false
 	turnStart := int64(0) // the active marker's mtime = turn start (for the done wake's duration)
+	var turnStartTime time.Time
 	if pane != "" {
 		priorWaitKind = state.ReadMarker(state.WaitingPath(pane))
 		hadWaiting = state.Exists(state.WaitingPath(pane))
 		if fi, err := os.Stat(state.ActivePath(pane)); err == nil {
-			turnStart = fi.ModTime().Unix()
+			turnStartTime = fi.ModTime()
+			turnStart = turnStartTime.Unix()
 		}
 	}
 	// A SessionStart (or any event) from the session that owns the in-flight turn is
@@ -1257,6 +1259,7 @@ func Run(stdin io.Reader, args []string) int {
 		if event == "SessionEnd" || (event == "SessionStart" && !sameSessionTurn) {
 			state.Remove(state.UsageWarnPath(pane))
 		}
+		applyReviewFlagForHook(event, pane, activePresent, turnStartTime)
 	}
 	// Don't re-notify a Waiting already flagged with the same kind — a generic
 	// agent's PreToolUse can re-fire while you're still deciding.

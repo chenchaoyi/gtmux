@@ -479,6 +479,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/share/link", s.auth(http.HandlerFunc(s.handleShareLink)))     // full: re-copy a link's URL
 	mux.Handle("/api/share/code", s.auth(http.HandlerFunc(s.handleShareCode)))     // full: a link's short code
 	mux.Handle("/api/agents", s.auth(http.HandlerFunc(s.handleAgents)))
+	mux.Handle("/api/review-flag", s.auth(http.HandlerFunc(s.handleReviewFlag)))
 	mux.Handle("/api/panes", s.auth(http.HandlerFunc(s.handlePanes)))
 	mux.Handle("/api/digest", s.auth(http.HandlerFunc(s.handleDigest)))
 	mux.Handle("/api/awake", s.auth(http.HandlerFunc(s.handleServerMode)))
@@ -766,6 +767,9 @@ func filterAgentsForGuest(raw []byte, dev EnrolledDevice, stale bool) []byte {
 			delete(fields, "cwd")
 			delete(fields, "icon")
 			delete(fields, "launch_host")
+			delete(fields, "needs_review")
+			delete(fields, "review_source")
+			delete(fields, "review_at")
 			row, _ = json.Marshal(fields)
 			kept = append(kept, row)
 		}

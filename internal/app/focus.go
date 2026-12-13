@@ -9,6 +9,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/hostplatform"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/panefocus"
+	"github.com/chenchaoyi/gtmux/internal/radar"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/terminal"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
@@ -154,7 +155,14 @@ func focus(args []string) (int, []any) {
 	}
 
 	if !hostplatform.Current().DesktopFocus {
-		return headlessFocus(target)
+		rc, attrs := headlessFocus(target)
+		if rc == 0 {
+			focusedPane := strings.SplitN(target, ".", 2)[0]
+			if state.IsPaneID(focusedPane) {
+				_, _ = radar.AutoClearReviewFlag(focusedPane)
+			}
+		}
+		return rc, attrs
 	}
 	if paneIDRe.MatchString(target) {
 		if tmux.Bin == "" || tmux.Display(target, "#{pane_id}") == "" {
@@ -163,12 +171,16 @@ func focus(args []string) (int, []any) {
 		}
 		// Focus is based on this exact live pane. A full agent scan here used
 		// seconds only to print an optional warning before any visible jump.
+		focusedPane := strings.SplitN(target, ".", 2)[0]
 		sess := tmux.Display(target, "#{session_name}")
 		win := tmux.Display(target, "#{window_id}")
 		if win != "" {
 			tmux.OK("select-window", "-t", win)
 		}
 		tmux.OK("select-pane", "-t", target)
+		if state.IsPaneID(focusedPane) {
+			_, _ = radar.AutoClearReviewFlag(focusedPane)
+		}
 		target = sess // fall through to focus this session's Ghostty tab
 	}
 	if target == "" {

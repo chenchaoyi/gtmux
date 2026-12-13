@@ -51,6 +51,8 @@
 
 需要实时检查单个窗格时，使用 `gtmux agents --json --pane %7`。返回值沿用相同的数组结构和状态判定，不扫描无关窗格的历史，也不清理孤立标记。窗格不存在时返回 `[]`。该筛选须与 `--json` 同用，不可与 `--watch` 或 `--popup` 同用。
 
+管理跨端「待回看 / 未读」标记时，可使用 `--unread`（仅列出待回看会话，兼容文本和 `--json`）、`--mark-unread %N`（手动钉住待回看标记，切焦点不清除）、`--mark-read %N`（清除 `%N` 的自动或手动标记）或 `--clear-all-unread`（清除本机全部待回看标记）。执行 `gtmux focus %N` 或 `gtmux send` 会自动清除 `"auto"` 标记，但保留 `"manual"` 手动标记。
+
 列出你 tmux pane 里在跑的 coding agent，按紧急程度排序。
 
 ```

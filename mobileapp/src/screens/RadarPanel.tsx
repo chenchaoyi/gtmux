@@ -409,10 +409,18 @@ export function RadarPanel({
         ListEmptyComponent={Empty}
         stale={conn === 'offline' || conn === 'unauthorized' || !!listRead.error}
         floatClearance={showDisc ? DISC_CLEARANCE : 0}
+        isGuest={isGuest}
+        onClearAllReview={!isGuest ? () => {
+          client.setReviewFlag(null, 'clear_all').then(ok => { if (ok) refresh(); }).catch(() => {});
+        } : undefined}
       />
       {followAgent && <SessionFollowSheet key={`${mac?.url}:${followAgent.session_id}`} agent={followAgent} client={client} lang={lang} pal={pal} onClose={() => setFollowAgent(null)} onSaved={() => { refresh(); }} />}
       <RowSheet
         onFollow={!isGuest && !demoChrome ? a => setFollowAgent(a) : undefined}
+        onToggleReview={!isGuest ? a => {
+          const action = a.needs_review ? 'clear' : 'mark';
+          client.setReviewFlag(a.pane_id, action).then(ok => { if (ok) refresh(); }).catch(() => {});
+        } : undefined}
         agent={sheetAgent}
         pal={pal}
         lang={lang}

@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1891 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1899 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4618 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3131 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3150 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1299,6 +1299,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SPP-004 | Light surfaces and dark={false} syntax colors are used; code text is selectable; Expand/Collapse toggles folded state; Refresh re-invokes client.diff; Wrap toggle persists to AsyncStorage. |
 | SPP-005 | terminalLayout persists via AsyncStorage; DesktopConversationView renders display menu and fullscreen button; light Chat fullscreen bar uses pal.surface; Diff is enabled for detached-HEAD tmux panes; HistoryModal clear offers scoped vs all-projects choice. |
 | SPP-006 | Mobile Trace renders overview bar, splits Kind and Session into separate sections, uses readingColors(pal).link, and calls onJumpToTurn; Web Trace calls onJumpToTurn, omits duplicate context=1, and uses ETag polling. |
+| REV-001 | Only unattended non-supervisor turns >=3s write source=auto with marked_at (0600); existing manual flags are never downgraded to auto; invalid pane IDs are rejected; dead pane flags are pruned by ReadReviewFlags and state dead-pane reapers. |
+| REV-002 | auto_clear and UserPromptSubmit clear auto flags only and preserve manual flags untouched; clear removes both auto and manual flags; mark sets manual; clear_all removes all host review flags. |
+| REV-003 | Owner POST succeeds (200 ok:true), mutates host flags, and bumps SSE agents revision with zero alerts/pushes/wakes; invalid methods/actions/panes return 405/400; guest POST returns 403 Forbidden; guest GET /api/agents strips needs_review, review_source, and review_at. |
+| REV-004 | CLI marks manual flags, filters unread rows, clears individual and all flags, renders unread markers in agentsTable, and auto-clears only auto flags on focus/send while preserving manual flags. |
+| REV-005 | Needs review renders between Waiting and Working only when non-empty, lifts flagged idle panes sorted by review_at desc with zero duplicates in Idle, keeps waiting/working in place with badges, distinguishes auto dot vs manual bookmark, fires auto_clear on opening auto panes, and hides all review UI for Web guests. |
+| REV-006 | Needs review appears between Waiting and Working only when non-empty in owner mode with zero duplicates in Idle; Clear all posts clear_all; RowSheet and DetailScreen toggle mark/clear; DetailScreen fires auto_clear only for auto unread panes; legacy 404/405 returns false cleanly without throwing; guest hides all review UI. |
 | WHS-008 | Normal height retains the direct controls and hides the compact entry. Visible controls keep their bounds and target sizes. Switching to radar retires the old modal, and no input is sent. |
 | SBP-001 | Structured payload extracts decisions with suggestion flags, live-correlated panes sorted by priority, untracked/gone drift counts, stable handoff IDs, standing cards, freshness/oversize metrics; HTTP GET sets Cache-Control: no-store and preserves exists/updated_at/text; POST returns 405. |
 | SBP-002 | KPI strip displays fleet/decision/health metrics; decisions lift above fleet with working composer prefill callbacks; live pane cards trigger onFocusPane; Shell/Reaped drawer starts collapsed; search filters panes and handoffs; Raw toggle renders full Markdown including _underscore_ italics; fold toggles use SVG icons >= 14px. |

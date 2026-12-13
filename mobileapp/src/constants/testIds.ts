@@ -32,6 +32,7 @@ export const TestIds = {
     waitingOnly: 'radar-waiting-only',
     panes: 'radar-panes',
     section: 'radar-section', // collapse bar, suffixed with the status key
+    clearAllReview: 'radar-clear-all-review',
     end: 'radar-end', // the line that closes the list
     hideSidebar: 'radar-hide-sidebar', // regular shell: fold the sidebar away
     showSidebar: 'radar-show-sidebar', // regular shell: bring it back (floats over the main pane)
@@ -54,6 +55,7 @@ export const TestIds = {
   detail: {
     screen: 'detail-screen',
     back: 'detail-back',
+    reviewToggle: 'detail-review-toggle',
     pane: 'detail-pane',
     modeChat: 'detail-mode-chat',
     modeTerminal: 'detail-mode-terminal',

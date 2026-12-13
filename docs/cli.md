@@ -53,6 +53,8 @@ Spawn, HQ and restore share the adapter. Older clients, explicit `--no-daemon`, 
 
 Use `gtmux agents --json --pane %7` for a fresh reading of one pane. It returns the same array shape and status rules, without scanning unrelated pane histories or removing orphan markers. A missing pane returns `[]`. The pane filter requires `--json` and cannot be combined with `--watch` or `--popup`.
 
+To manage human review / unread flags across surfaces, use `--unread` (filter to flagged sessions; works with text or `--json`), `--mark-unread %N` (pin a manual review flag that persists across focus), `--mark-read %N` (clear an auto or manual flag on `%N`), or `--clear-all-unread` (clear all host review flags). Focusing a pane (`gtmux focus %N`) or sending a prompt (`gtmux send`) automatically clears `"auto"` flags while preserving `"manual"` flags.
+
 Lists the coding agents running in your tmux panes, sorted by urgency.
 
 ```

@@ -63,6 +63,8 @@ export function SectionList({
   ListEmptyComponent,
   stale,
   floatClearance = 0,
+  isGuest = false,
+  onClearAllReview,
 }: {
   agents: Agent[];
   pal: Palette;
@@ -86,6 +88,8 @@ export function SectionList({
    * under something floating over it (the HQ disc). See listContent.
    */
   floatClearance?: number;
+  isGuest?: boolean;
+  onClearAllReview?: () => void;
 }) {
   const list = useRef<RNSectionList<Agent, Sec>>(null);
   const metrics = useRef({height: 0, content: 0, offset: 0});
@@ -100,7 +104,7 @@ export function SectionList({
       list.current?.getScrollResponder()?.scrollTo({y: end, animated: false});
     }
   };
-  const secs: Sec[] = sections(agents).map((s, i) => ({
+  const secs: Sec[] = sections(agents, {owner: !isGuest}).map((s, i) => ({
     status: s.status,
     count: s.agents.length,
     first: i === 0,
@@ -164,6 +168,7 @@ export function SectionList({
           collapsed={collapsed.has(section.status)}
           pal={pal}
           lang={lang}
+          onClearAll={section.status === 'needs_review' && !isGuest ? onClearAllReview : undefined}
           onPress={() => onToggle(section.status)}
         />
         </View>
@@ -177,6 +182,7 @@ export function SectionList({
           onPress={() => onPressAgent(item)}
           onLongPress={onLongPressAgent ? () => onLongPressAgent(item) : undefined}
           selected={!!selectedId && agentId(item) === selectedId}
+          showReview={!isGuest}
         />
         </View>
       )}
@@ -191,6 +197,7 @@ function CollapseBar({
   collapsed,
   pal,
   lang,
+  onClearAll,
   onPress,
 }: {
   status: SectionKey;
@@ -199,9 +206,11 @@ function CollapseBar({
   collapsed: boolean;
   pal: Palette;
   lang: Lang;
+  onClearAll?: () => void;
   onPress: () => void;
 }) {
   const isWaiting = status === 'waiting';
+  const isReview = status === 'needs_review';
   const name = statusLabel(status, lang).toUpperCase();
   const hideShow = collapsed
     ? lang === 'zh'
@@ -217,26 +226,44 @@ function CollapseBar({
           <View style={[styles.slotLine, {backgroundColor: pal.divLoud}]} />
         </View>
       )}
-      <Pressable
-        testID={`${TestIds.radar.section}-${status}`}
-        accessibilityRole="button"
-        accessibilityLabel={`${hideShow} ${name}, ${count}`}
-        accessibilityState={{expanded: !collapsed}}
-        onPress={onPress}
-        style={({pressed}) => [styles.bar, pressed && {backgroundColor: pal.rowSelected}]}>
-        <Text style={[styles.name, {color: isWaiting ? StatusColor.waiting : pal.fg2}]}>{name}</Text>
-        <View style={[styles.bubble, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-          {/* A fixed bubble: the count stops growing with the text size where its box does. */}
-          <Text style={[styles.bubbleText, {color: pal.fg2}]} numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-            {count}
-          </Text>
-        </View>
-        <View style={[styles.line, {backgroundColor: pal.divider}]} />
-        <Text style={[styles.hideShow, {color: pal.fg3}]}>{hideShow}</Text>
-        <View style={[styles.arrowCircle, {borderColor: pal.divider}]}>
-          <DisclosureChevron open={!collapsed} color={pal.fg2} />
-        </View>
-      </Pressable>
+      <View style={styles.barRow}>
+        <Pressable
+          testID={`${TestIds.radar.section}-${status}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${hideShow} ${name}, ${count}`}
+          accessibilityState={{expanded: !collapsed}}
+          onPress={onPress}
+          style={({pressed}) => [styles.bar, pressed && {backgroundColor: pal.rowSelected}]}>
+          <Text style={[styles.name, {color: isWaiting ? StatusColor.waiting : isReview ? StatusColor.working : pal.fg2}]}>{name}</Text>
+          <View style={[styles.bubble, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+            {/* A fixed bubble: the count stops growing with the text size where its box does. */}
+            <Text style={[styles.bubbleText, {color: pal.fg2}]} numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+              {count}
+            </Text>
+          </View>
+          <View style={[styles.line, {backgroundColor: pal.divider}]} />
+          {!onClearAll && <Text style={[styles.hideShow, {color: pal.fg3}]}>{hideShow}</Text>}
+          <View style={[styles.arrowCircle, {borderColor: pal.divider}]}>
+            <DisclosureChevron open={!collapsed} color={pal.fg2} />
+          </View>
+        </Pressable>
+        {onClearAll && (
+          <Pressable
+            testID={TestIds.radar.clearAllReview}
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '全部已看' : 'Clear all'}
+            onPress={onClearAll}
+            style={({pressed}) => [
+              styles.clearAllBtn,
+              {backgroundColor: pal.surface, borderColor: pal.divider},
+              pressed && {opacity: 0.75},
+            ]}>
+            <Text style={[styles.clearAllText, {color: StatusColor.working}]} numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+              {lang === 'zh' ? '全部已看' : 'Clear all'}
+            </Text>
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -266,13 +293,27 @@ const styles = StyleSheet.create({
   endText: {fontSize: 11.5, letterSpacing: 0.2, marginTop: 10, fontVariant: ['tabular-nums']},
   slot: {height: 9, justifyContent: 'flex-start'},
   slotLine: {height: 3},
+  barRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   bar: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: Size.pad,
     paddingTop: 14,
     paddingBottom: 7,
   },
+  clearAllBtn: {
+    marginRight: Size.pad,
+    marginTop: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  clearAllText: {fontSize: 11, fontWeight: '600'},
   name: {fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginRight: 7},
   bubble: {
     minWidth: 20,
