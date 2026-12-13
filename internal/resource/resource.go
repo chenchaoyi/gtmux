@@ -263,6 +263,27 @@ func (m Machine) Complete() bool {
 	return r.Disk && r.Memory && r.Load && (r.Battery || r.BatteryNotApplicable)
 }
 
+// DiskNormal reports whether disk space was read and is within normal thresholds.
+func (m Machine) DiskNormal() bool {
+	return m.Read.Disk && diskTier(m, loadConfig()) == TierNormal
+}
+
+// MemoryNormal reports whether memory pressure was read and is normal.
+func (m Machine) MemoryNormal() bool {
+	return m.Read.Memory && memTierOf(m.MemTier) == TierNormal
+}
+
+// LoadNormal reports whether CPU load was read and is within normal thresholds.
+func (m Machine) LoadNormal() bool {
+	return m.Read.Load && loadTier(m.LoadRatio, loadConfig()) == TierNormal
+}
+
+// BatteryNormal reports whether battery state was read (or is not applicable)
+// and is within normal thresholds.
+func (m Machine) BatteryNormal() bool {
+	return (m.Read.Battery || m.Read.BatteryNotApplicable) && batteryTier(m, loadConfig()) == TierNormal
+}
+
 // WarnTier reports the overall machine tier (for surfaces that want a color).
 func (m Machine) WarnTier(cfg config) Tier {
 	t := diskTier(m, cfg)

@@ -627,6 +627,14 @@
       "TestDCH001DoctorStorageAndHQCopyOmitsZeroClutterAndTranslationese"
     ]
   },
+  "internal/app/doctor_diskusage_test.go": {
+    "cases": [
+      "RLH-003"
+    ],
+    "selectors": [
+      "TestRLH003_MeasureStateStorageClassifiesRelayArchiveAsRuntime"
+    ]
+  },
   "internal/app/doctor_frontend_recovery_test.go": {
     "cases": [
       "DPC-004"
@@ -2902,10 +2910,12 @@
   },
   "internal/hq/diskhygiene_test.go": {
     "cases": [
-      "C2HQ-008"
+      "C2HQ-008",
+      "RLH-002"
     ],
     "selectors": [
-      "TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers"
+      "TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers",
+      "TestRLH002_DiskHygieneArchivesStaleRelayRecords"
     ]
   },
   "internal/hq/distill_calibration_test.go": {
@@ -3011,10 +3021,14 @@
   },
   "internal/hq/holdwatch_test.go": {
     "cases": [
-      "PHP3-004"
+      "PHP3-004",
+      "RLH-005",
+      "RLH-006"
     ],
     "selectors": [
-      "TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds"
+      "TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds",
+      "TestRLH005_ResourceOKPerResourceTargets",
+      "TestRLH006_PaneDoneVanishedPaneDetection"
     ]
   },
   "internal/hq/housekeeping_layout_test.go": {
@@ -4871,6 +4885,14 @@
       "TestStaleWindowsDoNotDriveAlertsOrSummaries"
     ]
   },
+  "internal/limits/expired_claude_test.go": {
+    "cases": [
+      "RLH-004"
+    ],
+    "selectors": [
+      "TestRLH004_GetOmitsExpiredCachedClaudeWindows"
+    ]
+  },
   "internal/limits/limits_single_scan_test.go": {
     "cases": [
       "CRA-003"
@@ -5286,6 +5308,14 @@
     ],
     "selectors": [
       "TestUsageSourcesDeclareAgyTokenCoverage"
+    ]
+  },
+  "internal/relay/archive_test.go": {
+    "cases": [
+      "RLH-001"
+    ],
+    "selectors": [
+      "TestRLH001_ArchiveStaleEligibilityAndLosslessColdFallback"
     ]
   },
   "internal/relay/inbox_test.go": {
@@ -6689,10 +6719,12 @@
   },
   "internal/state/r1_hardening_test.go": {
     "cases": [
-      "R1H-009"
+      "R1H-009",
+      "RLH-003"
     ],
     "selectors": [
-      "TestR1H009_StorageStoreNameRecognizesWorkflowStores"
+      "TestR1H009_StorageStoreNameRecognizesWorkflowStores",
+      "TestRLH003_StorageStoreNameClassifiesRelayArchive"
     ]
   },
   "internal/state/runlock_test.go": {

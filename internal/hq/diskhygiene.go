@@ -21,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/relay"
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
 	"github.com/chenchaoyi/gtmux/internal/tmux"
@@ -113,11 +114,13 @@ func diskHygieneSweep(now int64) {
 	_ = pruneDir(state.StorePath("matter-neglect"), markerMaxAge, noSizeCap, nowT, nil)
 	// Prune expired, unheld L2 action-lease metadata files under action-leases/.
 	pruneStaleActionLeases(nowT)
-	// 4) dead Codex frontend socket dirs, retired frontend receipts, and stale orphan
-	// per-session usage counter files whose backing native transcripts no longer exist.
+	// 4) dead Codex frontend socket dirs, retired frontend receipts, stale orphan
+	// per-session usage counter files whose backing native transcripts no longer exist,
+	// and lossless cold archival of stale relay records (>30d) into relay/archive/YYYY-MM.jsonl.
 	pruneCodexFrontendSockets(nowT)
 	resume.PruneCodexFrontends(nowT)
 	_ = usage.PruneStaleCounters(nowT, usage.DefaultStaleCounterMaxAge, nil)
+	_, _ = relay.ArchiveStale(nowT, relay.DefaultArchiveMaxAge)
 	// 5) privacy and the log store: other processes write under the roots with their own
 	// umask (the HQ agent writes its board), so modes are re-narrowed every sweep.
 	Housekeep()

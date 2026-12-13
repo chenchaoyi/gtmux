@@ -237,18 +237,55 @@ func ReadCached(cfg Config, now time.Time) (Report, bool) {
 			r.Windows = othersThan("agy", r.Windows)
 		}
 	}
-	if len(r.Windows) > 0 {
-		live := make([]Window, 0, len(r.Windows))
-		for _, w := range r.Windows {
-			if w.ResetUnix > 0 && w.ResetUnix <= now.Unix() {
-				continue
-			}
-			live = append(live, w)
-		}
-		r.Windows = live
-	}
+	r.Windows = filterExpiredWindows(r.Windows, r.At, now)
 	r = stampFreshnessAndTiers(r, cfg, now)
 	return r, ok || len(r.Windows) > 0 || len(r.Unknown) > 0
+}
+
+const sessionWindowMaxAge = 5 * time.Hour
+
+func isSessionWindow(w Window) bool {
+	if w.Kind == KindSession || w.Kind == KindSessionModel {
+		return true
+	}
+	if w.Kind == "" {
+		return w.Label == "session" || strings.HasSuffix(w.Label, " session")
+	}
+	return false
+}
+
+// isWindowExpired reports whether a cached window's quota cycle has already
+// ended as of now. Windows with a known ResetUnix expire once ResetUnix <= now;
+// rolling 5-hour session windows without ResetUnix expire once their
+// observation time is at least 5 hours old.
+func isWindowExpired(w Window, reportAt int64, now time.Time) bool {
+	if w.ResetUnix > 0 {
+		return w.ResetUnix <= now.Unix()
+	}
+	if isSessionWindow(w) {
+		obs := w.ObservedAt
+		if obs <= 0 {
+			obs = reportAt
+		}
+		if obs > 0 && now.Sub(time.Unix(obs, 0)) >= sessionWindowMaxAge {
+			return true
+		}
+	}
+	return false
+}
+
+func filterExpiredWindows(wins []Window, reportAt int64, now time.Time) []Window {
+	if len(wins) == 0 {
+		return wins
+	}
+	live := make([]Window, 0, len(wins))
+	for _, w := range wins {
+		if isWindowExpired(w, reportAt, now) {
+			continue
+		}
+		live = append(live, w)
+	}
+	return live
 }
 
 func stampFreshnessAndTiers(r Report, cfg Config, now time.Time) Report {
@@ -486,19 +523,21 @@ func saveAttempt(cached Report, now time.Time) {
 	save(cached)
 }
 
-// withCodex returns the last good snapshot with Codex's windows grafted on, which is
-// the best answer available when Claude's command did not run.
-func withCodex(cached Report, hasCache bool, cfg Config, now time.Time) (Report, bool) {
+// withCodex returns the last good snapshot (omitting expired cached windows)
+// with Codex's windows grafted on, which is the best answer available when
+// Claude's command did not run.
+func withCodex(cached Report, _ bool, cfg Config, now time.Time) (Report, bool) {
 	cx, codexRecent := codexReadFn(now)
+	kept := filterExpiredWindows(othersThan("codex", cached.Windows), cached.At, now)
 	if len(cx) == 0 {
-		// No live Codex window — but the cached snapshot may still be carrying stale
-		// Codex rows from an earlier read, and the reason Codex is missing is worth
-		// saying either way.
-		cached.Windows = othersThan("codex", cached.Windows)
+		// No live Codex window — drop stale cached Codex rows and expired cached
+		// windows, while still reporting when Codex recently rolled over.
+		cached.Windows = kept
+		cached.Warn = warnOf(kept, cfg.WarnPct)
 		cached.Unknown = unknownPlansFrom(false, codexRecent)
-		return cached, hasCache || len(cached.Unknown) > 0
+		return cached, len(cached.Windows) > 0 || len(cached.Unknown) > 0
 	}
-	merged := append(othersThan("codex", cached.Windows), cx...)
+	merged := append(kept, cx...)
 	return Report{
 		Windows: merged, At: cached.At, Warn: warnOf(merged, cfg.WarnPct),
 		TryAt: cached.TryAt, Fails: cached.Fails, Unknown: unknownPlansFrom(true, codexRecent),

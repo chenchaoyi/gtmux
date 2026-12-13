@@ -173,10 +173,10 @@ func stampAgyObserved(r Report, now time.Time) []Window {
 	}
 	out := make([]Window, 0, len(r.Windows))
 	for _, w := range r.Windows {
-		if w.ResetUnix > 0 && w.ResetUnix <= now.Unix() {
+		w.ObservedAt = r.At
+		if isWindowExpired(w, r.At, now) {
 			continue
 		}
-		w.ObservedAt = r.At
 		out = append(out, w)
 	}
 	return out

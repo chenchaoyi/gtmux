@@ -178,6 +178,9 @@ func Put(r Request) (Request, bool, error) {
 	var fresh bool
 	err := transaction(func() error {
 		old, e := read(r.ID)
+		if errors.Is(e, ErrMissing) {
+			old, e = readArchived(r.ID)
+		}
 		if e == nil {
 			if old.Kind != r.Kind || old.Agent != r.Agent || old.HomeID != r.HomeID || old.ThreadID != r.ThreadID || old.SourcePID != r.SourcePID || old.SourceStart != r.SourceStart || old.Pane != r.Pane || old.Session != r.Session || old.PanePID != r.PanePID || old.TaskID != r.TaskID || old.Body != r.Body || old.For != r.For || old.Blocking != r.Blocking {
 				return ErrConflict
@@ -229,7 +232,13 @@ func ClearReplyAttempt(id string) error {
 		return write(r)
 	})
 }
-func Get(id string) (Request, error) { return read(id) }
+func Get(id string) (Request, error) {
+	r, err := read(id)
+	if errors.Is(err, ErrMissing) && validID(id) {
+		return readArchived(id)
+	}
+	return r, err
+}
 
 // GetFromExistingStore proves the parent is available before attributing an
 // ENOENT to a single report. The root handle pins that directory during read.
@@ -242,13 +251,17 @@ func GetFromExistingStore(id string) (Request, error) {
 		return Request{}, err
 	}
 	defer root.Close()
-	return decodeRequest(root.ReadFile(id + ".json"))
+	r, err := decodeRequest(root.ReadFile(id + ".json"))
+	if errors.Is(err, ErrMissing) {
+		return readArchivedFromRoot(root, id)
+	}
+	return r, err
 }
 func List() []Request {
 	entries, _ := os.ReadDir(dir())
 	var out []Request
 	for _, e := range entries {
-		if !strings.HasSuffix(e.Name(), ".json") {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
 		r, err := read(strings.TrimSuffix(e.Name(), ".json"))

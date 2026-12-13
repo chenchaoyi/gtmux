@@ -32,3 +32,19 @@ func TestR1H009_StorageStoreNameRecognizesWorkflowStores(t *testing.T) {
 		t.Fatal("IsKnownRuntimeStore(hq-snapshots) = true, want false (backups)")
 	}
 }
+
+func TestRLH003_StorageStoreNameClassifiesRelayArchive(t *testing.T) {
+	for _, rel := range []string{
+		"relay/archive/2026-10.jsonl",
+		"layout-v2/inbox/relay/archive/2026-10.jsonl",
+		"hq/inbox/relay/archive/2026-10.jsonl",
+	} {
+		got := StorageStoreName(rel)
+		if got != "relay" {
+			t.Errorf("StorageStoreName(%q) = %q, want %q", rel, got, "relay")
+		}
+		if !IsKnownRuntimeStore(got) {
+			t.Errorf("IsKnownRuntimeStore(%q) = false, want true", got)
+		}
+	}
+}

@@ -112,3 +112,31 @@ func TestStorageCategoriesIncludeBackupAndEvidence(t *testing.T) {
 		t.Fatal("source and policy entry missing")
 	}
 }
+
+func TestRLH003_MeasureStateStorageClassifiesRelayArchiveAsRuntime(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]int{
+		"relay/archive/2026-10.jsonl":                 120,
+		"layout-v2/inbox/relay/archive/2026-11.jsonl": 130,
+		"hq/inbox/relay/archive/2026-12.jsonl":        150,
+	}
+	for rel, size := range files {
+		p := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, make([]byte, size), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f := measureStateStorage(root)
+	if !f.complete {
+		t.Fatalf("expected complete measurement: %+v", f)
+	}
+	if f.unclassified != 0 {
+		t.Fatalf("relay archive files triggered unclassified bytes=%d: %+v", f.unclassified, f)
+	}
+	if f.working != 400 {
+		t.Fatalf("working bytes = %d, want 400: %+v", f.working, f)
+	}
+}

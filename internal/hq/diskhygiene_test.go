@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/relay"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -308,5 +310,53 @@ func TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers(t *testing.T) {
 	}
 	if _, err := os.Stat(freshPath); err != nil {
 		t.Fatalf("fresh matter-neglect marker (<14d) must survive (err=%v)", err)
+	}
+}
+
+// RLH-002: diskHygieneSweep archives stale terminal relay records (>30d) into
+// lossless cold JSONL while keeping recent records hot and Get transparent.
+func TestRLH002_DiskHygieneArchivesStaleRelayRecords(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	noServer(t)
+
+	nowT := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	oldT := nowT.Add(-45 * 24 * time.Hour)
+	freshT := nowT.Add(-5 * 24 * time.Hour)
+
+	relayDir := state.StorePath("relay")
+	if err := os.MkdirAll(relayDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeRaw := func(id string, created time.Time) string {
+		t.Helper()
+		p := filepath.Join(relayDir, id+".json")
+		body := `{"id":"` + id + `","kind":"report","pane":"%1","session":"work","pane_pid":"100","body":"done","for":"hq","state":"closed","created_at":` +
+			strconv.FormatInt(created.Unix(), 10) + `,"claimed_at":` + strconv.FormatInt(created.Unix(), 10) + `}`
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, created, created); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	staleFile := writeRaw("hygiene-stale-closed", oldT)
+	freshFile := writeRaw("hygiene-fresh-closed", freshT)
+
+	diskHygieneSweep(nowT.Unix())
+
+	if _, err := os.Stat(staleFile); !os.IsNotExist(err) {
+		t.Fatalf("stale closed relay file should be archived out of hot dir (err=%v)", err)
+	}
+	if _, err := os.Stat(freshFile); err != nil {
+		t.Fatalf("fresh closed relay file must remain hot (err=%v)", err)
+	}
+	hot := relay.List()
+	if len(hot) != 1 || hot[0].ID != "hygiene-fresh-closed" {
+		t.Fatalf("relay.List() = %+v, want only hygiene-fresh-closed", hot)
+	}
+	got, err := relay.Get("hygiene-stale-closed")
+	if err != nil || got.ID != "hygiene-stale-closed" || got.State != "closed" {
+		t.Fatalf("relay.Get(archived) = (%+v, %v), want verbatim closed record", got, err)
 	}
 }

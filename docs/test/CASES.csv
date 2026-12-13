@@ -341,6 +341,7 @@ LEG-59e77ab9e3c1,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go
 LEG-b2647ff53c45,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,79,Test,TestStorageDoesNotFollowExternalSymlinks,False,legacy-not-retrospectively-reviewed
 LEG-16ee1faeb7f9,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,93,Test,TestStorageMissingStateIsKnownEmpty,False,legacy-not-retrospectively-reviewed
 LEG-a109448efbef,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,100,Test,TestStorageCategoriesIncludeBackupAndEvidence,False,legacy-not-retrospectively-reviewed
+MAP-7ba4ec5b5cca,L1,Go core / CLI / server,internal/app/doctor_diskusage_test.go,116,reviewed-selector,TestRLH003_MeasureStateStorageClassifiesRelayArchiveAsRuntime,False,RLH-003
 MAP-4f8292b157e5,L2,reviewed implementation,internal/app/doctor_frontend_recovery_test.go,16,reviewed-selector,TestDPC004DoctorDoesNotPromiseAutomaticRecovery,False,DPC-004
 MAP-6eef5ace4810,L2,reviewed implementation,internal/app/doctor_hq_storage_test.go,14,reviewed-selector,TestDPC002DoctorStorageExplainsScopeWithoutRemoval,False,DPC-002
 MAP-dec87488124a,L2,reviewed implementation,internal/app/doctor_knowledge_count_test.go,48,reviewed-selector,TestDKC001DoctorPendingCountMatchesCaptureProjection,False,DKC-001
@@ -1961,12 +1962,13 @@ MAP-51fb46c07480,L1,go:internal,internal/hq/core_hardening_test.go,59,reviewed-s
 LEG-9057602d2f60,L1,Go core / CLI / server,internal/hq/deadpanes_test.go,14,Test,TestDeadPaneSweepIsThrottled,False,legacy-not-retrospectively-reviewed
 LEG-b323b94a7257,L1,Go core / CLI / server,internal/hq/deadpanes_test.go,41,Test,TestDeadPaneSweepMarkerIsNotPaneKeyed,False,legacy-not-retrospectively-reviewed
 LEG-8d2f19127b22,L1,Go core / CLI / server,internal/hq/desktop_policy_test.go,14,Test,TestDesktopDebtAndHQPullUseTheSameConsentWindow,False,legacy-not-retrospectively-reviewed
-LEG-62f056701ee0,G,Go core / CLI / server,internal/hq/diskhygiene_test.go,14,Test,TestTrimFileTail,False,legacy-not-retrospectively-reviewed
-LEG-71ee5f81f3d0,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,68,Test,TestPruneDir,False,legacy-not-retrospectively-reviewed
-LEG-247cd98ca75c,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,138,Test,TestDiskHygieneSweep,False,legacy-not-retrospectively-reviewed
-LEG-4c52936d0ced,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,229,Test,TestHygieneKeepsALivePanesMarkers,False,legacy-not-retrospectively-reviewed
+LEG-62f056701ee0,G,Go core / CLI / server,internal/hq/diskhygiene_test.go,16,Test,TestTrimFileTail,False,legacy-not-retrospectively-reviewed
+LEG-71ee5f81f3d0,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,70,Test,TestPruneDir,False,legacy-not-retrospectively-reviewed
+LEG-247cd98ca75c,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,140,Test,TestDiskHygieneSweep,False,legacy-not-retrospectively-reviewed
+LEG-4c52936d0ced,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,231,Test,TestHygieneKeepsALivePanesMarkers,False,legacy-not-retrospectively-reviewed
 LEG-203ef54cdfff,L1,Go core / CLI / server,internal/hq/diskhygiene_test.go,243,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-MAP-83a78b3dd5b3,L2,Go core / CLI / server,internal/hq/diskhygiene_test.go,277,reviewed-selector,TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers,False,C2HQ-008
+MAP-83a78b3dd5b3,L2,Go core / CLI / server,internal/hq/diskhygiene_test.go,279,reviewed-selector,TestC2HQ008_DiskHygienePrunesStaleMatterNeglectMarkers,False,"C2HQ-008,RLH-002"
+MAP-150054e5c3ef,L2,Go core / CLI / server,internal/hq/diskhygiene_test.go,318,reviewed-selector,TestRLH002_DiskHygieneArchivesStaleRelayRecords,False,"C2HQ-008,RLH-002"
 MAP-884d7b483789,L1,go:internal,internal/hq/distill_calibration_test.go,10,reviewed-selector,TestPHP4002_DistillCalibrationHintAndZeroChangeGate,False,"PHP4-002,PHP4-004"
 MAP-9303e9f33c93,L1,go:internal,internal/hq/distill_calibration_test.go,38,reviewed-selector,TestPHP4004_PlaybookV83CoversPhase4Guidance,False,"PHP4-002,PHP4-004"
 LEG-4aac3058d408,L1,Go core / CLI / server,internal/hq/distill_test.go,5,Test,TestShouldDistill,False,legacy-not-retrospectively-reviewed
@@ -2026,7 +2028,9 @@ LEG-f0a705a79093,L1,Go core / CLI / server,internal/hq/help_test.go,11,Test,Test
 LEG-225a7ec26768,L1,Go core / CLI / server,internal/hq/help_test.go,45,Test,TestHQHelpDoesNotTouchHomeOrRotate,False,legacy-not-retrospectively-reviewed
 LEG-d784bc888ce1,L1,Go core / CLI / server,internal/hq/help_test.go,68,Test,TestMigrationHelpKeepsItsOwnEntryPoint,False,legacy-not-retrospectively-reviewed
 MAP-cf6fb0f0bb97,L2,Go core / CLI / server,internal/hq/help_test.go,79,reviewed-selector,TestSCV004HelpIncludesCalibrationSubcommand,False,SCV-004
-MAP-b56d1baeada5,L2,go:internal,internal/hq/holdwatch_test.go,11,reviewed-selector,TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds,False,PHP3-004
+MAP-b56d1baeada5,L2,go:internal,internal/hq/holdwatch_test.go,16,reviewed-selector,TestPHP3004_HoldTriggerPredicatesCoverAllFourConditionKinds,False,"PHP3-004,RLH-005,RLH-006"
+MAP-28c08d1d8463,L2,go:internal,internal/hq/holdwatch_test.go,57,reviewed-selector,TestRLH005_ResourceOKPerResourceTargets,False,"PHP3-004,RLH-005,RLH-006"
+MAP-27f4b8ec323c,L2,go:internal,internal/hq/holdwatch_test.go,180,reviewed-selector,TestRLH006_PaneDoneVanishedPaneDetection,False,"PHP3-004,RLH-005,RLH-006"
 MAP-78bbee83426b,L1,reviewed implementation,internal/hq/housekeeping_layout_test.go,12,reviewed-selector,TestGSS008HousekeepingFollowsGroupedHQFeed,False,GSS-008
 LEG-30b0727f7dcc,G,Go core / CLI / server,internal/hq/housekeeping_test.go,15,Test,TestHousekeepRetiresWhatNothingReadsAndKeepsWhatDoctorDoes,False,legacy-not-retrospectively-reviewed
 MAP-1b1c3d5256d8,L2,reviewed implementation,internal/hq/hq_flag_validation_test.go,53,reviewed-selector,TestUCP001HQRejectsEmptyEqualsFlags,False,UCP-001
@@ -2889,6 +2893,7 @@ LEG-6fdd6525f4d5,L1,Go core / CLI / server,internal/limits/codex_tail_test.go,21
 LEG-c4220231790f,L1,Go core / CLI / server,internal/limits/dsh_test.go,12,Test,TestDSHBalancesArePrivateScopedFreshAndInvalidateOnAccountSwitch,False,legacy-not-retrospectively-reviewed
 LEG-327c0e486857,L1,Go core / CLI / server,internal/limits/dsh_test.go,67,Test,TestDSHAccountHookRejectsSecretsMalformedAndUnsafeFiles,False,legacy-not-retrospectively-reviewed
 LEG-09a967a9252a,L1,Go core / CLI / server,internal/limits/dsh_test.go,90,Test,TestStaleWindowsDoNotDriveAlertsOrSummaries,False,legacy-not-retrospectively-reviewed
+MAP-e4453ca81cdd,L2,go:internal,internal/limits/expired_claude_test.go,11,reviewed-selector,TestRLH004_GetOmitsExpiredCachedClaudeWindows,False,RLH-004
 MAP-3f3214f72464,L1,go:internal,internal/limits/limits_single_scan_test.go,8,reviewed-selector,TestWithCodexScansRolloutsOnce,False,CRA-003
 LEG-67ec56a4aa83,L1,Go core / CLI / server,internal/limits/limits_test.go,20,Test,TestGetKeepsLastGoodCacheOnFailure,False,legacy-not-retrospectively-reviewed
 LEG-79e3dc2c3a99,L1,Go core / CLI / server,internal/limits/limits_test.go,53,Test,TestParse,False,legacy-not-retrospectively-reviewed
@@ -3253,6 +3258,7 @@ LEG-a0bf615b6e23,L1,Go core / CLI / server,internal/radar/turninprogress_test.go
 MAP-9e72fbe8f20f,L1,reviewed implementation,internal/radar/usage_filter_test.go,13,reviewed-selector,TestUSGCMP001_FilterUsageReportAndKimiSource,False,USG-CMP-001
 MAP-1769717e4d0b,L1,reviewed implementation,internal/radar/usagesources_agy_test.go,5,reviewed-selector,TestUsageSourcesDeclareAgyTokenCoverage,False,"AGY-009,AGY-LMT-001"
 LEG-0916ceda3959,L1,Go core / CLI / server,internal/radar/usagesources_test.go,9,Test,TestUsageSourcesFollowInstallationAndEvidenceWithoutInventingPlans,False,legacy-not-retrospectively-reviewed
+MAP-3ecc755d8e74,L2,go:internal,internal/relay/archive_test.go,13,reviewed-selector,TestRLH001_ArchiveStaleEligibilityAndLosslessColdFallback,False,RLH-001
 MAP-081f78baa59f,L2,reviewed implementation,internal/relay/inbox_test.go,30,reviewed-selector,TestRBL002InboxCoalescesConcurrentNoticesAndPreservesReceipts,False,RBL-002
 MAP-6010cd28478a,L2,reviewed implementation,internal/relay/inbox_test.go,95,reviewed-selector,TestRBL002FreshnessLegacyAndBoundedSourceWait,False,RBL-002
 MAP-1e34bec3e596,L2,reviewed implementation,internal/relay/inbox_test.go,145,reviewed-selector,TestRBL002InboxSortsReplyTimeAndRechecksStalenessAtClaim,False,RBL-002
@@ -4161,7 +4167,8 @@ LEG-83346481ddd8,L1,Go core / CLI / server,internal/state/privatewriters_test.go
 MAP-8c91fe1ec918,G,reviewed implementation,internal/state/purpose_layout_test.go,9,reviewed-selector,TestPurposePreviewPreservesSources,False,PBS-003
 MAP-b3b0e2ef79a2,L1,reviewed implementation,internal/state/purpose_polish_test.go,14,reviewed-selector,TestPSP001_InspectPrivateTreeAllowsManagedPurposeSymlinksOnly,False,"PSP-001,PSP-002"
 MAP-a598d50155d0,L1,reviewed implementation,internal/state/purpose_polish_test.go,88,reviewed-selector,TestPSP002_PurposePruneRemovesEmptyUnheldWakeArchiveLockOnly,False,"PSP-001,PSP-002"
-MAP-2f041f09b6d9,L2,go:internal,internal/state/r1_hardening_test.go,5,reviewed-selector,TestR1H009_StorageStoreNameRecognizesWorkflowStores,False,R1H-009
+MAP-2f041f09b6d9,L2,go:internal,internal/state/r1_hardening_test.go,5,reviewed-selector,TestR1H009_StorageStoreNameRecognizesWorkflowStores,False,"R1H-009,RLH-003"
+MAP-f1e193b1fea6,L2,go:internal,internal/state/r1_hardening_test.go,36,reviewed-selector,TestRLH003_StorageStoreNameClassifiesRelayArchive,False,"R1H-009,RLH-003"
 LEG-c63bd703a055,L1,Go core / CLI / server,internal/state/state_test.go,10,Test,TestStatePaths,False,legacy-not-retrospectively-reviewed
 LEG-cab695eef193,L1,Go core / CLI / server,internal/state/state_test.go,35,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-bd9523b3f3f2,L1,Go core / CLI / server,internal/state/state_test.go,43,Test,TestTouchExistsRemove,False,legacy-not-retrospectively-reviewed
