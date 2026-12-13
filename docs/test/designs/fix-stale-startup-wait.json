@@ -1,0 +1,35 @@
+{
+  "id": "fix-stale-startup-wait",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, agent self-review",
+    "date": "2026-12-13",
+    "decision": "Approve tests for clearing stale screen-derived startup/draft/permission waiting markers and recognizing narrow/wrapped muted Antigravity mode placeholders",
+    "notes": "Self-reviewed before writing test code. Covers screenDerivedWaitCleared for startup, draft, and screen-only permission markers across Antigravity/Codex/Claude/Kiro, preserving active gates/drafts/unreadable captures/hook-driven waits, and recognizing narrow/truncated or wrapped uniform muted Antigravity mode placeholders without weakening protection for unstyled user drafts."
+  },
+  "cases": [
+    {
+      "id": "SSW-001",
+      "layer": "L1",
+      "description": "Screen-derived startup and draft waiting markers clear immediately once the pane returns to a clean idle composer, while remaining active when the startup gate, approval menu, real user draft, or unreadable capture is present",
+      "setup": "Synthetic colored and plain terminal captures for Antigravity, Codex, Claude, and Kiro covering: accepted trust gate showing Antigravity splash and muted Auto mode placeholder, active trust gate still on screen, cleared vs non-empty user draft, empty/unreadable capture, and hook-driven permission/question waits.",
+      "action": "Evaluate screenDerivedWaitCleared across marker kinds (startup, draft, permission, question) and agent labels.",
+      "expected": "Returns true for startup when IsStartupGate is false and no actionable menu is visible (even when pre-turn idle), true for draft when DraftOfColored reports an empty structured composer, true for permission on screen-only agents (agy/kiro) when no actionable menu is visible, and false whenever an active gate, approval menu, real user draft, unreadable capture, or hook-driven Claude/Codex wait is present.",
+      "planned_files": [
+        "internal/radar/startup_wait_clear_test.go"
+      ]
+    },
+    {
+      "id": "SSW-002",
+      "layer": "L1",
+      "description": "Narrow, truncated, or wrapped uniform muted Antigravity mode placeholders still classify as an empty composer while unstyled user text remains protected as a draft",
+      "setup": "Synthetic colored captures of Antigravity CLI empty composer boxes rendered in uniform muted 256-color or truecolor gray where the placeholder is truncated to 'Auto mode: edits & safe commands auto-approved' or wraps '(shift+tab to cycle)' onto a second line without a matching footer hint, alongside an unstyled user-typed copy of the same text.",
+      "action": "Invoke dispatch.DraftOfColored and dispatch.Reach on each capture.",
+      "expected": "Uniform muted truncated or wrapped Antigravity mode placeholders return (\"\", true) from DraftOfColored and (\"\", true) from Reach; unstyled user text with the exact same wording still returns a non-empty draft and ReachDraft.",
+      "planned_files": [
+        "internal/dispatch/agy_placeholder_test.go"
+      ]
+    }
+  ],
+  "seal": "00dc9163a426612b3ae87e6662f9e0190c3f5d01c02861ebd06d989aa59f1d3c"
+}
