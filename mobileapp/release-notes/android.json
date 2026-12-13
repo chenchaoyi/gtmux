@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.260",
+    "en": [
+      "New Needs review unread tracking on Android: unattended completed sessions automatically surface in a collapsible Needs review section until opened or replied to, with manual bookmark toggles in row actions and Detail headers plus one-tap Clear all.",
+      "Streamlined progressive onboarding & QR pairing: calm welcome flow with quick Language/Theme access, inline rounded QR scanner with macOS and Linux copyable setup instructions, smart link detection in manual setup, and step-by-step hardware Back unwinding."
+    ],
+    "zh": [
+      "Android 新增「待回看」未读会话标记：离开期间跑完的会话自动归入可折叠的「待回看」分组，点开或回复自动已读；长按行操作与详情页顶栏支持手动标记书签，分组头支持一键「全部已看」。",
+      "全新渐进式新用户引导与扫码体验：简洁欢迎首屏自带语言/外观快切，同容器圆角取景框下方直接提供 macOS / Linux 一键复制配对命令，手动输入自动识别配对与分享链接，物理返回键逐层回退。"
+    ]
+  },
+  {
     "version": "1.0.259",
     "en": [
       "Cleaner, faster Usage view on Android: usage refreshes stay snappy without provider-probe timeouts, failures explain what happened while keeping cached data visible, and cluttering banners, badges, and redundant quota text are stripped away.",
