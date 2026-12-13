@@ -40,9 +40,19 @@ async function connect(host: string, token: string): Promise<string> {
   });
   const field = (id: string) => tree.root.findByProps({testID: id});
   await act(async () => {
-    field(TestIds.pairing.host).props.onChangeText(host);
-    field(TestIds.pairing.token).props.onChangeText(token);
+    field(TestIds.pairing.getStarted).props.onPress();
   });
+  await act(async () => {
+    field(TestIds.pairing.manual).props.onPress();
+  });
+  await act(async () => {
+    field(TestIds.pairing.host).props.onChangeText(host);
+  });
+  if (token) {
+    await act(async () => {
+      field(TestIds.pairing.token).props.onChangeText(token);
+    });
+  }
   await act(async () => {
     field(TestIds.pairing.connect).props.onPress();
   });

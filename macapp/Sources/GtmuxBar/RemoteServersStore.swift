@@ -24,6 +24,28 @@ struct RemotesListPayload: Decodable, Equatable {
     let remotes: [RemoteServerSummary]
 }
 
+enum AddRemoteError: Error, Equatable {
+    case localServeUnavailable
+    case invalidInput
+    case serverError(String)
+    case networkError
+
+    func localizedMessage(_ l10n: L10n) -> String {
+        switch self {
+        case .localServeUnavailable:
+            return l10n.tr("Local gtmux serve is not running.", "本机 gtmux serve 未运行。")
+        case .invalidInput:
+            return l10n.tr("Enter a pairing link, or a server address with a pairing code or token.",
+                           "请输入配对链接，或填写服务器地址与配对码 / Token。")
+        case .serverError(let msg):
+            return msg
+        case .networkError:
+            return l10n.tr("Could not reach local gtmux serve. Please try again.",
+                           "无法连接本机 gtmux serve，请重试。")
+        }
+    }
+}
+
 /// Pure consumer of local `gtmux serve`'s owner-only `/api/remotes` and
 /// `/api/remote/<id>/api/agents` endpoints. Stays hidden on single-machine
 /// setups (zero paired remotes) and never reads or stores remote credentials.
@@ -41,13 +63,16 @@ final class RemoteServersStore: ObservableObject {
     private var remoteAgentsGeneration: UInt64 = 0
     private let endpointProvider: () -> (baseURL: URL, token: String)?
     private let asyncFetcher: (URLRequest) async -> Data?
+    private let asyncHTTPFetcher: (URLRequest) async -> (Data, Int)?
 
     init(
         endpointProvider: @escaping () -> (baseURL: URL, token: String)? = { RadarSnapshotReader.currentServeEndpoint() },
-        asyncFetcher: @escaping (URLRequest) async -> Data? = { await RemoteServersStore.fetchAsync($0) }
+        asyncFetcher: @escaping (URLRequest) async -> Data? = { await RemoteServersStore.fetchAsync($0) },
+        asyncHTTPFetcher: @escaping (URLRequest) async -> (Data, Int)? = { await RemoteServersStore.fetchHTTPAsync($0) }
     ) {
         self.endpointProvider = endpointProvider
         self.asyncFetcher = asyncFetcher
+        self.asyncHTTPFetcher = asyncHTTPFetcher
     }
 
     var hasRemotes: Bool { !remotes.isEmpty }
@@ -104,6 +129,77 @@ final class RemoteServersStore: ObservableObject {
         let encoded = remoteID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? remoteID
         return URL(string: baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             + "/api/remote/\(encoded)/api/send")
+    }
+
+    static func remotesURL(baseURL: URL, deleteID: String? = nil) -> URL? {
+        let base = baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard var comps = URLComponents(string: base + "/api/remotes") else { return nil }
+        if let deleteID, !deleteID.isEmpty {
+            comps.queryItems = [URLQueryItem(name: "id", value: deleteID)]
+        }
+        return comps.url
+    }
+
+    /// Returns true when the pasted target already embeds pairing credentials
+    /// (`#c=...`, `code=...`, or a `gtmux://` pairing link).
+    static func isCompletePairingLink(_ target: String) -> Bool {
+        let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        let lower = trimmed.lowercased()
+        if lower.hasPrefix("gtmux://") {
+            return true
+        }
+        guard lower.hasPrefix("http://") || lower.hasPrefix("https://"),
+              let hashIndex = trimmed.firstIndex(of: "#") else {
+            return false
+        }
+        let fragment = String(trimmed[trimmed.index(after: hashIndex)...])
+        let parts = fragment.split(whereSeparator: { $0 == "&" || $0 == "?" })
+        for part in parts {
+            if let eq = part.firstIndex(of: "=") {
+                let key = part[..<eq]
+                let val = part[part.index(after: eq)...]
+                if (key == "c" || key == "code") && !val.isEmpty {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    /// Classifies an 8-character pairing/share code (with optional dash) or a
+    /// 16-hex enroll code minted by `gtmux pair` as a code rather than a bearer token.
+    static func isLikelyPairingCode(_ secret: String) -> Bool {
+        let trimmed = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if trimmed.range(of: #"^[0-9A-Za-z]{4}-?[0-9A-Za-z]{4}$"#, options: .regularExpression) != nil {
+            return true
+        }
+        if trimmed.range(of: #"^[0-9a-fA-F]{16}$"#, options: .regularExpression) != nil {
+            return true
+        }
+        return false
+    }
+
+    /// Builds the JSON payload for local `POST /api/remotes`. Complete pairing
+    /// links omit the separate secret; otherwise short codes map to `code` and
+    /// longer credentials map to `token`.
+    static func makeAddRemoteBody(target: String, secret: String, name: String) -> [String: String] {
+        let cleanTarget = target.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanSecret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var body: [String: String] = ["target": cleanTarget]
+        if !isCompletePairingLink(cleanTarget), !cleanSecret.isEmpty {
+            if isLikelyPairingCode(cleanSecret) {
+                body["code"] = cleanSecret
+            } else {
+                body["token"] = cleanSecret
+            }
+        }
+        if !cleanName.isEmpty {
+            body["name"] = cleanName
+        }
+        return body
     }
 
     static func ghosttyAttachArgs(gtmuxPath: String, remoteURL: String, paneID: String) -> [String] {
@@ -390,6 +486,87 @@ final class RemoteServersStore: ObservableObject {
               let cmd = Self.attachCommand(remoteURL: remote.url, paneID: paneID) else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(cmd, forType: .string)
+    }
+
+    private struct AddRemoteEnvelope: Decodable {
+        let remote: RemoteServerSummary?
+        let error: String?
+    }
+
+    private struct ErrorEnvelope: Decodable {
+        let error: String?
+    }
+
+    func addRemote(target: String, secret: String, name: String) async -> Result<RemoteServerSummary, AddRemoteError> {
+        let body = Self.makeAddRemoteBody(target: target, secret: secret, name: name)
+        guard let cleanTarget = body["target"], !cleanTarget.isEmpty else {
+            return .failure(.invalidInput)
+        }
+        if !Self.isCompletePairingLink(cleanTarget), body["code"] == nil, body["token"] == nil {
+            return .failure(.invalidInput)
+        }
+        guard let ep = endpointProvider(),
+              let url = Self.remotesURL(baseURL: ep.baseURL),
+              let encoded = try? JSONSerialization.data(withJSONObject: body) else {
+            return .failure(.localServeUnavailable)
+        }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15.0)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
+        req.httpBody = encoded
+
+        guard let (data, status) = await asyncHTTPFetcher(req) else {
+            return .failure(.networkError)
+        }
+        let decoded = try? JSONDecoder().decode(AddRemoteEnvelope.self, from: data)
+        if status == 200, let summary = decoded?.remote {
+            refreshList(probe: true)
+            return .success(summary)
+        }
+        let msg = decoded?.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return .failure(.serverError(msg.isEmpty ? "HTTP \(status)" : msg))
+    }
+
+    func removeRemote(id: String) async -> Result<Void, AddRemoteError> {
+        let cleanID = id.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanID.isEmpty else { return .failure(.invalidInput) }
+        guard let ep = endpointProvider(),
+              let url = Self.remotesURL(baseURL: ep.baseURL, deleteID: cleanID) else {
+            return .failure(.localServeUnavailable)
+        }
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10.0)
+        req.httpMethod = "DELETE"
+        req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
+        req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
+
+        guard let (data, status) = await asyncHTTPFetcher(req) else {
+            return .failure(.networkError)
+        }
+        if status == 200 {
+            refreshList(probe: true)
+            return .success(())
+        }
+        let decoded = try? JSONDecoder().decode(ErrorEnvelope.self, from: data)
+        let msg = decoded?.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return .failure(.serverError(msg.isEmpty ? "HTTP \(status)" : msg))
+    }
+
+    static func fetchHTTPAsync(_ req: URLRequest) async -> (Data, Int)? {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.connectionProxyDictionary = [:]
+        cfg.urlCache = nil
+        cfg.httpCookieStorage = nil
+        let session = URLSession(configuration: cfg)
+        defer { session.finishTasksAndInvalidate() }
+        do {
+            let (data, resp) = try await session.data(for: req)
+            guard let http = resp as? HTTPURLResponse else { return nil }
+            return (data, http.statusCode)
+        } catch {
+            return nil
+        }
     }
 
     static func fetchAsync(_ req: URLRequest) async -> Data? {

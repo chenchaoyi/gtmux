@@ -42,7 +42,7 @@ test('two callbacks in the same frame redeem and save exactly once; another scan
   await flush();
   expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   expect(mockPair).toHaveBeenCalledTimes(1);
-  expect(field(TestIds.pairing.connect).props.disabled).toBe(false);
+  expect(field(TestIds.pairing.scan).props.disabled).toBe(false);
   expect((await scanner()).onScanned).toBeDefined();
 });
 
@@ -81,7 +81,7 @@ test.each(['en', 'zh'] as const)('used/expired code says to get a new code (%s),
   await start(); const scan = await scanner(); act(() => scan.onScanned(code())); await flush();
   expect(error()).toBe(makeT(lang)('enrollCodeInvalid'));
   expect(mockPair).not.toHaveBeenCalled();
-  expect(field(TestIds.pairing.connect).props.disabled).toBe(false);
+  expect(field(TestIds.pairing.scan).props.disabled).toBe(false);
 });
 
 test('a timeout on server A is not cleared by an unrelated previous server response', async () => {
@@ -96,6 +96,7 @@ test('a timeout on server A is not cleared by an unrelated previous server respo
 
 test('manual double tap before React renders only redeems once', async () => {
   await start();
+  act(() => field(TestIds.pairing.manual).props.onPress());
   act(() => field(TestIds.pairing.host).props.onChangeText('https://synthetic.invalid#code=ABCD-EFGH'));
   const press = field(TestIds.pairing.connect).props.onPress;
   act(() => { press(); press(); }); await flush();
@@ -105,8 +106,9 @@ test('manual double tap before React renders only redeems once', async () => {
 test('a successful repeat pair dismisses the add sheet instead of leaving it loading', async () => {
   const paired = jest.fn();
   await act(async () => { tree = renderer.create(<PairingScreen onPaired={paired} />); });
+  act(() => field(TestIds.pairing.getStarted).props.onPress());
   const scan = await scanner(); act(() => scan.onScanned(code())); await flush();
-  expect(paired).toHaveBeenCalledTimes(1); expect(field(TestIds.pairing.connect).props.disabled).toBe(false);
+  expect(paired).toHaveBeenCalledTimes(1); expect(field(TestIds.pairing.scan).props.disabled).toBe(false);
 });
 
 test('no network response stops loading at the deadline and permits a fresh scan', async () => {
@@ -116,7 +118,7 @@ test('no network response stops loading at the deadline and permits a fresh scan
     await start(); const old = await scanner(); act(() => old.onScanned(code()));
     await act(async () => { await jest.advanceTimersByTimeAsync(15001); });
     expect(error()).toBe(makeT('en')('enrollUnreachable')); expect(mockPair).not.toHaveBeenCalled();
-    expect(field(TestIds.pairing.connect).props.disabled).toBe(false);
+    expect(field(TestIds.pairing.scan).props.disabled).toBe(false);
     const next = await scanner(); act(() => next.onScanned(code())); await flush();
     expect(error()).toBe(''); expect(mockPair).toHaveBeenCalledTimes(1);
   } finally { jest.useRealTimers(); }

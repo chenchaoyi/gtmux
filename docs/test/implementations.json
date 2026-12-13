@@ -7123,6 +7123,17 @@
       "TestGSS005ManagerStorageReadiness"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift": {
+    "cases": [
+      "ONB-005"
+    ],
+    "selectors": [
+      "testMakeAddRemoteBodySmartDetectionAndClassification",
+      "testAddRemoteHostStateValidationLinkDetectionAndOSGuides",
+      "testAddAndRemoveRemotePostToLocalServe",
+      "testPairingCodeContentUpdatedMobileHint"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift": {
     "cases": [
       "USG-POL-003"
@@ -8145,6 +8156,15 @@
       "Dark and 中文 apply at once and survive a relaunch"
     ]
   },
+  "mobileapp/e2e/__tests__/smoke.test.ts": {
+    "cases": [
+      "ONB-004"
+    ],
+    "selectors": [
+      "launches to the connection page and rejects an unreachable server",
+      "pairs with a live server and reaches the radar"
+    ]
+  },
   "mobileapp/e2e/android/diffDismissal.test.ts": {
     "cases": [
       "DTV-006"
@@ -8228,13 +8248,15 @@
       "ACP-003",
       "DTV-006",
       "DFR-002",
-      "ESN-004"
+      "ESN-004",
+      "ONB-004"
     ],
     "selectors": [
       "async function check",
       "async function run",
       "await check('21-camera-permission-denial'",
-      "24-appearance-light-dark-system"
+      "24-appearance-light-dark-system",
+      "await check('14-owner-reconnect-persisted'"
     ]
   },
   "mobileapp/e2e/capture/hq-header-shot.test.ts": {
@@ -8760,6 +8782,21 @@
     ],
     "selectors": [
       "SPC-001 LiveActivity.sync dedupes steady-state payloads, bounds field sizes, and backs off on start rejection"
+    ]
+  },
+  "mobileapp/src/pairing/onboardingFlow.test.ts": {
+    "cases": [
+      "ONB-001",
+      "ONB-002",
+      "ONB-003",
+      "ONB-004"
+    ],
+    "selectors": [
+      "initialOnboardingStep starts on welcome for first run and choose for returning users",
+      "stepBack unwinds open guide first, then qr/manual to choose, then welcome or dismiss",
+      "detectPastedLink recognizes owner #c=, gtmux://, pairing JSON, and guest share links",
+      "canSubmitManual enables submit for complete links or host plus token",
+      "SETUP_GUIDES provides bilingual copyable commands for macOS and Linux"
     ]
   },
   "mobileapp/src/pairing/qr.test.ts": {
@@ -9419,6 +9456,57 @@
     "selectors": [
       "MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type",
       "MOB-AUD-002 UsageSheet empty weekBars"
+    ]
+  },
+  "mobileapp/src/screens/OnboardingFlow.test.tsx": {
+    "cases": [
+      "ONB-001",
+      "ONB-002",
+      "ONB-003",
+      "ONB-004"
+    ],
+    "selectors": [
+      "first-run opens Welcome Hero with Get Started, View demo, and quick Language/Appearance sheet",
+      "progressive sheet transitions and Android hardware Back unwind guide, step, welcome, and dismiss",
+      "embedded QR step renders ScanScreen embedded and toggles macOS/Linux copyable setup guide",
+      "smart manual entry auto-detects owner #c= link, hides token input, and applies optional custom host name",
+      "wide iPad viewport uses centered floating card layout while portrait phone docks sheet at bottom"
+    ]
+  },
+  "mobileapp/src/screens/PairingScreen.empty.test.tsx": {
+    "cases": [
+      "ONB-004"
+    ],
+    "selectors": [
+      "address %j, token %j: names the field and tries nothing"
+    ]
+  },
+  "mobileapp/src/screens/PairingScreen.repeat.test.tsx": {
+    "cases": [
+      "ONB-002"
+    ],
+    "selectors": [
+      "two callbacks in the same frame redeem and save exactly once; another scan can open",
+      "a response after %s cannot save or select the previous target",
+      "closing and reopening the camera ignores an old callback and admits the new scan",
+      "a failed credential write retries saving without consuming the one-time code twice",
+      "used/expired code says to get a new code (%s), preserving the saved connection",
+      "a timeout on server A is not cleared by an unrelated previous server response",
+      "manual double tap before React renders only redeems once",
+      "a successful repeat pair dismisses the add sheet instead of leaving it loading",
+      "no network response stops loading at the deadline and permits a fresh scan"
+    ]
+  },
+  "mobileapp/src/screens/PairingScreen.sharecode.test.tsx": {
+    "cases": [
+      "ONB-004"
+    ],
+    "selectors": [
+      "a pasted link with a code is redeemed and kept as a guest",
+      "an address and a code said as two lines are redeemed the same way",
+      "an eight-character token the Mac accepts connects as a token",
+      "a Mac that cannot be reached is not asked to redeem anything",
+      "a share code answered %i says %s, and nothing is saved"
     ]
   },
   "mobileapp/src/screens/PaneBrowserScreen.search.test.tsx": {

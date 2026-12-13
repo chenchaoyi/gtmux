@@ -2,14 +2,14 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1888 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1891 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4614 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3121 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4618 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3131 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
-| L4 · Application journeys | 152 | [L4.csv](cases/L4.csv) |
+| L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
 | G · Qualification guards | 543 | [G.csv](cases/G.csv) |
 
@@ -1023,6 +1023,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | NSC-001 | Genuine read failure keeps 'Could not load conversation' / '暂时无法载入对话'; 0-turn unlinked fresh session shows calm 'No conversation record linked yet' / '尚未读取到对话记录' with Refresh + View Terminal (and never claims 'No messages yet' / '暂无对话' or 'Could not load'); pendingPrompt shows waiting-for-first-record status instead of an error card. |
 | NSC-002 | 0-turn unlinked session shows calm guidance ('No conversation record linked yet' / '尚未读取到对话记录') with Refresh and View Terminal instead of plumbing error jargon, never claims verified empty history, and clears once the first turn arrives. |
 | SID-009 | Default URLs and malformed empty result remain exactly compatible. Detail/HQ transcript call sites explicitly opt in; pane Trace opts in only when the supplied agent contains observed_conversation metadata. Preserve recent/context/cursor/conditional headers and the existing TraceReader three-argument call contract. Last-known state survives 304; verified removes restriction. External session routes retain exact identity and never receive observation fallback. Input paths unchanged; no network/session/device operations. |
+| ONB-001 | First run starts on welcome with BrandMark, Get Started, discoverable View demo / 查看演示 (preserving accessibilityRole/accessibilityLabel/Text), and quick Language/Appearance popover calling setLangPref/setThemePref when available; returning Add host starts directly on choose without Welcome Hero. |
+| ONB-002 | Back unwinds contextual OS guide first, then qr/manual -> choose, then choose -> welcome (when firstRun) or calls onCancel (when returning); stale scan callbacks, duplicate frames, and abandoned operations still cannot save or overwrite another server. |
+| ONB-003 | QR step passes embedded=true and onSwitchManual to ScanScreen; tapping macOS or Linux expands the inline card (and tapping the active pill collapses it); Copy writes the command to Clipboard and shows Copied / 已复制 feedback. |
+| ONB-004 | Complete pasted links show a detected indicator and hide the token input; optional custom display name is saved as PairedMac.name; empty address/token reports field-specific validation without network calls; single-use retry saves the redeemed credential without re-posting /api/enroll; E2E tests navigate get-started -> manual cleanly. |
+| ONB-005 | Complete pairing links omit secret fields and hide the secret input; manual host + pairing code sends code while bearer token sends token; optional display name is trimmed; OS guide toggles macOS/Linux setup commands; PairingCodeContent renders Get Started → Pair via QR Code / 开始连接 → 扫码配对. |
 | OSV-001 | Returns status 'invalid'. |
 | OSV-002 | Each returns status 'tool' rather than 'ok' or 'invalid'. |
 | OSV-003 | Blocking invalid spec returns 'invalid'; mismatched summary and foreign root return 'tool'. |

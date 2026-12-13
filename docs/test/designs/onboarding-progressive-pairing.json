@@ -1,0 +1,77 @@
+{
+  "id": "onboarding-progressive-pairing",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, agent self-review",
+    "date": "2026-12-13",
+    "decision": "Approve progressive onboarding, smart pairing, and macOS remote host management tests before implementation",
+    "notes": "Self-reviewed by the implementing agent before editing any source or test code. Covers mobile first-run Welcome Hero vs returning Add Server entry, responsive sheet/card progressive transitions and Android hardware-back unwinding, embedded QR viewfinder and contextual macOS/Linux copyable setup guide, smart manual link detection with optional custom host name and single-use Keychain retry preservation, and macOS RemoteServersStore/AddRemoteHostSheet/Preferences remote host management and PairingCodeContent hint alignment. Runtime device camera scanning and live Appium runs remain separate from Jest/Swift unit suites."
+  },
+  "cases": [
+    {
+      "id": "ONB-001",
+      "layer": "L2",
+      "description": "Mobile first-run Welcome Hero shows Get Started, discoverable View demo / \u67e5\u770b\u6f14\u793a, and quick Language/Appearance sheet while returning Add host opens directly on Connect choices",
+      "setup": "PairingScreen rendered in EN and ZH with firstRun=true (zero saved servers) and firstRun=false (returning user with existing servers and onCancel), plus pure initialOnboardingStep checks.",
+      "action": "Inspect initial step and controls in first-run vs returning modes, open the quick preferences gear sheet, and toggle Language and Appearance options.",
+      "expected": "First run starts on welcome with BrandMark, Get Started, discoverable View demo / \u67e5\u770b\u6f14\u793a (preserving accessibilityRole/accessibilityLabel/Text), and quick Language/Appearance popover calling setLangPref/setThemePref when available; returning Add host starts directly on choose without Welcome Hero.",
+      "planned_files": [
+        "mobileapp/src/pairing/onboardingFlow.test.ts",
+        "mobileapp/src/screens/OnboardingFlow.test.tsx"
+      ]
+    },
+    {
+      "id": "ONB-002",
+      "layer": "L2",
+      "description": "Progressive sheet transitions and Back / Android hardware-back unwinding preserve step ordering and cancel/race isolation",
+      "setup": "PairingScreen mounted with firstRun=true and firstRun=false, mock BackHandler listener capture, and mocked ScanScreen/fetch callbacks.",
+      "action": "Navigate welcome -> choose -> qr/manual, expand the OS setup guide, press sheet Back and trigger Android hardwareBackPress repeatedly, and verify repeat-pairing cancel/race/stale-callback guards.",
+      "expected": "Back unwinds contextual OS guide first, then qr/manual -> choose, then choose -> welcome (when firstRun) or calls onCancel (when returning); stale scan callbacks, duplicate frames, and abandoned operations still cannot save or overwrite another server.",
+      "planned_files": [
+        "mobileapp/src/pairing/onboardingFlow.test.ts",
+        "mobileapp/src/screens/OnboardingFlow.test.tsx",
+        "mobileapp/src/screens/PairingScreen.repeat.test.tsx"
+      ]
+    },
+    {
+      "id": "ONB-003",
+      "layer": "L2",
+      "description": "Embedded QR sheet renders rounded viewfinder and contextual Instructions for [macOS] [Linux] setup guide with copyable commands",
+      "setup": "PairingScreen transitioned to qr step and OnboardingSetupGuide rendered in EN and ZH with mocked Clipboard and cameraPermission.",
+      "action": "Inspect embedded ScanScreen props and camera-denied fallback, toggle macOS and Linux guide pills, and press copy buttons.",
+      "expected": "QR step passes embedded=true and onSwitchManual to ScanScreen; tapping macOS or Linux expands the inline card (and tapping the active pill collapses it); Copy writes the command to Clipboard and shows Copied / \u5df2\u590d\u5236 feedback.",
+      "planned_files": [
+        "mobileapp/src/pairing/onboardingFlow.test.ts",
+        "mobileapp/src/screens/OnboardingFlow.test.tsx"
+      ]
+    },
+    {
+      "id": "ONB-004",
+      "layer": "L2",
+      "description": "Smart manual host entry auto-detects owner #c= and share #code= links, hides token input, applies optional custom display name, and preserves empty-field validation and single-use retry safety",
+      "setup": "Pure detectPastedLink/canSubmitManual inputs plus PairingScreen navigated to manual step in unit tests and mobile E2E flows (iOS smoke and Android owner reconnect).",
+      "action": "Paste owner pairing links (#c=..., gtmux://, pairing JSON) and guest share links (#code=..., #g=...), type optional host name, submit empty/incomplete fields, and simulate Keychain save failure followed by Retry saving.",
+      "expected": "Complete pasted links show a detected indicator and hide the token input; optional custom display name is saved as PairedMac.name; empty address/token reports field-specific validation without network calls; single-use retry saves the redeemed credential without re-posting /api/enroll; E2E tests navigate get-started -> manual cleanly.",
+      "planned_files": [
+        "mobileapp/src/pairing/onboardingFlow.test.ts",
+        "mobileapp/src/screens/OnboardingFlow.test.tsx",
+        "mobileapp/src/screens/PairingScreen.empty.test.tsx",
+        "mobileapp/src/screens/PairingScreen.sharecode.test.tsx",
+        "mobileapp/e2e/__tests__/smoke.test.ts",
+        "mobileapp/e2e/android/run.cjs"
+      ]
+    },
+    {
+      "id": "ONB-005",
+      "layer": "L1",
+      "description": "macOS RemoteServersStore POST/DELETE /api/remotes payload builder, AddRemoteHostSheet state/validation/guide behavior, and PairingCodeContent updated mobile hint",
+      "setup": "RemoteServersStore.makeAddRemoteBody, AddRemoteHostState, and PairingCodeContent helpers instantiated in GtmuxBarTests across EN and ZH.",
+      "action": "Build add-remote request bodies for pasted pairing links (#c=..., gtmux://), host + short pairing code, host + bearer token, and optional display names; exercise AddRemoteHostState link detection, submit readiness, and macOS/Linux guide toggling; verify PairingCodeContent mobile hint copy.",
+      "expected": "Complete pairing links omit secret fields and hide the secret input; manual host + pairing code sends code while bearer token sends token; optional display name is trimmed; OS guide toggles macOS/Linux setup commands; PairingCodeContent renders Get Started \u2192 Pair via QR Code / \u5f00\u59cb\u8fde\u63a5 \u2192 \u626b\u7801\u914d\u5bf9.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift"
+      ]
+    }
+  ],
+  "seal": "466dae7a78cafca32cdf39b37994cb1bc022665495bacac24d9c5f1947fd1abe"
+}

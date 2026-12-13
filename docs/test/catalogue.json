@@ -42207,7 +42207,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/smoke.test.ts": {
-      "sha256": "c1eaeb290a85bf037599b824d9874ad1f2667e4c1310ae88cf21729a5156ad33",
+      "sha256": "d453bd8ad907ffcc9bd84a8e7a8e4665a16eea54507af292358af9a979e2160a",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42221,7 +42221,7 @@
         },
         {
           "id": "LEG-00d7b33727c0",
-          "line": 53,
+          "line": 64,
           "kind": "live",
           "name": "pairs with a live server and reaches the radar",
           "dynamic": false,
@@ -42655,7 +42655,7 @@
       "sha256": "36d69a913e5c4703cbb329d3948d521de3d35273227029bb7527ddf6bf48f9be"
     },
     "mobileapp/e2e/android/run.cjs": {
-      "sha256": "8e41568dadc3cb901b1e6ab9a6650cd20765ebf32d21b6f157cce545a1c2b0ef",
+      "sha256": "5ba3f72789482278f2458c93aefda9d8b2a7588b9d00ceede3d52783a6cc3aa2",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42914,7 +42914,7 @@
           "name": "async function check",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
         },
         {
           "id": "MAP-c6dfe48e744e",
@@ -42923,7 +42923,7 @@
           "name": "async function run",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
         },
         {
           "id": "MAP-24f51091f511",
@@ -42932,7 +42932,16 @@
           "name": "await check('21-camera-permission-denial'",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+        },
+        {
+          "id": "MAP-c416cc20e408",
+          "line": 194,
+          "kind": "reviewed-selector",
+          "name": "await check('14-owner-reconnect-persisted'",
+          "dynamic": false,
+          "layer": "L4",
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
         }
       ]
     },
@@ -50618,13 +50627,13 @@
       ]
     },
     "mobileapp/src/screens/PairingScreen.empty.test.tsx": {
-      "sha256": "d0cb19640378e149aa97487dfa9d59c347e355c162822b68aa292b72a71296ec",
+      "sha256": "b8130ff90e51f02df911a2232b6ec6555c26a7c55d0dd9b3b7a130e7a9663e17",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-0f072ea2b339",
-          "line": 33,
+          "line": 44,
           "kind": "test.each()",
           "name": "address %j, token %j: names the field and tries nothing",
           "dynamic": true,
@@ -50633,7 +50642,7 @@
       ]
     },
     "mobileapp/src/screens/PairingScreen.repeat.test.tsx": {
-      "sha256": "bf1abf62f5d69b9615990c0b8eb020a23e2e7f251510ed1752a7771513846ae0",
+      "sha256": "ee4890dae1cc90af2d5b094d073455e478b1d6a4251d14a535e6789a7a14734f",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -50695,7 +50704,7 @@
         },
         {
           "id": "LEG-2c2035a2d527",
-          "line": 105,
+          "line": 106,
           "kind": "test",
           "name": "a successful repeat pair dismisses the add sheet instead of leaving it loading",
           "dynamic": false,
@@ -50703,7 +50712,7 @@
         },
         {
           "id": "LEG-d0b3b292d9ab",
-          "line": 112,
+          "line": 114,
           "kind": "test",
           "name": "no network response stops loading at the deadline and permits a fresh scan",
           "dynamic": false,
@@ -50712,13 +50721,13 @@
       ]
     },
     "mobileapp/src/screens/PairingScreen.sharecode.test.tsx": {
-      "sha256": "bb4658c3218c5b55302f22aa0ea9b3bf2feee79806f8b1eb6aae094ed562decf",
+      "sha256": "931c5a751027e85f6fc933f6423f0d50de7cf99dde81e659255c4d2e74b3de06",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-547beef59254",
-          "line": 56,
+          "line": 66,
           "kind": "test",
           "name": "a pasted link with a code is redeemed and kept as a guest",
           "dynamic": false,
@@ -50726,7 +50735,7 @@
         },
         {
           "id": "LEG-a07d3beceda1",
-          "line": 62,
+          "line": 72,
           "kind": "test",
           "name": "an address and a code said as two lines are redeemed the same way",
           "dynamic": false,
@@ -50734,7 +50743,7 @@
         },
         {
           "id": "LEG-7fa833e84e02",
-          "line": 70,
+          "line": 80,
           "kind": "test",
           "name": "an eight-character token the Mac accepts connects as a token",
           "dynamic": false,
@@ -50742,7 +50751,7 @@
         },
         {
           "id": "LEG-bc1b2baa779a",
-          "line": 77,
+          "line": 87,
           "kind": "test",
           "name": "a Mac that cannot be reached is not asked to redeem anything",
           "dynamic": false,
@@ -50750,7 +50759,7 @@
         },
         {
           "id": "LEG-622a81fdc983",
-          "line": 86,
+          "line": 101,
           "kind": "test.each()",
           "name": "a share code answered %i says %s, and nothing is saved",
           "dynamic": true,
@@ -84600,6 +84609,153 @@
         }
       ],
       "sha256": "aab425de986d3a6a40aa6c69426b668f81478ac0d925c3d2809b3e9aac3f1212"
+    },
+    "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift": {
+      "layer": "L1",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-67215c8d6dc3",
+          "line": 7,
+          "kind": "reviewed-selector",
+          "name": "testMakeAddRemoteBodySmartDetectionAndClassification",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ONB-005"
+        },
+        {
+          "id": "MAP-2a6a8cfca072",
+          "line": 62,
+          "kind": "reviewed-selector",
+          "name": "testAddRemoteHostStateValidationLinkDetectionAndOSGuides",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ONB-005"
+        },
+        {
+          "id": "MAP-d78682b6ef57",
+          "line": 105,
+          "kind": "reviewed-selector",
+          "name": "testAddAndRemoveRemotePostToLocalServe",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ONB-005"
+        },
+        {
+          "id": "MAP-117212c0f2b8",
+          "line": 147,
+          "kind": "reviewed-selector",
+          "name": "testPairingCodeContentUpdatedMobileHint",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ONB-005"
+        }
+      ],
+      "sha256": "265597ffb3da4cbdfcb358c9ed65b76198499bbd338234d3b15f13cea78506ec"
+    },
+    "mobileapp/src/pairing/onboardingFlow.test.ts": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-f2e1ab5fe9fb",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "initialOnboardingStep starts on welcome for first run and choose for returning users",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        },
+        {
+          "id": "MAP-1988e8d33603",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "stepBack unwinds open guide first, then qr/manual to choose, then welcome or dismiss",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        },
+        {
+          "id": "MAP-5650a12ede5f",
+          "line": 25,
+          "kind": "reviewed-selector",
+          "name": "detectPastedLink recognizes owner #c=, gtmux://, pairing JSON, and guest share links",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        },
+        {
+          "id": "MAP-f8d72f50cff2",
+          "line": 64,
+          "kind": "reviewed-selector",
+          "name": "canSubmitManual enables submit for complete links or host plus token",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        },
+        {
+          "id": "MAP-5c742b6d4e52",
+          "line": 73,
+          "kind": "reviewed-selector",
+          "name": "SETUP_GUIDES provides bilingual copyable commands for macOS and Linux",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        }
+      ],
+      "sha256": "9cbf56500f72871d4b81f06efb51d06885eb634f6530f9653c33601bad607a9c"
+    },
+    "mobileapp/src/screens/OnboardingFlow.test.tsx": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-a45f5fe41038",
+          "line": 77,
+          "kind": "reviewed-selector",
+          "name": "first-run opens Welcome Hero with Get Started, View demo, and quick Language/Appearance sheet",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        },
+        {
+          "id": "MAP-f11da49ba2d2",
+          "line": 105,
+          "kind": "reviewed-selector",
+          "name": "progressive sheet transitions and Android hardware Back unwind guide, step, welcome, and dismiss",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        },
+        {
+          "id": "MAP-d5487d478089",
+          "line": 145,
+          "kind": "reviewed-selector",
+          "name": "embedded QR step renders ScanScreen embedded and toggles macOS/Linux copyable setup guide",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        },
+        {
+          "id": "MAP-fa6072aaa639",
+          "line": 172,
+          "kind": "reviewed-selector",
+          "name": "smart manual entry auto-detects owner #c= link, hides token input, and applies optional custom host name",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        },
+        {
+          "id": "MAP-5ba146504a4b",
+          "line": 200,
+          "kind": "reviewed-selector",
+          "name": "wide iPad viewport uses centered floating card layout while portrait phone docks sheet at bottom",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-001,ONB-002,ONB-003,ONB-004"
+        }
+      ],
+      "sha256": "7a32129ab1369f9f5ab298508b867bc2ee933b9c1be4e359f1ac949cd9ebbaa8"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

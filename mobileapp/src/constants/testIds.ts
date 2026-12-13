@@ -11,6 +11,13 @@ export const TestIds = {
   },
   pairing: {
     screen: 'pairing-screen',
+    getStarted: 'pairing-get-started',
+    manual: 'pairing-manual',
+    back: 'pairing-back',
+    name: 'pairing-name',
+    quickPrefs: 'pairing-quick-prefs',
+    guideMacos: 'pairing-guide-macos',
+    guideLinux: 'pairing-guide-linux',
     scan: 'pairing-scan',
     host: 'pairing-host',
     token: 'pairing-token',
