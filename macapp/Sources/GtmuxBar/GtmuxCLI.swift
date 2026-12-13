@@ -92,14 +92,28 @@ enum GtmuxCLI {
         return data
     }
 
-    /// Read-only periodic work: bounded lifetime/output, no empty-data fallback.
-    static func capturePoll(_ args: [String], timeout: TimeInterval = 15) -> Data? {
+    /// Outcome of a bounded read-only CLI poll.
+    enum PollCLIResult: Equatable, Sendable {
+        case ok(Data)
+        case failed(status: Int32, stderr: String)
+    }
+
+    /// Read-only periodic work with structured failure diagnostics.
+    static func capturePollResult(_ args: [String], timeout: TimeInterval = 15) -> PollCLIResult {
         let result = runBounded(makeProcess(args), timeout: timeout, outputLimit: 4_194_304, terminateDescendants: true)
         guard result.status == 0 else {
             logFailure(args, status: result.status)
-            return nil
+            return .failed(status: result.status, stderr: result.stderr)
         }
-        return result.stdout.data(using: .utf8)
+        return .ok(Data(result.stdout.utf8))
+    }
+
+    /// Read-only periodic work: bounded lifetime/output, no empty-data fallback.
+    static func capturePoll(_ args: [String], timeout: TimeInterval = 15) -> Data? {
+        if case let .ok(data) = capturePollResult(args, timeout: timeout) {
+            return data
+        }
+        return nil
     }
 
     /// This optional background write has its own failure/backoff owner. Do not

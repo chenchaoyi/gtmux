@@ -71,7 +71,10 @@ test('a timeout keeps the previous report, offers retry, and folds technical det
 });
 
 test('usage failure guidance follows the actual refusal or transport', () => {
+  const abortErr = new Error('aborted');
+  abortErr.name = 'AbortError';
   for (const [error, phrase, retry] of [
+    [abortErr, 'Usage is taking too long', true],
     [new ApiError(401, 'usage'), 'Pairing is no longer accepted', false],
     [new ApiError(403, 'usage'), 'Usage needs an owner connection', false],
     [new ApiError(503, 'usage'), 'The Mac could not read usage', true],
@@ -150,13 +153,12 @@ describe('a session row', () => {
 });
 
 describe('the lead', () => {
-  it('omits a duplicate ordinary quota while retaining a single warned window', () => {
+  it('omits redundant quota summary lead banners even with multiple or warned windows', () => {
     const window = {agent: 'codex', label: 'codex week', pct_used: 12, reset_at: 'later'};
     expect(render({limits: {windows: [window]}}).root.findAllByProps({testID: 'usage-lead'})).toHaveLength(0);
-    expect(render({limits: {windows: [{...window, pct_used: 89, tier: 'warn'}]}}).root.findAll(n => typeof n.type === 'string' && n.props.testID === 'usage-lead')).toHaveLength(1);
-  });
-  it('names the selected quota without internal window jargon', () => {
-    expect(texts(render(codexOnly)).join('|')).toContain('额度已用 76%');
+    expect(render({limits: {windows: [{...window, pct_used: 89, tier: 'warn'}]}}).root.findAllByProps({testID: 'usage-lead'})).toHaveLength(0);
+    expect(render(codexOnly).root.findAllByProps({testID: 'usage-lead'})).toHaveLength(0);
+    expect(texts(render(codexOnly)).join('|')).toContain('已用 76%');
   });
 
   it('lifts the machine warning out of the bottom of the page', () => {

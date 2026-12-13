@@ -1,5 +1,35 @@
 import SwiftUI
 
+/// Compact official agent logo with rounded neutral monogram fallback.
+struct HQUsageAgentIcon: View {
+    let agentKey: String
+    let name: String
+    var size: CGFloat = 16
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let p = Theme.Palette.of(scheme)
+        let radius = max(3, (size * 0.25).rounded())
+        if let img = AgentIcons.image(agentKey: agentKey, name: name) {
+            Image(nsImage: img)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        } else {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(scheme == .dark ? Color.white.opacity(0.09) : Color.black.opacity(0.06))
+                .frame(width: size, height: size)
+                .overlay(
+                    Text(agentMonogram(name.isEmpty ? agentKey : name))
+                        .font(.system(size: max(8, size * 0.52), weight: .semibold, design: .rounded))
+                        .foregroundStyle(p.fg2)
+                )
+        }
+    }
+}
+
 /// Platform limits, exact wallet balances, and session context capacity per selected agent.
 struct HQUsageAccounts: View {
     @ObservedObject var l10n: L10n
@@ -21,20 +51,16 @@ struct HQUsageAccounts: View {
         let oldCount = historical.reduce(0) { $0 + $1.windows.count }
         if !current.isEmpty || !balances.isEmpty || !contextCards.isEmpty || oldCount > 0 || !unknown.isEmpty || dshGap {
             VStack(alignment: .leading, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(l10n.tr("Limits & balances", "额度与余额")).font(HQTypography.rowTitle).foregroundStyle(p.fg)
-                    Text(l10n.tr("Reported by your providers · per-agent capacity", "平台报告的额度、账户余额与会话上下文容量"))
-                        .font(HQTypography.caption).foregroundStyle(p.fg3)
-                }
+                Text(l10n.tr("Limits & balances", "额度与余额")).font(HQTypography.rowTitle).foregroundStyle(p.fg)
 
                 ForEach(current) { group in quotaCard(group, p: p, historicalCard: false) }
 
                 ForEach(balances, id: \.accountID) { balance in
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 8) {
-                            Text(balance.agent == "dsh" ? "DeepSeek Account" : balance.agentName)
+                            HQUsageAgentIcon(agentKey: balance.agent, name: balance.agentName, size: 18)
+                            Text(balance.agent == "dsh" ? l10n.tr("DeepSeek Account", "DeepSeek 账户") : balance.agentName)
                                 .font(HQTypography.rowTitle).foregroundStyle(p.fg)
-                            badge(l10n.tr("Balance", "余额"), p: p)
                             Spacer()
                         }
                         ForEach(Array(balance.wallets.enumerated()), id: \.offset) { _, wallet in
@@ -46,11 +72,11 @@ struct HQUsageAccounts: View {
                                     .foregroundStyle(p.fg).textSelection(.enabled)
                             }
                             .font(HQTypography.caption)
-                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
                             .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(p.rowSelected.opacity(0.45)))
                         }
                     }
-                    .padding(11)
+                    .padding(12)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(p.rowSelected.opacity(0.28)))
                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
                 }
@@ -103,15 +129,6 @@ struct HQUsageAccounts: View {
         }
     }
 
-    private func badge(_ text: String, p: Theme.Palette) -> some View {
-        Text(text)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(p.fg2)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(p.rowSelected))
-            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(p.divider, lineWidth: 0.5))
-    }
-
     private func readAt(_ at: Int64) -> String {
         l10n.tr("Read ", "读取于 ") + Date(timeIntervalSince1970: TimeInterval(at)).formatted(date: .abbreviated, time: .shortened)
     }
@@ -138,23 +155,11 @@ struct HQUsageAccounts: View {
     }
 
     @ViewBuilder private func quotaCard(_ group: HQUsageWindowGroup, p: Theme.Palette, historicalCard: Bool) -> some View {
-        let nonSession = group.windows.filter { !hqIsSessionWindowKind($0.kind) }
-        let pool = nonSession.isEmpty ? group.windows : nonSession
-        let tight = pool.max { $0.pctUsed < $1.pctUsed }
-        let tightLeft = tight.map { max(0, 100 - min(100, $0.pctUsed)) }
-        let modelTag = group.windows.count > 1 ? l10n.tr("Multi-window", "多窗口额度") : l10n.tr("Quota", "订阅额度")
-
         let content = VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
+                HQUsageAgentIcon(agentKey: group.id, name: group.name, size: 18)
                 Text(group.name).font(HQTypography.rowTitle).foregroundStyle(p.fg)
-                if !historicalCard { badge(modelTag, p: p) }
                 Spacer()
-                if !historicalCard, let left = tightLeft, let tWin = tight {
-                    let headTone = quotaTone(tWin)
-                    Text(l10n.tr("\(left)% left", "剩 \(left)%"))
-                        .font(HQTypography.code)
-                        .foregroundStyle(headTone.text ?? p.fg2)
-                }
             }
             ForEach(Array(group.windows.enumerated()), id: \.offset) { _, w in
                 let tone = quotaTone(w)
@@ -201,7 +206,7 @@ struct HQUsageAccounts: View {
             content
         } else {
             content
-                .padding(11)
+                .padding(12)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(p.rowSelected.opacity(0.28)))
                 .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
         }
@@ -209,10 +214,10 @@ struct HQUsageAccounts: View {
 
     @ViewBuilder private func contextCard(_ card: HQContextCapacityCard, p: Theme.Palette) -> some View {
         let barColor = card.hasWarn ? Theme.Status.errored : (scheme == .dark ? Theme.Quota.blueDark : Theme.Quota.blueLight)
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
+                HQUsageAgentIcon(agentKey: card.agent, name: card.name, size: 18)
                 Text(card.name).font(HQTypography.rowTitle).foregroundStyle(p.fg)
-                badge(l10n.tr("Context", "上下文"), p: p)
                 Spacer()
                 if card.sessions > 0 {
                     Text(zh ? "\(card.sessions) 个会话" : "\(card.sessions) session\(card.sessions == 1 ? "" : "s")")
@@ -245,7 +250,7 @@ struct HQUsageAccounts: View {
                     .font(HQTypography.caption).foregroundStyle(p.fg3)
             }
         }
-        .padding(11)
+        .padding(12)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(p.rowSelected.opacity(0.28)))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
     }

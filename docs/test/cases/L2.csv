@@ -637,7 +637,8 @@ MAP-6d6742c69a23,L2,reviewed implementation,internal/knowledge/vault_test.go,107
 MAP-e5c7426d0d21,L2,reviewed implementation,internal/knowledge/vault_test.go,128,reviewed-selector,TestVaultPublicationKeepsOldSnapshotsAndReadOnlyFiles,False,KBMEM-VAULT
 MAP-d4d6a13bd8e5,L2,Go core / CLI / server,internal/launchhost/agent_test.go,82,reviewed-selector,TestAgentHandoffPreservesPreciseObservationTime,False,HRB-014
 MAP-e4453ca81cdd,L2,go:internal,internal/limits/expired_claude_test.go,11,reviewed-selector,TestRLH004_GetOmitsExpiredCachedClaudeWindows,False,RLH-004
-MAP-c09c72b5f7af,L2,go:internal,internal/limits/read_cached_test.go,13,reviewed-selector,TestC2GC005ReadCachedNeverSpawnsAndFiltersStaleAndExpiredWindows,False,C2GC-005
+MAP-c09c72b5f7af,L2,go:internal,internal/limits/read_cached_test.go,14,reviewed-selector,TestC2GC005ReadCachedNeverSpawnsAndFiltersStaleAndExpiredWindows,False,"C2GC-005,USG-POL-001"
+MAP-394d38755aba,L2,go:internal,internal/limits/read_cached_test.go,103,reviewed-selector,TestUSGPOL001_ReadCachedPreservesDSHBalances,False,"C2GC-005,USG-POL-001"
 MAP-aea66a5e47d9,L2,go:internal,internal/limits/save_atomic_test.go,8,reviewed-selector,TestC2GC008LimitsSavePublishesAtomicallyWithPrivateMode,False,C2GC-008
 LEG-c41c1a54df5d,L2,Go core / CLI / server,internal/memdiag/server_test.go,224,Test,TestRequestBoundaries,False,legacy-not-retrospectively-reviewed
 LEG-6d1949576208,L2,Go core / CLI / server,internal/memdiag/server_test.go,243,Test,TestProfileBudgetsFailureCancellationAndConcurrency,False,legacy-not-retrospectively-reviewed
@@ -1234,6 +1235,7 @@ MAP-57bfd3633894,L2,reviewed implementation,internal/usage/agy_test.go,10,review
 MAP-8630c45b093a,L2,go:internal,internal/usage/modelwindow_atomic_test.go,10,reviewed-selector,TestC2GC008ModelWindowAtomicLeasePreservesConcurrentHighWaterMarks,False,C2GC-008
 MAP-46d61d826275,L2,go:internal,internal/usage/r1_hardening_test.go,8,reviewed-selector,TestR1H005_SaveCounterUsesAtomicPrivateFileMode,False,R1H-005
 MAP-3223d447a5ac,L2,go:internal,internal/userservice/storage_profile_test.go,9,reviewed-selector,TestStorageProfileArgumentsRemoteLinkAndLegacySelfTunnel,False,RLR-004
+MAP-0fbdd3301eba,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift,34,reviewed-selector,testUSGPOL003_AgentIconsCanonicalKeyAliasesAndUnknownFallback,False,USG-POL-003
 MAP-ddc82854da4a,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,9,reviewed-selector,testUnknownLateSuccessRetriesCleanupAfterSameSnapshotRecovers,False,"HND-008,HND-009,MSH-003"
 MAP-53ff7f04ac68,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,49,reviewed-selector,testBoundedSweepRemovesLateDeliveryWithoutOldProcessCallback,False,"HND-008,HND-009,MSH-003"
 MAP-8d377a0cf158,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionPublicationTests.swift,39,reviewed-selector,testRequestPublishedDuringDrainAndLateCallbackUseCurrentSnapshot,False,"HND-004,MSH-003"
@@ -1267,8 +1269,8 @@ MAP-cc57d1826559,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swi
 MAP-e044bd391e9e,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,540,reviewed-selector,testSUH004_ActOnProposalRefreshesCachedCalibrationAndToolbarRefreshTargetsCalibration,False,"PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
 MAP-669450d63449,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,604,reviewed-selector,testSUH004_SidebarKnowledgeClickResetsCalibrationTabAndCalibrationCopyPolish,False,"PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
 MAP-15be1c0121a1,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swift,650,reviewed-selector,testSUH004_HiddenProposalNoteIsNotSubmittedOnAction,False,"PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
-MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,222,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009"
-MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,"USG-CMP-004,AGY-LMT-002"
+MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,222,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
+MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,"USG-CMP-004,AGY-LMT-002,USG-POL-003"
 MAP-c4231cd4ede9,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,6,reviewed-selector,testLAP005CanonicalFileLinkUsesSeparateArguments,False,LAP-005
 MAP-51e8de4c5d0c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,10,reviewed-selector,testLAP005RejectsOtherRoutesAndCommandText,False,LAP-005
 MAP-1598cc2e00ce,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,16,reviewed-selector,testLAP005BundleDeclaresFileSchemeAndPreservesUsage,False,LAP-005
@@ -1740,34 +1742,34 @@ MAP-8524f471c8a2,L2,reviewed implementation,mobileapp/src/screens/SplitShell.rea
 MAP-7c742f998d7d,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,62,reviewed-selector,hidden sidebar does not turn an unfinished main read into an empty fleet,False,RDRC-001
 MAP-6f2c71730f2c,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,70,reviewed-selector,unselected access and expired guest states retain shared guidance and no owner creation,False,RDRC-001
 MAP-e1527f7afcbf,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,77,reviewed-selector,only a successful empty main welcomes creation while a populated roster keeps automatic selection,False,RDRC-001
-MAP-6942966da3d2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,127,reviewed-selector,"USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
-MAP-dfb0a6e504f2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,143,reviewed-selector,"USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
-MAP-3d90041d6617,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,167,reviewed-selector,"USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002"
-LEG-2aba97e994c5,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,107,it,"is called by its name, not by its registry key",False,legacy-not-retrospectively-reviewed
-LEG-f259cfaf2c4d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,115,it,asks for an icon at all — the fallback used to carry no hint,False,legacy-not-retrospectively-reviewed
-LEG-450351da14b3,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,134,it,states ctx ONCE — two roundings of it used to sit side by side,False,legacy-not-retrospectively-reviewed
-LEG-5007c47dbdef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,142,it,keeps a warned session on screen and counts only the quiet ones,False,legacy-not-retrospectively-reviewed
+MAP-dfb0a6e504f2,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,152,reviewed-selector,"USG-CMP-004 renders comparative share bars, switches metric lenses, and synthesizes insights",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002,USG-POL-004"
+MAP-3d90041d6617,L2,reviewed implementation,mobileapp/src/screens/UsageComparison.test.tsx,176,reviewed-selector,"USG-CMP-002 scopes limits, activity totals, and sessions via quick chips and persists visibility toggles",False,"USG-CMP-002,USG-CMP-003,USG-CMP-004,AGY-LMT-002,USG-POL-004"
+LEG-2aba97e994c5,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,110,it,"is called by its name, not by its registry key",False,legacy-not-retrospectively-reviewed
+LEG-f259cfaf2c4d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,118,it,asks for an icon at all — the fallback used to carry no hint,False,legacy-not-retrospectively-reviewed
+LEG-450351da14b3,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,137,it,states ctx ONCE — two roundings of it used to sit side by side,False,legacy-not-retrospectively-reviewed
+LEG-5007c47dbdef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,145,it,keeps a warned session on screen and counts only the quiet ones,False,legacy-not-retrospectively-reviewed
 LEG-9d5e4971c9f6,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,153,it,omits a duplicate ordinary quota while retaining a single warned window,False,legacy-not-retrospectively-reviewed
 LEG-ca6862d2e924,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,158,it,names the selected quota without internal window jargon,False,legacy-not-retrospectively-reviewed
-LEG-dc5d89c8d69b,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,162,it,lifts the machine warning out of the bottom of the page,False,legacy-not-retrospectively-reviewed
-LEG-dfdb96d9f479,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,168,it,draws nothing when there is neither,False,legacy-not-retrospectively-reviewed
-LEG-7c36e1b2d4bc,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,176,it,names each resource with an icon,False,legacy-not-retrospectively-reviewed
-LEG-775a63fcb598,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,181,it,"still encodes state three ways, so the icon can stay identity-only",False,legacy-not-retrospectively-reviewed
-LEG-4046c05b4431,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,189,it,opens the idle ones back up,False,legacy-not-retrospectively-reviewed
-LEG-d96598b1f49d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,218,it,"draws the heatmap by default, with the figures, the stats and the chips",False,legacy-not-retrospectively-reviewed
-LEG-4b085d225971,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,229,it,switches to the weekly bars and the cumulative line,False,legacy-not-retrospectively-reviewed
-LEG-6e8e04740c2a,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,238,it,keeps the seven bars for a serve without activity,False,legacy-not-retrospectively-reviewed
-LEG-8daa26038fff,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,245,test,usage close announces an action rather than its test identifier,False,legacy-not-retrospectively-reviewed
-LEG-dfb0c59ba9e4,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,254,test,native DSH balance keeps exact money strings separate from percentage windows,False,legacy-not-retrospectively-reviewed
-LEG-794d8a2b1e69,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,277,it,keeps output visible while historical quotas and source gaps start folded,False,legacy-not-retrospectively-reviewed
-LEG-bab51363d152,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,291,it,still requests the built-in icon when a live row has no icon hint,False,legacy-not-retrospectively-reviewed
-LEG-c4e189276e48,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,297,it,can inspect and re-fold history and account limitations without changing current figures,False,legacy-not-retrospectively-reviewed
-LEG-6c6da13ec45f,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,314,it,"retains an unreadable provider inside the disclosure, without inventing a zero quota",False,legacy-not-retrospectively-reviewed
-MAP-91a05cef488e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,45,reviewed-selector,"usage states distinguish loading, a valid empty report and an older server",False,"UR-003,MDX-004"
-MAP-0c19bc621fef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,57,reviewed-selector,"a timeout keeps the previous report, offers retry, and folds technical detail",False,"UR-003,MDX-004"
-MAP-911abd5d651c,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,73,reviewed-selector,usage failure guidance follows the actual refusal or transport,False,"UR-003,MDX-004"
-MAP-9e1cb875a273,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,87,reviewed-selector,the shared regular sheet keeps the error card bounded and names retry in Chinese,False,"UR-003,MDX-004"
-MAP-84d6257eec5e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,323,reviewed-selector,"MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans",False,"UR-003,MDX-004"
+LEG-dc5d89c8d69b,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,164,it,lifts the machine warning out of the bottom of the page,False,legacy-not-retrospectively-reviewed
+LEG-dfdb96d9f479,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,170,it,draws nothing when there is neither,False,legacy-not-retrospectively-reviewed
+LEG-7c36e1b2d4bc,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,178,it,names each resource with an icon,False,legacy-not-retrospectively-reviewed
+LEG-775a63fcb598,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,183,it,"still encodes state three ways, so the icon can stay identity-only",False,legacy-not-retrospectively-reviewed
+LEG-4046c05b4431,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,191,it,opens the idle ones back up,False,legacy-not-retrospectively-reviewed
+LEG-d96598b1f49d,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,220,it,"draws the heatmap by default, with the figures, the stats and the chips",False,legacy-not-retrospectively-reviewed
+LEG-4b085d225971,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,231,it,switches to the weekly bars and the cumulative line,False,legacy-not-retrospectively-reviewed
+LEG-6e8e04740c2a,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,240,it,keeps the seven bars for a serve without activity,False,legacy-not-retrospectively-reviewed
+LEG-8daa26038fff,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,247,test,usage close announces an action rather than its test identifier,False,legacy-not-retrospectively-reviewed
+LEG-dfb0c59ba9e4,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,256,test,native DSH balance keeps exact money strings separate from percentage windows,False,legacy-not-retrospectively-reviewed
+LEG-794d8a2b1e69,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,279,it,keeps output visible while historical quotas and source gaps start folded,False,legacy-not-retrospectively-reviewed
+LEG-bab51363d152,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,293,it,still requests the built-in icon when a live row has no icon hint,False,legacy-not-retrospectively-reviewed
+LEG-c4e189276e48,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,299,it,can inspect and re-fold history and account limitations without changing current figures,False,legacy-not-retrospectively-reviewed
+LEG-6c6da13ec45f,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,316,it,"retains an unreadable provider inside the disclosure, without inventing a zero quota",False,legacy-not-retrospectively-reviewed
+MAP-91a05cef488e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,45,reviewed-selector,"usage states distinguish loading, a valid empty report and an older server",False,"UR-003,MDX-004,USG-POL-004"
+MAP-0c19bc621fef,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,57,reviewed-selector,"a timeout keeps the previous report, offers retry, and folds technical detail",False,"UR-003,MDX-004,USG-POL-004"
+MAP-911abd5d651c,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,73,reviewed-selector,usage failure guidance follows the actual refusal or transport,False,"UR-003,MDX-004,USG-POL-004"
+MAP-9e1cb875a273,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,90,reviewed-selector,the shared regular sheet keeps the error card bounded and names retry in Chinese,False,"UR-003,MDX-004,USG-POL-004"
+MAP-84d6257eec5e,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,325,reviewed-selector,"MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans",False,"UR-003,MDX-004,USG-POL-004"
+MAP-75df78dee159,L2,RN / mobile harness,mobileapp/src/screens/UsageSheet.test.tsx,156,reviewed-selector,omits redundant quota summary lead banners even with multiple or warned windows,False,"UR-003,MDX-004,USG-POL-004"
 LEG-8fa5ed148b52,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryExploration.test.ts,4,test,"merges disjoint pages by full identity, sums counters and keeps the latest name",False,legacy-not-retrospectively-reviewed
 LEG-cfbaf865cec0,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryExploration.test.ts,10,test,"drills into the exact ID, preserves operation/outcome and leaves summary mode",False,legacy-not-retrospectively-reviewed
 LEG-ea43bb282de3,L2,RN / mobile harness,mobileapp/src/screens/accessHistoryPresentation.test.ts,4,test,"groups by local date across UTC midnight, formats Chinese independently of system locale",False,legacy-not-retrospectively-reviewed

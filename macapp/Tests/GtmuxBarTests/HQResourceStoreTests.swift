@@ -529,4 +529,78 @@ final class ResourceReadFake: @unchecked Sendable {
         XCTAssertNil(store.insights?.latestReview, "stale 30d review must not attach to 7d insights snapshot")
         XCTAssertNil(store.insightsReviewError)
     }
+
+    // USG-POL-002: Verify structured CLI poll failures map to actionable EN/ZH messages,
+    // preserve cached snapshots on subsequent failures, and clear on recovery.
+    func testUSGPOL002_StructuredPollFailuresSurfaceActionableReasons() async throws {
+        let validUsage = Data(#"{"sessions":[],"limits":{"windows":[{"label":"codex week","pct_used":12,"agent":"codex","agent_name":"Codex","kind":"week"}]}}"#.utf8)
+        let lock = NSLock()
+        var nextResult: GtmuxCLI.PollCLIResult = .failed(status: -2, stderr: "timeout")
+        let store = HQResourceStore(readResult: { _ in
+            lock.lock()
+            defer { lock.unlock() }
+            return nextResult
+        })
+        let savedLang = L10n.shared.mode
+        defer { L10n.shared.mode = savedLang }
+
+        // 1. Timeout before any cached snapshot exists: omits cached-data wording.
+        store.start(page: .usage)
+        try await settled(store)
+        XCTAssertEqual(store.pageFailures[.usage], .timeout)
+        XCTAssertFalse(store.loadedPages.contains(.usage))
+        L10n.shared.mode = .en
+        let enNoCache = try XCTUnwrap(store.failureMessage(for: .usage, l10n: .shared))
+        XCTAssertTrue(enNoCache.contains(">15s"))
+        XCTAssertFalse(enNoCache.contains("Showing cached data"))
+        L10n.shared.mode = .zh
+        let zhNoCache = try XCTUnwrap(store.failureMessage(for: .usage, l10n: .shared))
+        XCTAssertTrue(zhNoCache.contains(">15s"))
+        XCTAssertFalse(zhNoCache.contains("缓存数据"))
+
+        // 2. Successful read populates cache and clears failure.
+        lock.lock()
+        nextResult = .ok(validUsage)
+        lock.unlock()
+        store.refresh()
+        try await settled(store)
+        XCTAssertTrue(store.loadedPages.contains(.usage))
+        XCTAssertFalse(store.failedPages.contains(.usage))
+        XCTAssertNil(store.pageFailures[.usage])
+        XCTAssertNil(store.failureMessage(for: .usage, l10n: .shared))
+
+        // 3. Timeout after cache exists: keeps snapshot and reports cached-data wording.
+        lock.lock()
+        nextResult = .failed(status: -2, stderr: "timeout")
+        lock.unlock()
+        store.refresh()
+        try await settled(store)
+        XCTAssertEqual(store.usage?.limits?.windows?.first?.pctUsed, 12)
+        L10n.shared.mode = .en
+        XCTAssertTrue(try XCTUnwrap(store.failureMessage(for: .usage, l10n: .shared)).contains("Showing cached data"))
+        L10n.shared.mode = .zh
+        XCTAssertTrue(try XCTUnwrap(store.failureMessage(for: .usage, l10n: .shared)).contains("缓存数据"))
+
+        // 4. Output size limit (-3), launch failure (-1), non-zero exit with stderr, and decode error.
+        let cases: [(GtmuxCLI.PollCLIResult, HQPageFailure, String, String)] = [
+            (.failed(status: -3, stderr: "process output exceeds byte limit"), .outputTooLarge, "size limit", "超出上限"),
+            (.failed(status: -1, stderr: ""), .launchFailed, "gtmux CLI", "gtmux CLI"),
+            (.failed(status: 2, stderr: "config broken\nstack trace"), .exit(status: 2, detail: "config broken"), "config broken", "config broken"),
+            (.ok(Data("not-json".utf8)), .decodeError, "Invalid response format", "格式异常"),
+        ]
+        for (result, expectedFailure, enNeedle, zhNeedle) in cases {
+            lock.lock()
+            nextResult = result
+            lock.unlock()
+            store.refresh()
+            try await settled(store)
+            XCTAssertEqual(store.pageFailures[.usage], expectedFailure)
+            XCTAssertEqual(store.usage?.limits?.windows?.first?.pctUsed, 12)
+            L10n.shared.mode = .en
+            XCTAssertTrue(try XCTUnwrap(store.failureMessage(for: .usage, l10n: .shared)).contains(enNeedle))
+            L10n.shared.mode = .zh
+            XCTAssertTrue(try XCTUnwrap(store.failureMessage(for: .usage, l10n: .shared)).contains(zhNeedle))
+        }
+        store.stop()
+    }
 }

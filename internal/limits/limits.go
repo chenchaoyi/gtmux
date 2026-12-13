@@ -219,7 +219,7 @@ func Fresh(r Report, cfg Config, now time.Time) bool {
 // phone learned agent names from SESSION rows, so an agent with a plan and no live
 // session showed its lowercase registry key ("codex") beside "Claude Code", and had no
 // icon either (2026-09-10).
-// ReadCached loads cached Claude and Agy snapshots plus live local Codex
+// ReadCached loads cached Claude, Agy, and DSH balance snapshots plus live local Codex
 // rollouts without ever spawning external commands, acquiring refresh locks, or
 // writing cache files. Windows whose ResetUnix has passed are dropped, and
 // Stale/Tier/Warn are computed against cfg as of now.
@@ -237,9 +237,10 @@ func ReadCached(cfg Config, now time.Time) (Report, bool) {
 			r.Windows = othersThan("agy", r.Windows)
 		}
 	}
+	r.Balances, r.DSHAccountStatus = dshBalances(now)
 	r.Windows = filterExpiredWindows(r.Windows, r.At, now)
 	r = stampFreshnessAndTiers(r, cfg, now)
-	return r, ok || len(r.Windows) > 0 || len(r.Unknown) > 0
+	return r, ok || len(r.Windows) > 0 || len(r.Unknown) > 0 || len(r.Balances) > 0
 }
 
 const sessionWindowMaxAge = 5 * time.Hour

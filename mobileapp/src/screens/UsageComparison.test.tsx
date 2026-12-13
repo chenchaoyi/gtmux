@@ -124,19 +124,28 @@ beforeEach(() => {
 });
 
 describe('USG-CMP-002..004 UsageSheet agent scope, tailored limits, and comparison', () => {
-  test('USG-CMP-003 renders multi-archetype limit cards (plan badges, headroom/pace, balance, and context capacity)', () => {
+  test('USG-CMP-003 renders streamlined multi-archetype limit cards without redundant pills or elapsed filler', () => {
     let tree!: renderer.ReactTestRenderer;
     act(() => {
       tree = renderer.create(
         <UsageSheet visible usage={multiAgentReport} pal={paletteFor('dark')} lang="zh" onClose={() => {}} />,
       );
     });
-    const rendered = texts(tree).join(' ');
-    expect(rendered).toContain('订阅额度');
-    expect(rendered).toContain('剩 92%');
-    expect(rendered).toContain('周期已过');
+    const nodes = texts(tree);
+    const rendered = nodes.join(' ');
+    expect(rendered).toContain('已用 48%');
+    expect(rendered).toContain('已用 8%');
+    expect(rendered).toContain('节奏均衡');
     expect(rendered).toContain('CNY 68.50');
     expect(rendered).toContain('会话上下文峰值');
+    expect(nodes).not.toContain('订阅额度');
+    expect(nodes).not.toContain('多窗口额度');
+    expect(nodes).not.toContain('余额');
+    expect(nodes).not.toContain('上下文');
+    expect(rendered).not.toContain('周期已过');
+    expect(rendered).not.toContain('平台报告的额度');
+    expect(rendered).not.toContain('所选 Agent 的占比');
+    expect(tree.root.findAllByProps({testID: 'usage-lead'})).toHaveLength(0);
     expect(tree.root.findAllByProps({testID: 'usage-context-card-agy'}).length).toBeGreaterThan(0);
   });
 
@@ -257,12 +266,34 @@ describe('USG-CMP-002..004 UsageSheet agent scope, tailored limits, and comparis
       );
     });
     const rendered = texts(tree).join(' ');
-    expect(rendered).toContain('多窗口额度');
+    expect(rendered).not.toContain('多窗口额度');
     expect(rendered).toContain('周额度（Gemini）');
     expect(rendered).toContain('5 小时（Gemini）');
     expect(rendered).toContain('周额度（Claude & GPT）');
     expect(rendered).toContain('5 小时（Claude & GPT）');
-    expect(rendered).toContain('剩 30%');
+    expect(rendered).toContain('已用 70%');
+    expect(rendered).not.toContain('剩 30%');
     expect(tree.root.findAllByProps({testID: 'usage-context-card-agy'}).length).toBe(0);
+  });
+
+  test('USG-POL-004 streamlines displayed-agents chooser without explanatory prose or capability tags', () => {
+    let tree!: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <UsageSheet visible usage={multiAgentReport} pal={paletteFor('dark')} lang="zh" onClose={() => {}} />,
+      );
+    });
+    act(() => {
+      tree.root.findByProps({testID: 'usage-agent-picker-toggle'}).props.onPress();
+    });
+    const rendered = texts(tree).join(' ');
+    expect(rendered).toContain('选择展示的 Agent');
+    expect(rendered).toContain('仅选有数据');
+    expect(rendered).toContain('全选');
+    expect(rendered).toContain('Antigravity');
+    expect(rendered).not.toContain('保存在当前设备');
+    expect(rendered).not.toContain('Token 与上下文');
+    expect(rendered).not.toContain('仅会话状态');
+    expect(rendered).not.toContain('账户余额');
   });
 });

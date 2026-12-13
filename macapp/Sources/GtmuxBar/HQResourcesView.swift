@@ -34,16 +34,12 @@ struct HQResourcesView: View {
                 }
             }.padding(16)
             Divider()
-            if store.failedPages.contains(page) {
-                HStack {
-                    Label(
-                        l10n.tr("Couldn’t refresh. Try again.", "读取失败，请重试。"),
-                        systemImage: "exclamationmark.triangle"
-                    )
-                    .font(HQTypography.body).foregroundStyle(Theme.Status.errored)
-                    Spacer()
-                    Button(l10n.tr("Retry", "重试")) { store.refresh() }
-                }.padding(12)
+            if let failureText = store.failureMessage(for: page, l10n: l10n) {
+                HQPageFailureBanner(
+                    message: failureText,
+                    retryLabel: l10n.tr("Retry", "重试"),
+                    onRetry: { store.refresh() }
+                )
             }
             if !store.loadedPages.contains(page), !store.failedPages.contains(page) || store.refreshingPages.contains(page) {
                 HQBrandLoading(label: l10n.tr("Loading \(page.title(l10n))…", "正在载入\(page.title(l10n))…"))
@@ -149,16 +145,12 @@ private struct HQKnowledgeCalibrationContainer: View {
                     HQCalibrationFallbackHost(l10n: l10n, resources: store)
                 }
             } else {
-                if store.failedPages.contains(.knowledge) {
-                    HStack {
-                        Label(
-                            l10n.tr("Couldn’t refresh. Try again.", "读取失败，请重试。"),
-                            systemImage: "exclamationmark.triangle"
-                        )
-                        .font(HQTypography.body).foregroundStyle(Theme.Status.errored)
-                        Spacer()
-                        Button(l10n.tr("Retry", "重试")) { store.refresh() }
-                    }.padding(12)
+                if let failureText = store.failureMessage(for: .knowledge, l10n: l10n) {
+                    HQPageFailureBanner(
+                        message: failureText,
+                        retryLabel: l10n.tr("Retry", "重试"),
+                        onRetry: { store.refresh() }
+                    )
                 }
                 if !store.loadedPages.contains(.knowledge),
                    !store.failedPages.contains(.knowledge) || store.refreshingPages.contains(.knowledge)
@@ -176,6 +168,40 @@ private struct HQKnowledgeCalibrationContainer: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Bounded, actionable refresh-failure banner aligned with the 960pt reading column.
+struct HQPageFailureBanner: View {
+    let message: String
+    let retryLabel: String
+    let onRetry: () -> Void
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.Status.errored)
+            Text(message)
+                .font(HQTypography.body)
+                .foregroundStyle(Theme.Palette.of(scheme).fg)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(retryLabel, action: onRetry)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(shape.fill(Theme.Status.errored.opacity(scheme == .dark ? 0.14 : 0.08)))
+        .overlay(shape.strokeBorder(Theme.Status.errored.opacity(0.32), lineWidth: 1))
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .frame(maxWidth: 960, alignment: .leading)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("hq-page-failure-banner")
     }
 }
 

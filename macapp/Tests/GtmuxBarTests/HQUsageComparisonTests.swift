@@ -121,4 +121,56 @@ final class HQUsageComparisonTests: XCTestCase {
         XCTAssertEqual(comp.rows.first?.tightestQuotaPct, 70)
         XCTAssertEqual(comp.rows.first?.tightestQuotaLeftPct, 30)
     }
+
+    // USG-POL-003: Verify concise window pace copy (no elapsed-window filler) and
+    // streamlined macOS Usage views with agent logos and bounded failure banner render cleanly.
+    @MainActor func testUSGPOL003_StreamlinedPaceAndUsageViewRendering() throws {
+        let now = Date(timeIntervalSince1970: 1_795_912_000)
+        let report = try multiAgentReport(nowUnix: Int64(now.timeIntervalSince1970))
+        let wins = try XCTUnwrap(report.limits?.windows)
+
+        let claudePaceEn = hqWindowPace(wins[0], zh: false, now: now)
+        let claudePaceZh = hqWindowPace(wins[0], zh: true, now: now)
+        XCTAssertEqual(claudePaceEn.elapsedPct, 43)
+        XCTAssertEqual(claudePaceEn.label, "On pace")
+        XCTAssertEqual(claudePaceZh.label, "节奏均衡")
+        XCTAssertFalse(claudePaceEn.label.contains("of window elapsed"))
+        XCTAssertFalse(claudePaceZh.label.contains("周期已过"))
+
+        let codexPaceEn = hqWindowPace(wins[1], zh: false, now: now)
+        let codexPaceZh = hqWindowPace(wins[1], zh: true, now: now)
+        XCTAssertEqual(codexPaceEn.label, "On pace")
+        XCTAssertEqual(codexPaceZh.label, "节奏均衡")
+
+        let savedLang = L10n.shared.mode
+        defer { L10n.shared.mode = savedLang }
+        let store = HQResourceStore(readResult: { _ in .failed(status: -2, stderr: "timeout") })
+        let nav = HQUsageNavigation(defaults: UserDefaults(suiteName: "gtmux.test.usgpol003") ?? .standard)
+        nav.pickerOpen = true
+
+        for lang in [LangMode.en, .zh] {
+            L10n.shared.mode = lang
+            for scheme in [ColorScheme.light, .dark] {
+                let accountsView = HQUsageAccounts(l10n: .shared, report: report)
+                    .frame(width: 720)
+                    .environment(\.colorScheme, scheme)
+                let accountsImg = ImageRenderer(content: accountsView).nsImage
+                XCTAssertNotNil(accountsImg)
+
+                let bannerView = HQPageFailureBanner(
+                    message: HQPageFailure.timeout.message(l10n: .shared, hasCachedData: true),
+                    retryLabel: L10n.shared.tr("Retry", "重试"),
+                    onRetry: {}
+                )
+                .frame(width: 1100)
+                .environment(\.colorScheme, scheme)
+                XCTAssertNotNil(ImageRenderer(content: bannerView).nsImage)
+
+                let usageView = HQUsageView(l10n: .shared, store: store, navigation: nav)
+                    .frame(width: 720, height: 600)
+                    .environment(\.colorScheme, scheme)
+                XCTAssertNotNil(ImageRenderer(content: usageView).nsImage)
+            }
+        }
+    }
 }

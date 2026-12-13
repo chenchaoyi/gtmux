@@ -30,15 +30,10 @@ import {
   machineProcesses,
   MachineProcessSort,
   machineWarn,
-  quotaResetCaption,
-  quotaWindowLabel,
   scopeUsageReport,
   sessionCount,
-  showQuotaLead,
   splitSessions,
-  tightestWindow,
   tokensView,
-  UsageAgentChoice,
 } from './usageModel';
 import {UsageAccounts} from './UsageAccounts';
 import {UsageComparison} from './UsageComparison';
@@ -197,9 +192,6 @@ export function UsageSheet({
   const ramp = dark ? ACTIVITY_RAMP.dark : ACTIVITY_RAMP.light;
   const todayKey = activity?.rows.flatMap(r => r.cells).find(c => c.today)?.date ?? '';
   const readout = dayReadout(scopedUsage?.history, picked || todayKey, zh);
-  const tight = tightestWindow(scopedUsage, zh);
-  const quotaLead = tight && showQuotaLead(v.windows);
-  const tightReset = tight ? quotaResetCaption(tight.resetAt, tight.resetUnix, nowSecs, zh) : '';
   const mWarn = machineWarn(v.machine, zh);
   const {shown, rest, restTok} = splitSessions(v.sessions);
   const [procSort, setProcSort] = useState<MachineProcessSort>('rss');
@@ -283,15 +275,6 @@ export function UsageSheet({
     return {agent: label, icon: key} as Agent;
   };
 
-  const capabilityCaption = (c: UsageAgentChoice): string => {
-    const caps: string[] = [];
-    if (c.account === 'quota') caps.push(t('Quota', '订阅额度'));
-    else if (c.account === 'balance') caps.push(t('Balance', '账户余额'));
-    if (c.tokens) caps.push(t('Tokens & ctx', 'Token 与上下文'));
-    if (caps.length === 0) caps.push(t('Status only', '仅会话状态'));
-    return caps.join(' · ');
-  };
-
   const showScopeBar = allChoices.length >= 2 || hiddenAgents.length > 0;
 
   return (
@@ -373,7 +356,7 @@ export function UsageSheet({
                           {borderColor: pal.divider, backgroundColor: pal.surface},
                           selected && {backgroundColor: pal.rowSelected, borderColor: pal.fg3},
                         ]}>
-                        <AgentAvatar agent={avatarFor(c.key, c.name)} size={15} radius={4} bg={pal.raised} fg={pal.fg3} />
+                        <AgentAvatar agent={avatarFor(c.key, c.name)} size={16} radius={4} bg={pal.raised} fg={pal.fg3} />
                         <Text style={[styles.scopeChipText, {color: selected ? pal.fg : pal.fg2}]} numberOfLines={1}>
                           {c.name}
                         </Text>
@@ -425,7 +408,7 @@ export function UsageSheet({
                         onPress={selectDataAgentsOnly}
                         hitSlop={hit}>
                         <Text style={[styles.pickerActionText, {color: BRAND}]}>
-                          {t('Active only', '仅选有数据')}
+                          {t('With data', '仅选有数据')}
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
@@ -435,17 +418,11 @@ export function UsageSheet({
                         onPress={selectAllAgents}
                         hitSlop={hit}>
                         <Text style={[styles.pickerActionText, {color: BRAND}]}>
-                          {t('Select all', '全选')}
+                          {t('All', '全选')}
                         </Text>
                       </TouchableOpacity>
                     </View>
                   </View>
-                  <Text style={[styles.pickerSub, {color: pal.fg3}]}>
-                    {t(
-                      'Saved on this device. Limits, token charts, comparison, and sessions follow your selection.',
-                      '保存在当前设备；额度、图表、对比分析与会话列表会同步按所选 Agent 过滤。',
-                    )}
-                  </Text>
                   {allChoices.map(c => {
                     const checked = !hiddenSet.has(c.key);
                     return (
@@ -464,15 +441,10 @@ export function UsageSheet({
                           ]}>
                           {checked ? <Text style={styles.checkmark}>✓</Text> : null}
                         </View>
-                        <AgentAvatar agent={avatarFor(c.key, c.name)} size={18} radius={5} bg={pal.raised} fg={pal.fg3} />
-                        <View style={styles.pickerRowMid}>
-                          <Text style={[styles.pickerName, {color: pal.fg}]} numberOfLines={1}>
-                            {c.name}
-                          </Text>
-                          <Text style={[styles.pickerMeta, {color: pal.fg3}]} numberOfLines={1}>
-                            {capabilityCaption(c)}
-                          </Text>
-                        </View>
+                        <AgentAvatar agent={avatarFor(c.key, c.name)} size={16} radius={4} bg={pal.raised} fg={pal.fg3} />
+                        <Text style={[styles.pickerName, {color: pal.fg}]} numberOfLines={1}>
+                          {c.name}
+                        </Text>
                         {c.weekOut > 0 ? (
                           <Text style={[styles.pickerStat, {color: pal.fg2}]}>{compactTok(c.weekOut)}</Text>
                         ) : c.tightestPct !== undefined ? (
@@ -486,34 +458,20 @@ export function UsageSheet({
             </View>
           )}
 
-          {(quotaLead || mWarn) && (
+          {mWarn ? (
             <View testID="usage-lead" style={[styles.lead, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-              {quotaLead ? (
-                <View style={styles.leadTop}>
-                  <Text style={[styles.leadHead, {color: pal.fg}]}>
-                    {t(`Quota used: ${tight.pct}%`, `额度已用 ${tight.pct}%`)}
-                  </Text>
-                  <Text style={[styles.leadSub, {color: pal.fg2}]}>
-                    {tight.agentName} · {quotaWindowLabel(tight.window, zh)}
-                    {tightReset ? ` · ${tightReset}` : ''}
-                  </Text>
-                </View>
-              ) : null}
-              {mWarn ? (
-                <View style={[styles.leadWarn, {borderTopColor: pal.divider, backgroundColor: AMBER_WASH}]}>
-                  <Text style={[styles.leadWarnGlyph, {color: ERRORED_COLOR}]}>⚠</Text>
-                  <Text style={[styles.leadWarnText, {color: pal.fg}]}>{mWarn}</Text>
-                </View>
-              ) : null}
+              <View style={[styles.leadWarn, {backgroundColor: AMBER_WASH}]}>
+                <Text style={[styles.leadWarnGlyph, {color: ERRORED_COLOR}]}>⚠</Text>
+                <Text style={[styles.leadWarnText, {color: pal.fg}]}>{mWarn}</Text>
+              </View>
             </View>
-          )}
+          ) : null}
 
           <UsageAccounts usage={scopedUsage} pal={pal} zh={zh} dark={dark} now={nowSecs} avatarFor={avatarFor} />
 
           {tokens ? (
             <>
               <Section pal={pal} text={t('Output tokens', '输出 Token')} />
-              <Text style={[styles.note, {color: pal.fg3}]}>{t('Recorded conversations · local days', '已记录的对话 · 按当地日期')}</Text>
               {activity ? (
                 <>
                   <View style={styles.tokensHead} testID="usage-tokens">
@@ -1041,13 +999,12 @@ const styles = StyleSheet.create({
   pickerTitle: {fontSize: 13.5, fontWeight: '700'},
   pickerActions: {flexDirection: 'row', alignItems: 'center', gap: 12},
   pickerActionText: {fontSize: 12, fontWeight: '600'},
-  pickerSub: {fontSize: 11.5, lineHeight: 16, marginBottom: 2},
   pickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
-    minHeight: 42,
-    paddingVertical: 6,
+    gap: 8,
+    minHeight: 44,
+    paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   checkbox: {
@@ -1059,9 +1016,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkmark: {color: '#FFFFFF', fontSize: 11, fontWeight: '800'},
-  pickerRowMid: {flex: 1, minWidth: 0, gap: 1},
-  pickerName: {fontSize: 13, fontWeight: '600'},
-  pickerMeta: {fontSize: 11},
+  pickerName: {flex: 1, minWidth: 0, fontSize: 13, fontWeight: '600'},
   pickerStat: {fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums']},
   loadState: {flex: 1, paddingHorizontal: 14, paddingTop: 24, alignItems: 'center', gap: 12},
   loadCard: {width: '100%', maxWidth: 520, alignSelf: 'center', marginTop: 12, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, gap: 9},
@@ -1084,16 +1039,12 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
-  leadTop: {paddingHorizontal: 13, paddingTop: 12, paddingBottom: 10, gap: 3},
-  leadHead: {fontSize: 15, fontWeight: '700', letterSpacing: -0.2},
-  leadSub: {fontSize: 12.5, lineHeight: 17},
   leadWarn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
     paddingHorizontal: 13,
     paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   leadWarnGlyph: {fontSize: 13, fontWeight: '700'},
   leadWarnText: {flex: 1, fontSize: 12.5, lineHeight: 17},
@@ -1144,7 +1095,6 @@ const styles = StyleSheet.create({
   sessionSub: {fontSize: 11.5, marginTop: 2, fontVariant: ['tabular-nums']},
   glyph: {fontSize: 12, width: 13, textAlign: 'center'},
   machine: {flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 8},
-  note: {fontSize: 11.5, paddingHorizontal: 14, paddingBottom: 6, lineHeight: 16},
   tokensHead: {flexDirection: 'row', alignItems: 'flex-end', gap: 18, paddingHorizontal: 14, paddingBottom: 6},
   tokensFig: {fontSize: 22, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums']},
   tokensKey: {fontSize: 10.5, marginTop: 1},

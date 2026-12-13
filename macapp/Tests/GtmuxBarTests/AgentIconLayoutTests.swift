@@ -29,4 +29,20 @@ final class AgentIconLayoutTests: XCTestCase {
         let customImage = try XCTUnwrap(AgentIcons.image(icon: custom.path, name: "DeepSeek Harness"))
         XCTAssertEqual(customImage.tiffRepresentation, original.tiffRepresentation)
     }
+
+    // USG-POL-003: Verify canonical key normalization across agent aliases and display names.
+    func testUSGPOL003_AgentIconsCanonicalKeyAliasesAndUnknownFallback() {
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "agy"), "agy")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "Antigravity"), "agy")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "antigravity-cli"), "agy")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "Codex"), "codex")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "Claude Code"), "claude")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "DeepSeek Harness"), "dsh")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "DeepSeek 账户"), "dsh")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "Kimi Code"), "kimi")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "cursor-agent"), "cursor")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "Gemini"), "gemini")
+        XCTAssertEqual(AgentIcons.canonicalKey(for: "opencode"), "opencode")
+        XCTAssertNil(AgentIcons.image(agentKey: "zzz-unknown-agent", name: "Zzz Unknown"))
+    }
 }

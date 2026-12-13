@@ -1318,18 +1318,15 @@ export function windowPaceInfo(
   const elapsedPct = Math.round(Math.max(0, Math.min(100, ((span - rem) / span) * 100)));
   const delta = clamped - elapsedPct;
   let paceState: 'comfortable' | 'balanced' | 'ahead' = 'balanced';
-  let verdict = zh ? '节奏均衡' : 'on pace';
+  let verdict = zh ? '节奏均衡' : 'On pace';
   if (delta >= 15) {
     paceState = 'ahead';
-    verdict = zh ? '消耗快于时间进度' : 'ahead of reset pace';
+    verdict = zh ? '消耗偏快' : 'Ahead of pace';
   } else if (delta <= -10) {
     paceState = 'comfortable';
-    verdict = zh ? '余量充裕' : 'comfortable headroom';
+    verdict = zh ? '余量充裕' : 'Comfortable';
   }
-  const paceLabel = zh
-    ? `周期已过 ${elapsedPct}% · ${verdict}`
-    : `${elapsedPct}% of window elapsed · ${verdict}`;
-  return {leftPct, elapsedPct, paceState, paceLabel};
+  return {leftPct, elapsedPct, paceState, paceLabel: verdict};
 }
 
 export interface ContextCapacityCard {
