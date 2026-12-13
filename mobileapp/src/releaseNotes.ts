@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.259',
+    en: [
+      '- Cleaner, instant Usage view on macOS and mobile: usage refresh now reads cached quota snapshots instead of hanging on slow provider probes, failures show clear causes and next steps, every agent displays its logo consistently, and cluttering banners, subtitles, and expired Claude windows are removed.',
+      '- Dependable session recovery after reboot and synced push snooze: restarting your Mac no longer loses saved agent sessions to background saves during restore, snoozing a waiting alert on your phone now syncs directly with the host, and duplicate rapid mobile sends are safely coalesced.',
+      '- Polished macOS, Web, and HQ experience: macOS screenshot annotations now resize cleanly from corner and line handles, visible background conversations stay fresh automatically, large Web document previews warn clearly when truncated, and HQ cleans up stale wakes while preserving lossless monthly relay archives.',
+    ],
+    zh: [
+      '- macOS 与移动端「用量」页更清晰、秒开不超时：用量刷新改为直接读取缓存配额快照，彻底解决超时报错与重试无效死循环；异常时明确告知原因与建议操作，全端统一展示 Agent 图标，并去除冗余横幅、装饰副标题与已过期 Claude 配额窗口。',
+      '- 重启恢复会话更稳、推送暂缓全端同步：修复重启恢复期间后台自动保存覆盖快照导致多个 Agent 会话未接回的问题；手机端暂缓提醒直接同步至宿主机生效，并合并连点重复发送。',
+      '- macOS、Web 与 HQ 体验细节升级：macOS 截图编辑器支持拖拽角点与端点缩放标注，可见但非聚焦窗口保持低频自动刷新，Web 超大文档预览明确提示截断；HQ 自动清理跨会话陈旧唤醒并按月无损归档协作回执。',
+    ],
+  },
+  {
     version: '1.0.258',
     en: [
       '- More reliable notifications and Live Activities across iPhone, iPad, and Android: foreground push alerts now appear as expected while browsing Radar or Settings, iOS Live Activities stay cleanly separated across Macs that share a display name, and Android reply actions and notification cleanup stay reliable even across long delays or clock shifts.',
