@@ -734,12 +734,19 @@ final class AgentStore: ObservableObject {
         if normalizedPrimary.contains(where: { $0.hasPrefix(q) }) { return 80 }
         if normalizedPrimary.contains(where: { $0.contains(q) }) { return 60 }
 
+        let primaryPinyin = PalettePinyinSearch.matchScore(fields: normalizedPrimary, query: q)
+        if primaryPinyin >= 50 { return primaryPinyin }
+
         var secondaryFields = [a.project, a.window, a.terminal, a.tab, a.task, a.agent, a.errorText, a.bgText]
         if a.isSupervisor { secondaryFields.append("supervisor") }
         let normalizedSecondary = secondaryFields
             .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
             .filter { !$0.isEmpty }
         if normalizedSecondary.contains(where: { $0.contains(q) }) { return 40 }
+
+        let secondaryPinyin = PalettePinyinSearch.matchScore(fields: normalizedSecondary, query: q)
+        let bestPinyin = max(primaryPinyin, secondaryPinyin)
+        if bestPinyin > 0 { return bestPinyin }
 
         let hay = (normalizedPrimary + normalizedSecondary).joined(separator: " ")
         return Self.fuzzy(q, in: hay) ? 20 : 0
@@ -757,6 +764,8 @@ final class AgentStore: ObservableObject {
         if kNorm.contains(where: { $0 == q }) { return 75 }
         if kNorm.contains(where: { $0.hasPrefix(q) }) { return 55 }
         if kNorm.contains(where: { $0.contains(q) }) { return 40 }
+        let pinyinScore = PalettePinyinSearch.matchScore(fields: pNorm + kNorm, query: q)
+        if pinyinScore > 0 { return pinyinScore }
         let hay = (pNorm + kNorm).joined(separator: " ")
         return Self.fuzzy(q, in: hay) ? 20 : 0
     }

@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1900 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1901 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4620 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3150 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3156 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -897,6 +897,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | LAP-012 | The pending change is saved in the old profile when the switch is processed, never in the new profile. |
 | LAP-013 | The mark and page-only feedback survive the redraw, removal works, and no bookmark is persisted. |
 | LAP-011 | No private composer data or bookmarks are restored. Normal credential changes still save drafts only for their original identity. |
+| MCD-001 | Wide displays (>=960pt) produce proportional dual-pane widths clamped to [820, 1120] and body heights bounded by screen budget minus measured chrome; narrow displays (<960pt) auto-collapse to single-pane within screen margins; anchoredFrame pins maxY across height and width transitions. |
+| MCD-002 | Sections render in exact menu-bar order (HQ -> HQ Attention -> Needs you -> Errored -> Needs review -> Working -> Idle -> Watched -> Elsewhere -> External -> Quick actions); HQ Attention omits itself when empty; Needs review carries its own unique SwiftUI ID without colliding with Errored or Idle; Idle collapses past 3 rows when total fleet > 10 and query is empty, expanding fully on search or toggle. |
+| MCD-003 | reset() focuses Waiting > HQ Blocking > Errored > Needs review > HQ Proposal > Working > HQ > 0; Tab/Shift+Tab and !/?/>/% filter entries deterministically; moveSection jumps cleanly to the first entry of the next/previous section with wrap-around. |
+| MCD-004 | IME markedText always passes through; Tab/Shift+Tab cycles scope; Option+Up/Down moves sections; Cmd+\ toggles preview; Cmd+U / Cmd+Shift+U manage review flags; Cmd+Y / Cmd+D act on selected proposal only; Cmd+R toggles quick reply for tmux panes; Cmd+L triggers MRU switch; inside quick-reply mode Escape exits quick reply first and Return submits; outside quick reply Escape clears query -> resets scope -> hides panel. |
+| MCD-005 | Initials and full pinyin match Chinese titles deterministically without breaking exact ASCII ranking or producing false positives on unrelated terms. |
+| MCD-006 | Digest rows map cleanly by paneID and sessionID; HQ blocking matters resolve linked tmux panes for Cmd+Return; MRU resolves the most recent distinct live agent and skips dead panes; views render with unique IDs and valid light/dark styling. |
 | MCP-001 | IME always passes through; Escape clears non-empty query before hiding; Ctrl+N/P move +1/-1; Cmd+1-9 requires command-only; Cmd+C copies only when search selection length is 0; plain digit sends reply only when query is empty and matching option is loaded on a waiting tmux agent. |
 | MCP-002 | Pointer display is selected over main display, list height scales and caps to display budget, top edge (maxY) stays anchored while clamped within visibleFrame, and focusNonce increments on every reset. |
 | MCP-003 | HQ, watched, and external/native sessions are searchable and navigable; '>' shows commands only; empty fleet exposes quick commands; prefix/substring matches outrank scattered fuzzy matches; live refresh keeps selection on the same entry ID and clamps safely when removed. |

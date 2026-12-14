@@ -1,0 +1,81 @@
+{
+  "id": "mac-command-deck",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-14",
+    "decision": "Verify screen-relative dual-pane Command Deck layout, menubar-aligned ordering with HQ Attention and Needs review, smart initial focus, keyboard routing, live preview data decoding, Pinyin search, inline quick reply, and MRU switching",
+    "notes": "Covers approved user requirements: (1) screen-relative width/height scaling aligned with PanelMetrics including dual-pane default and narrow-screen single-pane fallback; (2) smart initial focus on highest-priority actionable entry; (3) full HQ Blocking + Proposals inclusion with exact menubar section order alignment (including Needs review fix and Elsewhere-before-External alignment); (4) full Phase 1 + Phase 2 scope including Tab slicing, Option+Up/Down section jump, Cmd+R inline quick reply, Pinyin initials/full matching, and Cmd+L MRU toggle. Automated XCTest runs in SwiftPM without real displays or live tmux servers; real multi-display visual ergonomics are verified separately on the host."
+  },
+  "cases": [
+    {
+      "id": "MCD-001",
+      "layer": "L2",
+      "description": "Screen-relative PaletteLayout sizing across small, laptop, and ultrawide displays, dual-pane vs single-pane preference and auto-collapse, chrome-aware body height budget, and top-edge anchoring",
+      "setup": "Synthetic ScreenBox visibleFrames spanning 900x700 (narrow), 1440x900, 1728x1080, and 2560x1380 displays with measured chrome heights.",
+      "action": "Evaluate PaletteLayout.canShowDualPane, panelWidth, listColumnWidth, bodyHeight, initialFrame, and anchoredFrame across dual-pane and single-pane modes.",
+      "expected": "Wide displays (>=960pt) produce proportional dual-pane widths clamped to [820, 1120] and body heights bounded by screen budget minus measured chrome; narrow displays (<960pt) auto-collapse to single-pane within screen margins; anchoredFrame pins maxY across height and width transitions.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift",
+        "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift"
+      ]
+    },
+    {
+      "id": "MCD-002",
+      "layer": "L2",
+      "description": "Menubar-aligned section ordering including HQ, HQ Attention (Blocking matters + Proposals), Waiting, Errored, Needs review, Working, Idle (with large-fleet tail collapse), Watched, Elsewhere, and External sessions with unique SwiftUI identities",
+      "setup": "AgentStore populated with HQ, Waiting, Errored, Needs review (auto + manual), Working, 8 Idle panes, Watched, Elsewhere native, External desktop, plus cached HQWorkspaceSnapshot with Blocking humanInput matters and active Proposals.",
+      "action": "Inspect PaletteModel.entries and CommandPaletteView.items in default empty-query view, expanded-idle view, empty-HQ view, and filtered search view.",
+      "expected": "Sections render in exact menu-bar order (HQ -> HQ Attention -> Needs you -> Errored -> Needs review -> Working -> Idle -> Watched -> Elsewhere -> External -> Quick actions); HQ Attention omits itself when empty; Needs review carries its own unique SwiftUI ID without colliding with Errored or Idle; Idle collapses past 3 rows when total fleet > 10 and query is empty, expanding fully on search or toggle.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift",
+        "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift"
+      ]
+    },
+    {
+      "id": "MCD-003",
+      "layer": "L2",
+      "description": "Smart initial focus priority, scope slicing (Tab / Shift+Tab and ! / ? / > / % prefixes), and Option+Up/Down section-to-section jumping",
+      "setup": "PaletteModel with multiple combinations of Waiting, HQ Blocking, Errored, Needs review, HQ Proposal, Working, Idle, and HQ supervisor entries.",
+      "action": "Call reset() across each fleet priority combination; cycle PaletteScope with Tab/Shift+Tab; test prefix queries (!, ?, >, %); invoke moveSection(+1) and moveSection(-1).",
+      "expected": "reset() focuses Waiting > HQ Blocking > Errored > Needs review > HQ Proposal > Working > HQ > 0; Tab/Shift+Tab and !/?/>/% filter entries deterministically; moveSection jumps cleanly to the first entry of the next/previous section with wrap-around.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift"
+      ]
+    },
+    {
+      "id": "MCD-004",
+      "layer": "L2",
+      "description": "CommandPaletteKeyRouter IME safety and full Command Deck shortcuts (Tab/Shift+Tab, Option+Up/Down, Cmd+\\, Cmd+U/Cmd+Shift+U, Cmd+Y/Cmd+D, Cmd+R inline quick reply mode, Cmd+L MRU toggle, and Escape layering)",
+      "setup": "KeyInput fixtures covering active IME markedText, search box mode, non-empty query, non-default scope, active inline quick-reply field, waiting tmux pane, and HQ proposal selection.",
+      "action": "Route every shortcut combination through CommandPaletteKeyRouter.route and verify pass-through vs action decisions.",
+      "expected": "IME markedText always passes through; Tab/Shift+Tab cycles scope; Option+Up/Down moves sections; Cmd+\\ toggles preview; Cmd+U / Cmd+Shift+U manage review flags; Cmd+Y / Cmd+D act on selected proposal only; Cmd+R toggles quick reply for tmux panes; Cmd+L triggers MRU switch; inside quick-reply mode Escape exits quick reply first and Return submits; outside quick reply Escape clears query -> resets scope -> hides panel.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift"
+      ]
+    },
+    {
+      "id": "MCD-005",
+      "layer": "L2",
+      "description": "Chinese Pinyin initials and full-pinyin fuzzy search matching across sessions, HQ matters/proposals, and commands",
+      "setup": "Agents and HQ matters with Chinese titles such as '\u65e5\u5e38\u66f4\u65b0', '\u5546\u54c1\u8fde\u9501', and mixed ASCII/CJK names.",
+      "action": "Run PalettePinyinSearch normalization and PaletteModel queries for initials ('rc', 'rcgx', 'spls'), full pinyin ('richang'), and standard ASCII/CJK substrings.",
+      "expected": "Initials and full pinyin match Chinese titles deterministically without breaking exact ASCII ranking or producing false positives on unrelated terms.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift"
+      ]
+    },
+    {
+      "id": "MCD-006",
+      "layer": "L2",
+      "description": "PaletteContextStore digest/HQ snapshot decoding, proposal actions, MRU session history ring, and preview/view rendering in dark and light themes",
+      "setup": "Mock JSON payloads for /api/digest and /api/hq/workspace, MRU history recorder, and SwiftUI PalettePreviewView + CommandPaletteView instances in light and dark ColorSchemes.",
+      "action": "Decode digest rows by paneID/sessionID, extract blocking matters and linked execution panes, record MRU jumps and resolve previous target, and instantiate views across agent/matter/proposal/command selections.",
+      "expected": "Digest rows map cleanly by paneID and sessionID; HQ blocking matters resolve linked tmux panes for Cmd+Return; MRU resolves the most recent distinct live agent and skips dead panes; views render with unique IDs and valid light/dark styling.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift"
+      ]
+    }
+  ],
+  "seal": "c54b763032d9b4637f375004b1f8da79393aafea20eccd52d22d9b9fe92d5335"
+}
