@@ -7238,12 +7238,31 @@
       "testC2MW004_MacOSP2PolishAndHardening"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift": {
+    "cases": [
+      "MCD-001",
+      "MCD-002",
+      "MCD-003",
+      "MCD-004",
+      "MCD-005",
+      "MCD-006"
+    ],
+    "selectors": [
+      "testScreenRelativeLayoutDualPaneAutoCollapseChromeBudgetAndAnchoredResize",
+      "testMenubarAlignedSectionOrderHQAttentionNeedsReviewAndIdleTailCollapse",
+      "testSmartInitialFocusPriorityScopeSlicingPrefixesAndSectionJump",
+      "testKeyRouterFullCommandDeckShortcutsAndQuickReplyIsolation",
+      "testChinesePinyinInitialsAndFullPinyinMatching",
+      "testDigestDecodingLinkedPaneResolutionMRUHistoryAndPreviewRendering"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift": {
     "cases": [
       "MCP-001",
       "MCP-002",
       "MCP-003",
-      "MCP-004"
+      "MCP-004",
+      "MCD-001"
     ],
     "selectors": [
       "testKeyRouterIMEGuardEscapeCtrlNavCmdShortcutsAndVerifiedReplies",

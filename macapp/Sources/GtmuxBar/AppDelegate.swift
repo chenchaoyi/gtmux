@@ -268,6 +268,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             store: store, l10n: l10n,
             onJump: { [weak self] agent in
                 guard let self else { return }
+                if !agent.paneID.isEmpty && agent.needsReview && agent.reviewSource == "auto" {
+                    ReviewFlagClient.send(pane: agent.paneID, action: .autoClear) { [store = self.store] in
+                        store.refresh()
+                    }
+                }
                 if agent.readableConversation && !agent.sessionID.isEmpty {
                     DesktopConversationController.shared.show(agent: agent, l10n: self.l10n)
                 } else {
@@ -285,7 +290,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             },
             onSend: { [weak self] agent, n in self?.sendReply(agent, n) },
-            onCommand: { [weak self] cmd in self?.performPaletteCommand(cmd) })
+            onSendText: { [weak self] agent, text in self?.sendText(agent.paneID, text) },
+            onCommand: { [weak self] cmd in self?.performPaletteCommand(cmd) },
+            onOpenHQMatter: { [weak self] matter in
+                guard let self else { return }
+                Task { @MainActor in
+                    HQWorkspaceController.shared.show(l10n: self.l10n, selection: .matter(matter.id))
+                }
+            },
+            onOpenHQWorkspace: { [weak self] in
+                guard let self else { return }
+                Task { @MainActor in HQWorkspaceController.shared.show(l10n: self.l10n) }
+            },
+            onJumpPaneID: { pane in
+                guard !pane.isEmpty else { return }
+                GtmuxCLI.spawn(["focus", pane])
+            },
+            onToggleReview: { [weak self] agent in
+                guard let self, !agent.paneID.isEmpty else { return }
+                let action: ReviewFlagClient.Action = agent.needsReview ? .clear : .mark
+                ReviewFlagClient.send(pane: agent.paneID, action: action) { [store = self.store] in
+                    store.refresh()
+                }
+            },
+            onClearAllReview: { [weak self] in
+                guard let self else { return }
+                ReviewFlagClient.send(pane: nil, action: .clearAll) { [store = self.store] in
+                    store.refresh()
+                }
+            })
     }
 
     private func performPaletteCommand(_ command: PaletteCommandID) {

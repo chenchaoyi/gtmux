@@ -134,8 +134,8 @@ import XCTest
             mainIndex: 0)
         XCTAssertEqual(picked, 1)
 
-        // List height caps dynamically to display budget.
-        XCTAssertEqual(PaletteLayout.listHeight(content: 900, visibleScreenHeight: 1375), 480)
+        // List height caps dynamically to the screen-relative display budget (MCD-001).
+        XCTAssertEqual(PaletteLayout.listHeight(content: 900, visibleScreenHeight: 1375), 708)
         XCTAssertEqual(PaletteLayout.listHeight(content: 180, visibleScreenHeight: 1040), 180)
         XCTAssertEqual(PaletteLayout.listHeight(content: 12, visibleScreenHeight: 1040), 44)
 

@@ -172,13 +172,15 @@ The row starts with the agent avatar (identifies "which tool"), with a status ba
 
 ## 4. Quick switcher (global hotkey, default ⌘⌥G)
 
-Two forms; build one or both:
+Two forms; both stay aligned with the menu-bar popover's section ordering and screen-relative sizing:
 
 - A · popover search mode: typing inside the popover fuzzy-filters the same list (reusing every status and row style). In place, zero navigation.
-- B · standalone command palette (recommended as the hotkey entry): a centred, Raycast-style panel, large hit areas, keyboard-first, a shortcut bar at the bottom
-  (`↑↓ 选择 · ⏎ 跳转 · ⌘1–9 直达`, i.e. ↑↓ select · ⏎ jump · ⌘1 to 9 direct).
+- B · standalone Command Deck (the `⌘⌥G` hotkey entry): a centred, screen-relative dual-pane panel sized proportionally to the target display's `visibleFrame` and measured chrome (`ChromeHeight`, defaulting to dual-pane on displays `>= 960pt` wide with `⌘\` toggle persisted in `UserDefaults`, collapsing to single-pane on narrow screens).
+  - **Menubar-aligned section order**: `HQ` → `HQ Attention` (Blocking `humanInput` matters then active `Proposals`, hidden when empty) → `Needs you` → `Errored` → `Needs review` → `Working` → `Idle` (tail-collapsed past 3 when total fleet exceeds 10 and query is empty) → `Watched` → `Elsewhere` → `External sessions` → `Quick actions`.
+  - **Live right-hand preview**: renders zero-LLM digest context (`Goal`, `Last`, `Ask`, branch, context %, memory/CPU, `in_mode`) from cached loopback `GET /api/digest`, hosts `WaitingReplyView` (`1–9` direct replies) without shifting the left list, renders structured HQ matter/proposal details, and provides `⌘R` inline quick-reply to tmux panes without leaving the current app.
+  - **Keyboard-first triage**: smart initial focus lands on the highest-priority actionable entry (`Waiting` → `HQ Blocking` → `Errored` → `Needs review` → `HQ Proposal` → `Working` → `HQ`); `Tab`/`⇧Tab` and `!`/`?`/`>` prefixes slice views; `⌥↑↓` jumps sections; `⌘1–9` jumps directly; `⌘U`/`⌘⇧U` toggles or clears `Needs review`; `⌘Y`/`⌘D` approves or dismisses HQ Proposals; `⌘L` switches to the previously visited session (MRU).
 
-Fuzzy-matched fields: `session / project / window / task / agent / pane`.
+Fuzzy-matched fields: `session / project / window / task / agent / pane / HQ matters & proposals`, including Chinese Pinyin initials and full pinyin (e.g. `rc` matches `日常更新`).
 
 ---
 
