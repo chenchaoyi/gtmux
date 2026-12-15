@@ -120,28 +120,26 @@ test('Web radar places Needs review between Waiting and Working with no Idle dup
   h.api.renderRadar(agents);
   const radar = h.getNode('radar');
   const sectionButtons = descendants(radar).filter(n => n.dataset && n.dataset.section);
-  assert.deepEqual(sectionButtons.map(b => b.dataset.section), ['waiting', 'needs_review', 'working', 'idle']);
+  assert.deepEqual(sectionButtons.map(b => b.dataset.section), ['waiting', 'working', 'idle']);
 
-  // Needs review has %4 then %3 (review_at desc) and neither appears in Idle.
-  const reviewRows = descendants(radar.children[1]).filter(n => (n.className || '').split(' ').includes('row') && n.tagName === 'div');
-  const reviewToggleIds = descendants(radar.children[1]).filter(n => n.dataset && n.dataset.reviewToggle).map(n => n.dataset.reviewToggle);
-  assert.equal(reviewRows.length, 2);
-  assert.deepEqual(reviewToggleIds, ['%4', '%3']);
+  // Flagged idle panes stay in Idle sorted first (%4 then %3 by review_at desc), followed by read %5.
+  const idleSection = radar.children[2];
+  const idleRows = descendants(idleSection).filter(n => (n.className || '').split(' ').includes('row') && n.tagName === 'div');
+  const idleToggleIds = descendants(idleSection).filter(n => n.dataset && n.dataset.reviewToggle).map(n => n.dataset.reviewToggle);
+  assert.equal(idleRows.length, 3);
+  assert.deepEqual(idleToggleIds, ['%4', '%3', '%5']);
 
-  const idleToggleIds = descendants(radar.children[3]).filter(n => n.dataset && n.dataset.reviewToggle).map(n => n.dataset.reviewToggle);
-  assert.deepEqual(idleToggleIds, ['%5']);
-
-  // Distinct auto dot vs manual SVG bookmark icon.
-  const badges = descendants(radar.children[1]).filter(n => (n.className || '').includes('review-badge'));
+  // Distinct auto dot vs manual SVG bookmark icon on the flagged Idle rows.
+  const badges = descendants(idleSection).filter(n => (n.className || '').includes('review-badge'));
   assert.equal(badges.length, 2);
   assert.ok(badges[0].className.includes('manual'));
   assert.ok(badges[0].innerHTML.includes('<svg'));
   assert.ok(badges[1].className.includes('auto'));
 
-  // Clear all button posts action: clear_all.
+  // Clear all button appears in Idle header when unread items exist and posts action: clear_all.
   const reviewReqs = () => h.requests.filter(r => r.url.includes('/api/review-flag'));
-  const clearAllBtn = descendants(radar).find(n => n.dataset && n.dataset.action === 'clear-all-review');
-  assert.ok(clearAllBtn, 'Clear all button must exist in Needs review header');
+  const clearAllBtn = descendants(idleSection).find(n => n.dataset && n.dataset.action === 'clear-all-review');
+  assert.ok(clearAllBtn, 'Clear all button must exist in Idle header when unread items exist');
   clearAllBtn.onclick({});
   assert.equal(reviewReqs().length, 1);
   assert.ok(reviewReqs()[0].url.endsWith('/api/review-flag'));
@@ -172,6 +170,7 @@ test('Web radar hides Needs review when empty and strips all review UI for guest
   h.api.renderRadar([{pane_id: '%5', session: 'idle', agent: 'Gemini', status: 'idle', task: 'done'}]);
   let sections = descendants(h.getNode('radar')).filter(n => n.dataset && n.dataset.section).map(b => b.dataset.section);
   assert.deepEqual(sections, ['idle']);
+  assert.equal(descendants(h.getNode('radar')).filter(n => n.dataset && n.dataset.action === 'clear-all-review').length, 0);
 
   // Guest scope never shows Needs review, badges, Clear all, or toggle buttons, and never posts review-flag.
   const g = makeHarness({owner: false});

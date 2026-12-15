@@ -57,24 +57,23 @@ final class ReviewFlagTests: XCTestCase {
 
         let plainIdle = Agent(paneID: "%5", session: "plain", agent: "Gemini", status: "idle", task: "already read")
 
+        // Pure execution-state sections: Waiting -> Working -> Idle (no separate Needs review section).
         let secs = AgentStore.groupRadarSections([wait, work, revOld, revNew, plainIdle])
-        XCTAssertEqual(secs.count, 4)
+        XCTAssertEqual(secs.count, 3)
 
-        // Order: Waiting -> Needs review -> Working -> Idle
         XCTAssertEqual(secs[0].status, .waiting)
         XCTAssertFalse(secs[0].needsReview)
         XCTAssertEqual(secs[0].agents.map(\.paneID), ["%1"])
 
-        XCTAssertTrue(secs[1].needsReview)
-        XCTAssertEqual(secs[1].agents.map(\.paneID), ["%4", "%3"]) // reviewAt desc
+        XCTAssertEqual(secs[1].status, .working)
+        XCTAssertFalse(secs[1].needsReview)
+        XCTAssertEqual(secs[1].agents.map(\.paneID), ["%2"])
 
-        XCTAssertEqual(secs[2].status, .working)
+        // Unread idle panes float to the top of Idle sorted by reviewAt desc, followed by read idle panes.
+        XCTAssertEqual(secs[2].status, .idle)
         XCTAssertFalse(secs[2].needsReview)
-        XCTAssertEqual(secs[2].agents.map(\.paneID), ["%2"])
-
-        XCTAssertEqual(secs[3].status, .idle)
-        XCTAssertFalse(secs[3].needsReview)
-        XCTAssertEqual(secs[3].agents.map(\.paneID), ["%5"]) // %3 and %4 not duplicated!
+        XCTAssertTrue(secs[2].hasUnread)
+        XCTAssertEqual(secs[2].agents.map(\.paneID), ["%4", "%3", "%5"])
 
         // Total panes across sections equals unique input panes (no duplicates).
         let allIDs = secs.flatMap { $0.agents.map(\.paneID) }
@@ -86,6 +85,7 @@ final class ReviewFlagTests: XCTestCase {
         let secs = AgentStore.groupRadarSections([idle])
         XCTAssertEqual(secs.count, 1)
         XCTAssertFalse(secs[0].needsReview)
+        XCTAssertFalse(secs[0].hasUnread)
         XCTAssertEqual(secs[0].status, .idle)
     }
 

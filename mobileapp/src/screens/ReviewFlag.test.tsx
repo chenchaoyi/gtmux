@@ -45,15 +45,14 @@ describe('Mobile session review flag (iPhone, iPad, Android)', () => {
     const plainIdle = toAgent({pane_id: '%5', session: 'plain', agent: 'Gemini', status: 'idle', task: 'read'});
 
     const ownerSecs = sections([waiting, working, revOld, revNew, plainIdle], {owner: true});
-    expect(ownerSecs.map(s => s.status)).toEqual(['waiting', 'needs_review', 'working', 'idle']);
-    expect(ownerSecs[1].agents.map(a => a.pane_id)).toEqual(['%4', '%3']);
-    expect(ownerSecs[3].agents.map(a => a.pane_id)).toEqual(['%5']);
+    expect(ownerSecs.map(s => s.status)).toEqual(['waiting', 'working', 'idle']);
+    expect(ownerSecs[2].agents.map(a => a.pane_id)).toEqual(['%4', '%3', '%5']);
 
-    // Disappears completely when no idle panes are flagged.
+    // Read-only idle fleet stays in Idle with no extra sections.
     const noRev = sections([waiting, working, plainIdle], {owner: true});
     expect(noRev.map(s => s.status)).toEqual(['waiting', 'working', 'idle']);
 
-    // Guest mode never shows Needs review.
+    // Guest mode keeps pure status sections and never exposes review ordering.
     const guestSecs = sections([waiting, working, revOld, revNew, plainIdle], {owner: false});
     expect(guestSecs.map(s => s.status)).toEqual(['waiting', 'working', 'idle']);
     expect(guestSecs[2].agents.map(a => a.pane_id)).toEqual(expect.arrayContaining(['%3', '%4', '%5']));
@@ -111,15 +110,16 @@ describe('Mobile session review flag (iPhone, iPad, Android)', () => {
       );
     });
 
-    // Needs review section and Clear all button exist in owner mode.
-    expect(tree!.root.findAllByProps({testID: `${TestIds.radar.section}-needs_review`}).length).toBeGreaterThan(0);
+    // No standalone needs_review section; Clear all lives on the Idle header in owner mode when unread exists.
+    expect(tree!.root.findAllByProps({testID: `${TestIds.radar.section}-needs_review`}).length).toBe(0);
+    expect(tree!.root.findAllByProps({testID: `${TestIds.radar.section}-idle`}).length).toBeGreaterThan(0);
     const clearAll = tree!.root.findByProps({testID: TestIds.radar.clearAllReview});
     await act(async () => {
       clearAll.props.onPress();
     });
     expect(setReviewFlag).toHaveBeenCalledWith(null, 'clear_all');
 
-    // Guest mode hides Needs review section and Clear all button.
+    // Guest mode hides Clear all button.
     state = {...state, isGuest: true};
     await act(async () => {
       tree!.update(

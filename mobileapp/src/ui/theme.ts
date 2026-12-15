@@ -122,16 +122,6 @@ export function sections(agents: Agent[], opts?: {owner?: boolean}): Section[] {
       a.role !== 'supervisor' && !a.watched && !statusOnlyDesktop(a))
     .sort((l, r) => (r.since ?? 0) - (l.since ?? 0));
 
-  const needsReview = showReview
-    ? agents
-        .filter(a => sectionStatus(a.status) === 'idle' && !(a.status === 'idle' && a.error) &&
-          !!a.needs_review && a.source !== 'native' && a.role !== 'supervisor' && !a.watched && !statusOnlyDesktop(a))
-        .sort((l, r) => {
-          const diff = (r.review_at ?? r.since ?? 0) - (l.review_at ?? l.since ?? 0);
-          return diff !== 0 ? diff : (r.since ?? 0) - (l.since ?? 0);
-        })
-    : [];
-
   for (const st of SECTION_ORDER) {
     // Native (non-tmux) sessions and WATCHED plain panes are their own trailing
     // categories, not mixed in; the supervisor (role) renders as the HQ card above the
@@ -139,21 +129,29 @@ export function sections(agents: Agent[], opts?: {owner?: boolean}): Section[] {
     // 'running' on decode), so without this it would fall into the RUNNING bucket
     // instead of its own "Watched / 关注" section (mirrors the menu-bar).
     const rows = agents
-      // An ERRORED idle session is pulled out above, and flagged idle/running sessions
-      // are lifted into Needs review in owner mode so no pane appears twice.
+      // An ERRORED idle session is pulled out above. Flagged unread idle panes stay
+      // inside Idle and sort to the top in owner mode (no separate orthogonal section).
       .filter(a => sectionStatus(a.status) === st && !(a.status === 'idle' && a.error) &&
-        !(st === 'idle' && showReview && a.needs_review) &&
         a.source !== 'native' && a.role !== 'supervisor' && !a.watched && !statusOnlyDesktop(a))
-      .sort((l, r) =>
-        st === 'idle'
-          ? (r.since ?? 0) - (l.since ?? 0)
-          : primary(l).toLowerCase().localeCompare(primary(r).toLowerCase()),
-      );
+      .sort((l, r) => {
+        if (st === 'idle') {
+          if (showReview) {
+            const lu = !!l.needs_review;
+            const ru = !!r.needs_review;
+            if (lu !== ru) return lu ? -1 : 1;
+            if (lu) {
+              const diff = (r.review_at ?? r.since ?? 0) - (l.review_at ?? l.since ?? 0);
+              if (diff !== 0) return diff;
+            }
+          }
+          return (r.since ?? 0) - (l.since ?? 0);
+        }
+        return primary(l).toLowerCase().localeCompare(primary(r).toLowerCase());
+      });
     if (rows.length) out.push({status: st, agents: rows});
     // Right after "needs you", before "working".
-    if (st === 'waiting') {
-      if (errored.length) out.push({status: 'errored', agents: errored});
-      if (needsReview.length) out.push({status: 'needs_review', agents: needsReview});
+    if (st === 'waiting' && errored.length) {
+      out.push({status: 'errored', agents: errored});
     }
   }
   // "Watched": user-pinned PLAIN panes (tiered-pane-control) — a distinct section, no

@@ -45,6 +45,7 @@ interface Sec {
   status: SectionKey;
   count: number;
   first: boolean;
+  hasUnread: boolean;
   data: Agent[];
 }
 
@@ -108,6 +109,7 @@ export function SectionList({
     status: s.status,
     count: s.agents.length,
     first: i === 0,
+    hasUnread: s.agents.some(a => !!a.needs_review),
     data: collapsed.has(s.status) ? [] : s.agents,
   }));
   // What the sections hold, and how much of it is unfolded — see listEndLabel.
@@ -168,7 +170,7 @@ export function SectionList({
           collapsed={collapsed.has(section.status)}
           pal={pal}
           lang={lang}
-          onClearAll={section.status === 'needs_review' && !isGuest ? onClearAllReview : undefined}
+          onClearAll={section.status === 'idle' && section.hasUnread && !isGuest ? onClearAllReview : undefined}
           onPress={() => onToggle(section.status)}
         />
         </View>
