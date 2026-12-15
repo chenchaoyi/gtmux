@@ -552,11 +552,13 @@ final class AgentStore: ObservableObject {
         let errored: Bool
         let needsReview: Bool
         let agents: [Agent]
+        var hasUnread: Bool { agents.contains { $0.needsReview } }
     }
 
-    /// Groups tmux worker agents into Waiting -> Errored -> Needs review -> Working -> Idle,
-    /// lifting flagged idle/running panes out of Idle (sorted by reviewAt desc) so no pane
-    /// appears twice and Needs review disappears when empty.
+    /// Groups tmux worker agents into Waiting -> Errored -> Working -> Idle.
+    /// Flagged unread/bookmarked panes stay inside their execution-state section;
+    /// inside Idle, unread panes float to the top sorted by reviewAt desc so they
+    /// stand out without adding a separate orthogonal section axis.
     func radarSections(query: String) -> [RadarSection] {
         Self.groupRadarSections(agents, query: query)
     }
@@ -579,18 +581,6 @@ final class AgentStore: ObservableObject {
             out.append(RadarSection(status: .idle, errored: true, needsReview: false, agents: errored))
         }
 
-        let review = eligible
-            .filter { $0.state.section == .idle && !$0.errored && $0.needsReview }
-            .sorted {
-                let a = $0.reviewAt ?? $0.since
-                let b = $1.reviewAt ?? $1.since
-                if a != b { return a > b }
-                return $0.since > $1.since
-            }
-        if !review.isEmpty {
-            out.append(RadarSection(status: .idle, errored: false, needsReview: true, agents: review))
-        }
-
         let working = eligible
             .filter { $0.state.section == .working }
             .sorted { $0.primary.localizedCaseInsensitiveCompare($1.primary) == .orderedAscending }
@@ -599,8 +589,16 @@ final class AgentStore: ObservableObject {
         }
 
         let idle = eligible
-            .filter { $0.state.section == .idle && !$0.errored && !$0.needsReview }
-            .sorted { $0.since > $1.since }
+            .filter { $0.state.section == .idle && !$0.errored }
+            .sorted { l, r in
+                if l.needsReview != r.needsReview { return l.needsReview }
+                if l.needsReview {
+                    let a = l.reviewAt ?? l.since
+                    let b = r.reviewAt ?? r.since
+                    if a != b { return a > b }
+                }
+                return l.since > r.since
+            }
         if !idle.isEmpty {
             out.append(RadarSection(status: .idle, errored: false, needsReview: false, agents: idle))
         }

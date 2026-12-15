@@ -668,32 +668,44 @@ final class PaletteModel: ObservableObject {
     }
 
     /// Radar agent sections in exact MenuView order:
-    /// Waiting -> Errored -> Needs review -> Working -> Idle (with optional tail collapse).
+    /// Waiting -> Errored -> Working -> Idle (unread rows float to top of Idle and stay
+    /// above any collapsed Idle tail).
     var sections: [(status: Status, errored: Bool, needsReview: Bool, agents: [Agent], hiddenIdleCount: Int)] {
         if isCommandMode || effectiveScope == .hq { return [] }
         let q = effectiveQuery
         let raw = store.radarSections(query: "")
         var out: [(Status, Bool, Bool, [Agent], Int)] = []
         for sec in raw {
+            var scopedAgents = sec.agents
             switch effectiveScope {
             case .attention:
-                guard sec.status == .waiting || sec.errored || sec.needsReview else { continue }
+                if sec.status == .waiting || sec.errored {
+                    break
+                } else if sec.status == .idle && !sec.errored {
+                    scopedAgents = scopedAgents.filter(\.needsReview)
+                } else {
+                    continue
+                }
             case .working:
                 guard sec.status == .working else { continue }
             case .all, .hq:
                 break
             }
-            let filtered = q.isEmpty ? sec.agents : sec.agents.filter { store.matches($0, q) }
+            let filtered = q.isEmpty ? scopedAgents : scopedAgents.filter { store.matches($0, q) }
             guard !filtered.isEmpty else { continue }
             let ranked = store.rankBySearch(filtered, query: q)
-            let isNormalIdle = sec.status == .idle && !sec.errored && !sec.needsReview
-            if isNormalIdle && shouldCollapseIdleTail && ranked.count > Self.idleCollapsedLimit {
-                let visible = Array(ranked.prefix(Self.idleCollapsedLimit))
-                let hidden = ranked.count - visible.count
-                out.append((sec.status, sec.errored, sec.needsReview, visible, hidden))
-            } else {
-                out.append((sec.status, sec.errored, sec.needsReview, ranked, 0))
+            let isNormalIdle = sec.status == .idle && !sec.errored
+            if isNormalIdle && shouldCollapseIdleTail {
+                let unreadCount = ranked.filter(\.needsReview).count
+                let visibleLimit = max(Self.idleCollapsedLimit, unreadCount)
+                if ranked.count > visibleLimit {
+                    let visible = Array(ranked.prefix(visibleLimit))
+                    let hidden = ranked.count - visible.count
+                    out.append((sec.status, sec.errored, false, visible, hidden))
+                    continue
+                }
             }
+            out.append((sec.status, sec.errored, false, ranked, 0))
         }
         return out
     }

@@ -209,9 +209,10 @@ import XCTest
         // All SwiftUI IDs must be unique (Needs review does not collide with Errored or Idle).
         XCTAssertEqual(Set(ids).count, ids.count)
 
-        // Exact menu-bar order:
-        // HQ -> HQ Attention -> Waiting -> Errored -> Needs review -> Working -> Idle -> Watched -> Elsewhere -> External
-        let headerOrder = ["hhq", "hhq-attention", "hwaiting-false", "hidle-true", "hreview", "hworking-false", "hidle-false", "hwatched", "hnative", "hexternal"]
+        // Exact menu-bar order without a separate Needs review section:
+        // HQ -> HQ Attention -> Waiting -> Errored -> Working -> Idle -> Watched -> Elsewhere -> External
+        XCTAssertFalse(ids.contains("hreview"), "Command Deck must not render a separate Needs review section")
+        let headerOrder = ["hhq", "hhq-attention", "hwaiting-false", "hidle-true", "hworking-false", "hidle-false", "hwatched", "hnative", "hexternal"]
         let positions = try headerOrder.map { key in try XCTUnwrap(ids.firstIndex(of: key), "Missing header \(key)") }
         XCTAssertEqual(positions, positions.sorted(), "Sections must follow exact menubar order")
 
@@ -220,22 +221,24 @@ import XCTest
         let proposalIdx = try XCTUnwrap(model.entries.firstIndex { $0.hqProposal?.id == "prop-1" })
         XCTAssertLessThan(matterIdx, proposalIdx)
 
-        // Large fleet (>10 agents) collapses normal Idle tail to top 3 when query is empty.
-        let idleSec = try XCTUnwrap(model.sections.first { $0.status == .idle && !$0.errored && !$0.needsReview })
+        // Large fleet (>10 agents) collapses Idle tail while keeping unread rows first and visible.
+        // Here 2 unread + 6 read = 8 idle total -> top 3 shown (%4 manual, %3 auto, newest read idle), 5 hidden.
+        let idleSec = try XCTUnwrap(model.sections.first { $0.status == .idle && !$0.errored })
         XCTAssertEqual(idleSec.agents.count, 3)
-        XCTAssertEqual(idleSec.hiddenIdleCount, 3)
+        XCTAssertEqual(idleSec.hiddenIdleCount, 5)
+        XCTAssertEqual(Array(idleSec.agents.prefix(2)).map(\.paneID), ["%4", "%3"])
 
-        // Expanding idle reveals all 6 idle agents.
+        // Expanding idle reveals all 8 idle agents (2 unread + 6 read).
         model.idleExpanded = true
-        let idleExpandedSec = try XCTUnwrap(model.sections.first { $0.status == .idle && !$0.errored && !$0.needsReview })
-        XCTAssertEqual(idleExpandedSec.agents.count, 6)
+        let idleExpandedSec = try XCTUnwrap(model.sections.first { $0.status == .idle && !$0.errored })
+        XCTAssertEqual(idleExpandedSec.agents.count, 8)
         XCTAssertEqual(idleExpandedSec.hiddenIdleCount, 0)
 
         // Searching automatically expands idle without requiring manual expand.
         model.idleExpanded = false
         model.query = "idle-"
         model.onQueryChanged()
-        let idleSearchSec = try XCTUnwrap(model.sections.first { $0.status == .idle && !$0.errored && !$0.needsReview })
+        let idleSearchSec = try XCTUnwrap(model.sections.first { $0.status == .idle && !$0.errored })
         XCTAssertEqual(idleSearchSec.agents.count, 6)
 
         // Clearing HQ snapshot hides HQ Attention section completely (zero noise).

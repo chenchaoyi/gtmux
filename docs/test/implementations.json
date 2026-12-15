@@ -6517,7 +6517,8 @@
   },
   "internal/server/web/reviewflag.test.cjs": {
     "cases": [
-      "REV-005"
+      "REV-005",
+      "IUB-003"
     ],
     "selectors": [
       "Web radar places Needs review between Waiting and Working with no Idle duplicates and Clear all",
@@ -7245,7 +7246,8 @@
       "MCD-003",
       "MCD-004",
       "MCD-005",
-      "MCD-006"
+      "MCD-006",
+      "IUB-002"
     ],
     "selectors": [
       "testScreenRelativeLayoutDualPaneAutoCollapseChromeBudgetAndAnchoredResize",
@@ -7759,7 +7761,8 @@
   },
   "macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift": {
     "cases": [
-      "REV-005"
+      "REV-005",
+      "IUB-001"
     ],
     "selectors": [
       "testAgentDecodingReviewFlagFieldsAndBackwardCompatibility",
@@ -9709,7 +9712,8 @@
   },
   "mobileapp/src/screens/ReviewFlag.test.tsx": {
     "cases": [
-      "REV-006"
+      "REV-006",
+      "IUB-004"
     ],
     "selectors": [
       "sections() places Needs review between Waiting and Working with no duplicates and hides for guests",

@@ -11,7 +11,7 @@
   // says how an idle turn ENDED. It sits right after "needs you" because a session stopped
   // on a failure needs a person — but NOT inside it, because that section means an agent is
   // asking something you can answer, and an error is not a question.
-  var ORDER = ['waiting', 'errored', 'needs_review', 'working', 'idle'];
+  var ORDER = ['waiting', 'errored', 'working', 'idle'];
   // A quiet presentation group does not rewrite lifecycle evidence on the row.
   function sectionStatus(status) { return status === 'waiting' || status === 'working' ? status : 'idle'; }
   var LABEL; // the section and status words, in the reader's language: set beside T below
@@ -519,7 +519,7 @@
   var ZH = resolveZH(langPref);
   function T(en, zh) { return ZH ? zh : en; }
   function refreshLabels() {
-    LABEL = {waiting: T('needs attention', '待处理'), errored: T('errored', '出错'), needs_review: T('Needs review', '待回看'), working: T('working', '运行中'), idle: T('idle', '空闲'), running: T('idle', '空闲')};
+    LABEL = {waiting: T('needs attention', '待处理'), errored: T('errored', '出错'), working: T('working', '运行中'), idle: T('idle', '空闲'), running: T('idle', '空闲')};
   }
   refreshLabels();
 
@@ -1077,7 +1077,7 @@
   }
 
   var collapsedSections = new Set();
-  try { JSON.parse(lsGet('gtmux.collapsedSections', '[]')).forEach(function (key) { if (['hq', 'waiting', 'errored', 'needs_review', 'working', 'idle', 'native', 'external'].includes(key)) collapsedSections.add(key); }); } catch (e) {}
+  try { JSON.parse(lsGet('gtmux.collapsedSections', '[]')).forEach(function (key) { if (['hq', 'waiting', 'errored', 'working', 'idle', 'native', 'external'].includes(key)) collapsedSections.add(key); }); } catch (e) {}
   function canUseReviewFlags() { return isOwnerScope(); }
   function postReviewFlag(pane, action) {
     if (!canUseReviewFlags()) return Promise.resolve(false);
@@ -1131,7 +1131,7 @@
     node.textContent = message || secondary(a); node.title = node.textContent;
     node.classList.toggle('row-alert', !!message);
   }
-  function rosterSection(root, key, label, count, tree, className) {
+  function rosterSection(root, key, label, count, tree, className, showClearAll) {
     var section = el('section', className || 'roster-section');
     var button = el('button', (tree ? 'tree-group' : 'group-label') + ' section-toggle ' + key);
     button.type = 'button'; button.dataset.section = key;
@@ -1147,8 +1147,8 @@
       sync(); lastSig = ''; lastTreeSig = ''; // Other entry point must pick up the same preference on its next poll.
     };
     sync();
-    if (key === 'needs_review' && canUseReviewFlags()) {
-      var headWrap = el('div', 'section-head-wrap needs_review');
+    if (showClearAll && canUseReviewFlags()) {
+      var headWrap = el('div', 'section-head-wrap ' + key);
       headWrap.appendChild(button);
       var clearBtn = el('button', 'review-clear-all', T('Clear all', '全部已看'));
       clearBtn.type = 'button';
@@ -1215,7 +1215,7 @@
     lastSig = sig;
     // tmux agents bucket by status; native (non-tmux) agents are SENSED read-only, so
     // they get their own "Elsewhere" section at the end (mirrors the app / menu-bar).
-    var by = {waiting: [], errored: [], needs_review: [], working: [], idle: []};
+    var by = {waiting: [], errored: [], working: [], idle: []};
     var natives = [], desktops = [], supervisors = [];
     agents.forEach(function (a) {
       if (a.role === 'supervisor') { supervisors.push(a); return; }
@@ -1224,14 +1224,24 @@
       // green tick among the completed ones.
       if (a.status === 'idle' && a.error) { by.errored.push(a); return; }
       var st = sectionStatus(a.status);
-      if (st === 'idle' && owner && a.needs_review) { by.needs_review.push(a); return; }
       by[st].push(a);
     });
-    by.needs_review.sort(function (x, y) { return (y.review_at || 0) - (x.review_at || 0); });
+    if (owner) {
+      by.idle.sort(function (x, y) {
+        var xu = !!x.needs_review, yu = !!y.needs_review;
+        if (xu !== yu) return xu ? -1 : 1;
+        if (xu) {
+          var diff = (y.review_at || y.since || 0) - (x.review_at || x.since || 0);
+          if (diff !== 0) return diff;
+        }
+        return (y.since || 0) - (x.since || 0);
+      });
+    }
     var root = $('radar'); root.innerHTML = '';
     function section(key, label, list) {
       if (!list.length) return;
-      var body = rosterSection(root, key, label, list.length, false);
+      var hasUnread = key === 'idle' && owner && list.some(function (a) { return !!(a && a.needs_review); });
+      var body = rosterSection(root, key, label, list.length, false, '', hasUnread);
       list.forEach(function (a) { body.appendChild(rowEl(a)); });
     }
     section('hq', T('Headquarters', 'HQ'), supervisors);
@@ -8028,7 +8038,7 @@
       focusedHQHub = !!(focused && focused.getAttribute && focused.getAttribute('data-testid') === 'hq-hub-btn');
     var match = function (a) { return !q || (primary(a) + ' ' + (a.agent || '') + ' ' + (a.session || '') + ' ' + (a.pane_id || '')).toLowerCase().indexOf(q) !== -1; };
     var owner = canUseReviewFlags();
-    var by = {waiting: [], errored: [], needs_review: [], working: [], idle: []}, natives = [], supervisors = [];
+    var by = {waiting: [], errored: [], working: [], idle: []}, natives = [], supervisors = [];
     agents.forEach(function (a) {
       if (!match(a)) return;
       if (isHQPane(a)) { supervisors.push(a); return; }
@@ -8036,10 +8046,19 @@
       // Same rule as the radar: an idle turn that ended on a failure is not finished.
       if (a.status === 'idle' && a.error) { by.errored.push(a); return; }
       var st = sectionStatus(a.status);
-      if (st === 'idle' && owner && a.needs_review) { by.needs_review.push(a); return; }
       by[st].push(a);
     });
-    by.needs_review.sort(function (x, y) { return (y.review_at || 0) - (x.review_at || 0); });
+    if (owner) {
+      by.idle.sort(function (x, y) {
+        var xu = !!x.needs_review, yu = !!y.needs_review;
+        if (xu !== yu) return xu ? -1 : 1;
+        if (xu) {
+          var diff = (y.review_at || y.since || 0) - (x.review_at || x.since || 0);
+          if (diff !== 0) return diff;
+        }
+        return (y.since || 0) - (x.since || 0);
+      });
+    }
     root.innerHTML = '';
     if (supervisors.length) {
       var hq = rosterSection(root, 'hq', T('Headquarters', 'HQ'), supervisors.length, true, 'tree-hq');
@@ -8051,7 +8070,8 @@
     $('rail-tab-n').textContent = nWait ? nWait : '';
     ORDER.forEach(function (st) {
       var list = by[st]; if (!list.length) return;
-      var body = rosterSection(root, st, LABEL[st], list.length, true);
+      var hasUnread = st === 'idle' && owner && list.some(function (a) { return !!(a && a.needs_review); });
+      var body = rosterSection(root, st, LABEL[st], list.length, true, '', hasUnread);
       // group by window (session:window) so a window expands to its panes
       var wins = {}; var order = [];
       list.forEach(function (a) { var w = (a.session || '') + ':' + ((a.loc || '').split(':')[1] || '').split('.')[0]; if (!wins[w]) { wins[w] = []; order.push(w); } wins[w].push(a); });

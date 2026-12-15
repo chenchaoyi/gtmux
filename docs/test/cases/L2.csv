@@ -1174,8 +1174,8 @@ MAP-e73758978a96,L2,reviewed implementation,internal/server/web/hq-matter.test.c
 MAP-e4fdf4c72cbb,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,193,reviewed-selector,HCS-005 Web renderMatterList splits active Following from default-collapsed On hold details group with hold labels,False,"HITL-007,HCS-005,CHO-002,SUH-002"
 MAP-7846cdca2bc9,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,244,reviewed-selector,CHO-002 Web hq-matter classifies external-held open matter with active execution participant as Following,False,"HITL-007,HCS-005,CHO-002,SUH-002"
 MAP-adca5e991fc5,L2,reviewed implementation,internal/server/web/hq-matter.test.cjs,296,reviewed-selector,SUH-002 Web renderMatterList collapsible On hold summary renders 14px SVG chevron,False,"HITL-007,HCS-005,CHO-002,SUH-002"
-MAP-343542ce44fa,L2,go:testdata,internal/server/web/reviewflag.test.cjs,110,reviewed-selector,Web radar places Needs review between Waiting and Working with no Idle duplicates and Clear all,False,REV-005
-MAP-7eaaea23d394,L2,go:testdata,internal/server/web/reviewflag.test.cjs,170,reviewed-selector,Web radar hides Needs review when empty and strips all review UI for guests,False,REV-005
+MAP-343542ce44fa,L2,go:testdata,internal/server/web/reviewflag.test.cjs,110,reviewed-selector,Web radar places Needs review between Waiting and Working with no Idle duplicates and Clear all,False,"REV-005,IUB-003"
+MAP-7eaaea23d394,L2,go:testdata,internal/server/web/reviewflag.test.cjs,168,reviewed-selector,Web radar hides Needs review when empty and strips all review UI for guests,False,"REV-005,IUB-003"
 MAP-9ae55673f21a,L2,reviewed implementation,internal/server/web/session-header.test.cjs,21,reviewed-selector,WHS-001 canonical states,False,WHS-001
 MAP-b9a18ce7b270,L2,reviewed implementation,internal/server/web/session-header.test.cjs,37,reviewed-selector,WHS-001 unchanged polls,False,WHS-001
 MAP-f83b75552847,L2,reviewed implementation,internal/server/web/session-header.test.cjs,52,reviewed-selector,WHS-001 focused state,False,WHS-001
@@ -1245,12 +1245,12 @@ MAP-8630c45b093a,L2,go:internal,internal/usage/modelwindow_atomic_test.go,10,rev
 MAP-46d61d826275,L2,go:internal,internal/usage/r1_hardening_test.go,8,reviewed-selector,TestR1H005_SaveCounterUsesAtomicPrivateFileMode,False,R1H-005
 MAP-3223d447a5ac,L2,go:internal,internal/userservice/storage_profile_test.go,9,reviewed-selector,TestStorageProfileArgumentsRemoteLinkAndLegacySelfTunnel,False,RLR-004
 MAP-0fbdd3301eba,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift,34,reviewed-selector,testUSGPOL003_AgentIconsCanonicalKeyAliasesAndUnknownFallback,False,USG-POL-003
-MAP-69df245b9101,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,126,reviewed-selector,testScreenRelativeLayoutDualPaneAutoCollapseChromeBudgetAndAnchoredResize,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006"
-MAP-dc24ffb85c11,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,183,reviewed-selector,testMenubarAlignedSectionOrderHQAttentionNeedsReviewAndIdleTailCollapse,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006"
-MAP-d510a335466e,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,249,reviewed-selector,testSmartInitialFocusPriorityScopeSlicingPrefixesAndSectionJump,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006"
-MAP-a1f32183853f,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,331,reviewed-selector,testKeyRouterFullCommandDeckShortcutsAndQuickReplyIsolation,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006"
-MAP-84d7bdc6877b,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,458,reviewed-selector,testChinesePinyinInitialsAndFullPinyinMatching,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006"
-MAP-384aed2eef32,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,503,reviewed-selector,testDigestDecodingLinkedPaneResolutionMRUHistoryAndPreviewRendering,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006"
+MAP-69df245b9101,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,126,reviewed-selector,testScreenRelativeLayoutDualPaneAutoCollapseChromeBudgetAndAnchoredResize,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+MAP-dc24ffb85c11,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,183,reviewed-selector,testMenubarAlignedSectionOrderHQAttentionNeedsReviewAndIdleTailCollapse,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+MAP-d510a335466e,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,252,reviewed-selector,testSmartInitialFocusPriorityScopeSlicingPrefixesAndSectionJump,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+MAP-a1f32183853f,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,334,reviewed-selector,testKeyRouterFullCommandDeckShortcutsAndQuickReplyIsolation,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+MAP-84d7bdc6877b,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,461,reviewed-selector,testChinesePinyinInitialsAndFullPinyinMatching,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+MAP-384aed2eef32,L2,macapp:swift,macapp/Tests/GtmuxBarTests/CommandDeckTests.swift,506,reviewed-selector,testDigestDecodingLinkedPaneResolutionMRUHistoryAndPreviewRendering,False,"MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
 MAP-ddc82854da4a,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,9,reviewed-selector,testUnknownLateSuccessRetriesCleanupAfterSameSnapshotRecovers,False,"HND-008,HND-009,MSH-003"
 MAP-53ff7f04ac68,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift,49,reviewed-selector,testBoundedSweepRemovesLateDeliveryWithoutOldProcessCallback,False,"HND-008,HND-009,MSH-003"
 MAP-8d377a0cf158,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQAttentionPublicationTests.swift,39,reviewed-selector,testRequestPublishedDuringDrainAndLateCallbackUseCurrentSnapshot,False,"HND-004,MSH-003"
@@ -1297,10 +1297,10 @@ MAP-3a924ebce1a4,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectio
 MAP-364c27c2e2f5,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectionTests.swift,28,reviewed-selector,testDetectsDirectModeFromLegacySelfTunnelPlist,False,RLR-004
 MAP-6ecf4fb2c258,L2,macapp:swift,macapp/Tests/GtmuxBarTests/RemoteAccessDetectionTests.swift,38,reviewed-selector,testDetectsStandardLanAndOffModes,False,RLR-004
 MAP-9a1f99f206ec,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RestoreMenuActionTests.swift,5,reviewed-selector,testRestoreDispatchPolicyKeepsActualProgressPopoverVisible,False,RSR-008
-MAP-8cd6906fff9f,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,5,reviewed-selector,testAgentDecodingReviewFlagFieldsAndBackwardCompatibility,False,REV-005
-MAP-fe8a871af46a,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,37,reviewed-selector,testRadarSectionsPlaceNeedsReviewBetweenWaitingAndWorkingWithoutDuplicates,False,REV-005
-MAP-aa7f43301d8d,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,84,reviewed-selector,testNeedsReviewSectionDisappearsWhenEmpty,False,REV-005
-MAP-126775e71130,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,92,reviewed-selector,testReviewFlagRequestConstructionLocalAndRemote,False,REV-005
+MAP-8cd6906fff9f,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,5,reviewed-selector,testAgentDecodingReviewFlagFieldsAndBackwardCompatibility,False,"REV-005,IUB-001"
+MAP-fe8a871af46a,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,37,reviewed-selector,testRadarSectionsPlaceNeedsReviewBetweenWaitingAndWorkingWithoutDuplicates,False,"REV-005,IUB-001"
+MAP-aa7f43301d8d,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,83,reviewed-selector,testNeedsReviewSectionDisappearsWhenEmpty,False,"REV-005,IUB-001"
+MAP-126775e71130,L2,macapp:swift,macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift,92,reviewed-selector,testReviewFlagRequestConstructionLocalAndRemote,False,"REV-005,IUB-001"
 MAP-fffefe900850,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift,29,reviewed-selector,testHRW011AttentionUsesActualConsumerWithoutWaitingAndRespectsGuards,False,"HRW-011,MSH-003"
 MAP-a968227ee19e,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,7,reviewed-selector,testSSI003ActiveQueueAndDeliveryReceiptsStayDistinct,False,"SCW-003,SSI-003"
 MAP-f5d04607e020,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/ScreenshotActiveInputTests.swift,30,reviewed-selector,testSSI003BothLanguagesDescribeQueuedAndActiveInputTruthfully,False,"SCW-003,SSI-003"
@@ -1726,10 +1726,10 @@ MAP-19a9941dbee1,L2,reviewed implementation,mobileapp/src/screens/RestoreSession
 MAP-157d7028a843,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.test.tsx,58,reviewed-selector,local persistence failure prevents POST; stale preview refresh discards only an explicitly refused request,False,RSR-007
 MAP-f59c85149c2b,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx,15,reviewed-selector,RRV003 shows timeout and original uncertainty in %s,False,"RRV-003,RRSO-005"
 MAP-30e2eca43fe2,L2,reviewed implementation,mobileapp/src/screens/RestoreSessionsSheet.visibility.test.tsx,28,reviewed-selector,RRSO-005 renders launching and process-running labels in %s,False,"RRV-003,RRSO-005"
-MAP-f6a4976b554b,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,40,reviewed-selector,sections() places Needs review between Waiting and Working with no duplicates and hides for guests,False,REV-006
-MAP-4458ddb9668a,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,62,reviewed-selector,buildRowSheet exposes Mark as unread / Mark as read toggle for tmux panes,False,REV-006
-MAP-feb891a6e482,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,73,reviewed-selector,RadarPanel renders Needs review with Clear all in owner mode and hides it for guests,False,REV-006
-MAP-a52b29028dd6,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,135,reviewed-selector,"DetailView auto-clears auto unread panes on open, preserves manual flags, and toggles via header button",False,REV-006
+MAP-f6a4976b554b,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,40,reviewed-selector,sections() places Needs review between Waiting and Working with no duplicates and hides for guests,False,"REV-006,IUB-004"
+MAP-4458ddb9668a,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,61,reviewed-selector,buildRowSheet exposes Mark as unread / Mark as read toggle for tmux panes,False,"REV-006,IUB-004"
+MAP-feb891a6e482,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,72,reviewed-selector,RadarPanel renders Needs review with Clear all in owner mode and hides it for guests,False,"REV-006,IUB-004"
+MAP-a52b29028dd6,L2,mobile:jest,mobileapp/src/screens/ReviewFlag.test.tsx,135,reviewed-selector,"DetailView auto-clears auto unread panes on open, preserves manual flags, and toggles via header button",False,"REV-006,IUB-004"
 LEG-387d5b0c6c01,L2,RN / mobile harness,mobileapp/src/screens/ScanScreen.repeat.test.tsx,13,test.each(),scan window leaves controls reachable at %i × %i,True,legacy-not-retrospectively-reviewed
 LEG-1cb0f6c7d8ad,L2,RN / mobile harness,mobileapp/src/screens/ScanScreen.repeat.test.tsx,24,test,native camera callbacks emit once; cancel makes a queued frame inert,False,legacy-not-retrospectively-reviewed
 MAP-61d8afae7661,L2,reviewed implementation,mobileapp/src/screens/ScreenFocusPolling.test.tsx,117,reviewed-selector,"RadarPanel, DetailView, and HQView pass AbortSignal, pause polling on blur or background, and resume on focus",False,CPH-003

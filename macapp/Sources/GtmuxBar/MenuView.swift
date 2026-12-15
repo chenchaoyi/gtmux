@@ -902,12 +902,12 @@ struct MenuView: View {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     ForEach(listItems) { item in
                         switch item {
-                        case let .header(status, errored, needsReview, count):
-                            SectionHeader(status: status, errored: errored, needsReview: needsReview, count: count,
-                                          collapsed: collapse.isCollapsed(status, errored: errored, needsReview: needsReview),
+                        case let .header(status, errored, hasUnread, count):
+                            SectionHeader(status: status, errored: errored, count: count,
+                                          collapsed: collapse.isCollapsed(status, errored: errored),
                                           l10n: l10n,
-                                          onClearAll: needsReview ? { clearAllReviewFlags() } : nil) {
-                                collapse.toggle(status, errored: errored, needsReview: needsReview)
+                                          onClearAll: (status == .idle && !errored && hasUnread) ? { clearAllReviewFlags() } : nil) {
+                                collapse.toggle(status, errored: errored)
                                 selected = 0
                             }
                         case let .agent(agent, idx):
@@ -987,7 +987,7 @@ struct MenuView: View {
     /// Flattened list of section headers + agent rows, each with a stable id, so
     /// SwiftUI reconciles a single identity space (no cross-section staleness).
     enum ListItem: Identifiable {
-        case header(Status, Bool, Bool, Int) // status, errored?, needsReview?, count
+        case header(Status, Bool, Bool, Int) // status, errored?, hasUnread?, count
         case agent(Agent, Int) // agent + its flat index (for keyboard selection)
         case desktopHeader(Int)
         case nativeHeader(Int)  // the "Elsewhere / 不在 tmux" category header
@@ -996,8 +996,8 @@ struct MenuView: View {
         case watched(Agent)     // a user-promoted plain pane (focus + unwatch)
         var id: String {
             switch self {
-            case let .header(s, errored, needsReview, _):
-                return "h:" + (errored ? "errored" : needsReview ? "needs_review" : s.rawValue)
+            case let .header(s, errored, _, _):
+                return "h:" + (errored ? "errored" : s.rawValue)
             // status and review state are part of the identity so section moves rebuild cleanly.
             case let .agent(a, _): return "a:" + a.id + ":" + a.status + ":" + (a.needsReview ? (a.reviewSource ?? "auto") : "0")
             case .desktopHeader: return "h:desktop"
@@ -1013,8 +1013,8 @@ struct MenuView: View {
         var items: [ListItem] = []
         var idx = 0
         for section in sections {
-            items.append(.header(section.status, section.errored, section.needsReview, section.agents.count))
-            if collapse.isCollapsed(section.status, errored: section.errored, needsReview: section.needsReview) { continue }
+            items.append(.header(section.status, section.errored, section.hasUnread, section.agents.count))
+            if collapse.isCollapsed(section.status, errored: section.errored) { continue }
             for a in section.agents {
                 items.append(.agent(a, idx))
                 idx += 1
