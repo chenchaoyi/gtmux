@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.262",
+    "en": [
+      "Cleaner session grouping with inline unread markers on Android: removed the standalone Needs review section so sessions stay inside Waiting, Errored, Working, and Idle—unread completed sessions float to the top of Idle with their inline unread dot or manual bookmark icon, and the Idle header offers one-tap Clear all when unread items exist."
+    ],
+    "zh": [
+      "Android 会话分组更清爽：取消独立的「待回看」分组，会话统一归属「需要你 / 出错 / 运行中 / 空闲」执行状态分组；未读的已完成会话在「空闲」内置顶并保留未读圆点或手动书签标记，有未读项时在「空闲」组头提供一键「全部已看」。"
+    ]
+  },
+  {
     "version": "1.0.260",
     "en": [
       "New Needs review unread tracking on Android: unattended completed sessions automatically surface in a collapsible Needs review section until opened or replied to, with manual bookmark toggles in row actions and Detail headers plus one-tap Clear all.",
