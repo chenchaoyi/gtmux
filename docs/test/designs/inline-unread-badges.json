@@ -1,0 +1,57 @@
+{
+  "id": "inline-unread-badges",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-15",
+    "decision": "Verify removal of standalone Needs review section across macOS menu bar, macOS Command Deck, Web mirror, and Mobile (iPhone/iPad/Android), keeping unread indicators inline inside Idle sorted to top with Clear all on the Idle header",
+    "notes": "Replaces the standalone Needs review section axis with pure execution-state sections (Waiting -> Errored -> Working -> Idle) while preserving inline auto-dot/manual-bookmark badges, unread-first Idle sorting, owner-only Clear all on the Idle header when unread items exist, Command Deck Attention slicing and unread tail protection, and guest hiding. Unit tests run on SwiftPM, Node test runner, and Jest without live devices."
+  },
+  "cases": [
+    {
+      "id": "IUB-001",
+      "layer": "L2",
+      "description": "macOS AgentStore.groupRadarSections keeps flagged idle panes inside Idle sorted ahead of read idle panes by reviewAt desc with no separate Needs review section",
+      "setup": "macOS Swift Agent fixtures containing Waiting, Errored, flagged auto/manual Idle panes, and normal read Idle panes.",
+      "action": "Invoke AgentStore.groupRadarSections across fleets with and without flagged panes.",
+      "expected": "Sections contain only Waiting, Errored, Working, and Idle (no separate needsReview section); inside Idle, flagged panes sort ahead of read panes by reviewAt desc; Idle section reports unread presence cleanly for the header Clear all action.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift"
+      ]
+    },
+    {
+      "id": "IUB-002",
+      "layer": "L2",
+      "description": "macOS Command Deck aligns with menubar section order without a separate Needs review section, keeps unread Idle rows above any collapsed Idle tail, and surfaces unread rows in Attention slice and smart initial focus",
+      "setup": "PaletteModel with HQ, HQ Attention, Waiting, Errored, unread Idle, Working, 6+ read Idle, Watched, Elsewhere, and External agents.",
+      "action": "Inspect CommandPaletteView.items order, collapsed Idle count with unread rows present, Attention scope filtering, and reset() smart initial focus.",
+      "expected": "Items follow exact order HQ -> HQ Attention -> Waiting -> Errored -> Working -> Idle -> Watched -> Elsewhere -> External without hreview header; unread Idle sessions appear first inside Idle and are never hidden by Idle tail collapse; Attention scope includes unread Idle rows; smart initial focus still targets unread sessions ahead of Working.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift"
+      ]
+    },
+    {
+      "id": "IUB-003",
+      "layer": "L2",
+      "description": "Web mirror keeps flagged idle sessions at the top of Idle with inline badges, shows Clear all on the Idle header only when unread items exist in owner mode, and hides all review UI for guests",
+      "setup": "Node Web DOM harness running app.js in owner mode (with and without unread panes) and guest mode.",
+      "action": "Render radar with waiting, working, flagged idle, and read idle panes; click Clear all on the Idle header; re-render as guest.",
+      "expected": "Sections contain waiting, working, idle (no needs_review section); flagged idle panes appear first in Idle sorted by review_at desc; Idle header renders Clear all in owner mode only when unread items exist and posts clear_all; guest mode renders no badges or Clear all control.",
+      "planned_files": [
+        "internal/server/web/reviewflag.test.cjs"
+      ]
+    },
+    {
+      "id": "IUB-004",
+      "layer": "L2",
+      "description": "Mobile RadarPanel and groupSections keep flagged idle sessions at the top of Idle with inline badges, show Clear all on the Idle header in owner mode when unread items exist, and hide all review UI for guests",
+      "setup": "Jest React Native renderer for groupSections and RadarPanel in owner mode (with and without unread panes) and guest mode.",
+      "action": "Run groupSections and render RadarPanel; press Clear all on Idle header; verify guest mode hides badges and Clear all.",
+      "expected": "groupSections outputs waiting, working, idle (no needs_review section); flagged idle panes sort ahead of read panes by review_at desc in owner mode; Idle section header exposes radar-clear-all-review only when owner has unread items; guest mode omits badges and Clear all.",
+      "planned_files": [
+        "mobileapp/src/screens/ReviewFlag.test.tsx"
+      ]
+    }
+  ],
+  "seal": "17c8b7eb2c16b69fa6ac666fe00b0224553e42327562ddb832975c5f54f27360"
+}
