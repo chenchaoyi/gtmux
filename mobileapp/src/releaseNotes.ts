@@ -12,6 +12,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.262',
+    en: [
+      '- Cleaner session grouping with inline unread markers: removed the separate "Needs review" section so sessions stay inside Waiting, Errored, Working, and Idle—unread completed sessions float to the top of Idle with their inline dot or manual bookmark badge, and the Idle header offers one-tap Clear all whenever unread items exist.',
+    ],
+    zh: [
+      '- 更清爽的会话分组与行内未读标记：取消独立的「待回看」分组，所有会话保持在原有的「需要你 / 出错 / 运行中 / 空闲」状态分组中；有未读标记的已完成会话会在「空闲」组内置顶并保留未读圆点或手动书签图标，有未读项时在「空闲」组头提供一键「全部已看」。',
+    ],
+  },
+  {
     version: '1.0.260',
     en: [
       '- New "Needs review" unread tracking across Mac, Web, iPhone, iPad, and Android: sessions that finish while you are away automatically appear in a clean Needs review section until you inspect or reply to them, and you can manually bookmark any session to keep it pinned until you mark it read.',

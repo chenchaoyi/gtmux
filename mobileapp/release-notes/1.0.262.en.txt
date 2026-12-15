@@ -1,0 +1,1 @@
+- Cleaner session grouping with inline unread markers: removed the separate "Needs review" section so sessions stay inside Waiting, Errored, Working, and Idle—unread completed sessions float to the top of Idle with their inline dot or manual bookmark badge, and the Idle header offers one-tap Clear all whenever unread items exist.
