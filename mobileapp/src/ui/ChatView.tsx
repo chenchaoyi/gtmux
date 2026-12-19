@@ -920,7 +920,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           onOpenLive={inspectAvailable ? openLiveOverlay : undefined}
           onOpenTerminal={onOpenTerminal && !readOnly ? onOpenTerminal : undefined}
           onDismiss={onDismissCommandReceipt ? () => onDismissCommandReceipt(receipt.id) : undefined}
-          onExpandedChange={onPinCommandReceipt ? expanded => onPinCommandReceipt(receipt.id, expanded) : undefined}
+          onExpandedChange={onPinCommandReceipt ? isExpanded => onPinCommandReceipt(receipt.id, isExpanded) : undefined}
         />
       ))}
     </View>
