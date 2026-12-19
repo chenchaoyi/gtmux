@@ -5050,14 +5050,16 @@
       "PCS-002",
       "SDF-001",
       "CHO-001",
-      "CSP-001"
+      "CSP-001",
+      "CRL-001"
     ],
     "selectors": [
       "TestDiscoverBuiltinsCustomCommandsAndSkills",
       "TestComposeSkillInvocationAndSlashClassification",
       "TestDiscoverPreservesFullCJKAndMultilineDescriptions",
       "TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins",
-      "TestCSP001PromptBearingBuiltinsExposeInputHints"
+      "TestCSP001PromptBearingBuiltinsExposeInputHints",
+      "TestCRL001InteractiveTUIScopedToPickers"
     ]
   },
   "internal/prompt/codex_trust_waiting_test.go": {
@@ -6262,7 +6264,8 @@
       "SUH-001",
       "R3H-002",
       "C2MW-007",
-      "MWU-005"
+      "MWU-005",
+      "CRL-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -6319,7 +6322,8 @@
       "SWK-003 Web renders gtmux system wake turns as muted system-wake-row without human bubble or avatar",
       "SUH-001 Web app unwraps omission snapshot, preserves omissionDraft on failure, routes Save to KB directly to best-practices/corrections with why fallback, and keeps KB subtabs on load error",
       "R3H-002 Web isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations",
-      "MWU-005 markdown explicit links reject credentialed HTTP(S) URLs and malformed schemes while keeping valid links"
+      "MWU-005 markdown explicit links reject credentialed HTTP(S) URLs and malformed schemes while keeping valid links",
+      "CRL-003 Web Chat treats /rename <name> and /status as non-interactive, retires completed receipts on newer turns, next user send, next command, or 8s TTL (paused while expanded), and supports one-click close dismissal"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -10264,11 +10268,13 @@
   "mobileapp/src/ui/ChatView.commandReceipts.test.tsx": {
     "cases": [
       "CCR-003",
-      "CHQ-005"
+      "CHQ-005",
+      "CRL-002"
     ],
     "selectors": [
       "CCR-003 Mobile ChatView renders persisted command turns and live command receipts, deduplicates persisted commands, and extracts fallback pane output",
-      "CHQ-005 Mobile command receipts strip unchanged footers, guard empty-before fallback, expose Terminal & idempotent Live view on interactive TUI commands, and deduplicate by persisted count"
+      "CHQ-005 Mobile command receipts strip unchanged footers, guard empty-before fallback, expose Terminal & idempotent Live view on interactive TUI commands, and deduplicate by persisted count",
+      "CRL-002 Mobile command receipts treat one-shot /rename <name> and /status as non-interactive, auto-retire done receipts on TTL or newer conversational turns while pausing when expanded, keep failed receipts visible, and dismiss settled live receipts via close button"
     ]
   },
   "mobileapp/src/ui/ChatView.error.test.tsx": {

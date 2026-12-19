@@ -38,7 +38,7 @@ import {separatorLabels} from './time';
 import {nativeFontFamily} from './term';
 import {BrandLoader} from './BrandLoader';
 import {ChromeText} from './ChromeText';
-import {Chevron} from './Icons';
+import {Chevron, CloseIcon} from './Icons';
 import {DisclosureChevron} from './DisclosureChevron';
 import {COLLAPSED_LIVE_ROW_HEIGHT, LiveProgress} from './LiveProgress';
 import {segmentKey, stepsOpen} from './chatSteps';
@@ -138,6 +138,10 @@ interface Props {
   jumpTarget?: ChatJumpTarget | null;
   /** In-session slash-command execution receipts rendered inline until persisted in transcript. */
   commandReceipts?: ChatCommandReceipt[];
+  /** Dismisses one settled live command receipt by id. */
+  onDismissCommandReceipt?: (id: string) => void;
+  /** Pins or unpins a live command receipt while multi-line output is expanded so TTL pauses. */
+  onPinCommandReceipt?: (id: string, pinned: boolean) => void;
   /** Incrementing token requesting ChatView to open its inline live terminal disclosure (e.g. for interactive TUI commands). */
   openLiveSeq?: number;
 }
@@ -220,7 +224,7 @@ export function visibleQueuedPrompts(
   });
 }
 
-export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onRetryTurn, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth, jumpTarget, commandReceipts, openLiveSeq}: Props) {
+export function ChatView({client, readOnly = false, agent, lines, status, fontSize, pal, lang, turns: recentTurns, droppedTurns = 0, sessionReset, earlierAvailable, onLoadEarlier, acts, actsSince = 0, onOpenAct, loading, failed = false, associationFailed = false, readOnlyHistory = false, liveProblem, liveSource, liveBindingPending = false, onRetry, onRetryTurn, onOpenTerminal, retrying = false, retryFailed = false, pendingEcho, pendingPrompt, pendingDelivered = false, pendingDelivery, fontPref, workingSince, hasLiveOutput, onLiveOpenChange, onLiveEdge, topPad = 0, controlsTop, controlsShift, maxWidth, jumpTarget, commandReceipts, onDismissCommandReceipt, onPinCommandReceipt, openLiveSeq}: Props) {
   const styles = useMemo(() => makeStyles(pal), [pal]);
   const {markdown: MD_COLORS, userMarkdown: USER_MD_COLORS} = useMemo(() => readingColors(pal), [pal]);
   const CHAT_FG = pal.fg, CHAT_FG_DIM = pal.fg2;
@@ -915,6 +919,8 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           styles={styles}
           onOpenLive={inspectAvailable ? openLiveOverlay : undefined}
           onOpenTerminal={onOpenTerminal && !readOnly ? onOpenTerminal : undefined}
+          onDismiss={onDismissCommandReceipt ? () => onDismissCommandReceipt(receipt.id) : undefined}
+          onExpandedChange={onPinCommandReceipt ? expanded => onPinCommandReceipt(receipt.id, expanded) : undefined}
         />
       ))}
     </View>
@@ -1415,6 +1421,7 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   cmdText: {flex: 1, fontSize: 13, fontWeight: '600', color: pal.fg},
   cmdStatus: {fontSize: 11.5, fontWeight: '600', color: pal.fg3},
   cmdStatusErr: {color: ERRORED_COLOR},
+  cmdDismiss: {padding: 2, marginLeft: 2, alignItems: 'center', justifyContent: 'center'},
   cmdOutRow: {flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 4},
   cmdBranch: {fontSize: 12, color: pal.fg3, lineHeight: 18},
   cmdOutText: {flex: 1, fontSize: 12.5, lineHeight: 18, color: pal.fg2},
@@ -1437,6 +1444,8 @@ function CommandEventRow({
   styles,
   onOpenLive,
   onOpenTerminal,
+  onDismiss,
+  onExpandedChange,
 }: {
   testID: string;
   command: string;
@@ -1450,6 +1459,8 @@ function CommandEventRow({
   styles: ReturnType<typeof makeStyles>;
   onOpenLive?: () => void;
   onOpenTerminal?: () => void;
+  onDismiss?: () => void;
+  onExpandedChange?: (expanded: boolean) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const body = (status === 'failed' ? error || '' : output || '').trim();
@@ -1470,6 +1481,17 @@ function CommandEventRow({
           {command}
         </Text>
         <Text style={[styles.cmdStatus, status === 'failed' && styles.cmdStatusErr]}>{statusText}</Text>
+        {onDismiss && status !== 'running' && (
+          <TouchableOpacity
+            testID="chat-command-dismiss"
+            accessibilityRole="button"
+            accessibilityLabel={lang === 'zh' ? '关闭命令回执' : 'Dismiss command receipt'}
+            onPress={onDismiss}
+            hitSlop={hitSlop}
+            style={styles.cmdDismiss}>
+            <CloseIcon size={14} color={pal.fg3} />
+          </TouchableOpacity>
+        )}
       </View>
       {!!shownText && (
         <View style={styles.cmdOutRow}>
@@ -1495,7 +1517,15 @@ function CommandEventRow({
       {(canCollapse || (interactive && onOpenLive) || ((interactive || !shownText) && onOpenTerminal)) && (
         <View style={styles.cmdFooter}>
           {canCollapse && (
-            <TouchableOpacity testID="chat-command-expand" accessibilityRole="button" onPress={() => setExpanded(v => !v)} hitSlop={hitSlop}>
+            <TouchableOpacity
+              testID="chat-command-expand"
+              accessibilityRole="button"
+              onPress={() => {
+                const next = !expanded;
+                setExpanded(next);
+                onExpandedChange?.(next);
+              }}
+              hitSlop={hitSlop}>
               <Text style={styles.cmdLink}>
                 {expanded
                   ? lang === 'zh' ? '收起' : 'Collapse'

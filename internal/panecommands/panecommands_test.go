@@ -280,3 +280,32 @@ func TestCSP001PromptBearingBuiltinsExposeInputHints(t *testing.T) {
 		}
 	}
 }
+
+func TestCRL001InteractiveTUIScopedToPickers(t *testing.T) {
+	pickers := map[string]bool{
+		"/model":       true,
+		"/models":      true,
+		"/resume":      true,
+		"/rewind":      true,
+		"/permissions": true,
+		"/approvals":   true,
+		"/sessions":    true,
+	}
+	for _, agent := range []string{"claude", "codex", "agy", "opencode", "kimi"} {
+		for _, c := range BuiltinCommands(agent) {
+			if c.Kind == "control" {
+				if c.InteractiveTUI {
+					t.Errorf("agent %q control command %q must not set InteractiveTUI", agent, c.Slash)
+				}
+				continue
+			}
+			if c.Kind != "tui" {
+				t.Errorf("agent %q non-control built-in %q kind = %q, want tui", agent, c.Slash, c.Kind)
+			}
+			wantInteractive := pickers[c.Slash]
+			if c.InteractiveTUI != wantInteractive {
+				t.Errorf("agent %q command %q InteractiveTUI = %v, want %v", agent, c.Slash, c.InteractiveTUI, wantInteractive)
+			}
+		}
+	}
+}

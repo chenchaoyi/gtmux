@@ -49,9 +49,12 @@ import {ExitFullScreenIcon} from '../ui/Icons';
 import {ChatView, type ChatJumpTarget} from '../ui/ChatView';
 import {
   type ChatCommandReceipt,
+  COMMAND_RECEIPT_DONE_TTL_MS,
+  countConversationalTurns,
   countPersistedCommandTurns,
   extractPaneCommandOutput,
   formatCommandDisplay,
+  isDoneReceiptRetired,
   isInteractiveCommand,
 } from '../ui/commandReceipt';
 import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
@@ -684,6 +687,9 @@ function PaneDetailView({
       const p: SendPayload = payload.send_id ? payload : {...payload, send_id: newSendId()};
       if (!recovery.begin(p)) return;
       if (p.text) {
+        setCommandReceipts(prev =>
+          prev.some(item => item.status === 'done') ? prev.filter(item => item.status !== 'done') : prev,
+        );
         const echo = echoAttempts.current.get(p.send_id!) ?? beginChatEcho(p.send_id!, p.text, latestTurns.current);
         echoAttempts.current.set(echo.id, echo);
         if (echoAttempts.current.size > 16) echoAttempts.current.delete(echoAttempts.current.keys().next().value!);
@@ -798,7 +804,53 @@ function PaneDetailView({
   const cmdScopeKey = `${client.base}|${agent.pane_id}`;
   useEffect(() => {
     setCommandReceipts([]);
-  }, [cmdScopeKey]);
+  }, [cmdScopeKey, chatIdentity]);
+
+  useEffect(() => {
+    if (commandReceipts.length === 0) return;
+    const conversational = turns.filter(t => t.kind !== 'command');
+    const now = Date.now();
+    if (commandReceipts.some(r => isDoneReceiptRetired(r, conversational, now))) {
+      setCommandReceipts(prev => prev.filter(r => !isDoneReceiptRetired(r, conversational, now)));
+    }
+  }, [turns, commandReceipts]);
+
+  useEffect(() => {
+    let nextExpiry = Infinity;
+    for (const item of commandReceipts) {
+      if (item.status === 'done' && !item.pinned && typeof item.completedAt === 'number') {
+        const exp = item.completedAt + COMMAND_RECEIPT_DONE_TTL_MS;
+        if (exp < nextExpiry) nextExpiry = exp;
+      }
+    }
+    if (!Number.isFinite(nextExpiry)) return;
+    const delay = Math.max(0, nextExpiry - Date.now());
+    const timer = setTimeout(() => {
+      const cutoff = Date.now();
+      setCommandReceipts(prev =>
+        prev.filter(
+          item =>
+            !(
+              item.status === 'done' &&
+              !item.pinned &&
+              typeof item.completedAt === 'number' &&
+              cutoff - item.completedAt >= COMMAND_RECEIPT_DONE_TTL_MS
+            ),
+        ),
+      );
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [commandReceipts]);
+
+  const onDismissCommandReceipt = useCallback((receiptId: string) => {
+    setCommandReceipts(prev => prev.filter(item => item.id !== receiptId));
+  }, []);
+
+  const onPinCommandReceipt = useCallback((receiptId: string, pinned: boolean) => {
+    setCommandReceipts(prev =>
+      prev.map(item => (item.id === receiptId ? {...item, pinned} : item)),
+    );
+  }, []);
 
   const onRunCommand = useCallback(
     async (payload: CommandPayload) => {
@@ -823,8 +875,9 @@ function PaneDetailView({
           at: Date.now(),
           interactive,
           priorPersisted: countPersistedCommandTurns(turnsRef.current, cmdLabel),
+          priorConversationalTurns: countConversationalTurns(turnsRef.current),
         };
-        setCommandReceipts(prev => [...prev.slice(-19), entry]);
+        setCommandReceipts(prev => [...prev.filter(item => item.status !== 'done').slice(-19), entry]);
       }
       let r: Awaited<ReturnType<typeof client.runCommandResult>>;
       try {
@@ -862,8 +915,13 @@ function PaneDetailView({
         const resolvedCmd = r.command || cmdLabel;
         const output = r.output
           || (!r.command && beforeText ? extractPaneCommandOutput(beforeText, snap?.text || '', resolvedCmd) : '');
+        const settledAt = Date.now();
         setCommandReceipts(prev =>
-          prev.map(item => (item.id === sendId ? {...item, command: resolvedCmd, output, status: 'done'} : item)),
+          prev.map(item =>
+            item.id === sendId
+              ? {...item, command: resolvedCmd, output, status: 'done', completedAt: settledAt}
+              : item,
+          ),
         );
         if (interactive) {
           setChatLiveOpen(true);
@@ -1105,7 +1163,7 @@ function PaneDetailView({
   );
   const chatEl = useMemo(
     () => (
-      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} onRetryTurn={inputEnabled && !isNative ? () => sendPane({text: lang === 'zh' ? '继续' : 'continue', enter: true}) : undefined} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : chatControlsShift} maxWidth={isWide && !duoDualActive ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} commandReceipts={commandReceipts} openLiveSeq={openLiveSeq} />
+      <ChatView liveSource={paneReadIdentity} liveBindingPending={liveBindingPending} liveProblem={liveProblem} readOnlyHistory={historyReadOnly} client={isGuest ? undefined : client} agent={live} lines={lines} hasLiveOutput={hasLiveOutput} onLiveOpenChange={setChatLiveOpen} status={live.status} fontSize={fontSize} pal={pal} lang={lang} turns={turns} droppedTurns={droppedTurns} sessionReset={sessionReset} workingSince={live.since} loading={!chatLoaded} failed={chatFailed} associationFailed={chatAssociationFailed} onOpenTerminal={isNative ? undefined : () => pickModeRef.current('terminal')} onRetry={() => retryTurnsRef.current()} onRetryTurn={inputEnabled && !isNative ? () => sendPane({text: lang === 'zh' ? '继续' : 'continue', enter: true}) : undefined} pendingPrompt={visiblePendingPrompt} pendingEcho={pendingEcho.current ?? undefined} retrying={retrying} retryFailed={retryFailed} pendingDelivered={pendingDelivered} pendingDelivery={pendingDelivery} fontPref={fontPref} onLiveEdge={chatEdge} topPad={chromeH + questionInset} controlsTop={fullscreen ? insets.top : chromeH + questionInset} controlsShift={fullscreen ? undefined : chatControlsShift} maxWidth={isWide && !duoDualActive ? READING_WIDTH : undefined} jumpTarget={chatJumpTarget} commandReceipts={commandReceipts} onDismissCommandReceipt={onDismissCommandReceipt} onPinCommandReceipt={onPinCommandReceipt} openLiveSeq={openLiveSeq} />
     ),
     [client, isGuest, isNative, live, liveProblem, liveBindingPending, paneReadIdentity, lines, hasLiveOutput, fontSize, pal, lang, turns, droppedTurns, sessionReset, chatLoaded, chatFailed, chatAssociationFailed, historyReadOnly, inputEnabled, sendPane, visiblePendingPrompt, retrying, retryFailed, pendingDelivered, pendingDelivery, fontPref, chatEdge, chromeH, questionInset, duoDualActive, fullscreen, insets.top, isWide, chatControlsShift, chatJumpTarget, commandReceipts, openLiveSeq],
   );

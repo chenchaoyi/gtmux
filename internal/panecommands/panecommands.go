@@ -225,7 +225,7 @@ func BuiltinCommands(agent string) []Command {
 			DescriptionZh:  descZh,
 			InputHint:      hintEn,
 			InputHintZh:    hintZh,
-			InteractiveTUI: true,
+			InteractiveTUI: IsInteractiveTUISlash(slash),
 			Source:         "builtin",
 		})
 	}
@@ -275,6 +275,18 @@ func BuiltinCommands(agent string) []Command {
 	}
 
 	return cmds
+}
+
+// IsInteractiveTUISlash reports whether a built-in slash command opens an
+// interactive terminal picker that requires live terminal view / keystroke
+// navigation, as opposed to executing one-shot or accepting inline arguments.
+func IsInteractiveTUISlash(slash string) bool {
+	switch strings.ToLower(strings.TrimSpace(slash)) {
+	case "/model", "/models", "/resume", "/rewind", "/permissions", "/approvals", "/sessions":
+		return true
+	default:
+		return false
+	}
 }
 
 // ComposeSkillInvocation builds the native agent invocation string for selected
