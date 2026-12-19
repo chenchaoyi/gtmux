@@ -1,5 +1,5 @@
 import React from 'react';
-import {Text, View} from 'react-native';
+import {Text, TouchableOpacity, View} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
 import type {Agent} from '../api/types';
 import type {TranscriptTurn} from '../api/client';
@@ -7,6 +7,8 @@ import {paletteFor} from './theme';
 import {ChatView} from './ChatView';
 import {
   type ChatCommandReceipt,
+  COMMAND_RECEIPT_DONE_TTL_MS,
+  countConversationalTurns,
   extractPaneCommandOutput,
   formatCommandDisplay,
   isInteractiveCommand,
@@ -202,6 +204,141 @@ test('CHQ-005 Mobile command receipts strip unchanged footers, guard empty-befor
       tree.root.findByProps({testID: 'chat-command-terminal'}).props.onPress();
     });
     expect(onOpenTerminal).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => tree.unmount());
+  }
+});
+
+test('CRL-002 Mobile command receipts treat one-shot /rename <name> and /status as non-interactive, auto-retire done receipts on TTL or newer conversational turns while pausing when expanded, keep failed receipts visible, and dismiss settled live receipts via close button', () => {
+  // 1. Only true terminal pickers are interactive; one-shot or argument-bearing commands stay non-interactive even against legacy interactive_tui=true payloads.
+  expect(isInteractiveCommand({kind: 'tui', slash: '/model', interactive_tui: true})).toBe(true);
+  expect(isInteractiveCommand({kind: 'tui', slash: '/approvals'})).toBe(true);
+  expect(isInteractiveCommand({kind: 'tui', slash: '/rename', arguments: 'objectionable website', interactive_tui: true})).toBe(false);
+  expect(isInteractiveCommand({kind: 'tui', slash: '/rename', interactive_tui: true})).toBe(false);
+  expect(isInteractiveCommand({kind: 'tui', slash: '/status', interactive_tui: true})).toBe(false);
+  expect(isInteractiveCommand({kind: 'tui', slash: '/custom-picker', interactive_tui: true})).toBe(true);
+
+  // 2. TTL retirement (8s), pinned pause when expanded, newer conversational turn retirement, and failed receipt persistence.
+  const baseMs = Date.parse('2026-12-19T02:45:00Z');
+  const initialTurns: TranscriptTurn[] = [
+    {prompt: 'Initial question', response: 'Initial answer', time: '2026-12-19T02:44:00Z'},
+  ];
+  expect(countConversationalTurns(initialTurns)).toBe(1);
+
+  const doneReceipt: ChatCommandReceipt = {
+    id: 'done-1',
+    command: '/rename objectionable website',
+    output: 'GPT-6.3-Astra medium · objectionable website',
+    status: 'done',
+    at: baseMs,
+    completedAt: baseMs + 200,
+    priorConversationalTurns: 1,
+  };
+  const pinnedDoneReceipt: ChatCommandReceipt = {
+    ...doneReceipt,
+    id: 'pinned-1',
+    command: '/status',
+    output: 'Line 1\nLine 2\nLine 3\nLine 4',
+    pinned: true,
+  };
+  const failedReceipt: ChatCommandReceipt = {
+    id: 'failed-1',
+    command: '/compact',
+    status: 'failed',
+    error: 'input box holds unsubmitted text',
+    at: baseMs,
+    priorConversationalTurns: 1,
+  };
+
+  // Within 8s TTL and no newer turn -> all three visible.
+  expect(
+    visibleCommandReceipts([doneReceipt, pinnedDoneReceipt, failedReceipt], initialTurns, baseMs + 200 + COMMAND_RECEIPT_DONE_TTL_MS - 1).map(r => r.id),
+  ).toEqual(['done-1', 'pinned-1', 'failed-1']);
+
+  // Past 8s TTL -> unpinned done retires, pinned done and failed remain visible.
+  expect(
+    visibleCommandReceipts([doneReceipt, pinnedDoneReceipt, failedReceipt], initialTurns, baseMs + 200 + COMMAND_RECEIPT_DONE_TTL_MS).map(r => r.id),
+  ).toEqual(['pinned-1', 'failed-1']);
+
+  // Newer conversational turn arrives (even before TTL and even if pinned) -> all done receipts retire so old command cards never float below newer prompts; failed stays visible.
+  const newerTurns: TranscriptTurn[] = [
+    ...initialTurns,
+    {prompt: '下一步的规划给我一份', response: '', time: '2026-12-19T02:45:03Z'},
+  ];
+  expect(
+    visibleCommandReceipts([doneReceipt, pinnedDoneReceipt, failedReceipt], newerTurns, baseMs + 3_000).map(r => r.id),
+  ).toEqual(['failed-1']);
+
+  // 3. UI check: settled live receipts expose vector dismiss button (and expand notifies onPinCommandReceipt), while historical kind=command turns do not expose dismiss.
+  const dismissed: string[] = [];
+  const pinnedChanges: Array<[string, boolean]> = [];
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <ChatView
+        agent={agent}
+        lines={[]}
+        status="idle"
+        fontSize={14}
+        pal={paletteFor('dark')}
+        lang="en"
+        turns={[
+          {
+            kind: 'command',
+            prompt: '/cost',
+            response: 'Session: $0.05',
+            time: '2026-12-19T02:40:00Z',
+          },
+        ]}
+        loading={false}
+        commandReceipts={[
+          {
+            id: 'live-multiline',
+            command: '/status',
+            output: 'L1\nL2\nL3\nL4',
+            status: 'done',
+            at: Date.now(),
+            completedAt: Date.now(),
+          },
+          {
+            id: 'live-running',
+            command: '/compact',
+            status: 'running',
+            at: Date.now(),
+          },
+        ]}
+        onDismissCommandReceipt={id => dismissed.push(id)}
+        onPinCommandReceipt={(id, p) => pinnedChanges.push([id, p])}
+      />,
+    );
+  });
+  try {
+    // Only the 1 settled live receipt renders chat-command-dismiss (neither historical chat-command-row nor running receipt has dismiss).
+    const dismissButtons = tree.root.findAll(
+      n => n.type === TouchableOpacity && n.props.testID === 'chat-command-dismiss',
+    );
+    expect(dismissButtons).toHaveLength(1);
+
+    // Expanding multiline output pins the receipt; collapsing unpins it.
+    const expandBtn = tree.root.find(
+      n => n.type === TouchableOpacity && n.props.testID === 'chat-command-expand',
+    );
+    act(() => {
+      expandBtn.props.onPress();
+    });
+    act(() => {
+      expandBtn.props.onPress();
+    });
+    expect(pinnedChanges).toEqual([
+      ['live-multiline', true],
+      ['live-multiline', false],
+    ]);
+
+    // Tapping dismiss removes the live receipt by id.
+    act(() => {
+      dismissButtons[0].props.onPress();
+    });
+    expect(dismissed).toEqual(['live-multiline']);
   } finally {
     act(() => tree.unmount());
   }

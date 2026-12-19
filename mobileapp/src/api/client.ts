@@ -170,6 +170,7 @@ export interface CommandPayload {
   action?: string;
   slash?: string;
   arguments?: string;
+  interactive_tui?: boolean;
   skills?: string[];
   prompt?: string;
   send_id?: string;

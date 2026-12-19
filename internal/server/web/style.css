@@ -4022,6 +4022,11 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .chat-cmd-prefix { font-family: var(--term-font-family, ui-monospace, Menlo, monospace); font-size: 12px; font-weight: 700; color: var(--fg3); }
 .chat-cmd-text { font-family: var(--term-font-family, ui-monospace, Menlo, monospace); font-size: 12.5px; font-weight: 600; color: var(--fg); flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .chat-cmd-status { font-size: 11.5px; font-weight: 600; color: var(--fg3); flex-shrink: 0; }
+.chat-cmd-dismiss { display: inline-flex; align-items: center; justify-content: center; background: none; border: none; padding: 2px; border-radius: 4px; color: var(--fg3); cursor: pointer; flex-shrink: 0; }
+.chat-cmd-dismiss .ui-icon { width: 14px; height: 14px; }
+.chat-cmd-dismiss:hover { color: var(--fg); background: var(--hover, rgba(128, 128, 128, 0.12)); }
+.chat-cmd-dismiss:active { opacity: 0.75; }
+.chat-cmd-dismiss:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .chat-cmd-row.is-error .chat-cmd-status, .chat-cmd-row.is-error .chat-cmd-body { color: var(--red, #ef4444); }
 .chat-cmd-out { display: flex; align-items: flex-start; gap: 6px; padding-left: 4px; }
 .chat-cmd-branch { font-family: var(--term-font-family, ui-monospace, Menlo, monospace); font-size: 12px; color: var(--fg3); line-height: 1.45; }

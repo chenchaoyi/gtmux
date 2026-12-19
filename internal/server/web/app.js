@@ -71,7 +71,12 @@
   var chatHistory = null;
   var chatLive = {}, serverClock = 0, serverClockAt = 0;
   var pendingPrompts = {};
-  var commandReceipts = {};
+  var commandReceipts = {}, commandReceiptTimers = {}, COMMAND_RECEIPT_DONE_TTL_MS = 8000;
+  function clearAllCommandReceipts() {
+    Object.keys(commandReceiptTimers).forEach(function (k) { clearTimeout(commandReceiptTimers[k]); });
+    commandReceiptTimers = {};
+    commandReceipts = {};
+  }
   var lastAgents = [], optTimer = null; // for focus prev/next + the waiting reply bar
   var interactionAnsweredAt = 0;
   var lastInteraction = null, interactionQuestion = '', interactionFailed = false, interactionPeek = false, interactionCollapsed = false, interactionRenderSig = '';
@@ -231,7 +236,7 @@
     ACTIVE_REMOTE_ID = next;
     syncServerQueryParam();
     curPane = ''; curAgent = null; lastAgents = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; panesSig = '';
-    chatLive = {}; pendingPrompts = {}; commandReceipts = {}; chatExpanded = {}; chatHistory = null; lastTurns = []; panesRows = null;
+    chatLive = {}; pendingPrompts = {}; clearAllCommandReceipts(); chatExpanded = {}; chatHistory = null; lastTurns = []; panesRows = null;
     resetPin();
     if (typeof wbLoad === 'function') wbLoad();
     renderServerSwitcher();
@@ -727,7 +732,7 @@
     REMOTES = []; ACTIVE_REMOTE_ID = ''; renderServerSwitcher();
     SHARE = {known: false, input: false, all: false, panes: {}};
     curPane = null; curAgent = null; lastAgents = []; panesFromWB = false;
-    lastTurns = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; commandReceipts = {}; if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
+    lastTurns = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; clearAllCommandReceipts(); if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
     if (paneComposer) paneComposer.reset();
     WB.agents = [];
     clearInterval(radarTimer); clearInterval(paneTimer); clearInterval(chatTimer); clearInterval(panesTimer);
@@ -3074,10 +3079,10 @@
       var attempt = d.lastAttempt && d.lastAttempt.payload === attemptKey ? d.lastAttempt : {payload: attemptKey, id: newSendId()}; d.lastAttempt = attempt;
       var isStructuredCmd = !!commandSnapshot;
       var cmdDisplay = isStructuredCmd ? formatWebCommandDisplay(commandSnapshot, payload) : '';
-      var cmdInteractive = isStructuredCmd && isInteractiveSlashCommand(commandSnapshot);
+      var cmdInteractive = isStructuredCmd && isInteractiveSlashCommand(commandSnapshot, payload);
       var pending = isStructuredCmd ? null : beginPendingPrompt(recipient, payload, attempt.id);
       if (isStructuredCmd && cmdDisplay) {
-        recordCommandReceipt(recipient, {id: attempt.id, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay)});
+        recordCommandReceipt(recipient, {id: attempt.id, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay), priorConversationalTurns: countWebConversationalTurns(recipient)});
       }
       d.text = ''; d.files = []; selectedSkills = []; selectedCommand = null; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; renderSkillChips(); updateSlashHint(); sync(); }
       function settleAccepted(responseText, responseDelivery) {
@@ -3192,11 +3197,11 @@
       var args = explicitArgs || (cmd.input_hint ? composerArgs : '');
       var cmdSendId = newSendId();
       var cmdDisplay = formatWebCommandDisplay(cmd, args);
-      var cmdInteractive = isInteractiveSlashCommand(cmd);
+      var cmdInteractive = isInteractiveSlashCommand(cmd, args);
       var beforeScreen = recipient === curPane ? lastRaw : '';
       d.busy = true; d.error = ''; d.info = ''; update();
       if (cmdDisplay) {
-        recordCommandReceipt(recipient, {id: cmdSendId, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay)});
+        recordCommandReceipt(recipient, {id: cmdSendId, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay), priorConversationalTurns: countWebConversationalTurns(recipient)});
       }
       try {
         var r = await postCommand(recipient, {
@@ -4120,7 +4125,7 @@
       readOnly: readableConversation(a) || !paneCanInput(curPane),
       onTerminal: hasPane(a) ? function () { setMode('term'); } : null,
     }));
-    if (!chatReadFailure && !turns.length && !(pendingPrompts[curPane] || []).length && !(commandReceipts[curPane] || []).length && !((a && a.queued_prompts) || []).length) {
+    if (!chatReadFailure && !turns.length && !(pendingPrompts[curPane] || []).length && !visibleWebCommandReceipts(curPane, turns).length && !((a && a.queued_prompts) || []).length) {
       var e = document.createElement('div'); e.className = 'chat-empty';
       e.textContent = readableConversation(a) ? T('No messages yet.','暂无消息。') : T('No messages yet. Start a conversation.', '暂无对话，开始聊聊吧。');
       col.appendChild(e);
@@ -4337,6 +4342,10 @@
     else if (WB.on) WB.tiles.forEach(function (tile) { if (tile.id === id && tile.mode === 'chat') { renderTileChat(tile, tile.lastTurns || []); var scroll = tile.body.querySelector('.tile-chat'); if (follow && scroll) scroll.scrollTop = scroll.scrollHeight; } });
   }
   function beginPendingPrompt(id, text, sendId) {
+    if (id && commandReceipts[id] && commandReceipts[id].some(function (r) { return r && r.status === 'done'; })) {
+      commandReceipts[id] = commandReceipts[id].filter(function (r) { return r && r.status !== 'done'; });
+      scheduleCommandReceiptCleanup(id);
+    }
     var tile = WB.tiles.find(function (t) { return t.id === id; }), turns = curPane === id ? lastTurns : tile && tile.lastTurns || [];
     reconcilePendingPrompts(id, turns); var list = pendingPrompts[id] || (pendingPrompts[id] = []);
     var echo = {id: sendId, text: text, delivered: false, observed: promptObservations(text, turns), priorPending: list.filter(function (e) { return promptText(e.text) === promptText(text); }).length};
@@ -4352,11 +4361,22 @@
     var extra = String(args || '').trim();
     return base && extra ? base + ' ' + extra : base;
   }
-  function isInteractiveSlashCommand(cmd) {
+  var WEB_INTERACTIVE_SLASHES = {'/model': 1, '/models': 1, '/resume': 1, '/rewind': 1, '/permissions': 1, '/approvals': 1, '/sessions': 1};
+  var WEB_NON_INTERACTIVE_BUILTINS = {
+    '/clear': 1, '/new': 1, '/compact': 1, '/exit': 1, '/rename': 1, '/status': 1, '/cost': 1,
+    '/context': 1, '/diff': 1, '/plan': 1, '/review': 1, '/goal': 1, '/boost': 1, '/grill-me': 1,
+    '/schedule': 1, '/teamwork': 1, '/learn': 1, '/browser': 1
+  };
+  function isInteractiveSlashCommand(cmd, args) {
     if (!cmd) return false;
-    if (cmd.interactive_tui || cmd.kind === 'tui') return true;
-    var head = String(cmd.slash || '').trim().split(/\s+/)[0].toLowerCase();
-    return head === '/model' || head === '/models' || head === '/resume' || head === '/rewind' || head === '/permissions' || head === '/approvals' || head === '/sessions';
+    var rawSlash = String(cmd.slash || '').trim();
+    var parts = rawSlash ? rawSlash.split(/\s+/) : [];
+    var head = (parts[0] || '').toLowerCase();
+    var extra = String(args !== undefined ? args : (cmd.arguments || '')).trim();
+    if (extra || parts.length > 1) return false;
+    if (WEB_INTERACTIVE_SLASHES[head]) return true;
+    if (WEB_NON_INTERACTIVE_BUILTINS[head]) return false;
+    return cmd.interactive_tui === true;
   }
   function extractWebCommandOutput(before, after, slashLine) {
     function clean(raw) {
@@ -4410,19 +4430,104 @@
     }
     return out.join('\n');
   }
+  function countWebConversationalTurns(id, explicitTurns) {
+    var tile = WB.tiles.find(function (t) { return t.id === id; });
+    var turnsForPane = Array.isArray(explicitTurns) ? explicitTurns : (curPane === id ? lastTurns : (tile && tile.lastTurns) || []);
+    var count = 0;
+    for (var i = 0; i < turnsForPane.length; i++) {
+      if (turnsForPane[i] && turnsForPane[i].kind !== 'command') count++;
+    }
+    return count;
+  }
+  function isWebDoneReceiptRetired(r, convTurns, nowMs) {
+    if (!r || r.status !== 'done') return false;
+    if (!r.pinned && typeof r.completedAt === 'number' && nowMs - r.completedAt >= COMMAND_RECEIPT_DONE_TTL_MS) return true;
+    if (typeof r.priorConversationalTurns === 'number' && convTurns.length > r.priorConversationalTurns) return true;
+    var refMs = typeof r.completedAt === 'number' ? r.completedAt : r.at;
+    for (var i = 0; i < convTurns.length; i++) {
+      var t = convTurns[i];
+      if (!t || !t.time) continue;
+      var ms = Date.parse(t.time);
+      if (!isNaN(ms) && ms >= refMs + 1000) return true;
+    }
+    return false;
+  }
+  function scheduleCommandReceiptCleanup(id) {
+    if (!id) return;
+    if (commandReceiptTimers[id]) { clearTimeout(commandReceiptTimers[id]); delete commandReceiptTimers[id]; }
+    var list = commandReceipts[id];
+    if (!list || !list.length) return;
+    var nextExp = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (r && r.status === 'done' && !r.pinned && typeof r.completedAt === 'number') {
+        var exp = r.completedAt + COMMAND_RECEIPT_DONE_TTL_MS;
+        if (exp < nextExp) nextExp = exp;
+      }
+    }
+    if (!isFinite(nextExp)) return;
+    var delay = Math.max(0, nextExp - Date.now());
+    commandReceiptTimers[id] = setTimeout(function () {
+      delete commandReceiptTimers[id];
+      var cur = commandReceipts[id];
+      if (!cur || !cur.length) return;
+      var cutoff = Date.now();
+      var filtered = cur.filter(function (item) {
+        return !(item && item.status === 'done' && !item.pinned && typeof item.completedAt === 'number' && cutoff - item.completedAt >= COMMAND_RECEIPT_DONE_TTL_MS);
+      });
+      var changed = filtered.length !== cur.length;
+      if (filtered.length) commandReceipts[id] = filtered;
+      else delete commandReceipts[id];
+      scheduleCommandReceiptCleanup(id);
+      if (changed) refreshPendingConversation(id, false);
+    }, delay);
+  }
+  function dismissCommandReceipt(id, receiptId) {
+    var list = commandReceipts[id];
+    if (!list || !list.length) return;
+    var next = list.filter(function (item) { return item && item.id !== receiptId; });
+    if (next.length === list.length) return;
+    if (next.length) commandReceipts[id] = next;
+    else delete commandReceipts[id];
+    scheduleCommandReceiptCleanup(id);
+    refreshPendingConversation(id, false);
+  }
+  function pinCommandReceipt(id, receiptId, pinned) {
+    var list = commandReceipts[id];
+    if (!list) return;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === receiptId) {
+        list[i].pinned = !!pinned;
+        break;
+      }
+    }
+    scheduleCommandReceiptCleanup(id);
+  }
   function recordCommandReceipt(id, entry) {
     if (!id || !entry) return;
-    var list = commandReceipts[id] || (commandReceipts[id] = []);
+    var list = (commandReceipts[id] || []).filter(function (r) { return r && r.status !== 'done'; });
+    if (typeof entry.priorConversationalTurns !== 'number') {
+      entry.priorConversationalTurns = countWebConversationalTurns(id);
+    }
     list.push(entry);
     if (list.length > 20) list.shift();
+    commandReceipts[id] = list;
+    scheduleCommandReceiptCleanup(id);
     refreshPendingConversation(id, true);
   }
   function updateCommandReceipt(id, sendId, patch) {
     var list = commandReceipts[id];
     if (!list) return;
     for (var i = list.length - 1; i >= 0; i--) {
-      if (list[i].id === sendId) { Object.assign(list[i], patch); break; }
+      if (list[i].id === sendId) {
+        Object.assign(list[i], patch);
+        if (patch && patch.status === 'done' && typeof list[i].completedAt !== 'number') {
+          list[i].completedAt = Date.now();
+        }
+        break;
+      }
     }
+    scheduleCommandReceiptCleanup(id);
     refreshPendingConversation(id, true);
   }
   function countWebPersistedCommandTurns(id, command) {
@@ -4437,18 +4542,31 @@
     }
     return count;
   }
-  function visibleWebCommandReceipts(id, turns) {
+  function visibleWebCommandReceipts(id, turns, nowMs) {
     var list = commandReceipts[id] || [];
     if (!list.length) return [];
-    var persisted = (turns || []).filter(function (t) { return t && t.kind === 'command'; });
-    if (!persisted.length) return list;
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    var persisted = [];
+    var convTurns = [];
+    (turns || []).forEach(function (t) {
+      if (!t) return;
+      if (t.kind === 'command') persisted.push(t);
+      else convTurns.push(t);
+    });
+    var active = list.filter(function (r) { return !isWebDoneReceiptRetired(r, convTurns, now); });
+    if (active.length !== list.length && nowMs === undefined) {
+      if (active.length) commandReceipts[id] = active;
+      else delete commandReceipts[id];
+      scheduleCommandReceiptCleanup(id);
+    }
+    if (!active.length || !persisted.length) return active;
     var persistedCounts = {};
     persisted.forEach(function (t) {
       var k = String(t.prompt || '').trim().replace(/\s+/g, ' ');
       persistedCounts[k] = (persistedCounts[k] || 0) + 1;
     });
     var seenByNorm = {};
-    return list.filter(function (r) {
+    return active.filter(function (r) {
       if (r.status === 'failed') return true;
       var norm = String(r.command || '').trim().replace(/\s+/g, ' ');
       if (typeof r.priorPersisted === 'number') {
@@ -4472,6 +4590,15 @@
     head.appendChild(el('code', 'chat-cmd-text', opts.command || ''));
     var statusText = opts.status === 'running' ? T('Running…', '执行中…') : opts.status === 'failed' ? T('Failed', '未执行') : '✓';
     head.appendChild(el('span', 'chat-cmd-status', statusText));
+    if (opts.onDismiss && opts.status !== 'running') {
+      var dismissBtn = el('button', 'chat-cmd-dismiss', '');
+      dismissBtn.type = 'button';
+      dismissBtn.setAttribute('data-testid', 'chat-command-dismiss');
+      dismissBtn.setAttribute('aria-label', T('Dismiss command receipt', '关闭命令回执'));
+      dismissBtn.innerHTML = uiIcon('close');
+      dismissBtn.onclick = opts.onDismiss;
+      head.appendChild(dismissBtn);
+    }
     row.appendChild(head);
     var body = String(opts.status === 'failed' ? (opts.error || '') : (opts.output || '')).trim();
     var lines = body ? body.split('\n') : [];
@@ -4484,17 +4611,19 @@
       return foot;
     }
     if (body) {
-      var pre = el('pre', 'chat-cmd-body', canCollapse ? lines.slice(0, 3).join('\n') : body);
+      var expanded = !!opts.pinned;
+      var pre = el('pre', 'chat-cmd-body', canCollapse && !expanded ? lines.slice(0, 3).join('\n') : body);
       outWrap.appendChild(pre);
       row.appendChild(outWrap);
       if (canCollapse) {
-        var expanded = false;
-        var toggle = el('button', 'chat-cmd-link', T('Show all (' + lines.length + ' lines)', '展开全部（' + lines.length + ' 行）'));
+        var toggle = el('button', 'chat-cmd-link', expanded ? T('Collapse', '收起') : T('Show all (' + lines.length + ' lines)', '展开全部（' + lines.length + ' 行）'));
         toggle.type = 'button';
+        toggle.setAttribute('data-testid', 'chat-command-expand');
         toggle.onclick = function () {
           expanded = !expanded;
           pre.textContent = expanded ? body : lines.slice(0, 3).join('\n');
           toggle.textContent = expanded ? T('Collapse', '收起') : T('Show all (' + lines.length + ' lines)', '展开全部（' + lines.length + ' 行）');
+          if (opts.onExpandedChange) opts.onExpandedChange(expanded);
         };
         ensureFoot().appendChild(toggle);
       }
@@ -4560,6 +4689,9 @@
         status: rec.status,
         error: rec.error,
         interactive: rec.interactive,
+        pinned: !!rec.pinned,
+        onDismiss: function () { dismissCommandReceipt(id, rec.id); },
+        onExpandedChange: function (exp) { pinCommandReceipt(id, rec.id, exp); },
         onLive: hasPane(agent) ? function () { openChatLiveForPane(id); } : null,
         onTerminal: hasPane(agent)
           ? (curPane === id ? function () { setMode('term'); } : (tile ? function () { setTileMode(tile, 'term'); } : null))
@@ -8547,7 +8679,7 @@
       readOnly: readableConversation(t.agent) || !paneCanInput(t.id),
       onTerminal: hasPane(t.agent) ? function () { setTileMode(t, 'term'); } : null,
     }));
-    if (!t.chatReadFailure && !turns.length && !(pendingPrompts[t.id] || []).length && !(commandReceipts[t.id] || []).length && !((t.agent && t.agent.queued_prompts) || []).length) { var e = document.createElement('div'); e.className = 'chat-empty'; e.textContent = T('No conversation yet.', '还没有对话。'); wrap.appendChild(e); }
+    if (!t.chatReadFailure && !turns.length && !(pendingPrompts[t.id] || []).length && !visibleWebCommandReceipts(t.id, turns).length && !((t.agent && t.agent.queued_prompts) || []).length) { var e = document.createElement('div'); e.className = 'chat-empty'; e.textContent = T('No conversation yet.', '还没有对话。'); wrap.appendChild(e); }
     var history = chatHistoryControl(t.history, t.agent, function () { t.chatSig = JSON.stringify(t.history.turns); renderTileChat(t, t.history.turns); }, function () { return WB.on && !t.removed && t.mode === 'chat' && t.history && t.history.scope === chatScope(t.agent); });
     if(history) wrap.appendChild(history);
     if(readableConversation(t.agent) && t.dropped > 0 && !(turns[0] && turns[0].history_before)) wrap.appendChild(el('p', 'chat-source-note', T('Earlier messages omitted by the source: ', '源记录省略了更早消息：') + t.dropped));

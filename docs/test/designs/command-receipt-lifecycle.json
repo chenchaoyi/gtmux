@@ -1,0 +1,46 @@
+{
+  "id": "command-receipt-lifecycle",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-19",
+    "decision": "Verify accurate interactive TUI picker classification in Go/Web/Mobile and transient completed command receipt lifecycle (8s TTL with expand pause, newer-turn/prompt/command retirement, and manual dismiss) across Mobile and Web Chat",
+    "notes": "Covers Go built-in command catalog metadata (CRL-001), Mobile commandReceipt + ChatView lifecycle/dismissal/picker classification (CRL-002), and Web Focus/Workbench command receipt lifecycle/dismissal/picker classification (CRL-003)."
+  },
+  "cases": [
+    {
+      "id": "CRL-001",
+      "layer": "L1",
+      "description": "panecommands BuiltinCommands marks only interactive terminal pickers as InteractiveTUI while keeping Kind=tui on one-shot and prompt-bearing slash commands",
+      "setup": "Discover built-in command catalogs across claude, codex, agy, and opencode.",
+      "action": "Inspect Kind and InteractiveTUI fields for picker commands (/model, /models, /resume, /rewind, /permissions, /approvals, /sessions) versus one-shot and prompt-bearing commands (/rename, /status, /cost, /context, /diff, /plan, /review, /goal, /boost).",
+      "expected": "All non-control built-ins retain Kind='tui' for keystroke routing, only genuine interactive pickers set InteractiveTUI=true, and /rename, /status, /cost, /plan, /goal, /review set InteractiveTUI=false.",
+      "planned_files": [
+        "internal/panecommands/panecommands_test.go"
+      ]
+    },
+    {
+      "id": "CRL-002",
+      "layer": "L2",
+      "description": "Mobile command receipts treat one-shot /rename <name> and /status as non-interactive, auto-retire done receipts on TTL or newer conversational turns while pausing when expanded, keep failed receipts visible, and dismiss settled live receipts via close button",
+      "setup": "Mobile commandReceipt helpers and ChatView rendered in Jest with live done, multiline-expanded, and failed command receipts plus conversational turns.",
+      "action": "Evaluate isInteractiveCommand across picker vs one-shot commands (including legacy interactive_tui=true on /rename), test visibleCommandReceipts across 8s TTL, pinned state, and newer conversational turn counts/timestamps, and tap chat-command-dismiss in ChatView.",
+      "expected": "isInteractiveCommand returns true for /model and false for /rename <args> or /status; done receipts retire after 8s unless pinned via Show all and retire immediately when conversational turns advance; failed receipts remain visible across TTL/new turns; tapping chat-command-dismiss invokes onDismissCommandReceipt for the target receipt while historical chat-command-row turns expose no dismiss button.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.commandReceipts.test.tsx"
+      ]
+    },
+    {
+      "id": "CRL-003",
+      "layer": "L2",
+      "description": "Web Chat treats /rename <name> and /status as non-interactive, retires completed receipts on newer turns, next user send, next command, or 8s TTL (paused while expanded), and supports one-click close dismissal",
+      "setup": "Web Node VM DOM harness with Focus Chat open on an agent pane and mocked /api/pane/commands, /api/command, and /api/send.",
+      "action": "Run /rename with legacy interactive_tui=true metadata, verify Live view does not open, test TTL expiry and expand-pin pause, send a new user prompt and advance conversational turns, and click chat-command-dismiss on settled receipts.",
+      "expected": "/rename with arguments neither opens inline live view nor renders Live view/Terminal links; done receipts retire on TTL (unless expanded), next user prompt, next command, or newer conversational turns and restore empty state cleanly; clicking chat-command-dismiss removes settled done/failed receipts immediately.",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    }
+  ],
+  "seal": "e5a94ef42fb4326266963965d008a3944b42c31252049fdd43f518ab3c31a0ae"
+}

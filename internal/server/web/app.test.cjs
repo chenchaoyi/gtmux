@@ -138,6 +138,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
       fetchRemotes: p => { fetchRemotes = realFetchRemotes; return realFetchRemotes(p); }, switchServer, api, activeRemoteID: () => ACTIVE_REMOTE_ID, setToken: t => { token = t; },
       wbKey, composeNamespace, serverLabel, updateIdentity, renderSettingsRemotes, setShareOwner: () => { SHARE.known = true; SHARE.all = true; },
       openHQMatters, clampHQHubGeometry, prefillHQComposer, setPaneComposer: c => { paneComposer = c; },
+      isInteractiveSlashCommand, recordCommandReceipt, updateCommandReceipt, dismissCommandReceipt, pinCommandReceipt, visibleWebCommandReceipts, COMMAND_RECEIPT_DONE_TTL_MS,
       setPaneShown: () => { document.getElementById('pane').hidden = false; document.getElementById('chat').hidden = true; }};
     globalThis.__written = [];
     writePane = function (t) { globalThis.__written.push(t); };
@@ -4074,4 +4075,149 @@ test('R3H-002 Web isSystemWakePrompt matches Go parity for coordination envelope
   }
   // Explicit HQ sender stays HQ (not system wake).
   assert.equal(isSystemWakePrompt('[gtmux HQ reply to agent request req-2; source %5]\nProceed', {kind: 'hq', label: 'HQ'}), false);
+});
+
+test('CRL-003 Web Chat treats /rename <name> and /status as non-interactive, retires completed receipts on newer turns, next user send, next command, or 8s TTL (paused while expanded), and supports one-click close dismissal', async () => {
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const h = harness({ok: true}, 'en-US');
+  const ag = {pane_id: '%18', agent: 'Codex', session: 'objectionable', status: 'idle', source: 'tmux'};
+  const bodyNode = h.node('body');
+  h.context.document.body = bodyNode;
+  const origCreate = h.context.document.createElement;
+  h.context.document.createElement = function (tag) {
+    const node = origCreate.call(this, tag);
+    if (String(tag).toLowerCase() === 'dialog') {
+      node.open = false;
+      node.showModal = () => { node.open = true; };
+      node.close = () => { node.open = false; if (node.onclose) node.onclose(); };
+    }
+    return node;
+  };
+  h.context.fetch = async (url, options = {}) => {
+    const u = String(url);
+    if (u.includes('/api/pane/commands')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          agent: 'codex',
+          skill_prefix: '$',
+          commands: [
+            // Simulate legacy server still stamping interactive_tui:true on /rename and /status.
+            {id: 'tui.rename', kind: 'tui', slash: '/rename', title: 'Rename thread', description: 'Rename', input_hint: 'New thread name…', interactive_tui: true, source: 'builtin'},
+            {id: 'tui.status', kind: 'tui', slash: '/status', title: 'Status', description: 'Show status', interactive_tui: true, source: 'builtin'},
+            {id: 'tui.model', kind: 'tui', slash: '/model', title: 'Model', description: 'Switch model', interactive_tui: true, source: 'builtin'},
+          ],
+          skills: [],
+        }),
+      };
+    }
+    if (u.endsWith('/api/command')) {
+      const body = JSON.parse(options.body);
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({
+          status: 'ok',
+          delivery: {
+            state: 'submitted',
+            send_id: body.send_id,
+            command: body.arguments ? `${body.slash} ${body.arguments}` : body.slash,
+            output: body.slash === '/status'
+              ? 'Line 1\nLine 2\nLine 3\nLine 4'
+              : 'GPT-6.3-Astra medium · objectionable website',
+          },
+        }),
+      };
+    }
+    if (u.endsWith('/api/send')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: {get: () => null},
+        json: async () => ({status: 'ok', delivery: {state: 'submitted'}}),
+      };
+    }
+    if (u.includes('/api/transcript')) {
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({turns: []})};
+    }
+    return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({})};
+  };
+
+  assert.equal(h.api.isInteractiveSlashCommand({kind: 'tui', slash: '/model', interactive_tui: true}), true);
+  assert.equal(h.api.isInteractiveSlashCommand({kind: 'tui', slash: '/rename', interactive_tui: true}, 'objectionable website'), false);
+  assert.equal(h.api.isInteractiveSlashCommand({kind: 'tui', slash: '/status', interactive_tui: true}), false);
+
+  h.api.openAgent(ag, 'chat');
+  await flush();
+  const findAll = (node, pred, acc = []) => {
+    if (!node) return acc;
+    if (pred(node)) acc.push(node);
+    for (const ch of (node.children || [])) findAll(ch, pred, acc);
+    return acc;
+  };
+  const findByTestId = (node, id) => findAll(node, n => n.getAttribute && n.getAttribute('data-testid') === id)[0] || null;
+  const openDialogs = () => (bodyNode.children || []).filter(n => String(n.tagName || n.tag || '').toLowerCase() === 'dialog' && n.open);
+
+  const c = h.api.makeComposer(() => '%18', () => {}, false);
+  const chatEl = h.node('chat');
+
+  // 1. Run /rename objectionable website: must NOT open inline live view and must NOT render Live view / Terminal links.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-rename').onclick();
+  c.input.value = 'objectionable website';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+
+  let receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 1);
+  assert.equal(findByTestId(receipts[0], 'chat-command-live'), null, '/rename must not render Live view link');
+  assert.equal(findByTestId(receipts[0], 'chat-command-terminal'), null, '/rename with output must not render View Terminal link');
+  const livePanels = findAll(chatEl, n => String(n.className || '').includes('chat-live') && n.open === true);
+  assert.equal(livePanels.length, 0, '/rename must not pop open inline live disclosure');
+
+  // 2. Running a subsequent command (/status) prunes the previous settled /rename receipt instead of stacking.
+  findByTestId(c.el, 'cx-commands').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  findByTestId(openDialogs()[0], 'cmd-item-status').onclick();
+  await flush(); await flush();
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 1, 'previous done receipt must retire when next command executes');
+
+  // 3. Expanding multiline /status pins it across the 8s TTL window; collapsing allows TTL retirement.
+  const expandBtn = findByTestId(receipts[0], 'chat-command-expand');
+  assert.ok(expandBtn, '4-line /status output must expose expand button');
+  expandBtn.onclick();
+  const afterTtlMs = Date.now() + h.api.COMMAND_RECEIPT_DONE_TTL_MS + 1000;
+  assert.equal(h.api.visibleWebCommandReceipts('%18', [], afterTtlMs).length, 1, 'expanded (pinned) receipt must pause TTL auto-dismiss');
+  expandBtn.onclick();
+  assert.equal(h.api.visibleWebCommandReceipts('%18', [], afterTtlMs).length, 0, 'collapsed receipt must expire past 8s TTL');
+
+  // 4. Sending a normal user prompt immediately retires settled done receipts so they never linger below newer messages.
+  c.input.value = '下一步的规划给我一份';
+  composerNode(c, 'cx-send').onclick({stopPropagation() {}});
+  await flush(); await flush();
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 0, 'sending a user prompt must retire settled command receipts');
+
+  // 5. Newer conversational turn arriving from external terminal also retires done receipts, while dismiss button removes settled receipts in one click and restores empty state.
+  h.api.setLastTurns([]);
+  h.api.recordCommandReceipt('%18', {id: 'manual-done', command: '/rename v2', output: 'Renamed', status: 'done', at: Date.now(), completedAt: Date.now(), priorConversationalTurns: 0});
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 1);
+  const dismissBtn = findByTestId(receipts[0], 'chat-command-dismiss');
+  assert.ok(dismissBtn, 'settled live receipt must render vector dismiss button');
+  dismissBtn.onclick();
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 0, 'clicking dismiss button removes receipt immediately');
+
+  h.api.recordCommandReceipt('%18', {id: 'turn-retire', command: '/rename v3', output: 'Renamed', status: 'done', at: Date.now(), completedAt: Date.now(), priorConversationalTurns: 0});
+  h.api.setLastTurns([{prompt: 'External prompt', response: 'Reply', time: new Date(Date.now() + 2000).toISOString()}]);
+  h.api.drawChat(h.api.turns());
+  receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
+  assert.equal(receipts.length, 0, 'newer conversational turn must retire prior done receipts');
+  c.dispose();
 });

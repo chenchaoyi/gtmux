@@ -1,15 +1,24 @@
 import type {CommandPayload, TranscriptTurn} from '../api/client';
 
+/** Completed transient command receipts auto-retire after an 8s reading window unless expanded. */
+export const COMMAND_RECEIPT_DONE_TTL_MS = 8_000;
+
 export interface ChatCommandReceipt {
   id: string;
   command: string;
   output?: string;
   status: 'running' | 'done' | 'failed';
   at: number;
+  /** Epoch ms when the receipt settled to `done` (drives timed auto-retirement). */
+  completedAt?: number;
   interactive?: boolean;
   error?: string;
   /** Number of persisted `kind === 'command'` turns with this normalized command already in the transcript when sent. */
   priorPersisted?: number;
+  /** Number of non-command conversational turns already in the transcript when sent. */
+  priorConversationalTurns?: number;
+  /** True while the user has expanded multi-line output (`Show all`), pausing TTL auto-dismiss. */
+  pinned?: boolean;
 }
 
 const ANSI_OSC_RE = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
@@ -23,6 +32,26 @@ const INTERACTIVE_SLASHES = new Set([
   '/approvals',
   '/sessions',
 ]);
+const NON_INTERACTIVE_BUILTINS = new Set([
+  '/clear',
+  '/new',
+  '/compact',
+  '/exit',
+  '/rename',
+  '/status',
+  '/cost',
+  '/context',
+  '/diff',
+  '/plan',
+  '/review',
+  '/goal',
+  '/boost',
+  '/grill-me',
+  '/schedule',
+  '/teamwork',
+  '/learn',
+  '/browser',
+]);
 
 export function formatCommandDisplay(payload: CommandPayload): string {
   const base = (payload.slash || (payload.action ? `/${payload.action}` : '')).trim();
@@ -32,9 +61,14 @@ export function formatCommandDisplay(payload: CommandPayload): string {
 }
 
 export function isInteractiveCommand(payload: CommandPayload): boolean {
-  if (payload.kind === 'tui') return true;
-  const slash = (payload.slash || '').trim().split(/\s+/)[0]?.toLowerCase() ?? '';
-  return INTERACTIVE_SLASHES.has(slash);
+  const rawSlash = (payload.slash || '').trim();
+  const parts = rawSlash ? rawSlash.split(/\s+/) : [];
+  const slash = (parts[0] ?? '').toLowerCase();
+  const hasArgs = Boolean((payload.arguments || '').trim()) || parts.length > 1;
+  if (hasArgs) return false;
+  if (INTERACTIVE_SLASHES.has(slash)) return true;
+  if (NON_INTERACTIVE_BUILTINS.has(slash)) return false;
+  return payload.interactive_tui === true;
 }
 
 function stripAnsi(raw: string): string {
@@ -153,24 +187,69 @@ export function countPersistedCommandTurns(turns: TranscriptTurn[], command: str
   return n;
 }
 
+export function countConversationalTurns(turns: TranscriptTurn[]): number {
+  let n = 0;
+  for (const t of turns) {
+    if (t.kind !== 'command') n++;
+  }
+  return n;
+}
+
+export function isDoneReceiptRetired(
+  receipt: ChatCommandReceipt,
+  conversationalTurns: TranscriptTurn[],
+  nowMs: number,
+): boolean {
+  if (receipt.status !== 'done') return false;
+  if (
+    !receipt.pinned &&
+    typeof receipt.completedAt === 'number' &&
+    nowMs - receipt.completedAt >= COMMAND_RECEIPT_DONE_TTL_MS
+  ) {
+    return true;
+  }
+  if (
+    typeof receipt.priorConversationalTurns === 'number' &&
+    conversationalTurns.length > receipt.priorConversationalTurns
+  ) {
+    return true;
+  }
+  const refMs = receipt.completedAt ?? receipt.at;
+  for (const t of conversationalTurns) {
+    if (!t.time) continue;
+    const ms = Date.parse(t.time);
+    if (!Number.isNaN(ms) && ms >= refMs + 1_000) return true;
+  }
+  return false;
+}
+
 /**
- * Suppress live receipts that have already appeared as persisted `kind:"command"`
- * turns in the transcript so the timeline never shows duplicates.
+ * Filter live receipts so persisted `kind:"command"` turns never duplicate and
+ * completed transient receipts retire once the reading TTL expires or newer
+ * conversation turns arrive.
  */
 export function visibleCommandReceipts(
   receipts: ChatCommandReceipt[] | undefined,
   turns: TranscriptTurn[],
+  nowMs: number = Date.now(),
 ): ChatCommandReceipt[] {
   if (!receipts || receipts.length === 0) return [];
-  const persisted = turns.filter(t => t.kind === 'command');
-  if (persisted.length === 0) return receipts;
+  const persisted: TranscriptTurn[] = [];
+  const conversational: TranscriptTurn[] = [];
+  for (const t of turns) {
+    if (t.kind === 'command') persisted.push(t);
+    else conversational.push(t);
+  }
+  const active = receipts.filter(r => !isDoneReceiptRetired(r, conversational, nowMs));
+  if (active.length === 0 || persisted.length === 0) return active;
+
   const persistedCounts = new Map<string, number>();
   for (const t of persisted) {
     const norm = normalizeCmd(t.prompt);
     persistedCounts.set(norm, (persistedCounts.get(norm) ?? 0) + 1);
   }
   const seenByNorm = new Map<string, number>();
-  return receipts.filter(r => {
+  return active.filter(r => {
     if (r.status === 'failed') return true;
     const norm = normalizeCmd(r.command);
     if (typeof r.priorPersisted === 'number') {
