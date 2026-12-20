@@ -1,0 +1,218 @@
+{
+  "id": "self-audit-20261220",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-20",
+    "decision": "Verify live telemetry fixes (Codex spawn lazy binding re-resolution and locked HQ wake single-boxEmpty latency), Go command routing/review-flag/restore/UTF-8 hardening, Web and Mobile clock-skew-safe command receipts, direct slash routing, review toggles, and UI Craft, and macOS Command Deck, Menu-Bar, and Modular Screenshot hardening",
+    "notes": "Covers Track A Go Core & Spec Hardening (SAC-001..007), Track B Web & Mobile Hardening (SAW-001..006), and Track C macOS Command Deck, Menubar & Screenshot Hardening (SAM-001..005)."
+  },
+  "cases": [
+    {
+      "id": "SAC-001",
+      "layer": "L1",
+      "description": "dispatchbridge DispatchIO lazily re-resolves Codex live resume binding during confirmation polling so freshly spawned Codex sessions verify via hook events",
+      "setup": "Freshly spawned Codex pane whose live resume binding is empty before Deliver submits the initial task prompt carrying [gtmux session binding].",
+      "action": "Invoke DispatchIO.Events before and after writing the Codex live resume binding and UserPromptSubmit hook event.",
+      "expected": "DispatchIO.Events re-queries resume.LoadLive once bound and returns the matching Codex UserPromptSubmit event so Deliver settles as confirmed instead of screen-only failed.",
+      "planned_files": [
+        "internal/dispatchbridge/dispatchbridge_test.go"
+      ]
+    },
+    {
+      "id": "SAC-002",
+      "layer": "L1",
+      "description": "hqnudge legacy wake delivery avoids redundant two-frame boxEmpty sleeps once drain has already verified composer reachability under hqinput lock",
+      "setup": "Queued HQ wake drained under hqinput lock with instrumented boxEmpty / screen-capture counters.",
+      "action": "Drain a queued wake batch through attemptLegacyWake and deliverPayload.",
+      "expected": "Wake delivery performs reachability verification once per drain without repeating two redundant 300ms two-frame sleeps prior to paste, and confirms delivery cleanly.",
+      "planned_files": [
+        "internal/hqnudge/wake_legacy_hardening_test.go"
+      ]
+    },
+    {
+      "id": "SAC-003",
+      "layer": "L1",
+      "description": "tmux.SendText passes -- before literal text and escapes trailing semicolons so leading dashes and trailing ; arrive verbatim",
+      "setup": "Fake tmux runner capturing exact argv passed by tmux.SendText.",
+      "action": "Call tmux.SendText with literal payloads starting with '-', standalone ';', and trailing ';'.",
+      "expected": "send-keys -l receives -- before the escaped literal payload and preserves trailing/standalone semicolons and leading dashes.",
+      "planned_files": [
+        "internal/tmux/tmux_test.go",
+        "internal/app/restore_review_boundary_test.go"
+      ]
+    },
+    {
+      "id": "SAC-004",
+      "layer": "L1",
+      "description": "panecommands.ResolveCommandLine rejects raw C0/DEL control characters and ShouldRouteAsAgentCommand routes direct single-line non-destructive Chat slash commands",
+      "setup": "Pane command resolver and serve Chat /api/send handler across built-in, project, destructive, multiline, and unknown slash inputs.",
+      "action": "Pass C0/DEL control characters to ResolveCommandLine and evaluate ShouldRouteAsAgentCommand / POST /api/send in Chat versus Terminal mode.",
+      "expected": "Control characters are rejected before keystroke injection; direct single-line non-destructive slash commands in Chat mode execute as TUI commands returning delivery.command and delivery.output while destructive/multiline/Terminal-mode sends keep existing routing.",
+      "planned_files": [
+        "internal/panecommands/panecommands_test.go"
+      ]
+    },
+    {
+      "id": "SAC-005",
+      "layer": "L1",
+      "description": "Review-flag auto-clear triggers on /api/send, /api/command, terminal keys, and Focus while invalidating sharedSnapshot cache immediately on mutations",
+      "setup": "Serve radar snapshot cache and review-flag store with auto-flagged and manually flagged panes.",
+      "action": "Mutate review flags via /api/review-flag and interact with auto-flagged panes via /api/send, /api/command, terminal keys, and Focus, reading /api/agents immediately afterward.",
+      "expected": "Auto-flagged panes clear needs_review on user interaction while manual flags remain until explicitly cleared, and /api/agents reflects review-flag mutations immediately without stale cached snapshots.",
+      "planned_files": [
+        "internal/radar/reviewflag_test.go",
+        "internal/app/phone_delivery_receipt_test.go"
+      ]
+    },
+    {
+      "id": "SAC-006",
+      "layer": "L1",
+      "description": "extractCommandOutput strips boxed empty prompts and SGR-faint/mode placeholders, and session restore defers continuum autosave and classifies process-running/prefilled outcomes accurately",
+      "setup": "Captured pre/post TUI pane screens with boxed empty prompts and faint hints, plus local/remote restore outcome fixtures.",
+      "action": "Run extractCommandOutput on boxed/faint TUI captures and evaluate local continuum deferral and remote restore partial/ok status aggregation.",
+      "expected": "Boxed empty prompts, SGR-faint hints, and Auto/Plan/Safe mode lines are excluded from command output; restore defers premature autosave overwrite and treats process-running non-hook agents and prefilled panes as non-partial.",
+      "planned_files": [
+        "internal/app/command_receipt_test.go"
+      ]
+    },
+    {
+      "id": "SAC-007",
+      "layer": "L1",
+      "description": "Transcript and Insights clip UTF-8 on rune boundaries, agy and opencode strip mixed wake lines while keeping human instructions, and dead-pane state hygiene cleans spinwatch and crashburst files",
+      "setup": "Multi-byte UTF-8 CJK/emoji transcripts, agy/opencode turns mixing gtmux wake lines with user text, and state directories containing stale spinwatch/crashburst entries.",
+      "action": "Parse and clip transcripts/insights, strip wake lines in agy/opencode parsers, and run dead-pane state/disk hygiene sweep.",
+      "expected": "All clipped strings remain valid UTF-8 without split runes, mixed turns retain human instructions while pure wakes classify as system, and dead-pane spinwatch/crashburst records are swept cleanly.",
+      "planned_files": [
+        "internal/transcript/hardening_test.go",
+        "internal/insights/r1_hardening_test.go"
+      ]
+    },
+    {
+      "id": "SAW-001",
+      "layer": "L2",
+      "description": "Web and Mobile command receipt retirement uses tail conversational turn identity (priorTailTurnKey) immune to server clock skew and Load earlier messages prepends while stripping boxed and SGR-faint chrome",
+      "setup": "Web Focus/Workbench Chat and Mobile ChatView with an existing tail turn carrying +30s server clock skew and settled command receipts.",
+      "action": "Evaluate visible command receipts under +30s server clock skew, after prepending older history pages, and after appending a new tail turn with -30s clock skew, plus extract fallback command output from boxed/faint TUI screens.",
+      "expected": "Active done receipts remain visible across clock skew and prepended history pages, retire immediately when a new tail turn arrives, and fallback command output excludes SGR-faint placeholders, outer box borders, and mode hints.",
+      "planned_files": [
+        "internal/server/web/self-audit-20261220.test.cjs",
+        "mobileapp/src/screens/SelfAuditWebMobile.test.tsx"
+      ]
+    },
+    {
+      "id": "SAW-002",
+      "layer": "L2",
+      "description": "Web startWorkbench clears stale Focus curPane state so Workbench tile Terminal handoffs stay in-tile, and makeComposer.dispose splices composerSyncHooks",
+      "setup": "Web VM harness transitioning from Focus view on %5 back to Workbench with a %5 tile and creating/disposing multiple composers.",
+      "action": "Call openAgent(%5) then startWorkbench(), click View Terminal on a %5 tile command receipt, and create then dispose 12 composers.",
+      "expected": "startWorkbench resets curPane and curAgent to null, View Terminal switches only the Workbench tile to term mode without entering Focus view, and composerSyncHooks returns to its exact baseline count after dispose.",
+      "planned_files": [
+        "internal/server/web/self-audit-20261220.test.cjs"
+      ]
+    },
+    {
+      "id": "SAW-003",
+      "layer": "L2",
+      "description": "Web and Mobile Chat route direct typed catalog /command inputs with destructive confirmation and promote /api/send delivery.command responses into command receipts while keeping Terminal mode passthrough",
+      "setup": "Web and Mobile composers in Chat and Terminal modes with mocked /api/pane/commands, /api/command, and /api/send.",
+      "action": "Submit direct '/rename <title>' and '/exit' in Chat mode, submit unlisted '/project-audit' returning delivery.command from /api/send, and submit '/status' in Terminal mode.",
+      "expected": "Catalog slash commands in Chat mode route via /api/command with parsed arguments and confirmation on requires_confirm; server-promoted delivery.command responses become settled command receipts without orphan user prompt echoes; Terminal mode still calls /api/send with mode='terminal'.",
+      "planned_files": [
+        "internal/server/web/self-audit-20261220.test.cjs",
+        "mobileapp/src/screens/SelfAuditWebMobile.test.tsx"
+      ]
+    },
+    {
+      "id": "SAW-004",
+      "layer": "L2",
+      "description": "Web Focus #focus-review-btn and Workbench tile .review-toggle-btn toggle unread review flags for owners and hide for guests",
+      "setup": "Web Focus view and Multi-Session Workbench with owner and guest share scopes.",
+      "action": "Open a tmux agent pane in Focus view and Workbench, click #focus-review-btn and tile.reviewBtn, then switch to guest scope.",
+      "expected": "Clicking the header/tile bookmark posts mark/clear to /api/review-flag and immediately updates aria-pressed and is-flagged state; leaving Focus or switching to guest scope hides the bookmark control.",
+      "planned_files": [
+        "internal/server/web/self-audit-20261220.test.cjs"
+      ]
+    },
+    {
+      "id": "SAW-005",
+      "layer": "L2",
+      "description": "Mobile redeemShareCodeAndSave preserves serverId and Web #gate-code-input accepts pasted #c=, #code=, #g=, and #t= pairing/share URLs",
+      "setup": "Mobile share-code redemption helper, PairingScreen manual form, and Web gate code form.",
+      "action": "Redeem a guest share code returning serverId on Mobile, inspect PairingScreen labels and disabled accessibilityState, and submit full #c=, #code=, and #g= URLs in Web #gate-code-input.",
+      "expected": "Mobile persists serverId on the saved pairing entry and exposes updated pairing copy and disabled button state; Web extracts codes for /api/enroll and verifies token links via /api/share.",
+      "planned_files": [
+        "internal/server/web/self-audit-20261220.test.cjs",
+        "mobileapp/src/screens/SelfAuditWebMobile.test.tsx"
+      ]
+    },
+    {
+      "id": "SAW-006",
+      "layer": "L2",
+      "description": "Web and Mobile enforce WCAG AA light-theme tokens, UsageSheet SVG DisclosureChevron and modal sub-state reset, ZH '\u65e5\u5747 \u00b7 \u4eca\u65e5' copy, AgentRow unread accessibility labels, single-definition CSS, ARIA listbox/tablist roles, focus-visible outlines, and 44px coarse targets",
+      "setup": "Web style.css + composer/palette DOM and Mobile light palette + UsageSheet + AgentRow rendered in Jest.",
+      "action": "Verify light-theme contrast ratios, render UsageSheet in zh across modal close/reopen cycles, render flagged AgentRow, and audit Web style.css selectors and ARIA roles.",
+      "expected": "Light accentInk/accentFill achieve >= 4.5:1 contrast, UsageSheet uses DisclosureChevron without raw Unicode carets, resets sub-state on close, renders '\u65e5\u5747 X \u00b7 \u4eca\u65e5 Y\u00d7', AgentRow announces unread status, and Web CSS/ARIA pass all UI Craft single-definition, focus-visible, and 44px checks.",
+      "planned_files": [
+        "internal/server/web/self-audit-20261220.test.cjs",
+        "mobileapp/src/screens/SelfAuditWebMobile.test.tsx"
+      ]
+    },
+    {
+      "id": "SAM-001",
+      "layer": "L2",
+      "description": "macOS Command Deck requires Option+digit (\u23251..9) for waiting-pane quick option replies so bare 1..9 keys type normally into search",
+      "setup": "CommandPaletteKeyRouter with a focused search field and a selected .waiting session offering numbered options.",
+      "action": "Dispatch unmodified digit keys 1..9 versus Option-modified \u23251..9 key events.",
+      "expected": "Unmodified digits 1..9 pass through to search text editing without sending replies to the waiting pane, while \u23251..9 triggers the corresponding waiting option reply.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift"
+      ]
+    },
+    {
+      "id": "SAM-002",
+      "layer": "L2",
+      "description": "macOS HQUsageView formats per-minute token burn rates with /m units matching Go radar rate semantics",
+      "setup": "HQUsageView session/agent rate formatter given active token rates from UsageReport.",
+      "action": "Format active session and agent token rates for presentation.",
+      "expected": "Token burn rates render with '/m' per-minute units rather than 60x overstated '/s' labels.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift"
+      ]
+    },
+    {
+      "id": "SAM-003",
+      "layer": "L2",
+      "description": "macOS Command Deck hardens \u2318R focus transfer, Tab prefix stripping, stationary-mouse hover suppression, watched/HQ preview eligibility, multi-monitor Notch-safe framing, WaitingReplyView pane reset, \u2318L selection tracking, multi-token Pinyin, and dead needsReview cleanup",
+      "setup": "CommandPaletteController, PaletteModel, PalettePreviewView, and PalettePinyinSearch under multi-monitor frames, prefix queries, watched/HQ rows, and multi-token Pinyin queries.",
+      "action": "Exercise Tab scope cycling from !/?/> prefixes, keyboard navigation under stationary pointer, watched/HQ preview and review eligibility, multi-monitor and empty-results panel sizing, pane-change reply reset, \u2318L, and multi-token Pinyin search.",
+      "expected": "All Command Deck keyboard, focus, hover, preview, Notch-safe geometry, and multi-token Pinyin invariants hold with dead needsReview section code removed.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/CommandDeckTests.swift"
+      ]
+    },
+    {
+      "id": "SAM-004",
+      "layer": "L2",
+      "description": "macOS Menu-Bar popover clamps keyboard selection on list changes, guards right-arrow during active search, sizes against the status-item screen height budget, and scrolls RestoreSection and PairingView safely",
+      "setup": "MenuView, PanelSize, RestoreSection, PairingView, and RemoteServersStore across shrinking search results and compact screen visible heights.",
+      "action": "Shrink agent rows while keyboard selection is near the tail, press right-arrow while search is active, compute panel height for secondary monitors, and inspect remote review indicators.",
+      "expected": "Keyboard selection clamps cleanly within bounds, right-arrow does not hijack search caret movement, panel height respects the target screen budget with scrollable restore/pairing views, and remote review state surfaces accurately.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift"
+      ]
+    },
+    {
+      "id": "SAM-005",
+      "layer": "L2",
+      "description": "macOS GtmuxCLI and modular screenshot harden EPIPE-safe stdin writes, bounded CLI timeouts, 0600 temp PNG permissions, arrow-key cursor warp, right/bottom edge pixel sampling, and top-HUD-avoiding loupe placement",
+      "setup": "GtmuxCLI subprocess runner, ScreenshotSend temp file writer, and SelectionGeometry / ScreenshotSelector pixel sampler and loupe layout.",
+      "action": "Write to an early-closing subprocess pipe, inspect temp screenshot file permissions, sample colors/loupe at maxX-1 and maxY-1 display edges, and position the loupe near the top HUD bar.",
+      "expected": "Pipe writes throw/return cleanly without SIGPIPE/NSException crashes, temp PNGs use 0600 permissions, edge pixel sampling clamps within bitmap bounds, and loupeFrame avoids overlapping the top HUD.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift"
+      ]
+    }
+  ],
+  "seal": "c0641c06450f78d7e0f1c18f383187d9faa55b1163af3db4c507ac85a71cc17e"
+}
