@@ -65,7 +65,7 @@ struct MenuView: View {
     /// height changes with what is running and a constant cannot track it. `chromeHeight`
     /// is the real sum of the two non-list groups, so the list gets exactly what is left.
     private var listMaxHeight: CGFloat {
-        PanelMetrics.listMax(visible: PanelMetrics.visibleHeight, chrome: chromeHeight)
+        PanelMetrics.listMax(visible: panel.effectiveVisibleHeight, chrome: chromeHeight)
     }
 
     private var query: String { searchActive ? searchText : "" }
@@ -75,7 +75,7 @@ struct MenuView: View {
     // Keyboard navigation only walks rows in EXPANDED sections (A4): a collapsed
     // section's agents are hidden, so ↑/↓ skip them.
     private var flat: [Agent] {
-        sections.filter { !collapse.isCollapsed($0.status, errored: $0.errored, needsReview: $0.needsReview) }.flatMap { $0.agents }
+        sections.filter { !collapse.isCollapsed($0.status, errored: $0.errored) }.flatMap { $0.agents }
     }
 
     var body: some View {
@@ -137,11 +137,25 @@ struct MenuView: View {
             let r = h.rounded()
             if abs(r - panel.height) >= 1 { panel.height = r }
             dbg(String(format: "menu: root=%.0f chrome=%.0f listContent=%.0f listCap=%.0f screen=%.0f",
-                       h, chromeHeight, contentHeight, listMaxHeight, PanelMetrics.visibleHeight))
+                       h, chromeHeight, contentHeight, listMaxHeight, panel.effectiveVisibleHeight))
         }
         .onChange(of: visibility.visible) { _, isVisible in
             if isVisible {
                 remoteServers.refreshList(probe: true)
+            }
+        }
+        .onChange(of: searchText) { _, _ in
+            selected = 0
+            expanded = nil
+        }
+        .onChange(of: flat.count) { _, count in
+            if !remoteServers.isViewingRemote {
+                selected = Self.clampedSelection(selected, rowCount: count)
+            }
+        }
+        .onChange(of: filteredRemoteAgents.count) { _, count in
+            if remoteServers.isViewingRemote {
+                selected = Self.clampedSelection(selected, rowCount: count)
             }
         }
         .onChange(of: remoteServers.selectedID) { _, _ in
@@ -166,7 +180,7 @@ struct MenuView: View {
         .onKeyPress(.upArrow) { move(-1); return .handled }
         .onKeyPress(.downArrow) { move(1); return .handled }
         .onKeyPress(.rightArrow) { expandSelectedWaiting() ? .handled : .ignored }
-        .onKeyPress(.leftArrow) { if expanded != nil { expanded = nil; return .handled }; return .ignored }
+        .onKeyPress(.leftArrow) { if !searchActive, expanded != nil { expanded = nil; return .handled }; return .ignored }
         .onKeyPress(.return) { jumpSelected(); return .handled }
         .onKeyPress(.escape) { onEscape(); return .handled }
         // 1/2/3 reply when a waiting row is expanded (A1), plus / and Ctrl+N/P navigation.
@@ -187,7 +201,8 @@ struct MenuView: View {
                 return .handled
             }
             if press.modifiers == [.option, .command] && press.characters.lowercased() == "u" {
-                if !remoteServers.isViewingRemote, selected >= 0, selected < flat.count {
+                if !remoteServers.isViewingRemote, selected >= 0, selected < flat.count,
+                   PaletteModel.isReviewableTmuxAgent(flat[selected]) {
                     toggleReviewFlag(flat[selected])
                     return .handled
                 }
@@ -434,10 +449,15 @@ struct MenuView: View {
                             HStack(spacing: 8) {
                                 Circle().fill(agent.state.color).frame(width: 7, height: 7)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(agent.primary)
-                                        .font(.system(size: 12.5, weight: .medium))
-                                        .foregroundStyle(p.fg)
-                                        .lineLimit(1)
+                                    HStack(spacing: 5) {
+                                        Text(agent.primary)
+                                            .font(.system(size: 12.5, weight: .medium))
+                                            .foregroundStyle(p.fg)
+                                            .lineLimit(1)
+                                        if agent.needsReview {
+                                            Self.reviewIndicatorView(for: agent, l10n: l10n)
+                                        }
+                                    }
                                     let meta = [agent.agent, agent.session, agent.paneID].filter { !$0.isEmpty }.joined(separator: " · ")
                                     Text(meta)
                                         .font(.system(size: 10.5))
@@ -1304,16 +1324,57 @@ struct MenuView: View {
         selected = max(0, min(flat.count - 1, selected + delta))
     }
 
+    static func clampedSelection(_ selected: Int, rowCount: Int) -> Int {
+        guard rowCount > 0 else { return 0 }
+        return max(0, min(rowCount - 1, selected))
+    }
+
+    static func canExpandWaiting(
+        searchActive: Bool,
+        selected: Int,
+        rows: [Agent],
+        requirePaneID: Bool = false
+    ) -> Bool {
+        guard !searchActive, selected >= 0, selected < rows.count else { return false }
+        let row = rows[selected]
+        guard row.state == .waiting else { return false }
+        if requirePaneID && row.paneID.isEmpty { return false }
+        return true
+    }
+
+    static func clearAllReviewInk(for scheme: ColorScheme) -> Color {
+        scheme == .dark ? Theme.Status.working : Color(hex: 0x0E7490)
+    }
+
+    @ViewBuilder static func reviewIndicatorView(for agent: Agent, l10n: L10n) -> some View {
+        if agent.reviewSource == "manual" {
+            Image(systemName: "bookmark.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.Status.working)
+                .help(l10n.tr("Marked for review", "已手动标为待回看"))
+        } else {
+            Circle()
+                .fill(Theme.Status.working)
+                .frame(width: 7, height: 7)
+                .help(l10n.tr("Finished while away", "后台完成待回看"))
+        }
+    }
+
     /// Expand the selected row's in-place 1/2/3 reply — only for waiting (A1 /
-    /// cardinal rule: working never offers a reply). Returns false otherwise.
+    /// cardinal rule: working never offers a reply), and never while typing in search.
     private func expandSelectedWaiting() -> Bool {
+        guard !searchActive else { return false }
         if remoteServers.isViewingRemote {
             let rows = filteredRemoteAgents
-            guard selected >= 0, selected < rows.count, rows[selected].state == .waiting, !rows[selected].paneID.isEmpty else { return false }
+            guard Self.canExpandWaiting(searchActive: searchActive, selected: selected, rows: rows, requirePaneID: true) else {
+                return false
+            }
             expanded = rows[selected].paneID
             return true
         }
-        guard selected >= 0, selected < flat.count, flat[selected].state == .waiting else { return false }
+        guard Self.canExpandWaiting(searchActive: searchActive, selected: selected, rows: flat) else {
+            return false
+        }
         expanded = flat[selected].paneID
         return true
     }
@@ -1344,7 +1405,7 @@ struct MenuView: View {
     }
 
     private func toggleReviewFlag(_ agent: Agent) {
-        guard !agent.paneID.isEmpty else { return }
+        guard PaletteModel.isReviewableTmuxAgent(agent) else { return }
         let action: ReviewFlagClient.Action = agent.needsReview ? .clear : .mark
         ReviewFlagClient.send(pane: agent.paneID, action: action) { [store] in
             store.refresh()
@@ -1395,8 +1456,6 @@ private struct SectionHeader: View {
     let status: Status
     /// True for the errored section — amber, and titled "errored", not "idle".
     var errored = false
-    /// True for the dynamic "Needs review" section between Waiting and Working.
-    var needsReview = false
     let count: Int
     let collapsed: Bool
     @ObservedObject var l10n: L10n
@@ -1411,7 +1470,6 @@ private struct SectionHeader: View {
                 HStack(spacing: 6) {
                     Text(title.uppercased()).font(Theme.Font.section).kerning(0.5)
                         .foregroundStyle(errored ? Theme.Status.errored
-                                         : needsReview ? Theme.Status.working
                                          : status == .waiting ? Theme.Status.waiting : p.fg3)
                     Text("\(count)").font(.system(size: 9, weight: .bold)).foregroundStyle(p.fg3)
                     Spacer()
@@ -1420,13 +1478,14 @@ private struct SectionHeader: View {
             }
             .buttonStyle(.plain)
             if let onClearAll {
+                let clearInk = MenuView.clearAllReviewInk(for: scheme)
                 Button(action: onClearAll) {
                     Text(l10n.tr("Clear all", "全部已看"))
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Theme.Status.working)
+                        .foregroundStyle(clearInk)
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(Theme.Status.working.opacity(0.12)))
+                            .fill(clearInk.opacity(0.12)))
                 }
                 .buttonStyle(.plain)
                 .help(l10n.tr("Clear all review flags", "清除全部待回看标记"))
@@ -1449,7 +1508,6 @@ private struct SectionHeader: View {
 
     private var title: String {
         if errored { return l10n.tr("Errored", "出错") }
-        if needsReview { return l10n.tr("Needs review", "待回看") }
         switch status {
         case .waiting: return l10n.tr("Needs you", "需要你")
         case .working: return l10n.tr("Working", "运行中")
@@ -1720,11 +1778,13 @@ private struct AgentRowView: View {
                 }
             }
             if !agent.isNative && !agent.paneID.isEmpty {
-                Divider()
-                Button(agent.needsReview
-                       ? l10n.tr("Mark as read", "标为已看")
-                       : l10n.tr("Mark as unread", "标为待回看"),
-                       action: onToggleReview)
+                if PaletteModel.isReviewableTmuxAgent(agent) {
+                    Divider()
+                    Button(agent.needsReview
+                           ? l10n.tr("Mark as read", "标为已看")
+                           : l10n.tr("Mark as unread", "标为待回看"),
+                           action: onToggleReview)
+                }
                 Divider()
                 Button(l10n.tr("Screenshot to This Agent", "截图发给此会话"), action: onScreenshot)
                 Button(l10n.tr("Open Local Workspace", "打开本机工作台"), action: onLocalWorkspace)
@@ -1733,17 +1793,7 @@ private struct AgentRowView: View {
     }
 
     @ViewBuilder private func reviewIndicator(_ p: Theme.Palette) -> some View {
-        if agent.reviewSource == "manual" {
-            Image(systemName: "bookmark.fill")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.Status.working)
-                .help(l10n.tr("Marked for review", "已手动标为待回看"))
-        } else {
-            Circle()
-                .fill(Theme.Status.working)
-                .frame(width: 7, height: 7)
-                .help(l10n.tr("Finished while away", "后台完成待回看"))
-        }
+        MenuView.reviewIndicatorView(for: agent, l10n: l10n)
     }
 
     @ViewBuilder private func rowBackground(_ p: Theme.Palette) -> some View {
@@ -1842,18 +1892,23 @@ struct WaitingReplyView: View {
     var showCollapseHint: Bool = true
     var onOptionsLoaded: ([ReplyOption]) -> Void = { _ in }
     @State private var options: [ReplyOption]? // nil = still loading
+    @State private var optionsPaneID: String?
     @Environment(\.colorScheme) private var scheme
+
+    private var activeOptions: [ReplyOption]? {
+        optionsPaneID == agent.paneID ? options : nil
+    }
 
     var body: some View {
         let p = Theme.Palette.of(scheme)
         VStack(alignment: .leading, spacing: 4) {
-            if let opts = options, !opts.isEmpty {
+            if let opts = activeOptions, !opts.isEmpty {
                 ForEach(opts) { o in
                     Button { onSend(o.n) } label: { optionLabel(o, p) }.buttonStyle(.plain)
                 }
                 Text(Self.hintText(l10n: l10n, showCollapseHint: showCollapseHint))
                     .font(.system(size: 9)).foregroundStyle(p.fg3).padding(.top, 1)
-            } else if options == nil {
+            } else if activeOptions == nil {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
                     Text(l10n.tr("Reading options…", "正在读取选项…")).font(.system(size: 11)).foregroundStyle(p.fg3)
@@ -1867,14 +1922,28 @@ struct WaitingReplyView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, 53).padding(.trailing, 16).padding(.bottom, 7)
-        .task(id: agent.paneID) { await load() }
+        .onChange(of: agent.paneID) { _, _ in
+            options = nil
+            optionsPaneID = nil
+        }
+        .task(id: "\(remoteID ?? "local"):\(agent.paneID)") { await load() }
     }
 
     static func hintText(l10n: L10n, showCollapseHint: Bool) -> String {
         if showCollapseHint {
             return l10n.tr("1/2/3 send · ⏎ jump · ← close", "1/2/3 发送 · ⏎ 跳转 · ← 收起")
         }
-        return l10n.tr("1/2/3 send · ⏎ jump", "1/2/3 发送 · ⏎ 跳转")
+        return l10n.tr("⌥1–9 send · ⏎ jump", "⌥1–9 发送 · ⏎ 跳转")
+    }
+
+    static func shouldApplyLoadedOptions(
+        requestedPane: String,
+        currentPane: String,
+        requestedRemote: String?,
+        currentRemote: String?,
+        isCancelled: Bool
+    ) -> Bool {
+        !isCancelled && !requestedPane.isEmpty && requestedPane == currentPane && requestedRemote == currentRemote
     }
 
     private func optionLabel(_ o: ReplyOption, _ p: Theme.Palette) -> some View {
@@ -1894,14 +1963,35 @@ struct WaitingReplyView: View {
 
     private func load() async {
         let pane = agent.paneID
-        if let rid = remoteID {
+        let rid = remoteID
+        if optionsPaneID != pane {
+            options = nil
+            optionsPaneID = nil
+        }
+        if let rid {
             let decoded = await RemoteServersStore.shared.fetchRemoteOptions(remoteID: rid, paneID: pane)
+            guard Self.shouldApplyLoadedOptions(
+                requestedPane: pane,
+                currentPane: agent.paneID,
+                requestedRemote: rid,
+                currentRemote: remoteID,
+                isCancelled: Task.isCancelled
+            ) else { return }
+            optionsPaneID = pane
             options = decoded
             onOptionsLoaded(decoded)
             return
         }
         let data = await Task.detached { GtmuxCLI.capturePoll(["options", pane], timeout: 5) ?? Data("[]".utf8) }.value
+        guard Self.shouldApplyLoadedOptions(
+            requestedPane: pane,
+            currentPane: agent.paneID,
+            requestedRemote: nil,
+            currentRemote: remoteID,
+            isCancelled: Task.isCancelled
+        ) else { return }
         let decoded = (try? JSONDecoder().decode([ReplyOption].self, from: data)) ?? []
+        optionsPaneID = pane
         options = decoded
         onOptionsLoaded(decoded)
     }

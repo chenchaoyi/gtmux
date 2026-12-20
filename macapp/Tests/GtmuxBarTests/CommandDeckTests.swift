@@ -576,4 +576,248 @@ import XCTest
             XCTAssertGreaterThan(host.fittingSize.height, 200)
         }
     }
+
+    // SAM-003
+    func testSAM003_CommandDeckFocusScopeHoverWatchedPreviewLayoutAndPinyinHardening() async throws {
+        let originalLang = L10n.shared.mode
+        defer { L10n.shared.mode = originalLang }
+
+        // 1. Tab / Shift+Tab scope cycling strips leading ! / ? / > prefix while preserving search words.
+        let hq = try decodeAgent(#"{"pane_id":"%0","session":"hq","agent":"Codex","role":"supervisor","status":"waiting","task":"HQ"}"#)
+        let waitingA = try decodeAgent(#"{"pane_id":"%1","session":"api","agent":"Claude Code","status":"waiting","task":"api-gate"}"#)
+        let workingB = try decodeAgent(#"{"pane_id":"%2","session":"api-worker","agent":"Codex","status":"working","task":"api-build"}"#)
+        let watchedC = try decodeAgent(#"{"pane_id":"%3","session":"dev","loc":"dev:0.1","watched":true,"status":"running","task":"vite dev"}"#)
+        let zhMixed = try decodeAgent(#"{"pane_id":"%4","session":"日常更新 api","agent":"Antigravity","status":"idle","task":"日常更新 api"}"#)
+
+        let store = AgentStore(readPoll: { _ in nil })
+        store.setAgentsForTesting([hq, waitingA, workingB, watchedC, zhMixed])
+
+        let model = PaletteModel(store: store)
+        model.query = "!api"
+        model.onQueryChanged()
+        XCTAssertEqual(model.effectiveScope, .attention)
+        model.cycleScope(1) // All -> Attention, stripping '!' while keeping 'api'
+        XCTAssertEqual(model.query, "api")
+        XCTAssertNil(model.activePrefixScope)
+        model.cycleScope(1) // Attention -> Working with query 'api'
+        XCTAssertEqual(model.scope, .working)
+        XCTAssertEqual(model.entries.compactMap { $0.agent?.paneID }, ["%2"])
+
+        model.query = ">new"
+        model.onQueryChanged()
+        XCTAssertTrue(model.isCommandMode)
+        model.setScope(.all)
+        XCTAssertEqual(model.query, "new")
+        XCTAssertFalse(model.isCommandMode)
+
+        // 2. Stationary mouse .onHover(true) suppression + incrementing scrollNonce even when selected stays 0.
+        var simulatedMouse = CGPoint(x: 300, y: 400)
+        model.mouseLocationProvider = { simulatedMouse }
+        model.reset()
+        XCTAssertEqual(model.selectedEntry?.agent?.paneID, "%1")
+        let nonce0 = model.scrollNonce
+        model.move(1)
+        let afterMoveIndex = model.selected
+        XCTAssertEqual(model.scrollNonce, nonce0 + 1)
+
+        // Stationary mouse (< 1pt movement) hover callback is ignored.
+        simulatedMouse = CGPoint(x: 300.4, y: 400.3)
+        model.selectByHover(0)
+        XCTAssertEqual(model.selected, afterMoveIndex, "Stationary pointer hover must not hijack keyboard selection")
+
+        // Actual mouse movement (>= 1pt) re-enables hover selection without bumping scrollNonce.
+        simulatedMouse = CGPoint(x: 304, y: 402)
+        let nonceBeforeHover = model.scrollNonce
+        model.selectByHover(0)
+        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.scrollNonce, nonceBeforeHover)
+
+        // Resetting scope / query while selected is ALREADY 0 still increments scrollNonce so ScrollViewReader scrolls to top.
+        model.setScope(.working)
+        XCTAssertEqual(model.selected, 0)
+        let nonceAtZero = model.scrollNonce
+        model.setScope(.attention)
+        XCTAssertEqual(model.selected, 0)
+        XCTAssertEqual(model.scrollNonce, nonceAtZero + 1)
+
+        // 3. Reviewable tmux gate excludes watched shells and HQ supervisor.
+        XCTAssertTrue(PaletteModel.isReviewableTmuxAgent(waitingA))
+        XCTAssertFalse(PaletteModel.isReviewableTmuxAgent(watchedC))
+        XCTAssertFalse(PaletteModel.isReviewableTmuxAgent(hq))
+        XCTAssertEqual(
+            CommandPaletteKeyRouter.route(.init(
+                keyCode: 32, charactersIgnoringModifiers: "u", modifiers: [.command],
+                hasMarkedText: false, searchSelectionLength: 0, query: "",
+                entryCount: 4, selectedWaitingPane: false, loadedReplyNumbers: [],
+                selectedTmuxPane: true, selectedReviewableTmuxPane: false)),
+            .passThrough
+        )
+
+        // 4. Waiting (kind) Chinese localization & empty-state Cmd+\ bodyHeight = 120.
+        L10n.shared.mode = .zh
+        XCTAssertEqual(PalettePreviewView.waitingStatusLabel(kind: "permission", l10n: .shared), "等待回复 (权限确认)")
+        XCTAssertEqual(PalettePreviewView.waitingStatusLabel(kind: "plan", l10n: .shared), "等待回复 (方案确认)")
+        XCTAssertEqual(PalettePreviewView.waitingStatusLabel(kind: "question", l10n: .shared), "等待回复 (提问)")
+        L10n.shared.mode = .en
+        XCTAssertEqual(PalettePreviewView.waitingStatusLabel(kind: "permission", l10n: .shared), "Waiting (permission)")
+
+        XCTAssertEqual(
+            PaletteLayout.bodyHeight(content: 640, chrome: 132, visibleScreenHeight: 1080, dualPane: true, hasEntries: false),
+            120,
+            "Empty search state must never stay at 640pt list height when toggling dual-pane"
+        )
+        XCTAssertEqual(
+            PaletteLayout.bodyHeight(content: 640, chrome: 132, visibleScreenHeight: 1080, dualPane: false, hasEntries: false),
+            120
+        )
+
+        // 5. Watched pane preview & HQ supervisor digest (workerWaiting excludes HQ's own waiting state).
+        XCTAssertEqual(store.waiting, 2, "Total waiting includes HQ + worker %1")
+        XCTAssertEqual(store.workerWaiting, 1, "workerWaiting excludes HQ supervisor")
+
+        let ctx = PaletteContextStore()
+        ctx.setDigestsForTesting([
+            PaletteDigestRow(paneID: "%0", status: "waiting", role: "supervisor", last: "Fleet healthy", ask: "Approve L2 rotation?")
+        ])
+        let previewModel = PaletteModel(store: store, context: ctx)
+        let watchedIdx = try XCTUnwrap(previewModel.entries.firstIndex { $0.agent?.paneID == "%3" })
+        previewModel.select(watchedIdx, followScroll: false)
+        var unwatchedPane: String?
+        NativeUIProbe.prepareAccessibility()
+        let watchedPreviewHost = NSHostingView(
+            rootView: PalettePreviewView(
+                model: previewModel, context: ctx, l10n: .shared,
+                onJump: { _ in }, onSecondary: { _ in }, onSendReplyOption: { _, _ in },
+                onSendQuickReply: { _, _ in }, onToggleReview: { _ in },
+                onUnwatch: { unwatchedPane = $0.paneID },
+                onOpenHQMatter: { _ in }, onOpenHQWorkspace: {}, onJumpPaneID: { _ in },
+                onActProposal: { _, _ in }, onCommand: { _ in }
+            ).frame(width: 480, height: 420)
+        )
+        let previewWin = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 420), styleMask: [.borderless], backing: .buffered, defer: false)
+        previewWin.isReleasedWhenClosed = false
+        previewWin.contentView = watchedPreviewHost
+        previewWin.orderBack(nil)
+        defer { previewWin.close() }
+        watchedPreviewHost.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        let watchedLabels = NativeUIProbe.elements(watchedPreviewHost).compactMap { el -> String? in
+            (el.accessibilityValue() as? String) ?? el.accessibilityLabel()
+        }
+        XCTAssertTrue(watchedLabels.contains { $0.contains("Watched pane") })
+        XCTAssertTrue(watchedLabels.contains { $0.contains("Stop watching") })
+        XCTAssertFalse(watchedLabels.contains { $0.contains("⌘U") }, "Watched shell preview must not offer Review ⌘U")
+        _ = unwatchedPane
+
+        let hqIdx = try XCTUnwrap(previewModel.entries.firstIndex { $0.agent?.paneID == "%0" })
+        previewModel.select(hqIdx, followScroll: false)
+        watchedPreviewHost.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        let hqLabels = NativeUIProbe.elements(watchedPreviewHost).compactMap { el -> String? in
+            (el.accessibilityValue() as? String) ?? el.accessibilityLabel()
+        }
+        XCTAssertTrue(hqLabels.contains { $0.contains("Approve L2 rotation?") }, "HQ preview must surface digest.ask when HQ is waiting")
+
+        // 6. Hidden PaletteModel marks dirty without recomputing/publishing every 1.5s, flushing immediately on open.
+        let hiddenVis = SurfaceVisibility(visible: false)
+        let gatedModel = PaletteModel(store: store, context: ctx, visibility: hiddenVis)
+        var hiddenPublishes = 0
+        let cancellable = gatedModel.objectWillChange.sink { hiddenPublishes += 1 }
+        store.setAgentsForTesting([waitingA])
+        try await Task.sleep(nanoseconds: 40_000_000)
+        XCTAssertTrue(gatedModel.isDirtyWhileHidden)
+        XCTAssertEqual(hiddenPublishes, 0, "Hidden Command Deck must not publish SwiftUI updates on background radar polls")
+        hiddenVis.setVisible(true)
+        try await Task.sleep(nanoseconds: 30_000_000)
+        XCTAssertFalse(gatedModel.isDirtyWhileHidden)
+        XCTAssertGreaterThanOrEqual(hiddenPublishes, 1)
+        cancellable.cancel()
+
+        // 7. PaletteContextStore 3s polling lifecycle, generation guard on cancel(), and WaitingReplyView pane race guard.
+        let fetchStarted = expectation(description: "digest fetch started")
+        let allowFinish = DispatchSemaphore(value: 0)
+        let raceCtx = PaletteContextStore(
+            fetchDigests: {
+                fetchStarted.fulfill()
+                _ = allowFinish.wait(timeout: .now() + 2)
+                return [PaletteDigestRow(paneID: "%99", goal: "stale")]
+            },
+            fetchSnapshot: { nil }
+        )
+        raceCtx.startVisiblePolling(interval: 3.0)
+        XCTAssertTrue(raceCtx.isPollingActive)
+        await fulfillment(of: [fetchStarted], timeout: 2.0)
+        let genBeforeCancel = raceCtx.generation
+        raceCtx.cancel()
+        XCTAssertFalse(raceCtx.isPollingActive)
+        XCTAssertEqual(raceCtx.generation, genBeforeCancel + 1)
+        allowFinish.signal()
+        try await Task.sleep(nanoseconds: 60_000_000)
+        XCTAssertNil(raceCtx.digestsByPane["%99"], "Cancelled generation must discard stale in-flight digest results")
+
+        XCTAssertFalse(WaitingReplyView.shouldApplyLoadedOptions(
+            requestedPane: "%1", currentPane: "%2", requestedRemote: nil, currentRemote: nil, isCancelled: false
+        ))
+        XCTAssertTrue(WaitingReplyView.shouldApplyLoadedOptions(
+            requestedPane: "%2", currentPane: "%2", requestedRemote: nil, currentRemote: nil, isCancelled: false
+        ))
+
+        // 8. Cmd+L MRU with selectionMovedByUser, multi-token Pinyin ("rc api" / "ri chang"), and linkedMatters until check.
+        var mru = PaletteMRUHistory()
+        mru.record(zhMixed.id)  // previous session A (%4)
+        mru.record(workingB.id) // current session B (%2)
+        // Smart focus selected waitingA (%1) while user hasn't moved selection -> excludes B (%2) and jumps to A (%4)!
+        XCTAssertEqual(
+            mru.targetForPalette(selectedAgentID: waitingA.id, selectionMovedByUser: false, among: [waitingA, workingB, zhMixed])?.id,
+            zhMixed.id
+        )
+        // Once user manually moves selection onto A (%4), Cmd+L excludes A (%4) and jumps back to B (%2).
+        XCTAssertEqual(
+            mru.targetForPalette(selectedAgentID: zhMixed.id, selectionMovedByUser: true, among: [waitingA, workingB, zhMixed])?.id,
+            workingB.id
+        )
+
+        XCTAssertGreaterThanOrEqual(PalettePinyinSearch.matchScore(fields: ["日常更新 api"], query: "rc api"), 50)
+        XCTAssertGreaterThanOrEqual(PalettePinyinSearch.matchScore(fields: ["日常更新 api"], query: "rc-api"), 50)
+        XCTAssertGreaterThanOrEqual(PalettePinyinSearch.matchScore(fields: ["日常更新 api"], query: "rc_api"), 50)
+        XCTAssertGreaterThanOrEqual(PalettePinyinSearch.matchScore(fields: ["日常更新 api"], query: "ri chang"), 50)
+        XCTAssertEqual(PalettePinyinSearch.matchScore(fields: ["日常更新 api"], query: "rc zzzz"), 0)
+        XCTAssertTrue(store.matches(zhMixed, "rc api"))
+        XCTAssertTrue(store.matches(zhMixed, "ri chang"))
+
+        let endedMatterJSON = #"""
+        {
+          "schema": 1,
+          "revision": 2,
+          "matters": [
+            {
+              "id": "m-active",
+              "title": "Active link",
+              "state": "open",
+              "created_at": 1700000000,
+              "updated_at": 1700000100,
+              "revision": 1,
+              "participants": [
+                {"id": "p1", "role": "execution", "from": 1700000000, "conversation": {"agent": "Codex", "session_id": "s1", "name": "w1", "pane": "%2"}}
+              ]
+            },
+            {
+              "id": "m-ended",
+              "title": "Ended link",
+              "state": "open",
+              "created_at": 1700000000,
+              "updated_at": 1700000100,
+              "revision": 1,
+              "participants": [
+                {"id": "p2", "role": "execution", "from": 1700000000, "until": 1700000050, "conversation": {"agent": "Codex", "session_id": "s2", "name": "w2", "pane": "%2"}}
+              ]
+            }
+          ],
+          "conversations": []
+        }
+        """#
+        let snapWithEnded = try XCTUnwrap(PaletteContextStore.decodeHQSnapshotJSON(Data(endedMatterJSON.utf8)))
+        ctx.setHQSnapshotForTesting(snapWithEnded)
+        XCTAssertEqual(ctx.linkedMatters(forPane: "%2").map(\.id), ["m-active"])
+    }
 }

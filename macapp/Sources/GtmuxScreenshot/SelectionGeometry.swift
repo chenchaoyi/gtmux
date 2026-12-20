@@ -167,11 +167,18 @@ public enum SelectionGeometry {
     }
 
     /// Samples the exact sRGB pixel color under a display-local point from the frozen display image.
-    /// Converts any display gamut (e.g. Display P3) into standard sRGB `#RRGGBB`.
+    /// Converts any display gamut (e.g. Display P3) into standard sRGB `#RRGGBB`, clamping points on
+    /// the right/bottom display boundary (`bounds.width` / `bounds.height`) to `image.width - 1` / `image.height - 1`.
     public static func sampleColor(in image: CGImage, at p: CGPoint, scale: CGFloat) -> SampledPixelColor? {
-        let px = pixel(at: p, scale: scale)
-        guard px.x >= 0, px.y >= 0, px.x < image.width, px.y < image.height else { return nil }
-        guard let onePx = image.cropping(to: CGRect(x: px.x, y: px.y, width: 1, height: 1)) else { return nil }
+        guard image.width > 0, image.height > 0, scale > 0 else { return nil }
+        let scaledX = p.x * scale, scaledY = p.y * scale
+        guard scaledX >= 0, scaledY >= 0,
+              scaledX <= CGFloat(image.width),
+              scaledY <= CGFloat(image.height) else { return nil }
+        let raw = pixel(at: p, scale: scale)
+        let pxX = min(max(0, raw.x), image.width - 1)
+        let pxY = min(max(0, raw.y), image.height - 1)
+        guard let onePx = image.cropping(to: CGRect(x: pxX, y: pxY, width: 1, height: 1)) else { return nil }
         var rgba: [UInt8] = [0, 0, 0, 0]
         guard let ctx = CGContext(
             data: &rgba,
@@ -186,22 +193,53 @@ public enum SelectionGeometry {
         return SampledPixelColor(r: rgba[0], g: rgba[1], b: rgba[2])
     }
 
-    public static func loupeSample(at p: CGPoint, scale: CGFloat, cells: Int) -> CGRect {
-        let c = pixel(at: p, scale: scale), half = cells / 2
+    public static func loupeSample(
+        at p: CGPoint,
+        scale: CGFloat,
+        cells: Int,
+        imageWidth: Int? = nil,
+        imageHeight: Int? = nil
+    ) -> CGRect {
+        var c = pixel(at: p, scale: scale)
+        if let w = imageWidth, w > 0, scale > 0, p.x >= 0, p.x * scale <= CGFloat(w) {
+            c.x = min(max(0, c.x), w - 1)
+        }
+        if let h = imageHeight, h > 0, scale > 0, p.y >= 0, p.y * scale <= CGFloat(h) {
+            c.y = min(max(0, c.y), h - 1)
+        }
+        let half = cells / 2
         return CGRect(x: c.x - half, y: c.y - half, width: cells, height: cells)
     }
 
-    public static func loupeFrame(pointer p: CGPoint, size: CGSize, in bounds: CGSize, gap: CGFloat = 22, topSafeInset: CGFloat = 0) -> CGRect {
+    public static func loupeFrame(
+        pointer p: CGPoint,
+        size: CGSize,
+        in bounds: CGSize,
+        gap: CGFloat = 22,
+        topSafeInset: CGFloat = 0,
+        avoidingTopHud topHud: CGRect? = nil
+    ) -> CGRect {
         var x = p.x + gap, y = p.y + gap
         if x + size.width > bounds.width { x = p.x - gap - size.width }
         if y + size.height > bounds.height { y = p.y - gap - size.height }
         let minY = max(0, topSafeInset)
-        return CGRect(
+        var frame = CGRect(
             x: min(max(0, x), max(0, bounds.width - size.width)),
             y: min(max(minY, y), max(minY, bounds.height - size.height)),
             width: size.width,
             height: size.height
         )
+        if let hud = topHud, frame.intersects(hud.insetBy(dx: -6, dy: -6)) {
+            let belowHud = hud.maxY + 8
+            if belowHud + size.height <= bounds.height {
+                frame.origin.y = belowHud
+            } else if hud.minX - 8 - size.width >= 0 {
+                frame.origin.x = hud.minX - 8 - size.width
+            } else if hud.maxX + 8 + size.width <= bounds.width {
+                frame.origin.x = hud.maxX + 8
+            }
+        }
+        return frame
     }
 
     /// Top inset (in display top-left points) reserved for the camera housing and menu bar.

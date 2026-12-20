@@ -612,4 +612,129 @@ final class MacOSScreenshotHardeningTests: XCTestCase {
         XCTAssertFalse(scroller.hasGlobalEventMonitor)
         XCTAssertFalse(scroller.hasLocalEventMonitor)
     }
+
+    // MARK: - SAM-005: Broken-pipe stdin safety, 0o600 temp PNGs, boundary color/loupe, top-HUD loupe clearance, dominant scale, hints width, and bounded send
+
+    @MainActor func testSAM005_ScreenshotEdgeColorTopHudLoupeHintsWidthAndBoundedSend() throws {
+        // 1. GtmuxCLI.writeStdinSafely tolerates a closed broken pipe (EPIPE) without SIGPIPE or ObjC NSFileHandleOperationException.
+        let closedPipe = Pipe()
+        try closedPipe.fileHandleForReading.close()
+        let bigPayload = Data(repeating: 0x41, count: 256 * 1024)
+        GtmuxCLI.writeStdinSafely(bigPayload, to: closedPipe.fileHandleForWriting)
+
+        // 2. Temporary screenshot PNGs in TMPDIR are written with strict 0o600 permissions.
+        let tempPNG = ScreenshotCapture.temporaryURL()
+        defer { try? FileManager.default.removeItem(at: tempPNG) }
+        try ScreenshotCapture.writeTemporaryPNG(Data([0x89, 0x50, 0x4E, 0x47]), to: tempPNG)
+        let perms = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: tempPNG.path)[.posixPermissions] as? NSNumber).intValue
+        XCTAssertEqual(perms & 0o777, 0o600, "Temporary screenshot PNG files in TMPDIR must enforce 0o600 permissions")
+
+        // 3. SelectionGeometry.sampleColor and loupeSample clamp right/bottom display boundary points (bounds.width / bounds.height).
+        let ctx = try XCTUnwrap(CGContext(
+            data: nil, width: 400, height: 200, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 0, y: 100, width: 200, height: 100))
+        ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 200, y: 100, width: 200, height: 100))
+        ctx.setFillColor(CGColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 100))
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 200, y: 0, width: 200, height: 100))
+        let quadImg = try XCTUnwrap(ctx.makeImage())
+
+        // Exact right/bottom boundary in 2x point space: bounds = 200 x 100.
+        XCTAssertEqual(SelectionGeometry.sampleColor(in: quadImg, at: CGPoint(x: 200, y: 100), scale: 2)?.hex, "#FFFF00")
+        XCTAssertEqual(SelectionGeometry.sampleColor(in: quadImg, at: CGPoint(x: 200, y: 10), scale: 2)?.hex, "#0000FF")
+        XCTAssertEqual(SelectionGeometry.sampleColor(in: quadImg, at: CGPoint(x: 10, y: 100), scale: 2)?.hex, "#00FF00")
+        XCTAssertNil(SelectionGeometry.sampleColor(in: quadImg, at: CGPoint(x: 201, y: 10), scale: 2))
+
+        let edgeLoupeSample = SelectionGeometry.loupeSample(
+            at: CGPoint(x: 200, y: 100), scale: 2, cells: 15, imageWidth: 400, imageHeight: 200
+        )
+        XCTAssertEqual(edgeLoupeSample, CGRect(x: 399 - 7, y: 199 - 7, width: 15, height: 15))
+
+        // 4. SelectionGeometry.loupeFrame avoids overlapping the top HUD mode pill below the camera notch,
+        //    and SelectionView.nudge warps hardware cursor ONLY when the overlay window is key.
+        let screenSize = CGSize(width: 1728, height: 1117)
+        let hud = SelectionGeometry.topHudFrame(contentWidth: 420, pillHeight: 28, bounds: screenSize, topSafeInset: 33)
+        let loupeNearHud = SelectionGeometry.loupeFrame(
+            pointer: CGPoint(x: 840, y: 42),
+            size: CGSize(width: 135, height: 135),
+            in: screenSize,
+            topSafeInset: 33,
+            avoidingTopHud: hud
+        )
+        XCTAssertFalse(loupeNearHud.intersects(hud), "Loupe must clear the top HUD mode pill below the camera notch")
+        XCTAssertGreaterThanOrEqual(loupeNearHud.minY, hud.maxY + 8)
+
+        if let screen = NSScreen.screens.first {
+            let display = FrozenDisplay(
+                screen: screen, displayID: 1, bounds: CGRect(x: 100, y: 50, width: 200, height: 100),
+                scale: 2, image: quadImg
+            )
+            let selView = SelectionView(display: display, windows: [], delegate: nil)
+            selView.frame = NSRect(x: 0, y: 0, width: 200, height: 100)
+            selView.topSafeInsetOverride = 33
+            var warpedPoints: [CGPoint] = []
+            selView.warpCursor = { warpedPoints.append($0) }
+            let win = NSWindow(contentRect: selView.frame, styleMask: .borderless, backing: .buffered, defer: true)
+            win.contentView = selView
+            let moveEvt = try XCTUnwrap(NSEvent.mouseEvent(
+                with: .mouseMoved, location: NSPoint(x: 199, y: 1), modifierFlags: [], timestamp: 0,
+                windowNumber: win.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ))
+            selView.mouseMoved(with: moveEvt)
+
+            // Non-key window does not warp hardware cursor.
+            selView.isKeyWindowOverrideForTesting = false
+            selView.nudge(dx: 5, dy: 5)
+            XCTAssertTrue(warpedPoints.isEmpty)
+            // Clamped onto exact bottom-right boundary (200, 100) -> color swatch still shows #FFFF00!
+            XCTAssertEqual(selView.pointer, CGPoint(x: 200, y: 100))
+            XCTAssertEqual(selView.readoutColorHex, "#FFFF00")
+
+            // Key window warps hardware cursor to global Quartz coordinates.
+            selView.isKeyWindowOverrideForTesting = true
+            selView.nudge(dx: -10, dy: -5)
+            XCTAssertEqual(warpedPoints, [CGPoint(x: 100 + 190, y: 50 + 95)])
+        }
+
+        // 5. Dominant intersection backingScaleFactor & tall scrolling capture hints bar stage width.
+        let displays: [(bounds: CGRect, scale: CGFloat)] = [
+            (bounds: CGRect(x: 0, y: 0, width: 1920, height: 1080), scale: 1.0),
+            (bounds: CGRect(x: 1920, y: 0, width: 1728, height: 1117), scale: 2.0),
+        ]
+        let straddlingMostlyRetina = CGRect(x: 1850, y: 100, width: 700, height: 500)
+        XCTAssertEqual(ScreenshotSelector.dominantBackingScaleFactor(for: straddlingMostlyRetina, displays: displays, fallback: 1.0), 2.0)
+
+        let tallDisplay = ScreenshotLayout.displaySize(
+            image: CGSize(width: 400, height: 4000),
+            within: CGSize(width: 616, height: 600)
+        )
+        XCTAssertLessThan(tallDisplay.width, 100)
+        XCTAssertEqual(ScreenshotLayout.hintsBarWidth(stageWidth: 616, displayWidth: tallDisplay.width), 616)
+
+        // 6. Bounded CLI timeout in ScreenshotSender / GtmuxCLI.runBounded never hangs forever.
+        let sleepProc = Process()
+        sleepProc.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        sleepProc.arguments = ["30"]
+        let boundedOut = GtmuxCLI.runBounded(sleepProc, timeout: 0.2, terminateDescendants: true)
+        XCTAssertEqual(boundedOut.status, -2)
+        XCTAssertEqual(boundedOut.stderr, "timeout")
+
+        let sendDone = expectation(description: "bounded screenshot send completed")
+        var sendOutcome: ScreenshotSendResult?
+        ScreenshotSender.sendBounded(
+            pane: "%1",
+            session: "gtmux",
+            note: "check timeout",
+            png: tempPNG,
+            readAgents: { _ in Data(#"[{"pane_id":"%1","session":"gtmux","agent":"Codex","status":"idle"}]"#.utf8) },
+            runDispatch: { _, _ in (-2, "", "timeout") }
+        ) { res in
+            sendOutcome = res
+            sendDone.fulfill()
+        }
+        wait(for: [sendDone], timeout: 2.0)
+        XCTAssertEqual(sendOutcome, .failed("timeout"))
+    }
 }

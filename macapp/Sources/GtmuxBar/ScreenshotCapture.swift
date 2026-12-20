@@ -30,9 +30,30 @@ enum ScreenshotCapture {
 
     static func outcome(fileAt url: URL, exitStatus: Int32) -> CaptureOutcome {
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0
-        if size > 0 { return .image(url) }
+        if size > 0 {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            return .image(url)
+        }
         try? FileManager.default.removeItem(at: url)
         return exitStatus == 0 || exitStatus == 1 ? .cancelled : .failed("screencapture exited \(exitStatus)")
+    }
+
+    /// Atomically writes temporary screenshot PNG data with strict `0o600` owner-only permissions
+    /// so captures under `TMPDIR` are never readable by other local users, even during staging.
+    static func writeTemporaryPNG(_ data: Data, to url: URL) throws {
+        let fm = FileManager.default
+        let dir = url.deletingLastPathComponent()
+        let staging = dir.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+        guard fm.createFile(atPath: staging.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        do {
+            _ = try fm.replaceItemAt(url, withItemAt: staging)
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        } catch {
+            try? fm.removeItem(at: staging)
+            throw error
+        }
     }
 
     static func temporaryURL(now: Date = Date()) -> URL {

@@ -241,6 +241,7 @@ enum CommandPaletteKeyRouter {
     struct KeyInput {
         let keyCode: UInt16
         let charactersIgnoringModifiers: String?
+        var characters: String? = nil
         let modifiers: NSEvent.ModifierFlags
         let hasMarkedText: Bool
         let searchSelectionLength: Int
@@ -253,6 +254,7 @@ enum CommandPaletteKeyRouter {
         var selectedCanQuickReply: Bool = false
         var selectedProposal: Bool = false
         var selectedTmuxPane: Bool = false
+        var selectedReviewableTmuxPane: Bool? = nil
         var hasReviewFlags: Bool = false
         var hasMRUTarget: Bool = false
     }
@@ -346,8 +348,9 @@ enum CommandPaletteKeyRouter {
             return .copySelected
         }
 
-        // Cmd+U toggles Needs review on the selected tmux pane; Cmd+Shift+U clears all.
-        if mods == .command, chars == "u", input.selectedTmuxPane {
+        // Cmd+U toggles Needs review on a reviewable worker tmux pane; Cmd+Shift+U clears all.
+        let canToggleReview = input.selectedReviewableTmuxPane ?? input.selectedTmuxPane
+        if mods == .command, chars == "u", canToggleReview {
             return .toggleReviewFlag
         }
         if mods == [.command, .shift], chars == "u", input.hasReviewFlags {
@@ -372,12 +375,17 @@ enum CommandPaletteKeyRouter {
             return .jumpLastSession
         }
 
-        // Plain 1..9 sends an in-place reply ONLY when the query is empty, the selected
-        // row is a waiting tmux agent, and that exact numbered option has loaded.
-        if mods.isEmpty, input.query.isEmpty, input.selectedWaitingPane,
-           let s = input.charactersIgnoringModifiers, let n = Int(s), (1...9).contains(n),
-           input.loadedReplyNumbers.contains(n) {
-            return .sendReply(n)
+        // Option+1..9 sends an in-place reply when the selected row is a waiting tmux agent
+        // and that exact numbered option has loaded. Unmodified digits 1..9 always pass through
+        // to the focused search TextField so typing session numbers never sends a live reply.
+        if mods == .option, input.selectedWaitingPane {
+            let rawDigit = (input.charactersIgnoringModifiers?.isEmpty == false
+                ? input.charactersIgnoringModifiers
+                : nil) ?? input.characters
+            if let s = rawDigit, let n = Int(s), (1...9).contains(n),
+               input.loadedReplyNumbers.contains(n) {
+                return .sendReply(n)
+            }
         }
 
         return .passThrough
@@ -470,8 +478,9 @@ enum PaletteLayout {
         dualPane: Bool,
         hasEntries: Bool
     ) -> CGFloat {
+        if !hasEntries { return 120 }
         let cap = bodyCap(visibleScreenHeight: visibleScreenHeight, chrome: chrome)
-        if dualPane && hasEntries {
+        if dualPane {
             let previewFloor = min(cap, max(360, round(visibleScreenHeight * 0.44)))
             return min(max(content, previewFloor), cap)
         }
@@ -549,18 +558,28 @@ final class PaletteModel: ObservableObject {
         }
     }
 
-    // Set true ONLY just before a keyboard-driven selection change, so the list scrolls
-    // that row into view. Hover-driven changes leave it false.
+    @Published private(set) var scrollNonce = 0
+    // Retained for backward-compatible unit assertions; ScrollViewReader triggers off `scrollNonce`.
     var followScroll = false
+    private(set) var selectionMovedByUser = false
+    private(set) var hoverSuppressAnchor: CGPoint?
+    var mouseLocationProvider: () -> CGPoint = { NSEvent.mouseLocation }
+    private(set) var isDirtyWhileHidden = false
     private(set) var selectedEntryID: String?
     @Published private(set) var loadedOptionsByPane: [String: Set<Int>] = [:]
     let store: AgentStore
     let context: PaletteContextStore
+    let visibility: SurfaceVisibility
     private var cancellables: Set<AnyCancellable> = []
 
-    init(store: AgentStore, context: PaletteContextStore? = nil) {
+    init(
+        store: AgentStore,
+        context: PaletteContextStore? = nil,
+        visibility: SurfaceVisibility = SurfaceVisibility(visible: true)
+    ) {
         self.store = store
         self.context = context ?? PaletteContextStore()
+        self.visibility = visibility
         if UserDefaults.standard.object(forKey: Self.dualPaneDefaultsKey) == nil {
             self.dualPanePreferred = true
         } else {
@@ -570,6 +589,10 @@ final class PaletteModel: ObservableObject {
         store.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async {
                 guard let self else { return }
+                guard self.visibility.visible else {
+                    self.isDirtyWhileHidden = true
+                    return
+                }
                 self.syncSelection()
                 self.objectWillChange.send()
             }
@@ -578,6 +601,19 @@ final class PaletteModel: ObservableObject {
         self.context.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async {
                 guard let self else { return }
+                guard self.visibility.visible else {
+                    self.isDirtyWhileHidden = true
+                    return
+                }
+                self.syncSelection()
+                self.objectWillChange.send()
+            }
+        }.store(in: &cancellables)
+
+        self.visibility.$visible.dropFirst().sink { [weak self] isVisible in
+            guard let self, isVisible else { return }
+            if self.isDirtyWhileHidden {
+                self.isDirtyWhileHidden = false
                 self.syncSelection()
                 self.objectWillChange.send()
             }
@@ -670,11 +706,11 @@ final class PaletteModel: ObservableObject {
     /// Radar agent sections in exact MenuView order:
     /// Waiting -> Errored -> Working -> Idle (unread rows float to top of Idle and stay
     /// above any collapsed Idle tail).
-    var sections: [(status: Status, errored: Bool, needsReview: Bool, agents: [Agent], hiddenIdleCount: Int)] {
+    var sections: [(status: Status, errored: Bool, agents: [Agent], hiddenIdleCount: Int)] {
         if isCommandMode || effectiveScope == .hq { return [] }
         let q = effectiveQuery
         let raw = store.radarSections(query: "")
-        var out: [(Status, Bool, Bool, [Agent], Int)] = []
+        var out: [(Status, Bool, [Agent], Int)] = []
         for sec in raw {
             var scopedAgents = sec.agents
             switch effectiveScope {
@@ -701,11 +737,11 @@ final class PaletteModel: ObservableObject {
                 if ranked.count > visibleLimit {
                     let visible = Array(ranked.prefix(visibleLimit))
                     let hidden = ranked.count - visible.count
-                    out.append((sec.status, sec.errored, false, visible, hidden))
+                    out.append((sec.status, sec.errored, visible, hidden))
                     continue
                 }
             }
-            out.append((sec.status, sec.errored, false, ranked, 0))
+            out.append((sec.status, sec.errored, ranked, 0))
         }
         return out
     }
@@ -838,14 +874,28 @@ final class PaletteModel: ObservableObject {
         return all[selected]
     }
 
+    static func isReviewableTmuxAgent(_ a: Agent) -> Bool {
+        !a.isNative && !a.paneID.isEmpty && !a.watched && !a.isSupervisor
+    }
+
     var isSelectedWaitingTmuxAgent: Bool {
         guard case let .agent(a) = selectedEntry else { return false }
-        return !a.isNative && !a.paneID.isEmpty && a.state == .waiting
+        return !a.isNative && !a.paneID.isEmpty && !a.watched && a.state == .waiting
     }
 
     var isSelectedTmuxAgent: Bool {
         guard case let .agent(a) = selectedEntry else { return false }
         return !a.isNative && !a.paneID.isEmpty
+    }
+
+    var isSelectedQuickReplyTmuxAgent: Bool {
+        guard case let .agent(a) = selectedEntry else { return false }
+        return !a.isNative && !a.paneID.isEmpty && !a.watched
+    }
+
+    var isSelectedReviewableTmuxAgent: Bool {
+        guard case let .agent(a) = selectedEntry else { return false }
+        return Self.isReviewableTmuxAgent(a)
     }
 
     var isSelectedProposal: Bool {
@@ -854,12 +904,12 @@ final class PaletteModel: ObservableObject {
     }
 
     var activeWaitingReplyNumbers: Set<Int> {
-        guard trimmedQuery.isEmpty, case let .agent(a) = selectedEntry,
-              !a.isNative, !a.paneID.isEmpty, a.state == .waiting else { return [] }
+        guard case let .agent(a) = selectedEntry,
+              !a.isNative, !a.paneID.isEmpty, !a.watched, a.state == .waiting else { return [] }
         return loadedOptionsByPane[a.paneID] ?? []
     }
 
-    func select(_ index: Int, followScroll: Bool) {
+    func select(_ index: Int, followScroll: Bool, userInitiated: Bool = false) {
         let all = entries
         guard !all.isEmpty else {
             selected = 0
@@ -869,11 +919,31 @@ final class PaletteModel: ObservableObject {
         }
         let clamped = max(0, min(all.count - 1, index))
         self.followScroll = followScroll
+        if followScroll {
+            hoverSuppressAnchor = mouseLocationProvider()
+            scrollNonce &+= 1
+        }
+        if userInitiated {
+            selectionMovedByUser = true
+        }
         if selectedEntryID != all[clamped].id {
             quickReplyActive = false
         }
         selected = clamped
         selectedEntryID = all[clamped].id
+    }
+
+    /// Selects a row from mouse hover, ignoring stationary `.onHover(true)` callbacks fired when
+    /// keyboard scrolling moves rows underneath an unmoved pointer (`< 1pt` travel).
+    func selectByHover(_ index: Int) {
+        let currentMouse = mouseLocationProvider()
+        if let anchor = hoverSuppressAnchor {
+            if hypot(currentMouse.x - anchor.x, currentMouse.y - anchor.y) < 1.0 {
+                return
+            }
+            hoverSuppressAnchor = nil
+        }
+        select(index, followScroll: false, userInitiated: true)
     }
 
     func move(_ delta: Int) {
@@ -885,6 +955,9 @@ final class PaletteModel: ObservableObject {
             return
         }
         followScroll = true
+        selectionMovedByUser = true
+        hoverSuppressAnchor = mouseLocationProvider()
+        scrollNonce &+= 1
         quickReplyActive = false
         let next = (selected + delta + n) % n
         selected = next
@@ -901,17 +974,21 @@ final class PaletteModel: ObservableObject {
         } else {
             target = starts.last(where: { $0 < selected }) ?? starts[starts.count - 1]
         }
-        select(target, followScroll: true)
+        select(target, followScroll: true, userInitiated: true)
     }
 
     func setScope(_ newScope: PaletteScope) {
+        if isCommandMode || activePrefixScope != nil {
+            query = effectiveQuery
+        }
         scope = newScope
         quickReplyActive = false
-        followScroll = true
+        selectionMovedByUser = true
         if newScope == .all && trimmedQuery.isEmpty {
             selectSmartInitial()
+            selectionMovedByUser = true
         } else {
-            select(0, followScroll: true)
+            select(0, followScroll: true, userInitiated: true)
         }
     }
 
@@ -930,22 +1007,24 @@ final class PaletteModel: ObservableObject {
         }
 
         let targetIdx: Int =
-            all.firstIndex { if case let .agent(a) = $0 { return !a.isSupervisor && !a.isNative && a.state == .waiting }; return false }
+            all.firstIndex { if case let .agent(a) = $0 { return !a.isSupervisor && !a.isNative && !a.watched && a.state == .waiting }; return false }
             ?? all.firstIndex { if case .hqMatter = $0 { return true }; return false }
-            ?? all.firstIndex { if case let .agent(a) = $0 { return !a.isSupervisor && !a.isNative && a.errored }; return false }
-            ?? all.firstIndex { if case let .agent(a) = $0 { return !a.isSupervisor && !a.isNative && a.needsReview }; return false }
+            ?? all.firstIndex { if case let .agent(a) = $0 { return !a.isSupervisor && !a.isNative && !a.watched && a.errored }; return false }
+            ?? all.firstIndex { if case let .agent(a) = $0 { return !a.isSupervisor && !a.isNative && !a.watched && a.needsReview }; return false }
             ?? all.firstIndex { if case .hqProposal = $0 { return true }; return false }
-            ?? all.firstIndex { if case let .agent(a) = $0 { return !a.isSupervisor && !a.isNative && a.state == .working }; return false }
+            ?? all.firstIndex { if case let .agent(a) = $0 { return !a.isSupervisor && !a.isNative && !a.watched && a.state == .working }; return false }
             ?? all.firstIndex { if case let .agent(a) = $0 { return a.isSupervisor }; return false }
             ?? 0
 
         followScroll = true
+        hoverSuppressAnchor = mouseLocationProvider()
+        scrollNonce &+= 1
         selected = targetIdx
         selectedEntryID = all[targetIdx].id
     }
 
     func toggleQuickReply() {
-        guard isSelectedTmuxAgent else {
+        guard isSelectedQuickReplyTmuxAgent else {
             quickReplyActive = false
             return
         }
@@ -986,13 +1065,13 @@ final class PaletteModel: ObservableObject {
 
     func onQueryChanged() {
         quickReplyActive = false
-        followScroll = true
+        if !trimmedQuery.isEmpty {
+            selectionMovedByUser = true
+        }
         if trimmedQuery.isEmpty && scope == .all {
             selectSmartInitial()
         } else {
-            let all = entries
-            selected = 0
-            selectedEntryID = all.first?.id
+            select(0, followScroll: true)
         }
     }
 
@@ -1002,6 +1081,7 @@ final class PaletteModel: ObservableObject {
     }
 
     func reset() {
+        isDirtyWhileHidden = false
         query = ""
         scope = .all
         idleExpanded = false
@@ -1010,6 +1090,7 @@ final class PaletteModel: ObservableObject {
         loadedOptionsByPane.removeAll()
         copyToast = nil
         selectSmartInitial()
+        selectionMovedByUser = false
         focusNonce &+= 1
     }
 }
@@ -1040,8 +1121,10 @@ final class CommandPaletteController {
     private var jumpPaneID: ((String) -> Void)?
     private var toggleReview: ((Agent) -> Void)?
     private var clearAllReview: (() -> Void)?
+    private var unwatch: ((Agent) -> Void)?
 
-    private var currentVisibleFrame: CGRect = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+    private var currentVisibleFrame: CGRect = NSScreen.main.map(ScreenshotLayout.safeVisibleFrame(for:))
+        ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
     private var currentL10n: L10n = .shared
 
     func toggle(
@@ -1053,10 +1136,11 @@ final class CommandPaletteController {
         onSendText: @escaping (Agent, String) -> Void = { _, _ in },
         onCommand: @escaping (PaletteCommandID) -> Void = { _ in },
         onOpenHQMatter: @escaping (HQMatter) -> Void = { _ in },
-        onOpenHQWorkspace: @escaping () -> Void = {},
+        onOpenHQWorkspace: (() -> Void)? = nil,
         onJumpPaneID: @escaping (String) -> Void = { _ in },
         onToggleReview: @escaping (Agent) -> Void = { _ in },
-        onClearAllReview: @escaping () -> Void = {}
+        onClearAllReview: @escaping () -> Void = {},
+        onUnwatch: ((Agent) -> Void)? = nil
     ) {
         self.jump = onJump
         self.secondary = onSecondary ?? onJump
@@ -1068,19 +1152,22 @@ final class CommandPaletteController {
         self.jumpPaneID = onJumpPaneID
         self.toggleReview = onToggleReview
         self.clearAllReview = onClearAllReview
+        self.unwatch = onUnwatch
         self.currentL10n = l10n
 
-        if panel == nil { build(store: store, l10n: l10n) }
-        guard let panel = panel else { return }
-        if panel.isVisible { hide(); return }
+        if let panel, panel.isVisible { hide(); return }
 
         let target = resolveTargetScreen()
-        currentVisibleFrame = target?.visibleFrame ?? currentVisibleFrame
+        if let target {
+            currentVisibleFrame = ScreenshotLayout.safeVisibleFrame(for: target)
+        }
+        if panel == nil { build(store: store, l10n: l10n) }
+        guard let panel = panel else { return }
 
-        store.refresh()
-        contextStore.refresh()
-        model?.reset()
         visibility.setVisible(true)
+        store.refresh()
+        contextStore.startVisiblePolling()
+        model?.reset()
         sizeAndPlaceInitial(panel, visibleFrame: currentVisibleFrame)
         installMonitor()
         NSApp.activate(ignoringOtherApps: true)
@@ -1093,7 +1180,9 @@ final class CommandPaletteController {
 
     private func resolveTargetScreen() -> NSScreen? {
         let screens = NSScreen.screens
-        let boxes = screens.map { PaletteLayout.ScreenBox(frame: $0.frame, visibleFrame: $0.visibleFrame) }
+        let boxes = screens.map {
+            PaletteLayout.ScreenBox(frame: $0.frame, visibleFrame: ScreenshotLayout.safeVisibleFrame(for: $0))
+        }
         let mainIdx = NSScreen.main.flatMap { main in screens.firstIndex(where: { $0 == main }) }
         guard let idx = PaletteLayout.targetScreenIndex(
             mouseLocation: NSEvent.mouseLocation, screens: boxes, mainIndex: mainIdx) else {
@@ -1102,9 +1191,18 @@ final class CommandPaletteController {
         return screens[idx]
     }
 
+    private var activeVisibleFrame: CGRect {
+        if let panel, panel.isVisible, let screen = panel.screen {
+            let safe = ScreenshotLayout.safeVisibleFrame(for: screen)
+            currentVisibleFrame = safe
+            return safe
+        }
+        return currentVisibleFrame
+    }
+
     private var currentPanelWidth: CGFloat {
         PaletteLayout.panelWidth(
-            visibleFrameWidth: currentVisibleFrame.width,
+            visibleFrameWidth: activeVisibleFrame.width,
             dualPanePreferred: model?.dualPanePreferred ?? true)
     }
 
@@ -1112,7 +1210,10 @@ final class CommandPaletteController {
         guard let host = panel.contentViewController else { return }
         host.view.layoutSubtreeIfNeeded()
         var s = host.view.fittingSize
-        s.width = currentPanelWidth
+        s.width = PaletteLayout.panelWidth(
+            visibleFrameWidth: visibleFrame.width,
+            dualPanePreferred: model?.dualPanePreferred ?? true
+        )
         let maxH = PaletteLayout.maxPanelHeight(visibleScreenHeight: visibleFrame.height)
         if s.height < 180 { s.height = min(460, maxH) }
         s.height = min(s.height, maxH)
@@ -1122,30 +1223,36 @@ final class CommandPaletteController {
 
     private func updateAnchoredSize(width: CGFloat, height: CGFloat) {
         guard let panel = panel, panel.isVisible, height >= 80 else { return }
-        let maxH = PaletteLayout.maxPanelHeight(visibleScreenHeight: currentVisibleFrame.height)
+        let vf = panel.screen.map(ScreenshotLayout.safeVisibleFrame(for:)) ?? currentVisibleFrame
+        currentVisibleFrame = vf
+        let maxH = PaletteLayout.maxPanelHeight(visibleScreenHeight: vf.height)
         let newSize = NSSize(width: round(width), height: min(round(height), maxH))
         guard abs(panel.frame.height - newSize.height) >= 1 || abs(panel.frame.width - newSize.width) >= 1 else { return }
         let next = PaletteLayout.anchoredFrame(
-            current: panel.frame, newSize: newSize, visibleFrame: currentVisibleFrame)
+            current: panel.frame, newSize: newSize, visibleFrame: vf)
         panel.setFrame(next, display: true)
     }
 
     private func build(store: AgentStore, l10n: L10n) {
-        let model = PaletteModel(store: store, context: contextStore)
+        let model = PaletteModel(store: store, context: contextStore, visibility: visibility)
         self.model = model
         let view = CommandPaletteView(
             model: model,
             context: contextStore,
             l10n: l10n,
             visibility: visibility,
-            visibleScreenFrame: { [weak self] in self?.currentVisibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900) },
+            visibleScreenFrame: { [weak self] in self?.activeVisibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900) },
             onJump: { [weak self] a in self?.activatePrimary(.agent(a)) },
             onSecondary: { [weak self] a in self?.activateSecondary(.agent(a)) },
-            onSend: { [weak self] a, n in self?.send?(a, n); self?.hide() },
+            onSend: { [weak self] a, n in
+                self?.mru.record(a.id)
+                self?.send?(a, n)
+                self?.hide()
+            },
             onSendText: { [weak self] a, text in self?.deliverQuickReply(a, text: text) },
             onCommand: { [weak self] cmd in self?.activatePrimary(.command(cmd)) },
             onOpenHQMatter: { [weak self] m in self?.hide(); self?.openHQMatter?(m) },
-            onOpenHQWorkspace: { [weak self] in self?.hide(); self?.openHQWorkspace?() },
+            onOpenHQWorkspace: { [weak self] in self?.hide(); self?.showHQProposalOverview() },
             onJumpPaneID: { [weak self] pane in self?.hide(); self?.jumpPaneID?(pane) },
             onActProposal: { [weak self] prop, action in
                 guard let self else { return }
@@ -1153,6 +1260,7 @@ final class CommandPaletteController {
             },
             onToggleReview: { [weak self] a in self?.performToggleReview(a) },
             onClearAllReview: { [weak self] in self?.performClearAllReview() },
+            onUnwatch: { [weak self] a in self?.performUnwatch(a) },
             onSizeChange: { [weak self] w, h in self?.updateAnchoredSize(width: w, height: h) })
         let initW = PaletteLayout.panelWidth(visibleFrameWidth: currentVisibleFrame.width, dualPanePreferred: model.dualPanePreferred)
         let panel = KeyablePanel(
@@ -1186,7 +1294,7 @@ final class CommandPaletteController {
             openHQMatter?(item.matter)
         case .hqProposal:
             hide()
-            openHQWorkspace?()
+            showHQProposalOverview()
         case let .command(c):
             hide()
             runCommand?(c.id)
@@ -1209,10 +1317,21 @@ final class CommandPaletteController {
             }
         case .hqProposal:
             hide()
-            openHQWorkspace?()
+            showHQProposalOverview()
         case let .command(c):
             hide()
             runCommand?(c.id)
+        }
+    }
+
+    private func showHQProposalOverview() {
+        if let openHQWorkspace {
+            openHQWorkspace()
+        } else {
+            let l10n = currentL10n
+            Task { @MainActor in
+                HQWorkspaceController.shared.show(l10n: l10n, selection: .overview)
+            }
         }
     }
 
@@ -1227,7 +1346,7 @@ final class CommandPaletteController {
     }
 
     private func performToggleReview(_ agent: Agent) {
-        guard !agent.isNative, !agent.paneID.isEmpty else { return }
+        guard PaletteModel.isReviewableTmuxAgent(agent) else { return }
         toggleReview?(agent)
         showToast(agent.needsReview
             ? currentL10n.tr("Cleared review flag", "已清除待回看")
@@ -1239,10 +1358,28 @@ final class CommandPaletteController {
         showToast(currentL10n.tr("Cleared all review flags", "已清空全部待回看"))
     }
 
+    private func performUnwatch(_ agent: Agent) {
+        guard agent.watched, !agent.paneID.isEmpty else { return }
+        if let unwatch {
+            unwatch(agent)
+        } else {
+            GtmuxCLI.spawn(["panes", "unwatch", agent.paneID])
+            let store = model?.store
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                store?.refresh()
+            }
+        }
+        showToast(currentL10n.tr("Stopped watching \(agent.paneID)", "已取消关注 \(agent.paneID)"))
+    }
+
     private func jumpLastSession() {
         guard let model = model else { return }
         let currentSelectedAgentID = model.selectedEntry?.agent?.id
-        guard let target = mru.target(excluding: currentSelectedAgentID, among: model.store.agents) else {
+        guard let target = mru.targetForPalette(
+            selectedAgentID: currentSelectedAgentID,
+            selectionMovedByUser: model.selectionMovedByUser,
+            among: model.store.agents
+        ) else {
             return
         }
         activatePrimary(.agent(target))
@@ -1267,7 +1404,7 @@ final class CommandPaletteController {
     private func hide() {
         toastResetWork?.cancel()
         toastResetWork = nil
-        contextStore.clearToast()
+        contextStore.cancel()
         model?.quickReplyActive = false
         visibility.setVisible(false)
         guard let panel = panel, panel.isVisible else { return }
@@ -1288,11 +1425,16 @@ final class CommandPaletteController {
             let hasMarked = editor?.hasMarkedText() ?? false
             let selectionLen = editor?.selectedRange().length ?? 0
             let all = model.entries
-            let mruTarget = self.mru.target(excluding: model.selectedEntry?.agent?.id, among: model.store.agents)
+            let mruTarget = self.mru.targetForPalette(
+                selectedAgentID: model.selectedEntry?.agent?.id,
+                selectionMovedByUser: model.selectionMovedByUser,
+                among: model.store.agents
+            )
 
             let input = CommandPaletteKeyRouter.KeyInput(
                 keyCode: event.keyCode,
                 charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                characters: event.characters,
                 modifiers: event.modifierFlags,
                 hasMarkedText: hasMarked,
                 searchSelectionLength: selectionLen,
@@ -1302,9 +1444,10 @@ final class CommandPaletteController {
                 loadedReplyNumbers: model.activeWaitingReplyNumbers,
                 scope: model.scope,
                 quickReplyActive: model.quickReplyActive,
-                selectedCanQuickReply: model.isSelectedTmuxAgent,
+                selectedCanQuickReply: model.isSelectedQuickReplyTmuxAgent,
                 selectedProposal: model.isSelectedProposal,
                 selectedTmuxPane: model.isSelectedTmuxAgent,
+                selectedReviewableTmuxPane: model.isSelectedReviewableTmuxAgent,
                 hasReviewFlags: model.needsReviewCount > 0,
                 hasMRUTarget: mruTarget != nil
             )
@@ -1372,8 +1515,8 @@ final class CommandPaletteController {
                 }
                 return nil
             case .toggleQuickReply:
-                if model.isSelectedTmuxAgent {
-                    if !model.dualPanePreferred && PaletteLayout.canShowDualPane(visibleFrameWidth: self.currentVisibleFrame.width) {
+                if model.isSelectedQuickReplyTmuxAgent {
+                    if !model.dualPanePreferred && PaletteLayout.canShowDualPane(visibleFrameWidth: self.activeVisibleFrame.width) {
                         model.dualPanePreferred = true
                     }
                     model.toggleQuickReply()
@@ -1421,6 +1564,7 @@ struct CommandPaletteView: View {
     var onActProposal: (HQProposal, String) -> Void = { _, _ in }
     var onToggleReview: (Agent) -> Void = { _ in }
     var onClearAllReview: () -> Void = {}
+    var onUnwatch: (Agent) -> Void = { _ in }
     var onSizeChange: (CGFloat, CGFloat) -> Void = { _, _ in }
 
     @Environment(\.colorScheme) private var scheme
@@ -1435,7 +1579,7 @@ struct CommandPaletteView: View {
         context: PaletteContextStore? = nil,
         l10n: L10n,
         visibility: SurfaceVisibility = .inactive,
-        visibleScreenFrame: @escaping () -> CGRect = { NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900) },
+        visibleScreenFrame: @escaping () -> CGRect = { NSScreen.main.map(ScreenshotLayout.safeVisibleFrame(for:)) ?? CGRect(x: 0, y: 0, width: 1440, height: 900) },
         onJump: @escaping (Agent) -> Void,
         onSecondary: @escaping (Agent) -> Void = { _ in },
         onSend: @escaping (Agent, Int) -> Void = { _, _ in },
@@ -1447,6 +1591,7 @@ struct CommandPaletteView: View {
         onActProposal: @escaping (HQProposal, String) -> Void = { _, _ in },
         onToggleReview: @escaping (Agent) -> Void = { _ in },
         onClearAllReview: @escaping () -> Void = {},
+        onUnwatch: @escaping (Agent) -> Void = { _ in },
         onSizeChange: @escaping (CGFloat, CGFloat) -> Void = { _, _ in }
     ) {
         self.model = model
@@ -1465,6 +1610,7 @@ struct CommandPaletteView: View {
         self.onActProposal = onActProposal
         self.onToggleReview = onToggleReview
         self.onClearAllReview = onClearAllReview
+        self.onUnwatch = onUnwatch
         self.onSizeChange = onSizeChange
     }
 
@@ -1519,8 +1665,11 @@ struct CommandPaletteView: View {
                 .stroke(PaletteLayout.borderColor(for: scheme), lineWidth: 0.75)
         )
         .environment(\.surfaceVisibility, visibility)
-        .onAppear { searchFocused = true }
+        .onAppear { searchFocused = !model.quickReplyActive }
         .onChange(of: model.focusNonce) { _, _ in searchFocused = true }
+        .onChange(of: model.quickReplyActive) { _, active in
+            if active { searchFocused = false }
+        }
     }
 
     private var computedBodyHeight: CGFloat {
@@ -1639,9 +1788,6 @@ struct CommandPaletteView: View {
                 let active = !model.isCommandMode && model.effectiveScope == sc
                 let count = scopeCount(sc)
                 Button {
-                    if model.activePrefixScope != nil || model.isCommandMode {
-                        model.query = ""
-                    }
                     model.setScope(sc)
                     searchFocused = true
                 } label: {
@@ -1736,6 +1882,7 @@ struct CommandPaletteView: View {
                     onSendReplyOption: onSend,
                     onSendQuickReply: onSendText,
                     onToggleReview: onToggleReview,
+                    onUnwatch: onUnwatch,
                     onOpenHQMatter: onOpenHQMatter,
                     onOpenHQWorkspace: onOpenHQWorkspace,
                     onJumpPaneID: onJumpPaneID,
@@ -1789,8 +1936,8 @@ struct CommandPaletteView: View {
                                 count: count,
                                 accent: context.blockingMatters.isEmpty ? Theme.Status.working : Theme.Status.waiting
                             )
-                        case let .header(st, errored, needsReview, count, hiddenIdle):
-                            sectionHeader(st, errored: errored, needsReview: needsReview, count: count, hiddenIdle: hiddenIdle)
+                        case let .header(st, errored, count, hiddenIdle):
+                            sectionHeader(st, errored: errored, count: count, hiddenIdle: hiddenIdle)
                         case let .watchedHeader(count):
                             customHeader(title: l10n.tr("Watched", "关注"), count: count, accent: nil)
                         case let .nativeHeader(count):
@@ -1825,9 +1972,11 @@ struct CommandPaletteView: View {
                     measuredListHeight = r
                 }
             }
-            .onChange(of: model.selected) { _, s in
-                if model.followScroll, s >= 0, s < all.count {
-                    let targetID = entryRowID(all[s])
+            .onChange(of: model.scrollNonce) { _, _ in
+                let s = model.selected
+                let currentEntries = model.entries
+                if s >= 0, s < currentEntries.count {
+                    let targetID = entryRowID(currentEntries[s])
                     proxy.scrollTo(targetID, anchor: .center)
                 }
                 model.followScroll = false
@@ -1853,7 +2002,7 @@ struct CommandPaletteView: View {
     enum Item: Identifiable {
         case hqHeader
         case hqAttentionHeader(Int)
-        case header(Status, Bool, Bool, Int, Int) // status, errored, needsReview, totalCount, hiddenIdleCount
+        case header(Status, Bool, Int, Int) // status, errored, totalCount, hiddenIdleCount
         case watchedHeader(Int)
         case nativeHeader(Int)
         case externalHeader(Int)
@@ -1867,10 +2016,9 @@ struct CommandPaletteView: View {
             switch self {
             case .hqHeader: return "hhq"
             case .hqAttentionHeader: return "hhq-attention"
-            // Preserve exact "h<status>-<errored>" format for non-review headers (asserted by UICopyPolishTests)
-            // while giving Needs review its own distinct identity.
-            case let .header(s, errored, needsReview, _, _):
-                return needsReview ? "hreview" : "h\(s.rawValue)-\(errored)"
+            // Preserve exact "h<status>-<errored>" format (asserted by UICopyPolishTests).
+            case let .header(s, errored, _, _):
+                return "h\(s.rawValue)-\(errored)"
             case .watchedHeader: return "hwatched"
             case .nativeHeader: return "hnative"
             case .externalHeader: return "hexternal"
@@ -1918,7 +2066,7 @@ struct CommandPaletteView: View {
 
         for s in model.sections {
             let total = s.agents.count + s.hiddenIdleCount
-            out.append(.header(s.status, s.errored, s.needsReview, total, s.hiddenIdleCount))
+            out.append(.header(s.status, s.errored, total, s.hiddenIdleCount))
             for a in s.agents {
                 out.append(.agent(a, idx))
                 idx += 1
@@ -1966,12 +2114,12 @@ struct CommandPaletteView: View {
 
     // MARK: - Section headers
 
-    private func sectionHeader(_ st: Status, errored: Bool, needsReview: Bool, count: Int, hiddenIdle: Int) -> some View {
+    private func sectionHeader(_ st: Status, errored: Bool, count: Int, hiddenIdle: Int) -> some View {
         let accent: Color? = errored
             ? Theme.Status.errored
-            : (st == .waiting ? Theme.Status.waiting : (needsReview ? Theme.Status.working : nil))
+            : (st == .waiting ? Theme.Status.waiting : nil)
         return HStack(spacing: 6) {
-            Text(sectionTitle(st, errored: errored, needsReview: needsReview).uppercased())
+            Text(sectionTitle(st, errored: errored).uppercased())
                 .font(.system(size: 10.5, weight: .bold))
                 .kerning(0.6)
                 .foregroundStyle(accent ?? p.fg3)
@@ -2013,9 +2161,8 @@ struct CommandPaletteView: View {
         .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 4)
     }
 
-    func sectionTitle(_ st: Status, errored: Bool = false, needsReview: Bool = false) -> String {
+    func sectionTitle(_ st: Status, errored: Bool = false) -> String {
         if errored { return l10n.tr("errored", "出错") }
-        if needsReview { return l10n.tr("Needs review", "待回看") }
         switch st {
         case .waiting: return l10n.tr("Needs you", "需要你")
         case .working: return l10n.tr("Working", "运行中")
@@ -2110,7 +2257,7 @@ struct CommandPaletteView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         )
-        .onHover { if $0 { model.select(i, followScroll: false) } }
+        .onHover { if $0 { model.selectByHover(i) } }
     }
 
     private func hqMatterRow(_ item: PaletteHQMatterItem, _ i: Int) -> some View {
@@ -2160,7 +2307,7 @@ struct CommandPaletteView: View {
         )
         .contentShape(Rectangle())
         .onTapGesture { onOpenHQMatter(item.matter) }
-        .onHover { if $0 { model.select(i, followScroll: false) } }
+        .onHover { if $0 { model.selectByHover(i) } }
     }
 
     private func hqProposalRow(_ prop: HQProposal, _ i: Int) -> some View {
@@ -2205,7 +2352,7 @@ struct CommandPaletteView: View {
         )
         .contentShape(Rectangle())
         .onTapGesture { onOpenHQWorkspace() }
-        .onHover { if $0 { model.select(i, followScroll: false) } }
+        .onHover { if $0 { model.selectByHover(i) } }
     }
 
     @ViewBuilder private func rowAvatar(_ a: Agent) -> some View {
@@ -2358,7 +2505,7 @@ struct CommandPaletteView: View {
         )
         .contentShape(Rectangle())
         .onTapGesture { onCommand(cmd) }
-        .onHover { if $0 { model.select(i, followScroll: false) } }
+        .onHover { if $0 { model.selectByHover(i) } }
     }
 
     // MARK: - Small chrome helpers
@@ -2425,15 +2572,18 @@ struct CommandPaletteView: View {
                 kbd("⏎ " + primaryHintWord)
                 if !model.activeWaitingReplyNumbers.isEmpty {
                     let maxN = model.activeWaitingReplyNumbers.max() ?? 1
-                    kbd("1-\(maxN) " + l10n.tr("reply", "回应"))
+                    let rangeLabel = maxN > 1 ? "⌥1–\(maxN)" : "⌥1"
+                    kbd("\(rangeLabel) " + l10n.tr("reply", "回应"))
                 } else if model.isSelectedProposal {
                     kbd("⌘Y " + l10n.tr("approve", "批准"))
                     kbd("⌘D " + l10n.tr("dismiss", "忽略"))
                 } else if let entry = model.selectedEntry, entry.supportsSecondary {
                     kbd("⌘⏎ " + secondaryHintLabel(for: entry))
                 }
-                if model.isSelectedTmuxAgent {
+                if model.isSelectedQuickReplyTmuxAgent {
                     kbd("⌘R " + l10n.tr("quick reply", "快回"))
+                }
+                if model.isSelectedReviewableTmuxAgent {
                     kbd("⌘U " + l10n.tr("review", "待回看"))
                 }
                 kbd("⌘L " + l10n.tr("last", "上个"))

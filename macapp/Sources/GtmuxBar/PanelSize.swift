@@ -48,6 +48,13 @@ final class PanelSize: ObservableObject {
     /// The panel's own measured height. The host clamps it to the screen budget before
     /// handing it to the popover; PanelMetrics owns that arithmetic.
     @Published var height: CGFloat = 0
+    /// Usable visibleFrame height of the display whose status-bar button opened the popover.
+    @Published var targetVisibleHeight: CGFloat? = nil
+
+    var effectiveVisibleHeight: CGFloat {
+        if let h = targetVisibleHeight, h > 0 { return h }
+        return PanelMetrics.visibleHeight
+    }
 }
 
 /// PanelMetrics is the popover's height arithmetic, kept pure so it can be tested without

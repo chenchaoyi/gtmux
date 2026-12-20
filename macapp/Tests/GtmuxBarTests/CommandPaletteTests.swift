@@ -92,30 +92,127 @@ import XCTest
             entryCount: 2, selectedWaitingPane: false, loadedReplyNumbers: [])
         XCTAssertEqual(CommandPaletteKeyRouter.route(cmdCWithSel), .passThrough)
 
-        // Plain digits 1..9 send reply ONLY when query is empty, row is waiting, AND option is loaded.
-        let replyLoaded = CommandPaletteKeyRouter.KeyInput(
+        // Unmodified digits 1..9 always pass through to search; Option+1..9 sends loaded waiting replies.
+        let bareDigitOnWaiting = CommandPaletteKeyRouter.KeyInput(
             keyCode: 18, charactersIgnoringModifiers: "1", modifiers: [],
+            hasMarkedText: false, searchSelectionLength: 0, query: "",
+            entryCount: 2, selectedWaitingPane: true, loadedReplyNumbers: [1, 2])
+        XCTAssertEqual(CommandPaletteKeyRouter.route(bareDigitOnWaiting), .passThrough)
+
+        let replyLoaded = CommandPaletteKeyRouter.KeyInput(
+            keyCode: 18, charactersIgnoringModifiers: "1", characters: "¡", modifiers: [.option],
             hasMarkedText: false, searchSelectionLength: 0, query: "",
             entryCount: 2, selectedWaitingPane: true, loadedReplyNumbers: [1, 2])
         XCTAssertEqual(CommandPaletteKeyRouter.route(replyLoaded), .sendReply(1))
 
         let replyNotLoaded = CommandPaletteKeyRouter.KeyInput(
-            keyCode: 20, charactersIgnoringModifiers: "3", modifiers: [],
+            keyCode: 20, charactersIgnoringModifiers: "3", modifiers: [.option],
             hasMarkedText: false, searchSelectionLength: 0, query: "",
             entryCount: 2, selectedWaitingPane: true, loadedReplyNumbers: [1, 2])
         XCTAssertEqual(CommandPaletteKeyRouter.route(replyNotLoaded), .passThrough)
 
         let replyEmptyLoaded = CommandPaletteKeyRouter.KeyInput(
-            keyCode: 18, charactersIgnoringModifiers: "1", modifiers: [],
+            keyCode: 18, charactersIgnoringModifiers: "1", modifiers: [.option],
             hasMarkedText: false, searchSelectionLength: 0, query: "",
             entryCount: 2, selectedWaitingPane: true, loadedReplyNumbers: [])
         XCTAssertEqual(CommandPaletteKeyRouter.route(replyEmptyLoaded), .passThrough)
+    }
 
-        let replyWithQuery = CommandPaletteKeyRouter.KeyInput(
-            keyCode: 18, charactersIgnoringModifiers: "1", modifiers: [],
-            hasMarkedText: false, searchSelectionLength: 0, query: "%",
-            entryCount: 2, selectedWaitingPane: true, loadedReplyNumbers: [1, 2])
-        XCTAssertEqual(CommandPaletteKeyRouter.route(replyWithQuery), .passThrough)
+    // SAM-001
+    func testSAM001_BareDigitsTypeIntoSearchWhileOptionDigitsDispatchWaitingReply() throws {
+        let original = L10n.shared.mode
+        defer { L10n.shared.mode = original }
+
+        let waiting = try decodeAgent(#"{"pane_id":"%1","session":"api-1","agent":"Claude Code","status":"waiting","task":"Approve deploy"}"#)
+        let session2 = try decodeAgent(#"{"pane_id":"%2","session":"worker-2","agent":"Codex","status":"working","task":"worker-2"}"#)
+        let store = AgentStore(readPoll: { _ in nil })
+        store.setAgentsForTesting([waiting, session2])
+
+        let model = PaletteModel(store: store)
+        model.reset()
+        // Smart focus lands on the waiting pane and preview loads options 1..3.
+        XCTAssertEqual(model.selectedEntry?.agent?.paneID, "%1")
+        model.recordOptions(
+            [ReplyOption(n: 1, label: "Yes"), ReplyOption(n: 2, label: "No"), ReplyOption(n: 3, label: "Ask")],
+            for: "%1"
+        )
+        XCTAssertEqual(model.activeWaitingReplyNumbers, [1, 2, 3])
+
+        // 1. Every bare digit 1..9 MUST pass through to the focused search TextField (never sending a reply).
+        for digit in 1...9 {
+            let bare = CommandPaletteKeyRouter.KeyInput(
+                keyCode: UInt16(17 + digit),
+                charactersIgnoringModifiers: "\(digit)",
+                characters: "\(digit)",
+                modifiers: [],
+                hasMarkedText: false,
+                searchSelectionLength: 0,
+                query: model.query,
+                entryCount: model.entries.count,
+                selectedWaitingPane: model.isSelectedWaitingTmuxAgent,
+                loadedReplyNumbers: model.activeWaitingReplyNumbers
+            )
+            XCTAssertEqual(CommandPaletteKeyRouter.route(bare), .passThrough, "Bare digit \(digit) must type into search")
+        }
+
+        // 2. Option+1..9 dispatches .sendReply(n), reading charactersIgnoringModifiers ("2" vs US-layout "™")
+        //    and falling back to characters when charactersIgnoringModifiers is nil in synthetic tests.
+        let opt2MacUS = CommandPaletteKeyRouter.KeyInput(
+            keyCode: 19,
+            charactersIgnoringModifiers: "2",
+            characters: "™",
+            modifiers: [.option],
+            hasMarkedText: false,
+            searchSelectionLength: 0,
+            query: "",
+            entryCount: model.entries.count,
+            selectedWaitingPane: model.isSelectedWaitingTmuxAgent,
+            loadedReplyNumbers: model.activeWaitingReplyNumbers
+        )
+        XCTAssertEqual(CommandPaletteKeyRouter.route(opt2MacUS), .sendReply(2))
+
+        let opt3Fallback = CommandPaletteKeyRouter.KeyInput(
+            keyCode: 20,
+            charactersIgnoringModifiers: nil,
+            characters: "3",
+            modifiers: [.option],
+            hasMarkedText: false,
+            searchSelectionLength: 0,
+            query: "api",
+            entryCount: model.entries.count,
+            selectedWaitingPane: model.isSelectedWaitingTmuxAgent,
+            loadedReplyNumbers: model.activeWaitingReplyNumbers
+        )
+        XCTAssertEqual(CommandPaletteKeyRouter.route(opt3Fallback), .sendReply(3))
+
+        // 3. Unloaded option numbers, extra modifiers (Cmd+Option+2, Shift+Option+2), non-waiting rows, and quick-reply mode pass through.
+        let opt4Unloaded = CommandPaletteKeyRouter.KeyInput(
+            keyCode: 21, charactersIgnoringModifiers: "4", characters: "¢", modifiers: [.option],
+            hasMarkedText: false, searchSelectionLength: 0, query: "",
+            entryCount: 2, selectedWaitingPane: true, loadedReplyNumbers: [1, 2, 3]
+        )
+        XCTAssertEqual(CommandPaletteKeyRouter.route(opt4Unloaded), .passThrough)
+
+        let cmdOpt2 = CommandPaletteKeyRouter.KeyInput(
+            keyCode: 19, charactersIgnoringModifiers: "2", characters: "™", modifiers: [.command, .option],
+            hasMarkedText: false, searchSelectionLength: 0, query: "",
+            entryCount: 2, selectedWaitingPane: true, loadedReplyNumbers: [1, 2, 3]
+        )
+        XCTAssertEqual(CommandPaletteKeyRouter.route(cmdOpt2), .passThrough)
+
+        let opt2InQuickReply = CommandPaletteKeyRouter.KeyInput(
+            keyCode: 19, charactersIgnoringModifiers: "2", characters: "™", modifiers: [.option],
+            hasMarkedText: false, searchSelectionLength: 0, query: "",
+            entryCount: 2, selectedWaitingPane: true, loadedReplyNumbers: [1, 2, 3],
+            quickReplyActive: true
+        )
+        XCTAssertEqual(CommandPaletteKeyRouter.route(opt2InQuickReply), .passThrough)
+
+        // 4. WaitingReplyView Command Deck hint advertises ⌥1–9 in both languages.
+        L10n.shared.mode = .en
+        XCTAssertTrue(WaitingReplyView.hintText(l10n: .shared, showCollapseHint: false).contains("⌥1–9"))
+        L10n.shared.mode = .zh
+        XCTAssertTrue(WaitingReplyView.hintText(l10n: .shared, showCollapseHint: false).contains("⌥1–9"))
     }
 
     // MCP-002

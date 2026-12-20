@@ -192,19 +192,45 @@ enum ScreenshotSender {
         pastedPrefixes.contains { evidence.hasPrefix($0) }
     }
 
-    /// Re-reads the agents, then sends, off the main thread; reports on the main queue.
+    static let preflightTimeout: TimeInterval = 4
+    static let dispatchTimeout: TimeInterval = 15
+
+    /// Re-reads the agents with a bounded 4s timeout, then sends with a bounded 15s timeout,
+    /// off the main thread; reports on the main queue so a hung CLI can never lock the editor.
     static func send(pane: String, session: String, note: String, png: URL,
                      completion: @escaping (ScreenshotSendResult) -> Void) {
+        sendBounded(
+            pane: pane,
+            session: session,
+            note: note,
+            png: png,
+            readAgents: { GtmuxCLI.capturePoll(["agents", "--json", "--pane", $0], timeout: preflightTimeout) },
+            runDispatch: { args, stdinData in
+                GtmuxCLI.captureBounded(args, timeout: dispatchTimeout, stdin: stdinData)
+            },
+            completion: completion
+        )
+    }
+
+    static func sendBounded(
+        pane: String,
+        session: String,
+        note: String,
+        png: URL,
+        readAgents: @escaping @Sendable (String) -> Data?,
+        runDispatch: @escaping @Sendable ([String], Data) -> (status: Int32, stdout: String, stderr: String),
+        completion: @escaping (ScreenshotSendResult) -> Void
+    ) {
         DispatchQueue.global(qos: .userInitiated).async {
             // A failed read is not "the pane is gone": say what actually happened.
-            let agents = GtmuxCLI.capture(["agents", "--json", "--pane", pane]).flatMap { try? JSONDecoder().decode([Agent].self, from: $0) }
+            let agents = readAgents(pane).flatMap { try? JSONDecoder().decode([Agent].self, from: $0) }
             let result: ScreenshotSendResult
             let stage: String
             if let refused = preflight(target: pane, session: session, agents: agents) {
                 result = refused
                 stage = "preflight"
             } else {
-                let r = GtmuxCLI.captureFull(arguments(pane: pane, png: png.path), stdin: note)
+                let r = runDispatch(arguments(pane: pane, png: png.path), Data((note + "\n").utf8))
                 result = interpret(status: r.status, stdout: r.stdout, stderr: r.stderr)
                 stage = "dispatch"
             }

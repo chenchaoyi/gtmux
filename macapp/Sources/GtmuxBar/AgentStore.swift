@@ -532,15 +532,18 @@ final class AgentStore: ObservableObject {
             // Finished (idle): most-recently-finished first (its `since` is frozen at
             // last activity, so order stays stable). Other sections: by name.
             let rows = st == .idle
-                ? group.sorted { $0.since > $1.since }
-                : group.sorted { $0.primary.localizedCaseInsensitiveCompare($1.primary) == .orderedAscending }
+                ? group.sorted { l, r in l.since != r.since ? l.since > r.since : l.id < r.id }
+                : group.sorted { l, r in
+                    let cmp = l.primary.localizedCaseInsensitiveCompare(r.primary)
+                    return cmp != .orderedSame ? cmp == .orderedAscending : l.id < r.id
+                }
             if !rows.isEmpty { out.append((st, false, rows)) }
             // Right after "needs you", before "working".
             if st == .waiting {
                 let bad = agents
                     .filter { $0.errored && $0.state == .idle && !$0.isNative && !$0.isSupervisor
                         && !$0.watched && matches($0, query) }
-                    .sorted { $0.since > $1.since }
+                    .sorted { l, r in l.since != r.since ? l.since > r.since : l.id < r.id }
                 if !bad.isEmpty { out.append((.idle, true, bad)) }
             }
         }
@@ -550,7 +553,6 @@ final class AgentStore: ObservableObject {
     struct RadarSection: Equatable {
         let status: Status
         let errored: Bool
-        let needsReview: Bool
         let agents: [Agent]
         var hasUnread: Bool { agents.contains { $0.needsReview } }
     }
@@ -569,23 +571,32 @@ final class AgentStore: ObservableObject {
 
         let waiting = eligible
             .filter { $0.state.section == .waiting }
-            .sorted { $0.primary.localizedCaseInsensitiveCompare($1.primary) == .orderedAscending }
+            .sorted { l, r in
+                let cmp = l.primary.localizedCaseInsensitiveCompare(r.primary)
+                return cmp != .orderedSame ? cmp == .orderedAscending : l.id < r.id
+            }
         if !waiting.isEmpty {
-            out.append(RadarSection(status: .waiting, errored: false, needsReview: false, agents: waiting))
+            out.append(RadarSection(status: .waiting, errored: false, agents: waiting))
         }
 
         let errored = eligible
             .filter { $0.errored && $0.state == .idle }
-            .sorted { $0.since > $1.since }
+            .sorted { l, r in
+                if l.since != r.since { return l.since > r.since }
+                return l.id < r.id
+            }
         if !errored.isEmpty {
-            out.append(RadarSection(status: .idle, errored: true, needsReview: false, agents: errored))
+            out.append(RadarSection(status: .idle, errored: true, agents: errored))
         }
 
         let working = eligible
             .filter { $0.state.section == .working }
-            .sorted { $0.primary.localizedCaseInsensitiveCompare($1.primary) == .orderedAscending }
+            .sorted { l, r in
+                let cmp = l.primary.localizedCaseInsensitiveCompare(r.primary)
+                return cmp != .orderedSame ? cmp == .orderedAscending : l.id < r.id
+            }
         if !working.isEmpty {
-            out.append(RadarSection(status: .working, errored: false, needsReview: false, agents: working))
+            out.append(RadarSection(status: .working, errored: false, agents: working))
         }
 
         let idle = eligible
@@ -597,10 +608,11 @@ final class AgentStore: ObservableObject {
                     let b = r.reviewAt ?? r.since
                     if a != b { return a > b }
                 }
-                return l.since > r.since
+                if l.since != r.since { return l.since > r.since }
+                return l.id < r.id
             }
         if !idle.isEmpty {
-            out.append(RadarSection(status: .idle, errored: false, needsReview: false, agents: idle))
+            out.append(RadarSection(status: .idle, errored: false, agents: idle))
         }
 
         return out
@@ -676,7 +688,7 @@ final class AgentStore: ObservableObject {
     /// Sense-only: no jump/reply; adoptable ones can be pulled into tmux.
     func nativeSessions(query: String, desktop: Bool = false) -> [Agent] {
         agents.filter { $0.isNative && $0.isDesktop == desktop && matches($0, query) }
-            .sorted { $0.since > $1.since }
+            .sorted { l, r in l.since != r.since ? l.since > r.since : l.id < r.id }
     }
 
     /// User-watched PLAIN panes (tiered-pane-control) — their OWN section below the
@@ -684,7 +696,10 @@ final class AgentStore: ObservableObject {
     /// competing with "which agent needs you". By loc, so the order is stable.
     func watchedPanes(query: String) -> [Agent] {
         agents.filter { $0.watched && matches($0, query) }
-            .sorted { $0.loc.localizedCaseInsensitiveCompare($1.loc) == .orderedAscending }
+            .sorted { l, r in
+                let cmp = l.loc.localizedCaseInsensitiveCompare(r.loc)
+                return cmp != .orderedSame ? cmp == .orderedAscending : l.id < r.id
+            }
     }
 
     /// Matching supervisor (HQ) session when present and matching `query`.
@@ -704,7 +719,8 @@ final class AgentStore: ObservableObject {
             .filter { !$0.isNative && !$0.paneID.isEmpty }
             .sorted { l, r in
                 if l.state.rank != r.state.rank { return l.state.rank < r.state.rank }
-                return l.primary.localizedCaseInsensitiveCompare(r.primary) == .orderedAscending
+                let cmp = l.primary.localizedCaseInsensitiveCompare(r.primary)
+                return cmp != .orderedSame ? cmp == .orderedAscending : l.id < r.id
             }
     }
 
@@ -742,8 +758,8 @@ final class AgentStore: ObservableObject {
             .filter { !$0.isEmpty }
         if normalizedSecondary.contains(where: { $0.contains(q) }) { return 40 }
 
-        let secondaryPinyin = PalettePinyinSearch.matchScore(fields: normalizedSecondary, query: q)
-        let bestPinyin = max(primaryPinyin, secondaryPinyin)
+        let combinedPinyin = PalettePinyinSearch.matchScore(fields: normalizedPrimary + normalizedSecondary, query: q)
+        let bestPinyin = max(primaryPinyin, combinedPinyin)
         if bestPinyin > 0 { return bestPinyin }
 
         let hay = (normalizedPrimary + normalizedSecondary).joined(separator: " ")

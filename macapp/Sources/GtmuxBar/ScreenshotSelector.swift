@@ -17,6 +17,27 @@ enum ScreenshotSelector {
     /// Preserve Gtmux's own visible windows (HQ, Pane Browser, menubar popover) in the frozen display.
     static let freezeExcludesOwnApp = false
 
+    /// Picks the backingScaleFactor of the display owning the largest intersection area with
+    /// `windowQuartzFrame` (breaking equal-area ties toward the higher Retina scale).
+    static func dominantBackingScaleFactor(
+        for windowQuartzFrame: CGRect,
+        displays: [(bounds: CGRect, scale: CGFloat)],
+        fallback: CGFloat
+    ) -> CGFloat {
+        var bestScale = fallback
+        var bestArea: CGFloat = 0
+        for d in displays {
+            let inter = d.bounds.intersection(windowQuartzFrame)
+            guard !inter.isNull, !inter.isEmpty else { continue }
+            let area = inter.width * inter.height
+            if area > bestArea || (area == bestArea && d.scale > bestScale) {
+                bestArea = area
+                bestScale = d.scale
+            }
+        }
+        return bestScale
+    }
+
     static func run(output: URL, completion: @escaping (CaptureOutcome) -> Void) {
         Task { @MainActor in
             let frozen: Freeze
@@ -517,19 +538,21 @@ final class SelectionSession: SelectionViewDelegate {
                 } else {
                     return report(.failed("The selected window is no longer available"))
                 }
-                let targetSize = fresh && scWindow.frame.width > 0 && scWindow.frame.height > 0
-                    ? scWindow.frame.size
-                    : info.bounds.size
-                let targetScale: CGFloat = {
-                    guard fresh else { return scale }
-                    let match = NSScreen.screens.first { screen in
-                        guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
-                            return false
-                        }
-                        return CGDisplayBounds(id).intersects(scWindow.frame)
+                let targetFrame = fresh && scWindow.frame.width > 0 && scWindow.frame.height > 0
+                    ? scWindow.frame
+                    : info.bounds
+                let targetSize = targetFrame.size
+                let screenDisplays: [(bounds: CGRect, scale: CGFloat)] = NSScreen.screens.compactMap { screen in
+                    guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
+                        return nil
                     }
-                    return match?.backingScaleFactor ?? scale
-                }()
+                    return (bounds: CGDisplayBounds(id), scale: screen.backingScaleFactor)
+                }
+                let targetScale = ScreenshotSelector.dominantBackingScaleFactor(
+                    for: targetFrame,
+                    displays: screenDisplays,
+                    fallback: scale
+                )
                 let config = ScreenshotCapture.configuration(pointSize: targetSize, scale: targetScale, window: true)
                 let image = try await SCScreenshotManager.captureImage(
                     contentFilter: SCContentFilter(desktopIndependentWindow: scWindow), configuration: config)
@@ -626,7 +649,7 @@ final class SelectionSession: SelectionViewDelegate {
             return report(.failed("Could not encode the capture"))
         }
         do {
-            try png.write(to: output, options: .atomic)
+            try ScreenshotCapture.writeTemporaryPNG(png, to: output)
             report(.image(output))
         } catch {
             report(.failed(error.localizedDescription))
@@ -786,10 +809,16 @@ final class SelectionView: NSView {
     var readoutColorHex: String? { readoutColor.isHidden ? nil : (readoutColor.string as? String) }
     private(set) var sampledColor: SampledPixelColor?
     var readoutFrame: CGRect { readoutBg.frame }
+    var loupeLayerFrame: CGRect { loupe.frame }
     var modePillText: String { (modePill.string as? String) ?? "" }
     var modePillFrame: CGRect { modePillBg.frame }
     var loupeShowsPixels: Bool { !loupe.isHidden && loupePixels.contents != nil }
     var copyColorPasteboard: NSPasteboard = .general
+    var warpCursor: (CGPoint) -> Void = { pt in
+        CGWarpMouseCursorPosition(pt)
+        CGAssociateMouseAndMouseCursorPosition(1)
+    }
+    var isKeyWindowOverrideForTesting: Bool? = nil
     private var copiedColorFeedback: String?
     private var copiedColorResetWork: DispatchWorkItem?
     /// Test hook to simulate displays with a specific notch/menu-bar inset.
@@ -1182,6 +1211,9 @@ final class SelectionView: NSView {
         } else if windowMode || captureMode == .auto || captureMode == .scroll {
             updateHoveredWindow(at: next)
         }
+        if isKeyWindowOverrideForTesting ?? (window?.isKeyWindow == true) {
+            warpCursor(CGPoint(x: display.bounds.minX + next.x, y: display.bounds.minY + next.y))
+        }
         refresh()
     }
 
@@ -1302,10 +1334,22 @@ final class SelectionView: NSView {
         guides.frame = bounds
 
         loupe.isHidden = !showLoupe
-        let frame = SelectionGeometry.loupeFrame(pointer: p, size: Self.loupeSize, in: bounds.size, topSafeInset: topSafe)
+        let frame = SelectionGeometry.loupeFrame(
+            pointer: p,
+            size: Self.loupeSize,
+            in: bounds.size,
+            topSafeInset: topSafe,
+            avoidingTopHud: activeHudFrame
+        )
         loupe.frame = frame
         if showLoupe {
-            let sample = SelectionGeometry.loupeSample(at: p, scale: display.scale, cells: Self.loupeCells)
+            let sample = SelectionGeometry.loupeSample(
+                at: p,
+                scale: display.scale,
+                cells: Self.loupeCells,
+                imageWidth: display.image.width,
+                imageHeight: display.image.height
+            )
             let img = CGRect(x: 0, y: 0, width: display.image.width, height: display.image.height)
             let visible = sample.intersection(img)
             let cell = Self.loupeSize.width / CGFloat(Self.loupeCells)
