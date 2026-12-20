@@ -12,7 +12,8 @@ import {UsageReport} from '../api/client';
 import {Agent} from '../api/types';
 import {AgentAvatar} from '../ui/AgentAvatar';
 import {Lang} from '../i18n';
-import {BRAND, Palette, ERRORED_COLOR} from '../ui/theme';
+import {MONO_FONT, Palette, ERRORED_COLOR} from '../ui/theme';
+import {DisclosureChevron} from '../ui/DisclosureChevron';
 import {SizeClass} from '../ui/layout';
 import {
   ACTIVITY_RAMP,
@@ -229,6 +230,17 @@ export function UsageSheet({
   const [restOpen, setRestOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
+  useEffect(() => {
+    if (!visible) {
+      setPickerOpen(false);
+      setDetailsOpen(false);
+      setRestOpen(false);
+      setPicked('');
+      setShowAllProcs(false);
+      setShowIdleShells(false);
+    }
+  }, [visible]);
+
   const problem = loadError ? failure ?? {kind: 'unknown' as const, detail: 'Usage read failed'}
     : unsupported ? {kind: 'unsupported' as const, detail: 'HTTP 404'} : null;
   const problemText = (() => {
@@ -261,7 +273,8 @@ export function UsageSheet({
         </TouchableOpacity>}
       <TouchableOpacity testID="usage-error-details" accessibilityRole="button" accessibilityState={{expanded: detailsOpen}}
         onPress={() => setDetailsOpen(x => !x)} style={styles.loadDetailsButton}>
-        <Text style={[styles.loadDetailsText, {color: pal.fg3}]}>{t('Technical details', '技术详情')} {detailsOpen ? '⌃' : '⌄'}</Text>
+        <Text style={[styles.loadDetailsText, {color: pal.fg3}]}>{t('Technical details', '技术详情')}</Text>
+        <DisclosureChevron open={detailsOpen} color={pal.fg3} />
       </TouchableOpacity>
       {detailsOpen && <Text selectable style={[styles.loadDetail, {color: pal.fg3}]}>{problem?.detail}</Text>}
     </View>
@@ -384,7 +397,7 @@ export function UsageSheet({
                     styles.manageBtn,
                     {borderColor: pal.divider, backgroundColor: pickerOpen ? pal.rowSelected : pal.surface},
                   ]}>
-                  <Text style={[styles.manageBtnText, {color: pickerOpen ? pal.fg : BRAND}]}>
+                  <Text style={[styles.manageBtnText, {color: pickerOpen ? pal.fg : pal.accentInk}]}>
                     {hiddenAgents.length > 0
                       ? t(`Agents (${visibleChoices.length}/${allChoices.length})`, `筛选 (${visibleChoices.length}/${allChoices.length})`)
                       : t('Agents', '选择 Agent')}
@@ -407,7 +420,7 @@ export function UsageSheet({
                         accessibilityLabel={t('Select agents with usage data', '仅选有数据的 Agent')}
                         onPress={selectDataAgentsOnly}
                         hitSlop={hit}>
-                        <Text style={[styles.pickerActionText, {color: BRAND}]}>
+                        <Text style={[styles.pickerActionText, {color: pal.accentInk}]}>
                           {t('With data', '仅选有数据')}
                         </Text>
                       </TouchableOpacity>
@@ -417,7 +430,7 @@ export function UsageSheet({
                         accessibilityLabel={t('Select all agents', '全选所有 Agent')}
                         onPress={selectAllAgents}
                         hitSlop={hit}>
-                        <Text style={[styles.pickerActionText, {color: BRAND}]}>
+                        <Text style={[styles.pickerActionText, {color: pal.accentInk}]}>
                           {t('All', '全选')}
                         </Text>
                       </TouchableOpacity>
@@ -437,7 +450,7 @@ export function UsageSheet({
                         <View
                           style={[
                             styles.checkbox,
-                            {borderColor: checked ? BRAND : pal.fg3, backgroundColor: checked ? BRAND : 'transparent'},
+                            {borderColor: checked ? pal.accentFill : pal.fg3, backgroundColor: checked ? pal.accentFill : 'transparent'},
                           ]}>
                           {checked ? <Text style={styles.checkmark}>✓</Text> : null}
                         </View>
@@ -692,7 +705,7 @@ export function UsageSheet({
                         ? `其余 ${rest.length} 个会话停着，共 ${compactTok(restTok)}`
                         : `${sessionCount(rest.length, false)} idle, ${compactTok(restTok)} between them`}
                   </Text>
-                  <Text style={[styles.restChevron, {color: pal.fg3}]}>{restOpen ? '⌃' : '⌄'}</Text>
+                  <DisclosureChevron open={restOpen} color={pal.fg3} />
                 </TouchableOpacity>
               )}
             </>
@@ -764,8 +777,8 @@ export function UsageSheet({
                             style={[
                               styles.sortChip,
                               {
-                                borderColor: active ? BRAND : pal.divider,
-                                backgroundColor: active ? BRAND : pal.surface,
+                                borderColor: active ? pal.accentFill : pal.divider,
+                                backgroundColor: active ? pal.accentFill : pal.surface,
                               },
                             ]}>
                             <Text style={[styles.sortChipText, {color: active ? '#FFF' : pal.fg2}]}>
@@ -835,7 +848,7 @@ export function UsageSheet({
                           ? t('Show top 3', '收起为前 3 项')
                           : t(`Show all ${procView.activeRows.length} sessions`, `查看全部 ${procView.activeRows.length} 个会话`)}
                       </Text>
-                      <Text style={[styles.restChevron, {color: pal.fg3}]}>{showAllProcs ? '⌃' : '⌄'}</Text>
+                      <DisclosureChevron open={showAllProcs} color={pal.fg3} />
                     </TouchableOpacity>
                   )}
 
@@ -855,7 +868,7 @@ export function UsageSheet({
                                 `${procView.idleShellRows.length} 个空闲终端（0 MB）`,
                               )}
                         </Text>
-                        <Text style={[styles.restChevron, {color: pal.fg3}]}>{showIdleShells ? '⌃' : '⌄'}</Text>
+                        <DisclosureChevron open={showIdleShells} color={pal.fg3} />
                       </TouchableOpacity>
                       {showIdleShells && procView.idleShellRows.map(row => (
                         <View
@@ -906,9 +919,9 @@ export function UsageSheet({
                             onPress={() => copyOrphanCommand(o.pid, o.command)}
                             style={[
                               styles.copyChip,
-                              {borderColor: copied ? BRAND : pal.divider, backgroundColor: pal.raised},
+                              {borderColor: copied ? pal.accentInk : pal.divider, backgroundColor: pal.raised},
                             ]}>
-                            <Text style={[styles.copyChipText, {color: copied ? BRAND : pal.fg}]}>
+                            <Text style={[styles.copyChipText, {color: copied ? pal.accentInk : pal.fg}]}>
                               {copied ? t('Copied', '已复制') : t('Copy', '复制')}
                             </Text>
                           </TouchableOpacity>
@@ -1027,7 +1040,7 @@ const styles = StyleSheet.create({
   loadPrevious: {fontSize: 11.5, lineHeight: 16},
   loadAction: {minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 16, marginTop: 4},
   loadActionText: {fontSize: 13, fontWeight: '600'},
-  loadDetailsButton: {minHeight: 36, alignSelf: 'flex-start', justifyContent: 'center', marginTop: 2},
+  loadDetailsButton: {minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', justifyContent: 'center', marginTop: 2},
   loadDetailsText: {fontSize: 11.5},
   loadDetail: {fontSize: 11, lineHeight: 15},
   refreshNote: {fontSize: 11.5, marginHorizontal: 14, marginTop: 12},
@@ -1183,7 +1196,7 @@ const styles = StyleSheet.create({
   orphanDesc: {fontSize: 12, lineHeight: 17},
   orphanCmd: {
     fontSize: 11.5,
-    fontFamily: 'Menlo',
+    fontFamily: MONO_FONT,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 6,

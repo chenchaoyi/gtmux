@@ -75,7 +75,7 @@ export function UsageComparison({
     } else {
       if (r.dailyAvgOut > 0) parts.push(zh ? `日均 ${compactTok(r.dailyAvgOut)}` : `Avg ${compactTok(r.dailyAvgOut)}/d`);
       if (r.todayVsAvgRatio >= 1.25) {
-        parts.push(zh ? `日均 ${r.todayVsAvgRatio.toFixed(1)}×` : `${r.todayVsAvgRatio.toFixed(1)}× 7d avg`);
+        parts.push(zh ? `今日 ${r.todayVsAvgRatio.toFixed(1)}×` : `${r.todayVsAvgRatio.toFixed(1)}× 7d avg`);
       }
       if (r.tightestQuotaLeftPct !== undefined) {
         parts.push(t(`Quota ${r.tightestQuotaLeftPct}% left`, `额度剩 ${r.tightestQuotaLeftPct}%`));

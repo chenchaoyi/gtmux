@@ -67,8 +67,11 @@
     });
   }
   var term = null, fit = null, lastText = '', curPane = null, lastSig = '', lastTreeSig = '', theme = null;
-  var curAgent = null, chatTimer = null, chatSig = '', lastTurns = [], chatExpanded = {};
+  var curAgent = null, chatTimer = null, chatSig = '', lastTurns = [], chatLoaded = false, chatExpanded = {};
   var chatHistory = null;
+  function isFocusPaneActive(id) {
+    return !WB.on && !!id && curPane === id;
+  }
   var chatLive = {}, serverClock = 0, serverClockAt = 0;
   var pendingPrompts = {};
   var commandReceipts = {}, commandReceiptTimers = {}, COMMAND_RECEIPT_DONE_TTL_MS = 8000;
@@ -236,7 +239,7 @@
     ACTIVE_REMOTE_ID = next;
     syncServerQueryParam();
     curPane = ''; curAgent = null; lastAgents = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; panesSig = '';
-    chatLive = {}; pendingPrompts = {}; clearAllCommandReceipts(); chatExpanded = {}; chatHistory = null; lastTurns = []; panesRows = null;
+    chatLive = {}; pendingPrompts = {}; clearAllCommandReceipts(); chatExpanded = {}; chatHistory = null; lastTurns = []; chatLoaded = false; panesRows = null;
     resetPin();
     if (typeof wbLoad === 'function') wbLoad();
     renderServerSwitcher();
@@ -471,6 +474,17 @@
   // machine, someone else's laptop you are reading your own screen into) the same two
   // lines are read out and typed here. Either way it redeems through the endpoint a
   // pairing code uses, so there is one door and one kind of credential behind it.
+  function parsePastedGateInput(raw) {
+    var trimmed = String(raw || '').trim();
+    if (!trimmed) return null;
+    if (trimmed.indexOf('#') !== -1 || /^https?:\/\//i.test(trimmed) || trimmed.indexOf('code=') !== -1 || trimmed.indexOf('c=') !== -1) {
+      var mc = /(?:^|[#&?])(?:code|c)=([0-9a-z][0-9a-z-]{3,})/i.exec(trimmed);
+      if (mc && mc[1]) return {kind: 'code', code: mc[1]};
+      var mt = /(?:^|[#&?])[gt]=([0-9a-z_-]{16,})/i.exec(trimmed);
+      if (mt && mt[1]) return {kind: 'token', token: mt[1]};
+    }
+    return {kind: 'code', code: trimmed};
+  }
   function setupCodeBox() {
     var form = $('gate-code'), input = $('gate-code-input'), go = $('gate-code-go'), why = $('gate-code-why');
     if (!form || form.dataset.ready) return;
@@ -480,12 +494,17 @@
     go.textContent = T('Open', '打开');
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var code = (input.value || '').trim();
-      if (!code) return;
+      var parsed = parsePastedGateInput(input.value);
+      if (!parsed || (!parsed.code && !parsed.token)) return;
       why.hidden = true;
       go.disabled = true;
       go.textContent = T('Opening…', '正在打开…');
-      pair(code).then(function () {
+      var attempt = parsed.kind === 'token'
+        ? fetch(BASE + '/api/share', {headers: {Authorization: 'Bearer ' + parsed.token}})
+            .then(function (r) { if (!r || !r.ok) throw new Error('token'); })
+            .then(function () { token = parsed.token; try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {} })
+        : pair(parsed.code);
+      attempt.then(function () {
         // It opened. The browser keeps the token from here on, so the box empties and the
         // code is not left sitting on screen.
         input.value = '';
@@ -732,7 +751,7 @@
     REMOTES = []; ACTIVE_REMOTE_ID = ''; renderServerSwitcher();
     SHARE = {known: false, input: false, all: false, panes: {}};
     curPane = null; curAgent = null; lastAgents = []; panesFromWB = false;
-    lastTurns = []; lastSig = ''; lastTreeSig = ''; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; clearAllCommandReceipts(); if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
+    lastTurns = []; chatLoaded = false; lastSig = ''; lastTreeSig = ''; chatSig = ''; chatHistory = null; chatExpanded = {}; chatLive = {}; pendingPrompts = {}; clearAllCommandReceipts(); if($('chat').conversationMapDispose){$('chat').conversationMapDispose();$('chat').conversationMapDispose=null;} $('chat').innerHTML = '';
     if (paneComposer) paneComposer.reset();
     WB.agents = [];
     clearInterval(radarTimer); clearInterval(paneTimer); clearInterval(chatTimer); clearInterval(panesTimer);
@@ -893,6 +912,8 @@
   function syncFocusSessionHeader(active) {
     var agent = active ? curAgent : null;
     paintSessionHeader($('bar'), $('session-state'), agent, readableConversation(agent));
+    var focusRev = $('focus-review-btn');
+    if (focusRev && typeof syncReviewToggleButton === 'function') syncReviewToggleButton(focusRev, active ? agent : null);
   }
   // official icon via /api/icon (authed → blob), cached; falls back to a monogram.
   function loadIcon(name, img, mono) {
@@ -1084,6 +1105,54 @@
   var collapsedSections = new Set();
   try { JSON.parse(lsGet('gtmux.collapsedSections', '[]')).forEach(function (key) { if (['hq', 'waiting', 'errored', 'working', 'idle', 'native', 'external'].includes(key)) collapsedSections.add(key); }); } catch (e) {}
   function canUseReviewFlags() { return isOwnerScope(); }
+  function applyLocalReviewMutation(a, pane, action) {
+    if (!a) return;
+    if (action === 'clear_all') {
+      if (a.needs_review) { a.needs_review = false; a.review_source = ''; }
+      return;
+    }
+    if (!pane || a.pane_id !== pane) return;
+    if (action === 'mark') {
+      a.needs_review = true;
+      a.review_source = 'manual';
+      a.review_at = Math.floor(Date.now() / 1000);
+    } else if (action === 'clear') {
+      a.needs_review = false;
+      a.review_source = '';
+    } else if (action === 'auto_clear' && a.review_source === 'auto') {
+      a.needs_review = false;
+      a.review_source = '';
+    }
+  }
+  function syncReviewToggleButton(btn, a) {
+    if (!btn) return;
+    var showBtn = canUseReviewFlags() && !!a && hasPane(a);
+    btn.hidden = !showBtn;
+    if (!showBtn) {
+      btn.classList.remove('is-flagged');
+      if (btn.removeAttribute) btn.removeAttribute('data-review-toggle');
+      else if (btn.dataset) delete btn.dataset.reviewToggle;
+      btn.onclick = null;
+      return;
+    }
+    var flagged = !!a.needs_review;
+    btn.classList.toggle('is-flagged', flagged);
+    btn.dataset.reviewToggle = a.pane_id;
+    var label = flagged ? T('Mark as read', '标为已看') : T('Mark as unread', '标为待回看');
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-pressed', String(flagged));
+    if (!btn.dataset.iconReady) {
+      btn.innerHTML = uiIcon('bookmark');
+      btn.dataset.iconReady = '1';
+    }
+    var targetPane = a.pane_id;
+    btn.onclick = function (e) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (e && e.preventDefault) e.preventDefault();
+      postReviewFlag(targetPane, flagged ? 'clear' : 'mark');
+    };
+  }
   function postReviewFlag(pane, action) {
     if (!canUseReviewFlags()) return Promise.resolve(false);
     var body = pane ? {pane: pane, action: action} : {action: action};
@@ -1093,6 +1162,19 @@
       body: JSON.stringify(body),
     }).then(function (r) {
       if (!r || !r.ok) return false;
+      applyLocalReviewMutation(curAgent, pane, action);
+      if (Array.isArray(lastAgents)) lastAgents.forEach(function (a) { applyLocalReviewMutation(a, pane, action); });
+      if (WB && Array.isArray(WB.agents)) WB.agents.forEach(function (a) { applyLocalReviewMutation(a, pane, action); });
+      if (WB && Array.isArray(WB.tiles)) {
+        WB.tiles.forEach(function (t) {
+          if (t && t.agent) {
+            applyLocalReviewMutation(t.agent, pane, action);
+            updateTileHead(t);
+          }
+        });
+      }
+      var focusActive = !WB.on && !!curAgent && (($('chat') && !$('chat').hidden) || ($('pane') && !$('pane').hidden));
+      syncFocusSessionHeader(focusActive);
       lastSig = ''; lastTreeSig = '';
       if (typeof pollRadar === 'function' && $('radar') && !$('radar').hidden) pollRadar();
       if (typeof pollWB === 'function' && $('workbench') && !$('workbench').hidden) pollWB();
@@ -1115,20 +1197,9 @@
   }
   function reviewToggleBtn(a) {
     if (!canUseReviewFlags() || !a || !hasPane(a)) return null;
-    var btn = el('button', 'review-toggle-btn' + (a.needs_review ? ' is-flagged' : ''));
+    var btn = el('button', 'review-toggle-btn');
     btn.type = 'button';
-    btn.dataset.reviewToggle = a.pane_id;
-    var label = a.needs_review ? T('Mark as read', '标为已看') : T('Mark as unread', '标为待回看');
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-    btn.setAttribute('aria-pressed', String(!!a.needs_review));
-    btn.innerHTML = uiIcon('bookmark');
-    btn.onclick = function (e) {
-      if (e && e.stopPropagation) e.stopPropagation();
-      if (e && e.preventDefault) e.preventDefault();
-      var nextAction = a.needs_review ? 'clear' : 'mark';
-      postReviewFlag(a.pane_id, nextAction);
-    };
+    syncReviewToggleButton(btn, a);
     return btn;
   }
   function rowSummary(a, node) {
@@ -1368,7 +1439,7 @@
     $('gear').hidden = false;
     $('panes-btn').hidden = false; // the Browse-all-panes entry lives on the radar only
     if ($('kb-btn')) $('kb-btn').hidden = !SHARE.all;
-    curPane = null; curAgent = null; lastSig = '';
+    curPane = null; curAgent = null; chatLoaded = false; lastSig = '';
     clearInterval(paneTimer); paneTimer = null; clearInterval(chatTimer); chatTimer = null;
     clearInterval(panesTimer); panesTimer = null;
     pollRadar(); clearInterval(radarTimer); radarTimer = setInterval(pollRadar, 2000);
@@ -2891,8 +2962,8 @@
       if (!catalog && !inlineCatalogLoading && !inlineCatalogError) {
         ensureInlineCatalog(false);
       }
-      var popover = document.createElement('div'); popover.className = 'cx-slash-popover'; popover.setAttribute('role', 'listbox'); popover.setAttribute('data-testid', 'composer-slash-popover');
-      var listEl = document.createElement('div'); listEl.className = 'cx-slash-list';
+      var popover = document.createElement('div'); popover.className = 'cx-slash-popover'; popover.setAttribute('data-testid', 'composer-slash-popover');
+      var listEl = document.createElement('div'); listEl.className = 'cx-slash-list'; listEl.setAttribute('role', 'listbox');
       var totalMatches = 0;
       if (!catalog && inlineCatalogLoading) {
         inlineItems = [];
@@ -3058,13 +3129,43 @@
       }
       changed(d, context); if (context === data && id === target) sync();
     }
+    function matchDirectCatalogCommand(recipientId, rawText) {
+      var trimmed = String(rawText || '').trim();
+      if (!trimmed || trimmed.charAt(0) !== '/' || /[\r\n]/.test(trimmed)) return null;
+      var catalog = cachedCatalogPane === recipientId ? cachedCatalog : null;
+      var cmds = catalog && Array.isArray(catalog.commands) ? catalog.commands : null;
+      if (!cmds || !cmds.length) return null;
+      var m = /^(\/[A-Za-z0-9][A-Za-z0-9._:-]*)(?:\s+(.*))?$/.exec(trimmed);
+      if (!m) return null;
+      var head = m[1].toLowerCase();
+      var args = String(m[2] || '').trim();
+      var found = cmds.find(function (c) { return c && typeof c.slash === 'string' && c.slash.toLowerCase() === head; });
+      return found ? {cmd: found, args: args} : null;
+    }
     async function submit() {
       if (terminalKeyboard && terminalKeyboard.blocked()) return;
       sync(); if (!draft || draft.busy || (!ta.value.trim() && !draft.files.length && !selectedSkills.length && !selectedCommand)) return;
       var recipient = target, context = data, currentGeneration = generation, d = draft, body = ta.value, staged = draft.files.slice(), scope = composeScope(recipient);
       var skillsSnapshot = selectedSkills.slice();
       var commandSnapshot = selectedCommand;
-      var beforeScreen = recipient === curPane ? lastRaw : '';
+      var activeMode = getMode();
+      var inChatMode = !activeMode || activeMode === 'chat';
+      var directCatalogMatch = (!commandSnapshot && !skillsSnapshot.length && !staged.length && inChatMode)
+        ? matchDirectCatalogCommand(recipient, body)
+        : null;
+      if (directCatalogMatch && directCatalogMatch.cmd.requires_confirm && !directCatalogMatch.args) {
+        confirmCommandDialog(directCatalogMatch.cmd, function () {
+          clearTriggerTextIfActive();
+          d.text = ''; ta.value = ''; appliedText = ''; localVersion = -1;
+          changed(d, context); updateSlashHint(); sync();
+          executeStructuredCommand(directCatalogMatch.cmd);
+        });
+        return;
+      }
+      if (directCatalogMatch) {
+        commandSnapshot = directCatalogMatch.cmd;
+      }
+      var beforeScreen = isFocusPaneActive(recipient) ? lastRaw : '';
       clearTimeout(d.infoTimer); d.text = body; d.busy = true; d.error = ''; d.info = ''; d.unconfirmed = null;
       staged.forEach(function (a) { if (!a.path) { a.phase = 'queued'; a.progress = null; } }); renderAttachments(); update();
       try {
@@ -3075,19 +3176,42 @@
       } catch (error) { if (valid(context, currentGeneration)) failure(recipient, context, error.message || T('Upload failed. Send again to retry.', '上传失败，可再次发送重试。')); return; }
       if (!valid(context, currentGeneration)) return;
       var payload = [body.trim() ? body : '', staged.map(function (a) { return a.path; }).join('\n')].filter(Boolean).join('\n');
-      var attemptKey = (commandSnapshot ? (commandSnapshot.slash || commandSnapshot.action || '') : skillsSnapshot.map(function (s) { return s.slug; }).join(',')) + '\x00' + payload;
+      var commandArgs = directCatalogMatch ? directCatalogMatch.args : payload;
+      var attemptKey = (commandSnapshot ? (commandSnapshot.slash || commandSnapshot.action || '') : skillsSnapshot.map(function (s) { return s.slug; }).join(',')) + '\x00' + (commandSnapshot ? commandArgs : payload);
       var attempt = d.lastAttempt && d.lastAttempt.payload === attemptKey ? d.lastAttempt : {payload: attemptKey, id: newSendId()}; d.lastAttempt = attempt;
       var isStructuredCmd = !!commandSnapshot;
-      var cmdDisplay = isStructuredCmd ? formatWebCommandDisplay(commandSnapshot, payload) : '';
-      var cmdInteractive = isStructuredCmd && isInteractiveSlashCommand(commandSnapshot, payload);
+      var cmdDisplay = isStructuredCmd ? formatWebCommandDisplay(commandSnapshot, commandArgs) : '';
+      var cmdInteractive = isStructuredCmd && isInteractiveSlashCommand(commandSnapshot, commandArgs);
       var pending = isStructuredCmd ? null : beginPendingPrompt(recipient, payload, attempt.id);
       if (isStructuredCmd && cmdDisplay) {
-        recordCommandReceipt(recipient, {id: attempt.id, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay), priorConversationalTurns: countWebConversationalTurns(recipient)});
+        recordCommandReceipt(recipient, {id: attempt.id, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay)});
       }
       d.text = ''; d.files = []; selectedSkills = []; selectedCommand = null; changed(d, context); if (recipient === target && context === data) { ta.value = ''; appliedText = ''; localVersion = -1; renderSkillChips(); updateSlashHint(); sync(); }
       function settleAccepted(responseText, responseDelivery) {
         d.busy = false; d.lastAttempt = null; d.unconfirmed = null;
-        if (pending) finishPendingPrompt(recipient, pending, true);
+        var promotedServerCmd = (!isStructuredCmd && inChatMode && responseDelivery && typeof responseDelivery.command === 'string' && responseDelivery.command.trim())
+          ? responseDelivery.command.trim()
+          : '';
+        if (promotedServerCmd) {
+          if (pending) finishPendingPrompt(recipient, pending, false);
+          var promotedInteractive = isInteractiveSlashCommand({slash: promotedServerCmd});
+          var promotedOut = (responseDelivery && typeof responseDelivery.output === 'string' && responseDelivery.output.trim())
+            ? responseDelivery.output.trim()
+            : '';
+          recordCommandReceipt(recipient, {
+            id: attempt.id,
+            command: promotedServerCmd,
+            output: promotedOut,
+            status: 'done',
+            at: Date.now(),
+            completedAt: Date.now(),
+            interactive: promotedInteractive,
+            priorPersisted: countWebPersistedCommandTurns(recipient, promotedServerCmd),
+          });
+          if (promotedInteractive) openChatLiveForPane(recipient);
+        } else {
+          if (pending) finishPendingPrompt(recipient, pending, true);
+        }
         if (isStructuredCmd && cmdDisplay) {
           var serverCmd = responseDelivery && typeof responseDelivery.command === 'string' && responseDelivery.command.trim() ? responseDelivery.command.trim() : '';
           var resolvedCmd = serverCmd || cmdDisplay;
@@ -3142,7 +3266,7 @@
             kind: commandSnapshot.kind || 'command',
             action: commandSnapshot.action || '',
             slash: commandSnapshot.slash || '',
-            arguments: payload,
+            arguments: commandArgs,
             send_id: attempt.id,
           });
         } else if (skillsSnapshot.length > 0) {
@@ -3154,7 +3278,6 @@
           });
         } else {
           var sendBody = {text: payload, enter: true, send_id: attempt.id};
-          var activeMode = getMode();
           if (activeMode && activeMode !== 'chat') sendBody.mode = activeMode;
           r = await postSend(recipient, sendBody);
         }
@@ -3198,10 +3321,10 @@
       var cmdSendId = newSendId();
       var cmdDisplay = formatWebCommandDisplay(cmd, args);
       var cmdInteractive = isInteractiveSlashCommand(cmd, args);
-      var beforeScreen = recipient === curPane ? lastRaw : '';
+      var beforeScreen = isFocusPaneActive(recipient) ? lastRaw : '';
       d.busy = true; d.error = ''; d.info = ''; update();
       if (cmdDisplay) {
-        recordCommandReceipt(recipient, {id: cmdSendId, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay), priorConversationalTurns: countWebConversationalTurns(recipient)});
+        recordCommandReceipt(recipient, {id: cmdSendId, command: cmdDisplay, status: 'running', at: Date.now(), interactive: cmdInteractive, priorPersisted: countWebPersistedCommandTurns(recipient, cmdDisplay)});
       }
       try {
         var r = await postCommand(recipient, {
@@ -3279,9 +3402,9 @@
       sheet.onClose = function () { sheetClosed = true; if (activeCommandsSheet === sheet) activeCommandsSheet = null; updateSlashHint(); };
       sheet.el.classList.add('cmd-palette-dialog');
       var search = document.createElement('input'); search.type = 'search'; search.className = 'cmd-palette-search'; search.placeholder = T('Filter commands or skills…', '搜索命令或技能…'); search.value = query; search.setAttribute('data-testid', 'cmd-palette-search');
-      var tabs = document.createElement('div'); tabs.className = 'cmd-palette-tabs';
-      var tabCmd = el('button', 'cmd-palette-tab', T('Commands', '命令')); tabCmd.type = 'button'; tabCmd.setAttribute('data-testid', 'cmd-tab-commands');
-      var tabSkill = el('button', 'cmd-palette-tab', T('Skills', '技能')); tabSkill.type = 'button'; tabSkill.setAttribute('data-testid', 'cmd-tab-skills');
+      var tabs = document.createElement('div'); tabs.className = 'cmd-palette-tabs'; tabs.setAttribute('role', 'tablist');
+      var tabCmd = el('button', 'cmd-palette-tab', T('Commands', '命令')); tabCmd.type = 'button'; tabCmd.setAttribute('role', 'tab'); tabCmd.setAttribute('data-testid', 'cmd-tab-commands');
+      var tabSkill = el('button', 'cmd-palette-tab', T('Skills', '技能')); tabSkill.type = 'button'; tabSkill.setAttribute('role', 'tab'); tabSkill.setAttribute('data-testid', 'cmd-tab-skills');
       tabs.appendChild(tabCmd); tabs.appendChild(tabSkill);
       var list = document.createElement('div'); list.className = 'cmd-palette-list';
       sheet.body.appendChild(search); sheet.body.appendChild(tabs); sheet.body.appendChild(list);
@@ -3327,8 +3450,11 @@
         }
       }
       function draw() {
-        tabCmd.setAttribute('aria-pressed', String(activeTab === 'commands'));
-        tabSkill.setAttribute('aria-pressed', String(activeTab === 'skills'));
+        var isCmds = activeTab === 'commands';
+        tabCmd.setAttribute('aria-pressed', String(isCmds));
+        tabCmd.setAttribute('aria-selected', String(isCmds));
+        tabSkill.setAttribute('aria-pressed', String(!isCmds));
+        tabSkill.setAttribute('aria-selected', String(!isCmds));
         list.innerHTML = '';
         if (loadError && !loading) {
           var errBox = document.createElement('div'); errBox.className = 'cmd-palette-error'; errBox.setAttribute('data-testid', 'cmd-palette-error');
@@ -3592,7 +3718,8 @@
 
     sync();
     var disposed = false;
-    composerSyncHooks.push(function () { if (disposed) return false; sync(); return true; });
+    var syncHook = function () { if (disposed) return false; sync(); return true; };
+    composerSyncHooks.push(syncHook);
     function inputDeviceChanged() { compact = !!inputMedia.matches; if (!compact) expanded = true; update(); grow(); }
     if (inputMedia) { if (inputMedia.addEventListener) inputMedia.addEventListener('change', inputDeviceChanged); else inputMedia.addListener(inputDeviceChanged); }
     function refreshLanguage() {
@@ -3603,7 +3730,7 @@
         desktopKeys.setAttribute('aria-label', keysLabel);
       }
     }
-    return {keys: terminalKeyboard, refreshLanguage: refreshLanguage, dispose: function () { disposed = true; if (editor) { var activeEd = editor; editor = null; activeEd.restoreFocus = false; if (activeEd.el && activeEd.el.retire) activeEd.el.retire(); else activeEd.close(); } if (activeCommandsSheet) { var activeSheet = activeCommandsSheet; activeCommandsSheet = null; activeSheet.restoreFocus = false; if (activeSheet.el && activeSheet.el.retire) activeSheet.el.retire(); else activeSheet.close(); } if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, showNotice: showNotice, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.unconfirmed = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
+    return {keys: terminalKeyboard, refreshLanguage: refreshLanguage, dispose: function () { disposed = true; var hookIdx = composerSyncHooks.indexOf(syncHook); if (hookIdx !== -1) composerSyncHooks.splice(hookIdx, 1); if (editor) { var activeEd = editor; editor = null; activeEd.restoreFocus = false; if (activeEd.el && activeEd.el.retire) activeEd.el.retire(); else activeEd.close(); } if (activeCommandsSheet) { var activeSheet = activeCommandsSheet; activeCommandsSheet = null; activeSheet.restoreFocus = false; if (activeSheet.el && activeSheet.el.retire) activeSheet.el.retire(); else activeSheet.close(); } if (inputMedia) { if (inputMedia.removeEventListener) inputMedia.removeEventListener('change', inputDeviceChanged); else inputMedia.removeListener(inputDeviceChanged); } if (terminalKeyboard) terminalKeyboard.dispose(); }, el: root, sync: sync, input: ta, focus: focusInput, showNotice: showNotice, reset: function () { generation++; if (data && !data.revoked) { Object.keys(data.drafts).forEach(function (id) { var d = data.drafts[id]; d.files.forEach(function (a) { release(a, data); }); d.text = ''; d.files = []; d.version++; d.busy = false; d.recovery = null; d.unconfirmed = null; d.error = ''; d.info = ''; }); saveCompose(data, true); } target = null; draft = null; data = null; localVersion = -1; ta.value = ''; appliedText = ''; note.textContent = ''; note.hidden = true; attachments.textContent = ''; attachments.hidden = true; }};
   }
 
   // openAgent enters the pane view for an agent; the selected tab (terminal mirror
@@ -3647,7 +3774,7 @@
     externalBusy = false;
     externalError = '';
     chatSig = ''; chatReadFailure = '';
-    lastTurns = [];
+    lastTurns = []; chatLoaded = false;
     chatExpanded = {};
     showChatLoader();
     updateInputBar();
@@ -3859,7 +3986,7 @@
     syncModeButtons();
     if (paneMode !== 'term') {
       clearInterval(paneTimer); paneTimer = null;
-      show('chat'); chatSig = ''; chatEtag = ''; chatEtagScope = ''; chatReadFailure = ''; lastTurns = []; chatHistory = null; chatExpanded = {}; curTurnIdx = 1e9;
+      show('chat'); chatSig = ''; chatEtag = ''; chatEtagScope = ''; chatReadFailure = ''; lastTurns = []; chatLoaded = false; chatHistory = null; chatExpanded = {}; curTurnIdx = 1e9;
       showChatLoader();
       showFocusChrome(false);
       pollChat(); clearInterval(chatTimer); chatTimer = setInterval(pollChat, 2500);
@@ -3989,9 +4116,10 @@
           if (chatReadFailure) { chatReadFailure = ''; chatSig = ''; renderChat(lastTurns); }
           return;
         }
+        if (!Array.isArray(turns)) throw new Error('transcript');
         chatReadFailure = '';
         if (confirmLiveTranscript(curAgent, turns, reset)) chatSig = '';
-        renderChat(turns || []);
+        renderChat(turns);
       }).catch(function (error) {
         if (!current()) return;
         chatEtag = ''; chatEtagScope = '';
@@ -4061,6 +4189,10 @@
     turns = chatTail(chatHistory, turns);
     reconcilePendingPrompts(curPane, turns);
     lastTurns = turns;
+    if (!chatReadFailure) {
+      chatLoaded = true;
+      backfillPaneReceiptTailKeys(curPane, turns);
+    }
     // only repaint when content changed (keeps scroll position + expanded steps)
     var sig = JSON.stringify([turns, chatReadFailure, observedReadOnly(curAgent)]);
     if (sig === chatSig) return;
@@ -4338,7 +4470,7 @@
     reconcileUnconfirmedDraft(id, turns, null);
   }
   function refreshPendingConversation(id, follow) {
-    if (curPane === id && !$('chat').hidden && paneMode === 'chat') { drawChat(lastTurns); var scroll = $('chat').querySelector('.conv-scroll'); if (follow && scroll) scroll.scrollTop = scroll.scrollHeight; }
+    if (isFocusPaneActive(id) && !$('chat').hidden && paneMode === 'chat') { drawChat(lastTurns); var scroll = $('chat').querySelector('.conv-scroll'); if (follow && scroll) scroll.scrollTop = scroll.scrollHeight; }
     else if (WB.on) WB.tiles.forEach(function (tile) { if (tile.id === id && tile.mode === 'chat') { renderTileChat(tile, tile.lastTurns || []); var scroll = tile.body.querySelector('.tile-chat'); if (follow && scroll) scroll.scrollTop = scroll.scrollHeight; } });
   }
   function beginPendingPrompt(id, text, sendId) {
@@ -4346,7 +4478,7 @@
       commandReceipts[id] = commandReceipts[id].filter(function (r) { return r && r.status !== 'done'; });
       scheduleCommandReceiptCleanup(id);
     }
-    var tile = WB.tiles.find(function (t) { return t.id === id; }), turns = curPane === id ? lastTurns : tile && tile.lastTurns || [];
+    var tile = WB.tiles.find(function (t) { return t.id === id; }), turns = isFocusPaneActive(id) ? lastTurns : tile && tile.lastTurns || [];
     reconcilePendingPrompts(id, turns); var list = pendingPrompts[id] || (pendingPrompts[id] = []);
     var echo = {id: sendId, text: text, delivered: false, observed: promptObservations(text, turns), priorPending: list.filter(function (e) { return promptText(e.text) === promptText(text); }).length};
     list.push(echo); if (list.length > 20) list.shift(); refreshPendingConversation(id, true); return echo;
@@ -4379,19 +4511,25 @@
     return cmd.interactive_tui === true;
   }
   function extractWebCommandOutput(before, after, slashLine) {
+    function stripOuterBoxLine(line) {
+      var m = /^(?:│|┃)\s?(.*?)\s?(?:│|┃)$/.exec(line);
+      return m ? m[1].trim() : line;
+    }
     function clean(raw) {
       return String(raw || '')
+        .replace(/\x1b\[(?:0;)?2(?:;[0-9]+)*m[^\x1b]*(?:\x1b\[(?:0|22|)m|$)/g, '')
         .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, '')
         .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '')
         .replace(/\r\n?/g, '\n')
         .split('\n')
-        .map(function (l) { return l.trim(); })
+        .map(function (l) { return stripOuterBoxLine(l.trim()); })
         .filter(function (l) {
           if (!l) return false;
           if (l === '>' || l === '❯' || l === '›' || l === '$' || l === '%') return false;
-          if (/^[\s─━═┄┈╌—\-_=╭╮╰╯│┌┐└┘┼┬┴├┤]+$/.test(l)) return false;
+          if (/^[\s─━═┄┈╌—\-_=╭╮╰╯│┃┌┐└┘┼┬┴├┤]+$/.test(l)) return false;
           var low = l.toLowerCase();
           if (low.indexOf('? for shortcuts') !== -1 || low.indexOf('shift+tab to cycle') !== -1) return false;
+          if (/^(?:>|❯|›)\s*(?:auto|plan|safe)\s+mode:/i.test(l)) return false;
           return true;
         });
     }
@@ -4432,24 +4570,49 @@
   }
   function countWebConversationalTurns(id, explicitTurns) {
     var tile = WB.tiles.find(function (t) { return t.id === id; });
-    var turnsForPane = Array.isArray(explicitTurns) ? explicitTurns : (curPane === id ? lastTurns : (tile && tile.lastTurns) || []);
+    var turnsForPane = Array.isArray(explicitTurns) ? explicitTurns : (isFocusPaneActive(id) ? lastTurns : (tile && tile.lastTurns) || []);
     var count = 0;
     for (var i = 0; i < turnsForPane.length; i++) {
       if (turnsForPane[i] && turnsForPane[i].kind !== 'command') count++;
     }
     return count;
   }
+  function webTailConversationalTurnKey(turns) {
+    if (!Array.isArray(turns)) return '';
+    for (var i = turns.length - 1; i >= 0; i--) {
+      var t = turns[i];
+      if (t && t.kind !== 'command') {
+        return String(t.session_id || '') + '\x00' + String(t.time || '') + '\x00' + String(t.prompt || '').trim();
+      }
+    }
+    return '';
+  }
+  function isPaneChatLoaded(id) {
+    if (isFocusPaneActive(id)) return !!chatLoaded;
+    var tile = WB.tiles.find(function (t) { return t.id === id; });
+    return !!(tile && tile.chatLoaded);
+  }
+  function paneTurnsSnapshot(id) {
+    if (isFocusPaneActive(id)) return lastTurns;
+    var tile = WB.tiles.find(function (t) { return t.id === id; });
+    return (tile && tile.lastTurns) || [];
+  }
+  function backfillPaneReceiptTailKeys(id, turns) {
+    if (!id || !commandReceipts[id]) return;
+    var tailKey = webTailConversationalTurnKey(turns);
+    commandReceipts[id].forEach(function (r) {
+      if (r && r.priorTailTurnKey === undefined && typeof r.priorConversationalTurns !== 'number') {
+        r.priorTailTurnKey = tailKey;
+      }
+    });
+  }
   function isWebDoneReceiptRetired(r, convTurns, nowMs) {
     if (!r || r.status !== 'done') return false;
     if (!r.pinned && typeof r.completedAt === 'number' && nowMs - r.completedAt >= COMMAND_RECEIPT_DONE_TTL_MS) return true;
-    if (typeof r.priorConversationalTurns === 'number' && convTurns.length > r.priorConversationalTurns) return true;
-    var refMs = typeof r.completedAt === 'number' ? r.completedAt : r.at;
-    for (var i = 0; i < convTurns.length; i++) {
-      var t = convTurns[i];
-      if (!t || !t.time) continue;
-      var ms = Date.parse(t.time);
-      if (!isNaN(ms) && ms >= refMs + 1000) return true;
+    if (typeof r.priorTailTurnKey === 'string') {
+      return webTailConversationalTurnKey(convTurns) !== r.priorTailTurnKey;
     }
+    if (typeof r.priorConversationalTurns === 'number' && convTurns.length > r.priorConversationalTurns) return true;
     return false;
   }
   function scheduleCommandReceiptCleanup(id) {
@@ -4506,8 +4669,8 @@
   function recordCommandReceipt(id, entry) {
     if (!id || !entry) return;
     var list = (commandReceipts[id] || []).filter(function (r) { return r && r.status !== 'done'; });
-    if (typeof entry.priorConversationalTurns !== 'number') {
-      entry.priorConversationalTurns = countWebConversationalTurns(id);
+    if (entry.priorTailTurnKey === undefined && isPaneChatLoaded(id)) {
+      entry.priorTailTurnKey = webTailConversationalTurnKey(paneTurnsSnapshot(id));
     }
     list.push(entry);
     if (list.length > 20) list.shift();
@@ -4532,7 +4695,7 @@
   }
   function countWebPersistedCommandTurns(id, command) {
     var tile = WB.tiles.find(function (t) { return t.id === id; });
-    var turnsForPane = curPane === id ? lastTurns : (tile && tile.lastTurns) || [];
+    var turnsForPane = isFocusPaneActive(id) ? lastTurns : (tile && tile.lastTurns) || [];
     var norm = String(command || '').trim().replace(/\s+/g, ' ');
     if (!norm) return 0;
     var count = 0;
@@ -4653,16 +4816,16 @@
   }
   function openChatLiveForPane(id) {
     if (!id) return;
-    var a = curPane === id && curAgent ? curAgent : byId(lastAgents, id);
+    var a = isFocusPaneActive(id) && curAgent ? curAgent : byId(lastAgents, id);
     if (!a || !hasPane(a)) return;
     var scope = livePaneScope(a);
     var observed = a.observed_conversation && JSON.stringify([a.observed_conversation.home_id, a.observed_conversation.session_id]);
     var state = chatLive[id];
     if (!state || state.scope !== scope) state = freshLiveReader(id, scope, observed);
     state.open = true;
-    if (curPane === id && !$('chat').hidden && paneMode === 'chat') {
+    if (isFocusPaneActive(id) && !$('chat').hidden && paneMode === 'chat') {
       var main = $('chat').querySelector(':scope > .conversation-main');
-      if (main) syncChatLive(main, a, function () { return !$('chat').hidden && paneMode === 'chat' && curPane === a.pane_id && curAgent && !!curAgent.status; });
+      if (main) syncChatLive(main, a, function () { return !$('chat').hidden && paneMode === 'chat' && isFocusPaneActive(a.pane_id) && curAgent && !!curAgent.status; });
     } else if (WB.on) {
       WB.tiles.forEach(function (tile) {
         if (tile.id === id && tile.mode === 'chat') {
@@ -4680,7 +4843,7 @@
       var footer = turn.querySelector('.message-meta'); footer.insertBefore(status, footer.firstChild); host.appendChild(turn);
     });
     var tile = WB.tiles.find(function (t) { return t.id === id; });
-    var turnsForPane = Array.isArray(turns) ? turns : (curPane === id ? lastTurns : (tile && tile.lastTurns) || []);
+    var turnsForPane = Array.isArray(turns) ? turns : (isFocusPaneActive(id) ? lastTurns : (tile && tile.lastTurns) || []);
     visibleWebCommandReceipts(id, turnsForPane).forEach(function (rec) {
       host.appendChild(commandEventRowEl({
         testId: 'chat-command-receipt',
@@ -4694,7 +4857,7 @@
         onExpandedChange: function (exp) { pinCommandReceipt(id, rec.id, exp); },
         onLive: hasPane(agent) ? function () { openChatLiveForPane(id); } : null,
         onTerminal: hasPane(agent)
-          ? (curPane === id ? function () { setMode('term'); } : (tile ? function () { setTileMode(tile, 'term'); } : null))
+          ? (isFocusPaneActive(id) ? function () { setMode('term'); } : (tile ? function () { setTileMode(tile, 'term'); } : null))
           : null,
       }));
     });
@@ -8079,6 +8242,7 @@
 
   function startWorkbench() {
     retireDocumentReaders(); cancelReads(); viewEpoch++;
+    curPane = null; curAgent = null; lastTurns = []; chatLoaded = false; resetPin();
     syncFocusSessionHeader(false);
     WB.on = true; updatePageTitle('workbench'); lastTreeSig = '';
     ['gate', 'radar', 'panes', 'pane', 'chat', 'chat-input', 'kb-workspace'].forEach(function (id) { var n = $(id); if (n) n.hidden = true; });
@@ -8124,7 +8288,7 @@
             if (!scopeChanged) {
               a.history_read_only = t.agent.history_read_only;
             } else {
-              t.lastTurns = []; t.history = null; t.chatEtag = ''; t.chatEtagScope = ''; t.chatSig = ''; t.chatReadFailure = '';
+              t.lastTurns = []; t.chatLoaded = false; t.history = null; t.chatEtag = ''; t.chatEtagScope = ''; t.chatSig = ''; t.chatReadFailure = '';
             }
             t.agent = a;
           }
@@ -8345,7 +8509,7 @@
       x: pos.x != null ? Math.max(0, pos.x) : 14 + (WB.tiles.length % 4) * 28,
       y: pos.y != null ? Math.max(0, pos.y) : 14 + (WB.tiles.length % 4) * 28,
       w: pos.w || 560, h: pos.h || 480,
-      term: null, fit: null, lastText: '', pending: null, scrolling: false, scrollIdle: null, timer: null, chatSig: '', expanded: {},
+      term: null, fit: null, lastText: '', pending: null, scrolling: false, scrollIdle: null, timer: null, chatSig: '', chatLoaded: false, expanded: {},
     };
     buildTile(t); WB.tiles.push(t); board.classList.remove('has-empty'); updateEmpty();
     setTileMode(t, t.mode); wbSave();
@@ -8411,6 +8575,7 @@
     });
     controls.appendChild(tools);
     var windowControls = document.createElement('div'); windowControls.className = 'tile-window-controls';
+    var revBtn = document.createElement('button'); revBtn.type = 'button'; revBtn.className = 'tile-btn review-toggle-btn'; revBtn.hidden = true; t.reviewBtn = revBtn; windowControls.appendChild(revBtn);
     var max = document.createElement('button'); max.type = 'button'; max.className = 'tile-btn'; max.dataset.action = 'focus'; max.innerHTML = uiIcon('focus'); max.title = T('Open conversation', '打开会话'); max.setAttribute('aria-label', max.title); max.onclick = function (e) { e.stopPropagation(); openAgent(t.agent, t.mode); }; windowControls.appendChild(max);
     var cl = document.createElement('button'); cl.type = 'button'; cl.className = 'tile-btn'; cl.innerHTML = uiIcon('close'); cl.title = T('Close panel', '关闭面板'); cl.setAttribute('aria-label', cl.title); cl.onclick = function (e) { e.stopPropagation(); removeTile(t); }; windowControls.appendChild(cl);
     var actions = document.createElement('button'); actions.type = 'button'; actions.className = 'dialog-secondary tile-actions-menu';
@@ -8444,6 +8609,7 @@
   function openTileActions(t, opener) {
     var sheet = browserDialog(opener.textContent); sheet.el.classList.add('tile-actions-dialog');
     t.head.querySelectorAll('.tile-window-controls button, .tile-controls button').forEach(function (source) {
+      if (source.hidden) return;
       var label = source.getAttribute('aria-label') || source.textContent;
       var action = el('button', 'dialog-secondary', label); action.type = 'button'; action.disabled = source.disabled;
       if (source.hasAttribute('aria-pressed')) action.setAttribute('aria-pressed', source.getAttribute('aria-pressed'));
@@ -8467,6 +8633,7 @@
     t.headNm.textContent = t.headNm.title = name;
     t.headId.textContent = t.headId.title = id || '';
     t.headId.hidden = !id || id === name;
+    if (t.reviewBtn) syncReviewToggleButton(t.reviewBtn, t.agent);
     if (t.composer && !t.inputEl.hidden) t.composer.sync();
     if (t.headBadge && state !== previous) {
       t.headBadge.hidden = state === 'unknown' || state === 'terminal';
@@ -8646,8 +8813,9 @@
           if (t.chatReadFailure) { t.chatReadFailure = ''; t.chatSig = ''; renderTileChat(t, t.lastTurns || []); }
           return;
         }
+        if (!Array.isArray(turns)) throw new Error('transcript');
         if (confirmLiveTranscript(t.agent, turns, reset)) t.chatSig = '';
-        t.chatReadFailure = ''; t.history = historyState(t.history, t.agent); turns = chatTail(t.history, turns || []);
+        t.chatReadFailure = ''; t.history = historyState(t.history, t.agent); turns = chatTail(t.history, turns);
         var sig = JSON.stringify([turns, t.dropped || 0, t.chatReadFailure, observedReadOnly(t.agent)]); if (sig === t.chatSig) return; t.chatSig = sig; renderTileChat(t, turns);
       }).catch(function (error) {
         if (!signal.aborted && !t.removed && epoch === t.readEpoch && scope === chatScope(t.agent) && t.mode === 'chat') {
@@ -8667,6 +8835,10 @@
 
   function renderTileChat(t, turns) {
     t.lastTurns = turns; reconcilePendingPrompts(t.id, turns);
+    if (!t.chatReadFailure) {
+      t.chatLoaded = true;
+      backfillPaneReceiptTailKeys(t.id, turns);
+    }
     var preserved = snapshotToolState(t.body), mapState=t.conversationMapDispose && t.conversationMapDispose.snapshot && t.conversationMapDispose.snapshot();
     var old = t.body.querySelector('.tile-chat');
     var atBottom = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 48;
@@ -8879,7 +9051,7 @@
     lastOpts = []; lastOptsSig = '';
     pollOptions(); clearInterval(optTimer); optTimer = setInterval(pollOptions, 2000);
   }
-  function hideFocusChrome() { interactionQuestion = ''; lastInteraction = null; interactionFailed = false; interactionPeek = false; interactionCollapsed = false; interactionRenderSig = ''; $('chat-input').hidden = true; $('chat-interaction').hidden = true; $('focus-nav').hidden = true; $('focus-ctl').hidden = true; hideReply(); $('jump').hidden = true; var cap = $('cap'); if (cap) cap.hidden = true; clearInterval(optTimer); optTimer = null; lastOpts = []; lastOptsSig = ''; }
+  function hideFocusChrome() { interactionQuestion = ''; lastInteraction = null; interactionFailed = false; interactionPeek = false; interactionCollapsed = false; interactionRenderSig = ''; $('chat-input').hidden = true; $('chat-interaction').hidden = true; $('focus-nav').hidden = true; $('focus-ctl').hidden = true; if ($('focus-review-btn')) $('focus-review-btn').hidden = true; hideReply(); $('jump').hidden = true; var cap = $('cap'); if (cap) cap.hidden = true; clearInterval(optTimer); optTimer = null; lastOpts = []; lastOptsSig = ''; }
   // placeSettings opens the appearance panel just under the bar its button sits in. A fixed
   // top sat over the bar's own bottom row, and over the controls once a narrow bar wraps.
   function placeSettings(bar) {

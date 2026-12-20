@@ -2100,10 +2100,30 @@ export class GtmuxClient {
         return {ok: false, status: r.status, reason, ...(code ? {code} : {})};
       }
       try {
-        const pane = (await r.json()) as PaneResponse & {delivery?: {state?: unknown; send_id?: unknown}};
+        const pane = (await r.json()) as PaneResponse & {
+          delivery?: {state?: unknown; send_id?: unknown; command?: unknown; output?: unknown};
+        };
         const state = pane?.delivery?.state;
-        const delivery = pane?.delivery?.send_id === payload.send_id && (state === 'queued' || state === 'accepted' || state === 'submitted') ? state : undefined;
-        return {ok: true, pane, delivery};
+        const delivery =
+          pane?.delivery?.send_id === payload.send_id &&
+          (state === 'queued' || state === 'accepted' || state === 'submitted')
+            ? state
+            : undefined;
+        const command =
+          typeof pane?.delivery?.command === 'string' && pane.delivery.command.trim()
+            ? pane.delivery.command.trim()
+            : undefined;
+        const output =
+          typeof pane?.delivery?.output === 'string' && pane.delivery.output.trim()
+            ? pane.delivery.output.trim()
+            : undefined;
+        return {
+          ok: true,
+          pane,
+          delivery,
+          ...(command ? {command} : {}),
+          ...(output ? {output} : {}),
+        };
       } catch {
         return {ok: true, pane: {id, text: ''}}; // accepted, no snapshot; caller polls
       }

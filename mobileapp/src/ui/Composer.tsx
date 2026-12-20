@@ -989,6 +989,39 @@ export const Composer = React.memo(function Composer({
         prompt: parts.join('\n'),
         send_id: newSendId(),
       });
+    } else if (
+      inputMode !== 'terminal' &&
+      onRunCommand &&
+      paths.length === 0 &&
+      commandCatalog?.commands?.length &&
+      body &&
+      !body.includes('\n') &&
+      !body.includes('\r')
+    ) {
+      const m = /^\/([A-Za-z0-9._:-]+)(?:\s+([\s\S]+))?$/.exec(body.trim());
+      const head = m ? `/${m[1].toLowerCase()}` : '';
+      const argPart = m?.[2]?.trim() ?? '';
+      const matched = head
+        ? commandCatalog.commands.find((c: PaneCommand) => (c.slash || '').trim().toLowerCase() === head)
+        : undefined;
+      if (matched && (!matched.requires_confirm || !argPart)) {
+        if (matched.requires_confirm) {
+          handleInlineSelectCommand(matched);
+          return false;
+        }
+        void onRunCommand({
+          kind: (matched.kind as CommandPayload['kind']) || 'command',
+          action: matched.action,
+          slash: matched.slash,
+          arguments: argPart || undefined,
+          send_id: newSendId(),
+        });
+      } else {
+        send({
+          text: parts.join('\n'),
+          enter: true,
+        });
+      }
     } else {
       send({
         text: parts.join('\n'),
@@ -1966,7 +1999,7 @@ const styles = StyleSheet.create({
   skillChipRemoveText: {fontSize: 15, fontWeight: '700', lineHeight: 17},
   slashPopover: {borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, marginTop: 6, overflow: 'hidden'},
   slashList: {maxHeight: 204, paddingVertical: 4, paddingHorizontal: 4},
-  slashRow: {flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 8},
+  slashRow: {flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 8},
   slashSlug: {fontFamily: MONO_FONT, fontSize: 12.5, fontWeight: '700'},
   slashBadge: {borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 6, paddingVertical: 1},
   slashBadgeText: {fontSize: 10, fontWeight: '600'},

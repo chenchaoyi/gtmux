@@ -212,7 +212,6 @@ function CollapseBar({
   onPress: () => void;
 }) {
   const isWaiting = status === 'waiting';
-  const isReview = status === 'needs_review';
   const name = statusLabel(status, lang).toUpperCase();
   const hideShow = collapsed
     ? lang === 'zh'
@@ -236,7 +235,7 @@ function CollapseBar({
           accessibilityState={{expanded: !collapsed}}
           onPress={onPress}
           style={({pressed}) => [styles.bar, pressed && {backgroundColor: pal.rowSelected}]}>
-          <Text style={[styles.name, {color: isWaiting ? StatusColor.waiting : isReview ? StatusColor.working : pal.fg2}]}>{name}</Text>
+          <Text style={[styles.name, {color: isWaiting ? StatusColor.waiting : pal.fg2}]}>{name}</Text>
           <View style={[styles.bubble, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
             {/* A fixed bubble: the count stops growing with the text size where its box does. */}
             <Text style={[styles.bubbleText, {color: pal.fg2}]} numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
@@ -244,7 +243,7 @@ function CollapseBar({
             </Text>
           </View>
           <View style={[styles.line, {backgroundColor: pal.divider}]} />
-          {!onClearAll && <Text style={[styles.hideShow, {color: pal.fg3}]}>{hideShow}</Text>}
+          <Text style={[styles.hideShow, {color: pal.fg3}]}>{hideShow}</Text>
           <View style={[styles.arrowCircle, {borderColor: pal.divider}]}>
             <DisclosureChevron open={!collapsed} color={pal.fg2} />
           </View>
@@ -254,13 +253,14 @@ function CollapseBar({
             testID={TestIds.radar.clearAllReview}
             accessibilityRole="button"
             accessibilityLabel={lang === 'zh' ? '全部已看' : 'Clear all'}
+            hitSlop={{top: 8, bottom: 8, left: 6, right: 6}}
             onPress={onClearAll}
             style={({pressed}) => [
               styles.clearAllBtn,
               {backgroundColor: pal.surface, borderColor: pal.divider},
               pressed && {opacity: 0.75},
             ]}>
-            <Text style={[styles.clearAllText, {color: StatusColor.working}]} numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+            <Text style={[styles.clearAllText, {color: pal.accentInk}]} numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
               {lang === 'zh' ? '全部已看' : 'Clear all'}
             </Text>
           </Pressable>
@@ -308,6 +308,8 @@ const styles = StyleSheet.create({
     paddingBottom: 7,
   },
   clearAllBtn: {
+    minHeight: 32,
+    justifyContent: 'center',
     marginRight: Size.pad,
     marginTop: 7,
     paddingHorizontal: 10,

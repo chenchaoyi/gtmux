@@ -65,6 +65,10 @@ export interface Palette {
   divLoud: string; // the 3px section-separator line (MOBILE §3)
   rowSelected: string;
   waitingTint: string;
+  /** WCAG AA theme-aware cyan text/border ink on surface/bg (>= 4.5:1 in light & dark). */
+  accentInk: string;
+  /** WCAG AA cyan CTA fill supporting #FFFFFF foreground text (>= 4.5:1 in light & dark). */
+  accentFill: string;
 }
 
 const dark: Palette = {
@@ -79,6 +83,8 @@ const dark: Palette = {
   divLoud: 'rgba(255,255,255,0.16)',
   rowSelected: 'rgba(255,255,255,0.06)',
   waitingTint: 'rgba(239,68,68,0.10)',
+  accentInk: '#22D3EE',
+  accentFill: '#0E7490',
 };
 
 const light: Palette = {
@@ -93,6 +99,8 @@ const light: Palette = {
   divLoud: 'rgba(0,0,0,0.16)',
   rowSelected: 'rgba(0,0,0,0.05)',
   waitingTint: 'rgba(239,68,68,0.08)',
+  accentInk: '#0E7490',
+  accentFill: '#0E7490',
 };
 
 // Accepts RN's ColorSchemeName ('light' | 'dark' | 'unspecified' | null);

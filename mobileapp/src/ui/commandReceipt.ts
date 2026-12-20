@@ -15,13 +15,19 @@ export interface ChatCommandReceipt {
   error?: string;
   /** Number of persisted `kind === 'command'` turns with this normalized command already in the transcript when sent. */
   priorPersisted?: number;
-  /** Number of non-command conversational turns already in the transcript when sent. */
+  /** Identity key of the trailing non-command conversational turn when sent (`""` when loaded transcript had 0 conversational turns; `undefined` until transcript loads). */
+  priorTailTurnKey?: string;
+  /** Legacy count fallback for direct unit-test fixtures that omit `priorTailTurnKey`. */
   priorConversationalTurns?: number;
   /** True while the user has expanded multi-line output (`Show all`), pausing TTL auto-dismiss. */
   pinned?: boolean;
 }
 
+// eslint-disable-next-line no-control-regex
+const ANSI_FAINT_RE = /\x1b\[(?:0;)?2(?:;[0-9]+)*m[^\x1b]*(?:\x1b\[(?:0|22|)m|$)/g;
+// eslint-disable-next-line no-control-regex
 const ANSI_OSC_RE = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
+// eslint-disable-next-line no-control-regex
 const ANSI_CSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
 const INTERACTIVE_SLASHES = new Set([
   '/model',
@@ -73,16 +79,28 @@ export function isInteractiveCommand(payload: CommandPayload): boolean {
 
 function stripAnsi(raw: string): string {
   if (!raw.includes('\x1b')) return raw;
-  return raw.replace(ANSI_OSC_RE, '').replace(ANSI_CSI_RE, '');
+  return raw.replace(ANSI_FAINT_RE, '').replace(ANSI_OSC_RE, '').replace(ANSI_CSI_RE, '');
+}
+
+function stripOuterBoxBorders(line: string): string {
+  return line.trim().replace(/^[│┃]\s*/, '').replace(/\s*[│┃]$/, '').trim();
 }
 
 function isChromeLine(line: string): boolean {
-  const t = line.trim();
+  const t = stripOuterBoxBorders(line);
   if (!t) return true;
   if (t === '>' || t === '❯' || t === '›' || t === '$' || t === '%') return true;
-  if (/^[\s─━═┄┈╌—\-_=╭╮╰╯│┌┐└┘┼┬┴├┤]+$/.test(t)) return true;
+  if (/^[\s─━═┄┈╌—\-_=╭╮╰╯│┃┌┐└┘┼┬┴├┤]+$/.test(t)) return true;
   const lower = t.toLowerCase();
-  if (lower.includes('? for shortcuts') || lower.includes('shift+tab to cycle')) return true;
+  if (
+    lower.includes('? for shortcuts') ||
+    lower.includes('shift+tab to cycle') ||
+    lower.startsWith('> auto mode:') ||
+    lower.startsWith('> plan mode:') ||
+    lower.startsWith('> safe mode:')
+  ) {
+    return true;
+  }
   return false;
 }
 
@@ -94,15 +112,14 @@ function cleanPaneLines(raw: string): string[] {
 }
 
 function normalizeEcho(line: string): string {
-  return line
-    .trim()
+  return stripOuterBoxBorders(line)
     .replace(/^(?:>|❯|›|\$|%)\s+/, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 function stripTreePrefix(line: string): string {
-  return line.trim().replace(/^(?:└|╰|⎿|├|│)\s*/, '').trim();
+  return stripOuterBoxBorders(line).replace(/^(?:└|╰|⎿|├|│)\s*/, '').trim();
 }
 
 /**
@@ -195,12 +212,37 @@ export function countConversationalTurns(turns: TranscriptTurn[]): number {
   return n;
 }
 
+/**
+ * Clock-skew-free & history-prepend-safe identity of the trailing non-command
+ * turn. Returns `""` when there are zero conversational turns.
+ */
+export function tailConversationalTurnKey(turns: TranscriptTurn[]): string {
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const t = turns[i];
+    if (t && t.kind !== 'command') {
+      return `${t.session_id ?? ''}\x00${t.record_id ?? ''}\x00${t.turn_ordinal ?? ''}\x00${t.time ?? ''}\x00${normalizeCmd(t.prompt || '')}`;
+    }
+  }
+  return '';
+}
+
 export function isDoneReceiptRetired(
   receipt: ChatCommandReceipt,
   conversationalTurns: TranscriptTurn[],
   nowMs: number,
 ): boolean {
   if (receipt.status !== 'done') return false;
+  if (typeof receipt.priorTailTurnKey === 'string') {
+    const curTail = tailConversationalTurnKey(conversationalTurns);
+    if (curTail !== '' && curTail !== receipt.priorTailTurnKey) {
+      return true;
+    }
+  } else if (
+    typeof receipt.priorConversationalTurns === 'number' &&
+    conversationalTurns.length > receipt.priorConversationalTurns
+  ) {
+    return true;
+  }
   if (
     !receipt.pinned &&
     typeof receipt.completedAt === 'number' &&
@@ -208,25 +250,14 @@ export function isDoneReceiptRetired(
   ) {
     return true;
   }
-  if (
-    typeof receipt.priorConversationalTurns === 'number' &&
-    conversationalTurns.length > receipt.priorConversationalTurns
-  ) {
-    return true;
-  }
-  const refMs = receipt.completedAt ?? receipt.at;
-  for (const t of conversationalTurns) {
-    if (!t.time) continue;
-    const ms = Date.parse(t.time);
-    if (!Number.isNaN(ms) && ms >= refMs + 1_000) return true;
-  }
   return false;
 }
 
 /**
  * Filter live receipts so persisted `kind:"command"` turns never duplicate and
- * completed transient receipts retire once the reading TTL expires or newer
- * conversation turns arrive.
+ * completed transient receipts retire once the reading TTL expires or a newer
+ * tail conversation turn arrives (immune to client-server clock skew and
+ * `Load earlier messages` history pagination).
  */
 export function visibleCommandReceipts(
   receipts: ChatCommandReceipt[] | undefined,

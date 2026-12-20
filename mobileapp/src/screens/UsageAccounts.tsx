@@ -3,7 +3,7 @@ import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {UsageReport} from '../api/client';
 import {Agent} from '../api/types';
 import {AgentAvatar} from '../ui/AgentAvatar';
-import {BRAND, ERRORED_COLOR, Palette} from '../ui/theme';
+import {ERRORED_COLOR, Palette} from '../ui/theme';
 import {relTime} from './hqZones';
 import {
   compactTok,
@@ -208,7 +208,7 @@ export function UsageAccounts({usage, pal, zh, dark, now, avatarFor}: {
           {t('History & sources', '历史与数据来源')}
           {oldCount ? t(` · ${oldCount} historical`, ` · ${oldCount} 条旧读数`) : ''}
         </Text>
-        <Text style={[styles.caption, {color: BRAND}]}>{expanded ? t('Hide', '收起') : t('Show', '展开')}</Text>
+        <Text style={[styles.caption, {color: pal.accentInk}]}>{expanded ? t('Hide', '收起') : t('Show', '展开')}</Text>
       </TouchableOpacity>
       {expanded && (
         <View testID="usage-account-detail-content" style={[styles.details, {backgroundColor: pal.rowSelected}]}>
