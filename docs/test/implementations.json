@@ -528,10 +528,12 @@
   },
   "internal/app/command_receipt_test.go": {
     "cases": [
-      "CHQ-002"
+      "CHQ-002",
+      "SAC-006"
     ],
     "selectors": [
-      "TestCHQ002ExtractCommandOutputStripsFooterAndGuardsEmptyBefore"
+      "TestCHQ002ExtractCommandOutputStripsFooterAndGuardsEmptyBefore",
+      "TestSAC006CommandOutputChromeAndRemoteRestoreNonHookCompletion"
     ]
   },
   "internal/app/config_snapshots_test.go": {
@@ -1340,7 +1342,8 @@
     "cases": [
       "MSD-002",
       "USU-001",
-      "PSI-001"
+      "PSI-001",
+      "SAC-005"
     ],
     "selectors": [
       "TestMSD002PhoneInputOptsIntoDirectUserDeliveryAndKeepsDraftProtection",
@@ -1534,7 +1537,8 @@
       "RRB-R3",
       "RRB-R6",
       "RRB-R4",
-      "RRB-R5"
+      "RRB-R5",
+      "SAC-003"
     ],
     "selectors": [
       "TestRRBFinalPauseConfirmsBeforeNextStart",
@@ -2418,10 +2422,12 @@
   },
   "internal/dispatchbridge/dispatchbridge_test.go": {
     "cases": [
-      "HQB-002"
+      "HQB-002",
+      "SAC-001"
     ],
     "selectors": [
-      "TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame"
+      "TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame",
+      "TestSAC001FreshCodexSpawnResolvesBoundSessionReceipt"
     ]
   },
   "internal/dispatchbridge/dsh_agentkey_test.go": {
@@ -3976,7 +3982,8 @@
       "HRR-001",
       "CHQ-003",
       "C2HQ-004",
-      "HQWTTL-001"
+      "HQWTTL-001",
+      "SAC-002"
     ],
     "selectors": [
       "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
@@ -3987,7 +3994,8 @@
       "TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState",
       "TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive",
       "TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored",
-      "TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL"
+      "TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL",
+      "TestSAC002DrainAvoidsRedundantPrePasteSleepsWhileKeepingDraftGuard"
     ]
   },
   "internal/hqnudge/wake_reconcile_hardening_test.go": {
@@ -4433,10 +4441,12 @@
   },
   "internal/insights/r1_hardening_test.go": {
     "cases": [
-      "R1H-002"
+      "R1H-002",
+      "SAC-007"
     ],
     "selectors": [
-      "TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields"
+      "TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields",
+      "TestSAC007DetectToolErrorSampleUTF8Boundary"
     ]
   },
   "internal/insights/wave2_test.go": {
@@ -5051,7 +5061,8 @@
       "SDF-001",
       "CHO-001",
       "CSP-001",
-      "CRL-001"
+      "CRL-001",
+      "SAC-004"
     ],
     "selectors": [
       "TestDiscoverBuiltinsCustomCommandsAndSkills",
@@ -5059,7 +5070,8 @@
       "TestDiscoverPreservesFullCJKAndMultilineDescriptions",
       "TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins",
       "TestCSP001PromptBearingBuiltinsExposeInputHints",
-      "TestCRL001InteractiveTUIScopedToPickers"
+      "TestCRL001InteractiveTUIScopedToPickers",
+      "TestSAC004ResolveCommandLineControlCharsAndAgentChatSlashRouting"
     ]
   },
   "internal/prompt/codex_trust_waiting_test.go": {
@@ -5303,12 +5315,14 @@
   "internal/radar/reviewflag_test.go": {
     "cases": [
       "REV-001",
-      "REV-002"
+      "REV-002",
+      "SAC-005"
     ],
     "selectors": [
       "TestReviewFlagAutoMarkAndManualProtection",
       "TestReviewFlagTransitionsAndClearSemantics",
-      "TestReviewFlagPruningAndJSONOverlay"
+      "TestReviewFlagPruningAndJSONOverlay",
+      "TestSAC005ReviewFlagAutoClearAndSnapshotInvalidation"
     ]
   },
   "internal/radar/startup_wait_clear_test.go": {
@@ -6986,10 +7000,12 @@
   },
   "internal/transcript/hardening_test.go": {
     "cases": [
-      "CHH-005"
+      "CHH-005",
+      "SAC-007"
     ],
     "selectors": [
-      "TestCHH005_StatCachesAndO1AgySessionTitle"
+      "TestCHH005_StatCachesAndO1AgySessionTitle",
+      "TestSAC007UTF8ClippingWakeStrippingAndDeadPaneSweep"
     ]
   },
   "internal/transcript/pbt_test.go": {
@@ -7251,7 +7267,8 @@
       "MCD-004",
       "MCD-005",
       "MCD-006",
-      "IUB-002"
+      "IUB-002",
+      "SAM-003"
     ],
     "selectors": [
       "testScreenRelativeLayoutDualPaneAutoCollapseChromeBudgetAndAnchoredResize",
@@ -7259,7 +7276,8 @@
       "testSmartInitialFocusPriorityScopeSlicingPrefixesAndSectionJump",
       "testKeyRouterFullCommandDeckShortcutsAndQuickReplyIsolation",
       "testChinesePinyinInitialsAndFullPinyinMatching",
-      "testDigestDecodingLinkedPaneResolutionMRUHistoryAndPreviewRendering"
+      "testDigestDecodingLinkedPaneResolutionMRUHistoryAndPreviewRendering",
+      "testSAM003_CommandDeckFocusScopeHoverWatchedPreviewLayoutAndPinyinHardening"
     ]
   },
   "macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift": {
@@ -7268,13 +7286,15 @@
       "MCP-002",
       "MCP-003",
       "MCP-004",
-      "MCD-001"
+      "MCD-001",
+      "SAM-001"
     ],
     "selectors": [
       "testKeyRouterIMEGuardEscapeCtrlNavCmdShortcutsAndVerifiedReplies",
       "testLayoutTargetsPointerScreenAnchorsTopEdgeAndResetIncrementsFocusNonce",
       "testModelSurfacesHQWatchedExternalCommandsRanksRelevanceAndStabilizesSelection",
-      "testViewItemIdentityLightDarkBorderAndWaitingHintFidelity"
+      "testViewItemIdentityLightDarkBorderAndWaitingHintFidelity",
+      "testSAM001_BareDigitsTypeIntoSearchWhileOptionDigitsDispatchWaitingReply"
     ]
   },
   "macapp/Tests/GtmuxBarTests/DesktopChatPresentationTests.swift": {
@@ -7642,7 +7662,8 @@
       "MSH-004",
       "SUH-005",
       "R3H-003",
-      "R2H-001"
+      "R2H-001",
+      "SAM-005"
     ],
     "selectors": [
       "testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions",
@@ -7657,7 +7678,8 @@
       "testSUH005_ScrollSessionAutoScrollGuardAndTeardownStop",
       "testR3H003_ScrollSessionCancelDuringFreshOrEngineStartNeverLeaksStream",
       "testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream",
-      "testR3H003_AutoScrollerLocalMonitorIgnoresControlPanelAndPausesOnOwnWindow"
+      "testR3H003_AutoScrollerLocalMonitorIgnoresControlPanelAndPausesOnOwnWindow",
+      "testSAM005_ScreenshotEdgeColorTopHudLoupeHintsWidthAndBoundedSend"
     ]
   },
   "macapp/Tests/GtmuxBarTests/MarkdownTests.swift": {
@@ -7766,13 +7788,15 @@
   "macapp/Tests/GtmuxBarTests/ReviewFlagTests.swift": {
     "cases": [
       "REV-005",
-      "IUB-001"
+      "IUB-001",
+      "SAM-004"
     ],
     "selectors": [
       "testAgentDecodingReviewFlagFieldsAndBackwardCompatibility",
       "testRadarSectionsPlaceNeedsReviewBetweenWaitingAndWorkingWithoutDuplicates",
       "testNeedsReviewSectionDisappearsWhenEmpty",
-      "testReviewFlagRequestConstructionLocalAndRemote"
+      "testReviewFlagRequestConstructionLocalAndRemote",
+      "testSAM004_MenuViewKeyboardClampingSortDeterminismAndScreenBudgets"
     ]
   },
   "macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift": {
@@ -11951,6 +11975,54 @@
     "selectors": [
       "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
       "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
+    ]
+  },
+  "internal/tmux/tmux_test.go": {
+    "cases": [
+      "SAC-003"
+    ],
+    "selectors": [
+      "TestSAC003SendTextPreservesLeadingDashAndTrailingSemicolon"
+    ]
+  },
+  "internal/server/web/self-audit-20261220.test.cjs": {
+    "cases": [
+      "SAW-001",
+      "SAW-002",
+      "SAW-003",
+      "SAW-004",
+      "SAW-005",
+      "SAW-006"
+    ],
+    "selectors": [
+      "SAW-001 Web command receipt retirement survives server clock skew and Load earlier messages prepends while retiring on genuinely new tail turns",
+      "SAW-002 startWorkbench clears stale curPane so Workbench tiles stay in tile Terminal view and makeComposer.dispose splices composerSyncHooks",
+      "SAW-003 Web Chat routes direct typed catalog /command with destructive confirmation and promotes /api/send delivery.command into command receipts",
+      "SAW-004 Web Focus header #focus-review-btn and Workbench tile .review-toggle-btn toggle unread state and hide for guests and native sessions",
+      "SAW-005 Web gate code box accepts pasted #c= / #code= pairing URLs and verifies pasted #g= / #t= token URLs",
+      "SAW-006 Web CSS enforces WCAG AA tokens, single-definition selectors, ARIA listbox/tablist roles, focus-visible outlines, and 44px coarse targets"
+    ]
+  },
+  "mobileapp/src/screens/SelfAuditWebMobile.test.tsx": {
+    "cases": [
+      "SAW-001",
+      "SAW-003",
+      "SAW-005",
+      "SAW-006"
+    ],
+    "selectors": [
+      "SAW-001 Mobile command receipt retirement survives server clock skew and prepended history pages while stripping boxed and faint chrome",
+      "SAW-003 Mobile Composer routes direct typed catalog /command in Chat mode with destructive confirmation and GtmuxClient.sendResult extracts delivery.command",
+      "SAW-005 Mobile redeemShareCodeAndSave preserves serverId and PairingScreen surfaces updated pairing copy and disabled accessibilityState",
+      "SAW-006 Mobile Light theme accentInk/accentFill meet WCAG AA, UsageSheet uses SVG DisclosureChevron and resets modal sub-state, UsageComparison fixes ZH copy, and AgentRow speaks unread state"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift": {
+    "cases": [
+      "SAM-002"
+    ],
+    "selectors": [
+      "testSAM002_UsageBurnRateFormatsCompactPerMinute"
     ]
   }
 }

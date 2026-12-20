@@ -164,7 +164,8 @@ LEG-6c9ca5151ecb,L1,Go core / CLI / server,internal/app/codexterminal_setup_test
 LEG-ea9b039f94cb,L1,Go core / CLI / server,internal/app/codexterminal_setup_test.go,155,Test,TestCodexNativeFallbackHelper,False,legacy-not-retrospectively-reviewed
 LEG-ab0b70631880,L1,Go core / CLI / server,internal/app/codexterminal_setup_test.go,162,Test,TestShellBlockIsIdempotent,False,legacy-not-retrospectively-reviewed
 MAP-747166d13f25,L1,go:internal,internal/app/command_output_test.go,8,reviewed-selector,TestCCR002ExtractCommandOutputDiffsAndCleansPaneOutput,False,CCR-002
-MAP-79fd5f441604,L1,go:internal,internal/app/command_receipt_test.go,5,reviewed-selector,TestCHQ002ExtractCommandOutputStripsFooterAndGuardsEmptyBefore,False,CHQ-002
+MAP-79fd5f441604,L1,go:internal,internal/app/command_receipt_test.go,17,reviewed-selector,TestCHQ002ExtractCommandOutputStripsFooterAndGuardsEmptyBefore,False,"CHQ-002,SAC-006"
+MAP-603ad402a929,L1,go:internal,internal/app/command_receipt_test.go,38,reviewed-selector,TestSAC006CommandOutputChromeAndRemoteRestoreNonHookCompletion,False,"CHQ-002,SAC-006"
 MAP-12c633aec121,L1,Go core / CLI / server,internal/app/config_snapshots_test.go,70,reviewed-selector,TestSETUX002ConfigOverviewAndList,False,SET-UX-002
 LEG-10a9d905cd49,L1,Go core / CLI / server,internal/app/continuumtrigger_test.go,19,Test,TestTildeAndAbsoluteAreTwoTriggersNotOne,False,legacy-not-retrospectively-reviewed
 LEG-c93943b11bf4,L1,Go core / CLI / server,internal/app/continuumtrigger_test.go,32,Test,TestEitherPathFormAloneIsExactlyOneTrigger,False,legacy-not-retrospectively-reviewed
@@ -448,7 +449,7 @@ LEG-e74a5cb0ba7f,L1,Go core / CLI / server,internal/app/panes_hq_test.go,9,Test,
 LEG-99051be6780b,L1,Go core / CLI / server,internal/app/participantprofile_test.go,10,Test,TestParticipantProfileBindsHistoricalExternalConversation,False,legacy-not-retrospectively-reviewed
 LEG-78edea1b6214,L1,Go core / CLI / server,internal/app/participantprofile_test.go,45,Test,TestProfileTurnIntervalRejectsAmbiguity,False,legacy-not-retrospectively-reviewed
 LEG-dd7f444b9c39,L1,Go core / CLI / server,internal/app/pendingask_test.go,14,Test,TestHasPendingAsk,False,legacy-not-retrospectively-reviewed
-MAP-4fe389e221e9,L1,reviewed implementation,internal/app/phone_delivery_receipt_test.go,59,reviewed-selector,TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight,False,"MSD-002,USU-001,PSI-001"
+MAP-4fe389e221e9,L1,reviewed implementation,internal/app/phone_delivery_receipt_test.go,59,reviewed-selector,TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight,False,"MSD-002,USU-001,PSI-001,SAC-005"
 MAP-0c3ff7dbdf82,L1,reviewed implementation,internal/app/phone_send_failure_test.go,12,reviewed-selector,TestSFR001PhoneRefusalNeedsExplicitNativeQuestion,False,"SFR-001,SPL-009,SPL-015,C2GC-002"
 LEG-5a268635ada6,L1,Go core / CLI / server,internal/app/phonedraft_test.go,14,Test,TestPhoneSendKeepsTheDraftGuard,False,legacy-not-retrospectively-reviewed
 LEG-fffbc5a11383,L1,Go core / CLI / server,internal/app/plainsend_test.go,14,Test,TestPlainTermPane,False,legacy-not-retrospectively-reviewed
@@ -1101,17 +1102,18 @@ LEG-cc1cccdd73ac,L1,Go core / CLI / server,internal/dispatchbridge/codexinput_te
 LEG-52820930ba83,L1,Go core / CLI / server,internal/dispatchbridge/codexinput_test.go,59,Test,TestCodexQueueRechecksDestinationBeforeClaim,False,legacy-not-retrospectively-reviewed
 LEG-5472059d210e,L1,Go core / CLI / server,internal/dispatchbridge/codexinput_test.go,81,Test,TestCodexAttachmentsKeepImageTypeAndRejectOutsideLinks,False,legacy-not-retrospectively-reviewed
 LEG-8ac8b9704838,L1,Go core / CLI / server,internal/dispatchbridge/codexinput_test.go,106,Test,TestManagedCodexReadyGateRequiresVerifiedFrontend,False,legacy-not-retrospectively-reviewed
-LEG-6d9bb63bffbe,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,12,Test,TestHookEquipped,False,legacy-not-retrospectively-reviewed
-LEG-2f8d9a6d25fe,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,26,Test,TestEventsForPane_MapsAndFilters,False,legacy-not-retrospectively-reviewed
-LEG-2a7faf1826c2,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,58,Test,TestEventsForPaneSession_RejectsOwnerlessCodexReceipts,False,legacy-not-retrospectively-reviewed
-LEG-f3145b9336e1,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,77,Test,TestReadyGate,False,legacy-not-retrospectively-reviewed
-LEG-13051d952273,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,120,Test,TestReadyGateCodexWaitsForItsOwnComposer,False,legacy-not-retrospectively-reviewed
-LEG-1174cb198d44,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,141,Test,TestReadyGate_SessionStartShortCircuits,False,legacy-not-retrospectively-reviewed
-LEG-246fbf77b84a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,176,Test,TestReadyGate_NoEvent_TwoFrameUnchanged,False,legacy-not-retrospectively-reviewed
-LEG-76341507a66a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,189,Test,TestReadyGate_NoPollWhileNotComposerReady,False,legacy-not-retrospectively-reviewed
-LEG-8ba16b7cfb3f,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,205,Test,TestReadyBlockerOf,False,legacy-not-retrospectively-reviewed
-LEG-6d4054d7d099,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,236,Test,TestReadyGate_GtmuxItselfIsNotTheAgent,False,legacy-not-retrospectively-reviewed
-MAP-184e914249a3,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,264,reviewed-selector,TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame,False,HQB-002
+LEG-6d9bb63bffbe,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,13,Test,TestHookEquipped,False,legacy-not-retrospectively-reviewed
+LEG-2f8d9a6d25fe,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,27,Test,TestEventsForPane_MapsAndFilters,False,legacy-not-retrospectively-reviewed
+LEG-2a7faf1826c2,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,59,Test,TestEventsForPaneSession_RejectsOwnerlessCodexReceipts,False,legacy-not-retrospectively-reviewed
+LEG-f3145b9336e1,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,78,Test,TestReadyGate,False,legacy-not-retrospectively-reviewed
+LEG-13051d952273,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,121,Test,TestReadyGateCodexWaitsForItsOwnComposer,False,legacy-not-retrospectively-reviewed
+LEG-1174cb198d44,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,142,Test,TestReadyGate_SessionStartShortCircuits,False,legacy-not-retrospectively-reviewed
+LEG-246fbf77b84a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,177,Test,TestReadyGate_NoEvent_TwoFrameUnchanged,False,legacy-not-retrospectively-reviewed
+LEG-76341507a66a,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,190,Test,TestReadyGate_NoPollWhileNotComposerReady,False,legacy-not-retrospectively-reviewed
+LEG-8ba16b7cfb3f,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,206,Test,TestReadyBlockerOf,False,legacy-not-retrospectively-reviewed
+LEG-6d4054d7d099,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,237,Test,TestReadyGate_GtmuxItselfIsNotTheAgent,False,legacy-not-retrospectively-reviewed
+MAP-184e914249a3,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,265,reviewed-selector,TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame,False,"HQB-002,SAC-001"
+MAP-4a61c582084d,L1,Go core / CLI / server,internal/dispatchbridge/dispatchbridge_test.go,288,reviewed-selector,TestSAC001FreshCodexSpawnResolvesBoundSessionReceipt,False,"HQB-002,SAC-001"
 MAP-379b55853827,L1,go:internal,internal/dispatchbridge/dsh_agentkey_test.go,10,reviewed-selector,TestHQAD001AgentKeyUnwrapsEnvAndTerminalClients,False,HQ-AD-001
 MAP-347092126c04,L1,reviewed implementation,internal/dispatchbridge/retired_codex_reused_pane_test.go,17,reviewed-selector,TestRCR001_DispatchIOSkipsRetiredCodexNativeSubmitForOtherKnownAgent,False,RCR-001
 LEG-aa275da099d8,L1,Go core / CLI / server,internal/dispatchbridge/terminal_ready_test.go,12,Test,TestTerminalReadinessWaitsForItsNativeReceiverAndGrant,False,legacy-not-retrospectively-reviewed
@@ -1779,15 +1781,16 @@ MAP-86df01d5b655,L1,go:internal,internal/hqnudge/perf_guard_test.go,8,reviewed-s
 MAP-f3b3ea5388b6,L1,go:internal,internal/hqnudge/stale_collapse_test.go,18,reviewed-selector,TestCollapseStaleOnStartAuditsAndPreservesProtected,False,"HCA-004,C2HQ-008"
 MAP-385d256c3e24,L1,reviewed implementation,internal/hqnudge/storage_layout_test.go,12,reviewed-selector,TestGSS012StorageLayoutKeepsNativeWakeEvidence,False,GSS-012
 MAP-668432a74697,L1,go:internal,internal/hqnudge/wake_identity_test.go,5,reviewed-selector,TestWakeAgentMatchesAndReceiptResolution,False,CSW-001
-MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,17,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
-MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,69,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
-MAP-0de23a043334,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,134,reviewed-selector,TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
-MAP-9d0d35d23659,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,189,reviewed-selector,TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
-MAP-715943631f97,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,301,reviewed-selector,TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
-MAP-d2aadfa0afb0,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,421,reviewed-selector,TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
-MAP-e91522703232,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,457,reviewed-selector,TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
-MAP-872a0698b660,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,488,reviewed-selector,TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
-MAP-f63a637cb8df,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,540,reviewed-selector,TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,17,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,69,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-0de23a043334,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,134,reviewed-selector,TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-9d0d35d23659,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,189,reviewed-selector,TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-715943631f97,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,301,reviewed-selector,TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-d2aadfa0afb0,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,421,reviewed-selector,TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-e91522703232,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,457,reviewed-selector,TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-872a0698b660,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,488,reviewed-selector,TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-f63a637cb8df,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,540,reviewed-selector,TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-5644f4964634,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,719,reviewed-selector,TestSAC002DrainAvoidsRedundantPrePasteSleepsWhileKeepingDraftGuard,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
 MAP-56cb640ebc0f,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,17,reviewed-selector,TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation,False,"DCC-003,HQW-001,HQW-002,HWL-002"
 MAP-6aea18b650dd,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,115,reviewed-selector,TestHQW002_BusyHQTurnExtendsQueueStallThreshold,False,"DCC-003,HQW-001,HQW-002,HWL-002"
 MAP-691cb14aa136,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,176,reviewed-selector,TestHWL002_LegacyUncertainWakeReconciliationAndOrphanAttemptCleanup,False,"DCC-003,HQW-001,HQW-002,HWL-002"
@@ -1907,7 +1910,8 @@ MAP-a4e6214ca1f1,L1,go:internal,internal/insights/pbt_test.go,12,reviewed-select
 MAP-d77d9b2de605,L1,go:internal,internal/insights/phase2_test.go,12,reviewed-selector,TestINS2_001_RedactionMasksSecretsPreservesTechnicalIDs,False,"INS2-001,INS2-002,INS2-003"
 MAP-ecb6bcc54530,L1,go:internal,internal/insights/phase2_test.go,96,reviewed-selector,TestINS2_002_OptInReviewPersistenceFallbackAndKBSavedMarker,False,"INS2-001,INS2-002,INS2-003"
 MAP-76a8d942169e,L1,go:internal,internal/insights/phase2_test.go,216,reviewed-selector,TestINS2_003_CursorAndGeminiPureGoIncrementalAdapters,False,"INS2-001,INS2-002,INS2-003"
-MAP-0bd7bedc204d,L1,go:internal,internal/insights/r1_hardening_test.go,10,reviewed-selector,TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields,False,R1H-002
+MAP-0bd7bedc204d,L1,go:internal,internal/insights/r1_hardening_test.go,11,reviewed-selector,TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields,False,"R1H-002,SAC-007"
+MAP-dafbb9a10cb4,L1,go:internal,internal/insights/r1_hardening_test.go,91,reviewed-selector,TestSAC007DetectToolErrorSampleUTF8Boundary,False,"R1H-002,SAC-007"
 MAP-a2c56fcb4cec,L1,go:internal,internal/insights/wave2_test.go,14,reviewed-selector,TestW2H001_SchemaV2InvalidatesStaleLedgerAndFiltersSkillNoise,False,W2H-001
 MAP-fcaf6d89c535,L1,go:internal,internal/insights/wave2_test.go,101,reviewed-selector,TestW2H001_DeterministicReviewLocalizesBilingual,False,W2H-001
 LEG-d7534982a977,L1,Go core / CLI / server,internal/knowledge/axes_test.go,72,Test,TestAddCarriesTheAxes,False,legacy-not-retrospectively-reviewed
@@ -2173,12 +2177,13 @@ LEG-da5e9e0627d4,L1,Go core / CLI / server,internal/native/process_snapshot_test
 LEG-ab7d10fc84e3,L1,Go core / CLI / server,internal/notify/notify_test.go,69,Test,TestSanitizePaneID,False,legacy-not-retrospectively-reviewed
 LEG-bc1f549d6c10,L1,Go core / CLI / server,internal/notify/notify_test.go,78,Test,TestHeadlessDoesNotAccumulateDesktopQueue,False,legacy-not-retrospectively-reviewed
 LEG-5c50f54036ad,L1,Go core / CLI / server,internal/notify/queue_test.go,67,Test,TestConcurrentQueueWritersRemainBounded,False,legacy-not-retrospectively-reviewed
-MAP-ccdbba2da20d,L1,go:internal,internal/panecommands/panecommands_test.go,11,reviewed-selector,TestDiscoverBuiltinsCustomCommandsAndSkills,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
-MAP-b3428f4b6ecb,L1,go:internal,internal/panecommands/panecommands_test.go,107,reviewed-selector,TestComposeSkillInvocationAndSlashClassification,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
-MAP-ba4afe000366,L1,go:internal,internal/panecommands/panecommands_test.go,155,reviewed-selector,TestDiscoverPreservesFullCJKAndMultilineDescriptions,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
-MAP-122056d27989,L1,go:internal,internal/panecommands/panecommands_test.go,218,reviewed-selector,TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
-MAP-8314b26f3f53,L1,go:internal,internal/panecommands/panecommands_test.go,247,reviewed-selector,TestCSP001PromptBearingBuiltinsExposeInputHints,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
-MAP-eb372e935c7b,L1,go:internal,internal/panecommands/panecommands_test.go,284,reviewed-selector,TestCRL001InteractiveTUIScopedToPickers,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
+MAP-ccdbba2da20d,L1,go:internal,internal/panecommands/panecommands_test.go,11,reviewed-selector,TestDiscoverBuiltinsCustomCommandsAndSkills,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
+MAP-b3428f4b6ecb,L1,go:internal,internal/panecommands/panecommands_test.go,107,reviewed-selector,TestComposeSkillInvocationAndSlashClassification,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
+MAP-ba4afe000366,L1,go:internal,internal/panecommands/panecommands_test.go,155,reviewed-selector,TestDiscoverPreservesFullCJKAndMultilineDescriptions,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
+MAP-122056d27989,L1,go:internal,internal/panecommands/panecommands_test.go,218,reviewed-selector,TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
+MAP-8314b26f3f53,L1,go:internal,internal/panecommands/panecommands_test.go,247,reviewed-selector,TestCSP001PromptBearingBuiltinsExposeInputHints,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
+MAP-eb372e935c7b,L1,go:internal,internal/panecommands/panecommands_test.go,284,reviewed-selector,TestCRL001InteractiveTUIScopedToPickers,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
+MAP-b46ea3016544,L1,go:internal,internal/panecommands/panecommands_test.go,313,reviewed-selector,TestSAC004ResolveCommandLineControlCharsAndAgentChatSlashRouting,False,"PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
 LEG-33fe0e8fe38b,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,22,Test,TestFocusPaneByIDRejectsAnythingThatIsNotAPaneID,False,legacy-not-retrospectively-reviewed
 LEG-322d264e47f3,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,38,Test,TestFocusPaneByIDAcceptsARealPaneIDAndThenAsksTmux,False,legacy-not-retrospectively-reviewed
 LEG-75a63484b52b,L1,Go core / CLI / server,internal/panefocus/panefocus_test.go,55,Test,TestNothingPanicsWithoutTmux,False,legacy-not-retrospectively-reviewed
@@ -2786,23 +2791,24 @@ LEG-ebbd2332bc31,L1,Go core / CLI / server,internal/terminalkeys/keys_test.go,29
 LEG-415f8437f826,L1,Go core / CLI / server,internal/terminalkeys/keys_test.go,41,Test,TestCatalogIsDerivedFromEncoder,False,legacy-not-retrospectively-reviewed
 LEG-410858443f0e,L1,Go core / CLI / server,internal/terminalkeys/questions_test.go,5,Test,TestCodexQuestionFooter,False,legacy-not-retrospectively-reviewed
 LEG-7e796b2cc72f,L1,Go core / CLI / server,internal/tmux/capture_boundary_test.go,15,Test,TestCaptureAlternateScreenBoundary,False,legacy-not-retrospectively-reviewed
-LEG-923262dbb681,L1,Go core / CLI / server,internal/tmux/tmux_test.go,21,Test,TestInTmux,False,legacy-not-retrospectively-reviewed
+LEG-923262dbb681,L1,Go core / CLI / server,internal/tmux/tmux_test.go,22,Test,TestInTmux,False,legacy-not-retrospectively-reviewed
 LEG-97ffae39a364,L1,Go core / CLI / server,internal/tmux/tmux_test.go,34,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-4cdb771d07f4,L1,Go core / CLI / server,internal/tmux/tmux_test.go,53,Test,TestRunNoBin,False,legacy-not-retrospectively-reviewed
-LEG-efa81dd33592,L1,Go core / CLI / server,internal/tmux/tmux_test.go,65,Test,TestOKNoBin,False,legacy-not-retrospectively-reviewed
-LEG-b683499e7aac,L1,Go core / CLI / server,internal/tmux/tmux_test.go,73,Test,TestServerUpNoBin,False,legacy-not-retrospectively-reviewed
-LEG-7c3954459c29,L1,Go core / CLI / server,internal/tmux/tmux_test.go,81,Test,TestLinesNoBin,False,legacy-not-retrospectively-reviewed
-LEG-c51782cd4104,L1,Go core / CLI / server,internal/tmux/tmux_test.go,89,Test,TestCapturePaneNoBin,False,legacy-not-retrospectively-reviewed
-LEG-cc662fa77b05,L1,Go core / CLI / server,internal/tmux/tmux_test.go,102,Test,TestSendTextNoBin,False,legacy-not-retrospectively-reviewed
+LEG-efa81dd33592,L1,Go core / CLI / server,internal/tmux/tmux_test.go,66,Test,TestOKNoBin,False,legacy-not-retrospectively-reviewed
+LEG-b683499e7aac,L1,Go core / CLI / server,internal/tmux/tmux_test.go,74,Test,TestServerUpNoBin,False,legacy-not-retrospectively-reviewed
+LEG-7c3954459c29,L1,Go core / CLI / server,internal/tmux/tmux_test.go,82,Test,TestLinesNoBin,False,legacy-not-retrospectively-reviewed
+LEG-c51782cd4104,L1,Go core / CLI / server,internal/tmux/tmux_test.go,90,Test,TestCapturePaneNoBin,False,legacy-not-retrospectively-reviewed
+LEG-cc662fa77b05,L1,Go core / CLI / server,internal/tmux/tmux_test.go,101,Test,TestSendTextNoBin,False,legacy-not-retrospectively-reviewed
 LEG-c97bf0af5d50,L1,Go core / CLI / server,internal/tmux/tmux_test.go,116,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-92678d207009,L1,Go core / CLI / server,internal/tmux/tmux_test.go,126,Test,TestSendKeyNoBin,False,legacy-not-retrospectively-reviewed
+LEG-92678d207009,L1,Go core / CLI / server,internal/tmux/tmux_test.go,127,Test,TestSendKeyNoBin,False,legacy-not-retrospectively-reviewed
 LEG-0f6fc9f58fb8,L1,Go core / CLI / server,internal/tmux/tmux_test.go,135,Test,TestDisplayNoBin,False,legacy-not-retrospectively-reviewed
-LEG-75eef03f1776,L1,Go core / CLI / server,internal/tmux/tmux_test.go,149,Test,TestCommandForcesUTF8,False,legacy-not-retrospectively-reviewed
-LEG-3998b2c2a3b5,L1,Go core / CLI / server,internal/tmux/tmux_test.go,160,Test,TestUTF8Env,False,legacy-not-retrospectively-reviewed
-LEG-8ede19d72bfd,L1,Go core / CLI / server,internal/tmux/tmux_test.go,193,Test,TestAttendedFrom,False,legacy-not-retrospectively-reviewed
-LEG-0c617a37e6fd,L1,Go core / CLI / server,internal/tmux/tmux_test.go,211,Test,TestNoServer,False,legacy-not-retrospectively-reviewed
-LEG-c2b4b0e030be,L1,Go core / CLI / server,internal/tmux/tmux_test.go,226,Test,TestPaneIDsWithoutTmuxIsUnknown,False,legacy-not-retrospectively-reviewed
-LEG-084667ecc10b,L1,Go core / CLI / server,internal/tmux/tmux_test.go,235,Test,TestUTF8EnvironmentRespectsLocalePrecedence,False,legacy-not-retrospectively-reviewed
+LEG-75eef03f1776,L1,Go core / CLI / server,internal/tmux/tmux_test.go,147,Test,TestCommandForcesUTF8,False,legacy-not-retrospectively-reviewed
+LEG-3998b2c2a3b5,L1,Go core / CLI / server,internal/tmux/tmux_test.go,161,Test,TestUTF8Env,False,legacy-not-retrospectively-reviewed
+LEG-8ede19d72bfd,L1,Go core / CLI / server,internal/tmux/tmux_test.go,195,Test,TestAttendedFrom,False,legacy-not-retrospectively-reviewed
+LEG-0c617a37e6fd,L1,Go core / CLI / server,internal/tmux/tmux_test.go,213,Test,TestNoServer,False,legacy-not-retrospectively-reviewed
+LEG-c2b4b0e030be,L1,Go core / CLI / server,internal/tmux/tmux_test.go,228,Test,TestPaneIDsWithoutTmuxIsUnknown,False,legacy-not-retrospectively-reviewed
+LEG-084667ecc10b,L1,Go core / CLI / server,internal/tmux/tmux_test.go,237,Test,TestUTF8EnvironmentRespectsLocalePrecedence,False,legacy-not-retrospectively-reviewed
+MAP-3c90e3278de9,L1,Go core / CLI / server,internal/tmux/tmux_test.go,247,reviewed-selector,TestSAC003SendTextPreservesLeadingDashAndTrailingSemicolon,False,SAC-003
 LEG-641f43513349,L1,Go core / CLI / server,internal/toolpath/toolpath_test.go,16,Test,TestLookToolPrefersPath,False,legacy-not-retrospectively-reviewed
 LEG-56fd929bfb15,L1,Go core / CLI / server,internal/toolpath/toolpath_test.go,29,Test,TestLookToolFindsAnInstallDirMissingFromPath,False,legacy-not-retrospectively-reviewed
 LEG-208e026e1468,L1,Go core / CLI / server,internal/toolpath/toolpath_test.go,47,Test,TestLookToolReportsAGenuinelyAbsentTool,False,legacy-not-retrospectively-reviewed
@@ -2849,6 +2855,7 @@ MAP-5107445280e4,L1,go:internal,internal/transcript/command_turn_test.go,9,revie
 LEG-837a1fc84f90,L1,Go core / CLI / server,internal/transcript/dsh_test.go,14,Test,TestDSHCurrentPublicTranscriptIsIncrementalAndPrivateFieldsStayPrivate,False,legacy-not-retrospectively-reviewed
 LEG-deb044f79ab0,L1,Go core / CLI / server,internal/transcript/dsh_test.go,86,Test,TestDSHFullToolInputReadsBothDurableFormats,False,legacy-not-retrospectively-reviewed
 LEG-67ed34e34554,L1,Go core / CLI / server,internal/transcript/dsh_test.go,88,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-72f5e5337b25,L1,reviewed implementation,internal/transcript/hardening_test.go,83,reviewed-selector,TestSAC007UTF8ClippingWakeStrippingAndDeadPaneSweep,False,"CHH-005,SAC-007"
 LEG-4f00a5c4cd27,L1,Go core / CLI / server,internal/transcript/history_dsh_test.go,14,Test,TestHistoryCompressedDSHPagesKeepSourcePositions,False,legacy-not-retrospectively-reviewed
 LEG-0f506cc86616,L1,Go core / CLI / server,internal/transcript/history_test.go,34,Test,TestHistoryPagesBeyondCacheAndAppend,False,legacy-not-retrospectively-reviewed
 LEG-df1e1aef72f9,L1,Go core / CLI / server,internal/transcript/history_test.go,97,Test,TestHistoryOrdinalAcrossRolloutsAndGenericCache,False,legacy-not-retrospectively-reviewed
@@ -3067,10 +3074,10 @@ MAP-4b22fda7f63a,L1,macapp:swift,macapp/Tests/GtmuxBarTests/C2MacOSHardeningTest
 MAP-8ced0998527a,L1,macapp:swift,macapp/Tests/GtmuxBarTests/C2MacOSHardeningTests.swift,86,reviewed-selector,testC2MW002_AsyncRemoteOptionsAndGenerationGuard,False,"C2MW-001,C2MW-002,C2MW-003,C2MW-004"
 MAP-c61b95273edd,L1,macapp:swift,macapp/Tests/GtmuxBarTests/C2MacOSHardeningTests.swift,164,reviewed-selector,testC2MW003_NotificationManagerCoreGraphicsRenderingAndTempCleanup,False,"C2MW-001,C2MW-002,C2MW-003,C2MW-004"
 MAP-530abd994b1e,L1,macapp:swift,macapp/Tests/GtmuxBarTests/C2MacOSHardeningTests.swift,230,reviewed-selector,testC2MW004_MacOSP2PolishAndHardening,False,"C2MW-001,C2MW-002,C2MW-003,C2MW-004"
-MAP-4273b146179e,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,14,reviewed-selector,testKeyRouterIMEGuardEscapeCtrlNavCmdShortcutsAndVerifiedReplies,False,"MCP-001,MCP-002,MCP-003,MCP-004,MCD-001"
-MAP-a3ba53dd8057,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,122,reviewed-selector,testLayoutTargetsPointerScreenAnchorsTopEdgeAndResetIncrementsFocusNonce,False,"MCP-001,MCP-002,MCP-003,MCP-004,MCD-001"
-MAP-5ec46bb7bec9,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,167,reviewed-selector,testModelSurfacesHQWatchedExternalCommandsRanksRelevanceAndStabilizesSelection,False,"MCP-001,MCP-002,MCP-003,MCP-004,MCD-001"
-MAP-00f671ece596,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,229,reviewed-selector,testViewItemIdentityLightDarkBorderAndWaitingHintFidelity,False,"MCP-001,MCP-002,MCP-003,MCP-004,MCD-001"
+MAP-4273b146179e,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,14,reviewed-selector,testKeyRouterIMEGuardEscapeCtrlNavCmdShortcutsAndVerifiedReplies,False,"MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
+MAP-a3ba53dd8057,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,219,reviewed-selector,testLayoutTargetsPointerScreenAnchorsTopEdgeAndResetIncrementsFocusNonce,False,"MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
+MAP-5ec46bb7bec9,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,264,reviewed-selector,testModelSurfacesHQWatchedExternalCommandsRanksRelevanceAndStabilizesSelection,False,"MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
+MAP-00f671ece596,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/CommandPaletteTests.swift,326,reviewed-selector,testViewItemIdentityLightDarkBorderAndWaitingHintFidelity,False,"MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
 LEG-965628825a90,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/DeliveryCardLayoutTests.swift,55,XCTest,testTheCardHoldsItsWidthAndGrowsDownward,False,legacy-not-retrospectively-reviewed
 LEG-f0592dcd2ef6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/DeliveryCardLayoutTests.swift,72,XCTest,testTheCommandIsOnTheCard,False,legacy-not-retrospectively-reviewed
 LEG-5262405c577e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/DeliveryCardLayoutTests.swift,81,XCTest,testTheLinkIsOnTheCard,False,legacy-not-retrospectively-reviewed
@@ -3285,9 +3292,9 @@ MAP-c88697249b71,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceS
 MAP-0936f9273f18,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,535,reviewed-selector,testUSGPOL002_StructuredPollFailuresSurfaceActionableReasons,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
 MAP-17f0cdea925f,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,87,reviewed-selector,testAGYLMT002_AntigravitySessionModelPaceAndTitle,False,"USG-CMP-004,AGY-LMT-002,USG-POL-003"
 MAP-d6efda6030d2,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,127,reviewed-selector,testUSGPOL003_StreamlinedPaceAndUsageViewRendering,False,"USG-CMP-004,AGY-LMT-002,USG-POL-003"
-LEG-16e1e2fef9a6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,16,XCTest,testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory,False,legacy-not-retrospectively-reviewed
-LEG-bbee510e54de,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,33,XCTest,testEpochOnlyResetRemainsReadableWithoutParsingProviderText,False,legacy-not-retrospectively-reviewed
-LEG-bd1e3626611f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,42,XCTest,testHistoricalDetailsAreAvailableWithoutDominatingTheDefaultView,False,legacy-not-retrospectively-reviewed
+LEG-16e1e2fef9a6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,17,XCTest,testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory,False,legacy-not-retrospectively-reviewed
+LEG-bbee510e54de,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,34,XCTest,testEpochOnlyResetRemainsReadableWithoutParsingProviderText,False,legacy-not-retrospectively-reviewed
+LEG-bd1e3626611f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,43,XCTest,testHistoricalDetailsAreAvailableWithoutDominatingTheDefaultView,False,legacy-not-retrospectively-reviewed
 LEG-910c3e95e5d6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,79,XCTest,testCLIUsesLiteralStdinAndImmutableIdentity,False,legacy-not-retrospectively-reviewed
 LEG-166097fb7988,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,101,XCTest,testOldCoreAndUnknownSchemaAreExplicitErrors,False,legacy-not-retrospectively-reviewed
 LEG-23b8a21f24ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,110,XCTest,testEmptyWorkspacePreparesReviewWithoutSendingAndShowsRegisteredWork,False,legacy-not-retrospectively-reviewed
@@ -3348,19 +3355,20 @@ LEG-149f390db4e6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAnd
 LEG-e64d3658db7d,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift,67,XCTest,testNativeNoteBindingWrapsAndRetainsMultilineText,False,legacy-not-retrospectively-reviewed
 LEG-84632e3475fe,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift,92,XCTest,testLiveWindowResizeUpdatesImageMarksAndPointerMappingWithoutChangingExport,False,legacy-not-retrospectively-reviewed
 MAP-564772873c5e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MacCheckAndScreenshotLayoutTests.swift,131,reviewed-selector,testSOF002_SOF003_EditorWindowStaysOnActiveSpaceAndClearsNotch,False,"SOF-002,SOF-003"
-MAP-5f96e38bfb62,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,24,reviewed-selector,testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-7d56bd1eea4e,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,70,reviewed-selector,testMSH002_ScrollBudgetAutoClampsRetinaAndRefusesExplicitOversize,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-750c57f0b8e6,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,91,reviewed-selector,testMSH002_ScrollLocalRectClampsToDisplayBounds,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-45aefa677a12,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,103,reviewed-selector,testMSH002_AgentAnnotateWithCropOffsetsSourceRectAndTransform,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-d44258c805eb,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,166,reviewed-selector,testMSH003_EditorRenderSnapshotFlattensAndEncodesOffMainActor,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-60dbe2db04ee,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,181,reviewed-selector,testMSH004_HQWorkspaceStoreCachesConversationRowsAcrossDraftTyping,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-6ee7f97ae93c,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,232,reviewed-selector,testMSH004_MarksViewMosaicTileCacheInvalidatesOnMoveAndBlockWidthChange,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-feb814ceb359,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,254,reviewed-selector,testMSH004_MultiMonitorHQWindowPreservesSecondaryDisplayAndRecentersOffscreen,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-729f7647b285,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,279,reviewed-selector,testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-dc00e8d18017,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,329,reviewed-selector,testSUH005_ScrollSessionAutoScrollGuardAndTeardownStop,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-a23b8f6f0c71,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,368,reviewed-selector,testR3H003_ScrollSessionCancelDuringFreshOrEngineStartNeverLeaksStream,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-55b741ab594f,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,453,reviewed-selector,testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
-MAP-77d29c0e0d46,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,523,reviewed-selector,testR3H003_AutoScrollerLocalMonitorIgnoresControlPanelAndPausesOnOwnWindow,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+MAP-5f96e38bfb62,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,24,reviewed-selector,testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-7d56bd1eea4e,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,70,reviewed-selector,testMSH002_ScrollBudgetAutoClampsRetinaAndRefusesExplicitOversize,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-750c57f0b8e6,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,91,reviewed-selector,testMSH002_ScrollLocalRectClampsToDisplayBounds,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-45aefa677a12,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,103,reviewed-selector,testMSH002_AgentAnnotateWithCropOffsetsSourceRectAndTransform,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-d44258c805eb,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,166,reviewed-selector,testMSH003_EditorRenderSnapshotFlattensAndEncodesOffMainActor,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-60dbe2db04ee,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,181,reviewed-selector,testMSH004_HQWorkspaceStoreCachesConversationRowsAcrossDraftTyping,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-6ee7f97ae93c,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,232,reviewed-selector,testMSH004_MarksViewMosaicTileCacheInvalidatesOnMoveAndBlockWidthChange,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-feb814ceb359,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,254,reviewed-selector,testMSH004_MultiMonitorHQWindowPreservesSecondaryDisplayAndRecentersOffscreen,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-729f7647b285,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,279,reviewed-selector,testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-dc00e8d18017,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,329,reviewed-selector,testSUH005_ScrollSessionAutoScrollGuardAndTeardownStop,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-a23b8f6f0c71,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,368,reviewed-selector,testR3H003_ScrollSessionCancelDuringFreshOrEngineStartNeverLeaksStream,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-55b741ab594f,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,453,reviewed-selector,testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-77d29c0e0d46,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,523,reviewed-selector,testR3H003_AutoScrollerLocalMonitorIgnoresControlPanelAndPausesOnOwnWindow,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+MAP-c9140cad9575,L1,macapp:swift,macapp/Tests/GtmuxBarTests/MacOSScreenshotHardeningTests.swift,618,reviewed-selector,testSAM005_ScreenshotEdgeColorTopHudLoupeHintsWidthAndBoundedSend,False,"MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
 LEG-7e90e01ca60e,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,8,XCTest,testInlineCodeAndBold,False,legacy-not-retrospectively-reviewed
 LEG-07c4a05d451a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,15,XCTest,testWikiLinksAreEdgesNotText,False,legacy-not-retrospectively-reviewed
 LEG-f426a79e28ba,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/MarkdownTests.swift,25,XCTest,testAnUnmatchedMarkerStaysLiteral,False,legacy-not-retrospectively-reviewed
