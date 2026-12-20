@@ -171,3 +171,118 @@ func TestReviewFlagPruningAndJSONOverlay(t *testing.T) {
 		t.Fatalf("expected %%77 removed by ReapDeadPaneState")
 	}
 }
+
+func TestSAC005ReviewFlagAutoClearAndSnapshotInvalidation(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	origGather := gatherAgentsFn
+	t.Cleanup(func() {
+		gatherAgentsFn = origGather
+		InvalidateAgentsSnapshot()
+	})
+
+	gathers := 0
+	gatherAgentsFn = func() []Pane {
+		gathers++
+		panes := []Pane{
+			{PaneID: "%10", Agent: "Claude Code", Status: "idle", Loc: "dev:0.0"},
+			{PaneID: "%11", Agent: "Codex", Status: "idle", Loc: "dev:0.1"},
+		}
+		ApplyReviewFlags(panes, map[string]bool{"%10": true, "%11": true})
+		return panes
+	}
+
+	readJSONMap := func(t *testing.T) map[string]map[string]any {
+		t.Helper()
+		b, err := CachedAgentsJSONBytes()
+		if err != nil {
+			t.Fatalf("CachedAgentsJSONBytes: %v", err)
+		}
+		var rows []map[string]any
+		if err := json.Unmarshal(b, &rows); err != nil {
+			t.Fatalf("unmarshal: %v", err)
+		}
+		out := make(map[string]map[string]any, len(rows))
+		for _, r := range rows {
+			id, _ := r["pane_id"].(string)
+			out[id] = r
+		}
+		return out
+	}
+
+	now := time.Unix(1700000500, 0)
+
+	// 1. RefreshAgentsSnapshotWith runs post(panes) BEFORE marshaling c.body — including
+	// re-entrant RecordTurnCompletion -> MarkReviewFlag -> InvalidateAgentsSnapshot without deadlock!
+	refreshed := RefreshAgentsSnapshotWith(func(panes []Pane) {
+		for i := range panes {
+			if panes[i].PaneID == "%10" {
+				if marked, err := RecordTurnCompletion("%10", false, false, 8.0, now); err == nil && marked {
+					panes[i].NeedsReview = true
+					panes[i].ReviewSource = ReviewSourceAuto
+					panes[i].ReviewAt = now.Unix()
+				}
+			}
+		}
+	})
+	if len(refreshed) != 2 || !refreshed[0].NeedsReview {
+		t.Fatalf("expected post-mutated %%10 NeedsReview=true, got %+v", refreshed)
+	}
+	gathersAfterRefresh := gathers
+	byID := readJSONMap(t)
+	if gathers != gathersAfterRefresh {
+		t.Fatalf("CachedAgentsJSONBytes missed fresh post-mutated snapshot (gathers %d -> %d)", gathersAfterRefresh, gathers)
+	}
+	if byID["%10"]["needs_review"] != true || byID["%10"]["review_source"] != ReviewSourceAuto {
+		t.Fatalf("cached JSON missing post() review-flag mutation: %+v", byID["%10"])
+	}
+
+	// 2. AutoClearReviewFlag invalidates sharedSnapshot within the 1.5s TTL.
+	if cleared, err := AutoClearReviewFlag("%10"); err != nil || !cleared {
+		t.Fatalf("AutoClearReviewFlag(%%10) = (%v, %v), want (true, nil)", cleared, err)
+	}
+	byID = readJSONMap(t)
+	if gathers == gathersAfterRefresh {
+		t.Fatal("AutoClearReviewFlag did not invalidate sharedSnapshot")
+	}
+	if _, exists := byID["%10"]["needs_review"]; exists {
+		t.Fatalf("expected %%10 needs_review cleared in fresh JSON, got %+v", byID["%10"])
+	}
+
+	// 3. MarkReviewFlag (manual), ClearReviewFlag, and ClearAllReviewFlags each invalidate sharedSnapshot.
+	if err := MarkReviewFlag("%11", ReviewSourceManual, now); err != nil {
+		t.Fatal(err)
+	}
+	byID = readJSONMap(t)
+	if byID["%11"]["needs_review"] != true || byID["%11"]["review_source"] != ReviewSourceManual {
+		t.Fatalf("MarkReviewFlag did not invalidate cached JSON: %+v", byID["%11"])
+	}
+	// AutoClearReviewFlag on manual is a no-op and does not clear or force reload.
+	gathersBeforeNoop := gathers
+	if cleared, err := AutoClearReviewFlag("%11"); err != nil || cleared {
+		t.Fatalf("AutoClearReviewFlag on manual = (%v, %v), want (false, nil)", cleared, err)
+	}
+	byID = readJSONMap(t)
+	if gathers != gathersBeforeNoop || byID["%11"]["needs_review"] != true {
+		t.Fatalf("noop AutoClearReviewFlag invalidated cache unexpectedly: gathers %d->%d row=%+v", gathersBeforeNoop, gathers, byID["%11"])
+	}
+
+	if err := ClearReviewFlag("%11"); err != nil {
+		t.Fatal(err)
+	}
+	byID = readJSONMap(t)
+	if _, exists := byID["%11"]["needs_review"]; exists {
+		t.Fatalf("ClearReviewFlag did not invalidate cached JSON: %+v", byID["%11"])
+	}
+
+	if err := MarkReviewFlag("%10", ReviewSourceAuto, now); err != nil {
+		t.Fatal(err)
+	}
+	_ = readJSONMap(t)
+	if err := ClearAllReviewFlags(); err != nil {
+		t.Fatal(err)
+	}
+	byID = readJSONMap(t)
+	if _, exists := byID["%10"]["needs_review"]; exists {
+		t.Fatalf("ClearAllReviewFlags did not invalidate cached JSON: %+v", byID["%10"])
+	}
+}

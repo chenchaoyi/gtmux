@@ -464,6 +464,21 @@ func normalizeProject(cwd string) string {
 	return base
 }
 
+func trimValidUTF8Prefix(s string, maxBytes int) string {
+	if len(s) <= maxBytes {
+		return s
+	}
+	s = s[:maxBytes]
+	for len(s) > 0 {
+		r, size := utf8.DecodeLastRuneInString(s)
+		if r != utf8.RuneError || size != 1 {
+			break
+		}
+		s = s[:len(s)-1]
+	}
+	return s
+}
+
 func detectToolErrorSample(body string) string {
 	if body == "" {
 		return ""
@@ -471,10 +486,7 @@ func detectToolErrorSample(body string) string {
 	if m := exitCodeRe.FindStringSubmatch(body); len(m) >= 2 {
 		return compactErrorSample(body)
 	}
-	head := body
-	if len(head) > 400 {
-		head = head[:400]
-	}
+	head := trimValidUTF8Prefix(body, 400)
 	lower := strings.ToLower(head)
 	for _, marker := range []string{
 		"command exited with code", "error:", "failed to ", "permission denied",

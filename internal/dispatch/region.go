@@ -430,6 +430,30 @@ func BoxEmpty(io IO) bool {
 	return ok
 }
 
+// ReachSingleFrame performs the same copy-mode, waiting-prompt, and empty-draft
+// checks as Reach on a single capture without sleeping. Intended only as an
+// immediate pre-paste re-check right after a two-frame Reach passed under the
+// same input lock.
+func ReachSingleFrame(io IO) (ReachReason, bool) {
+	if io.InMode != nil && io.InMode() {
+		return ReachCopyMode, false
+	}
+	capture := io.CaptureColor
+	if capture == nil {
+		capture = io.Capture
+	}
+	if capture == nil {
+		return ReachUnreadable, false
+	}
+	return reachFrame(capture())
+}
+
+// BoxEmptySingleFrame is ReachSingleFrame without the reason.
+func BoxEmptySingleFrame(io IO) bool {
+	_, ok := ReachSingleFrame(io)
+	return ok
+}
+
 type styledRune struct {
 	r  rune
 	fg string

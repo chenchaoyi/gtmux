@@ -68,22 +68,45 @@ func eventsForPaneSession(pane string, sinceTs int64, codexSession string) []dis
 	return out
 }
 
+var (
+	tmuxDisplayFn    = tmux.Display
+	loadLiveResumeFn = resume.LoadLive
+)
+
 // DispatchIO builds the live tmux/events I/O for delivering to a pane.
 func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
-	fg := tmux.Display(pane, "#{pane_current_command}")
+	fg := tmuxDisplayFn(pane, "#{pane_current_command}")
 	fgOtherAgent := isNonCodexAgentCommand(fg)
 	isCodex := fg == "codex"
 	if !fgOtherAgent && len(agentCmd) > 0 && agentKey(agentCmd[0]) == "codex" {
 		isCodex = true
 	}
-	var codexSession string
-	if isCodex {
-		loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}")
-		if r, ok := resume.LoadLive(loc); ok && r.Agent == "codex" {
-			codexSession = r.SessionID
+	loc := tmuxDisplayFn(pane, "#{session_name}:#{window_index}.#{pane_index}")
+	var (
+		codexMu      sync.Mutex
+		codexSession string
+	)
+	resolveCodexSession := func() string {
+		codexMu.Lock()
+		defer codexMu.Unlock()
+		if codexSession != "" {
+			return codexSession
 		}
+		if loc == "" {
+			loc = tmuxDisplayFn(pane, "#{session_name}:#{window_index}.#{pane_index}")
+		}
+		if loc != "" {
+			if r, ok := loadLiveResumeFn(loc); ok && r.Agent == "codex" && r.SessionID != "" {
+				codexSession = r.SessionID
+			}
+		}
+		return codexSession
+	}
+	if isCodex {
+		_ = resolveCodexSession()
 		// An unbound Codex has no trustworthy pane-only receipt. The screen
-		// verifier remains available while the hook cannot prove ownership.
+		// verifier remains available while unbound, and once session binding
+		// confirms during delivery, Events lazily resolves and caches SessionID.
 	}
 	dio := dispatch.IO{
 		Capture:      func() string { return tmux.CaptureFull(pane) },
@@ -94,10 +117,14 @@ func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
 		InMode:       func() bool { return tmux.InMode(pane) },
 		ExitMode:     func() error { return tmux.ExitCopyMode(pane) },
 		Events: func(since int64) []dispatch.Ev {
-			if isCodex && codexSession == "" {
-				return nil
+			if isCodex {
+				sid := resolveCodexSession()
+				if sid == "" {
+					return nil
+				}
+				return eventsForPaneSession(pane, since, sid)
 			}
-			return eventsForPaneSession(pane, since, codexSession)
+			return eventsForPaneSession(pane, since, "")
 		},
 		Now:        func() int64 { return time.Now().Unix() },
 		Sleep:      func() { time.Sleep(pollInterval) },
@@ -109,7 +136,9 @@ func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
 	if _, ok := agentclient.ForPane(pane); ok || knownDSH || agentclient.CandidatePane(pane) {
 		return agentclient.WrapIO(pane, dio, agentclient.ForPane)
 	}
-	loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}")
+	if loc == "" {
+		loc = tmuxDisplayFn(pane, "#{session_name}:#{window_index}.#{pane_index}")
+	}
 	if record, ok := resume.Load(loc); ok && record.Agent == "codex" && record.Frontend != "" && !isRetiredCodexReplacedByOtherAgent(fg, record) {
 		dio.SubmitNative = codexNativeSubmit(pane)
 		dio.PriorDeliveryUnknown = func(opts dispatch.Opts) bool {

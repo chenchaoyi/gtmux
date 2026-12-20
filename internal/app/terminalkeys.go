@@ -64,8 +64,15 @@ func sendTerminalKey(id, binding string, event terminalkeys.Event, action *termi
 			args = append(args, fmt.Sprintf("%02x", b))
 		}
 		_, err = tmux.Run(args...)
+		if err == nil {
+			autoClearPaneReviewFlag(id)
+		}
 		return err
 	}
 
-	return tmux.SendKey(id, key)
+	err = tmux.SendKey(id, key)
+	if err == nil {
+		autoClearPaneReviewFlag(id)
+	}
+	return err
 }

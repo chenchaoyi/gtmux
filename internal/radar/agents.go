@@ -979,14 +979,16 @@ func boundedOutput(timeout time.Duration, name string, args ...string) ([]byte, 
 const procCacheTTL = 4 * time.Second
 
 var (
-	procCacheMu  sync.Mutex
-	procCacheAt  time.Time
-	procCacheVal map[int]procInfo
+	procCacheMu    sync.Mutex
+	procCacheScope string
+	procCacheAt    time.Time
+	procCacheVal   map[int]procInfo
 )
 
 func snapshotProcs() map[int]procInfo {
+	scope := os.Getenv("TMUX_TMPDIR") + "\x00" + os.Getenv("TMUX")
 	procCacheMu.Lock()
-	if procCacheVal != nil && time.Since(procCacheAt) < procCacheTTL {
+	if procCacheVal != nil && procCacheScope == scope && time.Since(procCacheAt) < procCacheTTL {
 		v := procCacheVal
 		procCacheMu.Unlock()
 		return v
@@ -1003,7 +1005,7 @@ func snapshotProcs() map[int]procInfo {
 	}
 	defer func() {
 		procCacheMu.Lock()
-		procCacheVal, procCacheAt = out, time.Now()
+		procCacheScope, procCacheVal, procCacheAt = scope, out, time.Now()
 		procCacheMu.Unlock()
 	}()
 	for _, line := range strings.Split(string(b), "\n") {

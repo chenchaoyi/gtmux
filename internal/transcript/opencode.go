@@ -100,7 +100,11 @@ func opencodeStep(line string, st *parseState) {
 			st.addRecordedStep("opencode", *e.Step, e.CallID)
 		}
 	case "user":
-		if t := strings.TrimSpace(e.Text); t != "" {
+		t := strings.TrimSpace(e.Text)
+		if t != "" && !IsSystemWakePrompt(t) {
+			t = stripInjected(t)
+		}
+		if t != "" {
 			st.open(t, e.Timestamp)
 		}
 	case "assistant":

@@ -103,6 +103,7 @@ func ensureServerResult() bool {
 		i18n.Sae("failed to start tmux", "启动 tmux 失败")
 		return false
 	}
+	deferAutosaveForRestore(time.Now())
 
 	save := resurrectLastSave()
 	hadLayout := save != "" && saveHasLayout(save)
@@ -483,6 +484,7 @@ func recoverMissingSavedSessions() {
 		// Pre-existing sessions cannot count as evidence that this restore worked.
 		restoring = slices.DeleteFunc(slices.Clone(saved), func(name string) bool { return live[name] })
 	}
+	deferAutosaveForRestore(time.Now())
 	driveResurrectRestore(script, toolPath)
 	if waitForSavedSessions(restoring, 120*time.Second) {
 		if toolPath != "" {

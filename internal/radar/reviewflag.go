@@ -103,7 +103,11 @@ func MarkReviewFlag(pane, source string, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	return state.WritePrivateFile(state.ReviewFlagPath(pane), payload)
+	if err := state.WritePrivateFile(state.ReviewFlagPath(pane), payload); err != nil {
+		return err
+	}
+	InvalidateAgentsSnapshot()
+	return nil
 }
 
 // ClearReviewFlag removes any review flag ("auto" or "manual") for pane.
@@ -115,7 +119,11 @@ func ClearReviewFlag(pane string) error {
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	InvalidateAgentsSnapshot()
+	return nil
 }
 
 // AutoClearReviewFlag clears a review flag only when its source is "auto".
@@ -135,6 +143,7 @@ func AutoClearReviewFlag(pane string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	InvalidateAgentsSnapshot()
 	return true, nil
 }
 
@@ -149,13 +158,21 @@ func ClearAllReviewFlags() error {
 		return err
 	}
 	var firstErr error
+	removed := false
 	for _, e := range entries {
 		if e.IsDir() || !state.IsPaneID(e.Name()) {
 			continue
 		}
-		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil && !errors.Is(err, os.ErrNotExist) && firstErr == nil {
-			firstErr = err
+		if err := os.Remove(filepath.Join(dir, e.Name())); err != nil {
+			if !errors.Is(err, os.ErrNotExist) && firstErr == nil {
+				firstErr = err
+			}
+			continue
 		}
+		removed = true
+	}
+	if removed {
+		InvalidateAgentsSnapshot()
 	}
 	return firstErr
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/events"
+	"github.com/chenchaoyi/gtmux/internal/resume"
 )
 
 func TestHookEquipped(t *testing.T) {
@@ -281,5 +282,74 @@ func TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame(t *testing.T) {
 	}
 	if !g.step("agy", func() string { return liveComposer }) {
 		t.Fatal("readyGate did not accept two consecutive settled live composer frames")
+	}
+}
+
+func TestSAC001FreshCodexSpawnResolvesBoundSessionReceipt(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	origDisplay := tmuxDisplayFn
+	origLoadLive := loadLiveResumeFn
+	t.Cleanup(func() {
+		tmuxDisplayFn = origDisplay
+		loadLiveResumeFn = origLoadLive
+	})
+
+	locResolved := ""
+	tmuxDisplayFn = func(target, format string) string {
+		if target != "%42" {
+			return ""
+		}
+		switch format {
+		case "#{pane_current_command}":
+			return "codex"
+		case "#{session_name}:#{window_index}.#{pane_index}":
+			return locResolved
+		default:
+			return ""
+		}
+	}
+
+	bound := false
+	loadCalls := 0
+	loadLiveResumeFn = func(loc string) (resume.Record, bool) {
+		loadCalls++
+		if !bound || loc != "work:0.0" {
+			return resume.Record{}, false
+		}
+		return resume.Record{Agent: "codex", SessionID: "codex-fresh-spawn-1"}, true
+	}
+
+	// Construct DispatchIO before locator/session binding exists (matching fresh gtmux spawn --agent codex).
+	dio := DispatchIO("%42", "codex")
+
+	now := time.Now().Unix()
+	events.Append(events.Record{Ts: now, Event: "UserPromptSubmit", Pane: "%42", AgentSession: "", Summary: "ownerless"})
+	events.Append(events.Record{Ts: now, Event: "UserPromptSubmit", Pane: "%42", AgentSession: "other-codex", Summary: "wrong session"})
+	events.Append(events.Record{Ts: now, Event: "UserPromptSubmit", Pane: "%42", AgentSession: "codex-fresh-spawn-1", Summary: "ship track-a"})
+
+	// While still unbound, ownerless or foreign receipts must never confirm delivery.
+	if got := dio.Events(now); len(got) != 0 {
+		t.Fatalf("unbound Codex Events() = %+v, want empty", got)
+	}
+
+	// Once the pasted prompt's session binding confirms, lazy resolution picks up loc + SessionID and caches it.
+	locResolved = "work:0.0"
+	bound = true
+	callsBefore := loadCalls
+	got := dio.Events(now)
+	if len(got) != 1 || got[0].Kind != dispatch.EvSubmit || got[0].Head != "ship track-a" {
+		t.Fatalf("bound Codex Events() = %+v, want single submit receipt for codex-fresh-spawn-1", got)
+	}
+	if loadCalls != callsBefore+1 {
+		t.Fatalf("loadLiveResumeFn calls = %d, want %d", loadCalls, callsBefore+1)
+	}
+
+	// Subsequent polls reuse the cached SessionID without re-reading disk.
+	got2 := dio.Events(now)
+	if len(got2) != 1 || got2[0].Head != "ship track-a" {
+		t.Fatalf("cached Codex Events() = %+v, want cached submit receipt", got2)
+	}
+	if loadCalls != callsBefore+1 {
+		t.Fatalf("expected cached SessionID to avoid extra LoadLive calls, got %d (want %d)", loadCalls, callsBefore+1)
 	}
 }

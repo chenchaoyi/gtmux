@@ -309,3 +309,84 @@ func TestCRL001InteractiveTUIScopedToPickers(t *testing.T) {
 		}
 	}
 }
+
+func TestSAC004ResolveCommandLineControlCharsAndAgentChatSlashRouting(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	cwd := filepath.Join(t.TempDir(), "repo")
+	if err := os.MkdirAll(filepath.Join(cwd, ".claude", "commands"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cwd, ".claude", "commands", "deploy-check.md"), []byte("---\ndescription: Deploy check\n---\nRun checks\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(cwd, ".agents", "skills", "openspec-propose"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cwd, ".agents", "skills", "openspec-propose", "SKILL.md"), []byte("---\nname: openspec-propose\ndescription: Skill only\n---\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. ResolveCommandLine rejects control runes (\x03, \x04, \x1b, \x00), splits inline slash args,
+	// and unconditionally collapses tabs/newlines in arguments so raw Tab keys never fire TUI autocomplete.
+	for _, bad := range []CommandRequest{
+		{Slash: "/status\x03"},
+		{Slash: "/rename", Arguments: "sprint\x03v2"},
+		{Slash: "/rename", Arguments: "sprint\x04v2"},
+		{Slash: "/rename\x1b[200~evil"},
+		{Slash: "/rename", Arguments: "sprint\x1b[A"},
+		{Slash: "/rename", Arguments: "sprint\x00v2"},
+	} {
+		if got, ok := ResolveCommandLine("claude", bad); ok {
+			t.Errorf("ResolveCommandLine(%+v) = %q, want rejected", bad, got)
+		}
+	}
+
+	if got, ok := ResolveCommandLine("claude", CommandRequest{Slash: "/rename sprint-v2", Arguments: "extra\t\tpart"}); !ok || got != "/rename sprint-v2 extra part" {
+		t.Fatalf("ResolveCommandLine inline slash + tab args = (%q, %v), want (%q, true)", got, ok, "/rename sprint-v2 extra part")
+	}
+	if got, ok := ResolveCommandLine("codex", CommandRequest{Slash: "rename\tsprint-v2"}); !ok || got != "/rename sprint-v2" {
+		t.Fatalf("ResolveCommandLine unprefixed tab slash = (%q, %v), want (%q, true)", got, ok, "/rename sprint-v2")
+	}
+	if got, ok := ResolveCommandLine("claude", CommandRequest{Slash: "/compact", Arguments: "focus\ton\tauth"}); !ok || got != "/compact focus on auth" {
+		t.Fatalf("ResolveCommandLine tab-only args = (%q, %v), want (%q, true)", got, ok, "/compact focus on auth")
+	}
+
+	// 2. ShouldRouteAsAgentCommand routes catalog commands in chat mode while preserving prose/skills/confirm boundaries.
+	routeCases := []struct {
+		name     string
+		agent    string
+		text     string
+		mode     string
+		wantOK   bool
+		wantLine string
+	}{
+		{"chat /rename with args routes", "claude", "/rename sprint-v2", "chat", true, "/rename sprint-v2"},
+		{"empty-mode /status routes", "codex", "/status", "", true, "/status"},
+		{"chat /cost routes for claude", "claude", "/cost", "chat", true, "/cost"},
+		{"chat /model routes for agy", "agy", "/model", "chat", true, "/model"},
+		{"chat custom project command routes", "claude", "/deploy-check\tprod", "chat", true, "/deploy-check prod"},
+		{"chat bare /exit routes via generic control", "claude", "/exit", "chat", true, "/exit"},
+		{"chat /exit with trailing prose stays chat", "claude", "/exit is broken in TUI", "chat", false, ""},
+		{"chat skill slug is NOT routed as slash command", "claude", "/openspec-propose add auth", "chat", false, ""},
+		{"chat unknown /foo stays chat", "claude", "/unknown-slash-token", "chat", false, ""},
+		{"chat filesystem path /Users/foo stays chat", "claude", "/Users/ccy/repo/file.go", "chat", false, ""},
+		{"chat multiline /rename stays chat", "claude", "/rename foo\nsecond line", "chat", false, ""},
+		{"control char in /status rejected", "claude", "/status\x03", "chat", false, ""},
+		{"terminal mode arbitrary /unknown routes", "claude", "/unknown-cmd\targ", "terminal", true, "/unknown-cmd arg"},
+	}
+	for _, tc := range routeCases {
+		req, ok := ShouldRouteAsAgentCommand(tc.agent, cwd, tc.text, tc.mode)
+		if ok != tc.wantOK {
+			t.Errorf("%s: ShouldRouteAsAgentCommand(%q, %q, %q) ok = %v, want %v (req=%+v)", tc.name, tc.agent, tc.text, tc.mode, ok, tc.wantOK, req)
+			continue
+		}
+		if !ok {
+			continue
+		}
+		line, valid := ResolveCommandLine(tc.agent, req)
+		if !valid || line != tc.wantLine {
+			t.Errorf("%s: ResolveCommandLine(%+v) = (%q, %v), want (%q, true)", tc.name, req, line, valid, tc.wantLine)
+		}
+	}
+}

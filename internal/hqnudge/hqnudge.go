@@ -336,9 +336,9 @@ func drain(x io, pane string) {
 	repairStranded(x, pane)               // a stranded batch is finished BEFORE the draft-guard sees it
 	rescueStrandedLegacyAttempts(x, pane) // self-heal exact unsubmitted legacy drafts before boxEmpty blocks
 	if why, ok := reach(x, pane); ok {
-		drainInto(x, pane)
+		drainIntoWithPrecheck(x, pane, true)
 	} else if why == dispatch.ReachFeedbackSurvey && dismissFeedbackSurvey(x, pane) {
-		drainInto(x, pane)
+		drainIntoWithPrecheck(x, pane, true)
 	}
 }
 
@@ -483,6 +483,20 @@ func reach(x io, pane string) (dispatch.ReachReason, bool) {
 func boxEmpty(x io, pane string) bool {
 	_, ok := reach(x, pane)
 	return ok
+}
+
+// singleFrameBoxEmpty checks copy-mode, waiting prompts, and an empty composer
+// in one capture without sleeping, used right before paste when drain just
+// verified two-frame reach under the same hqinput lock.
+func singleFrameBoxEmpty(x io, pane string) bool {
+	capture := x.captureColor
+	if capture == nil {
+		capture = x.capture
+	}
+	return dispatch.BoxEmptySingleFrame(dispatch.IO{
+		CaptureColor: func() string { return capture(pane) },
+		InMode:       func() bool { return x.inMode != nil && x.inMode(pane) },
+	})
 }
 
 // enqueue writes one pending-nudge file. The name is time-ordered (fixed-width nanos)
@@ -676,6 +690,10 @@ func batchID(claims []string, payload string) string {
 // A claim is REMOVED only once the delivery is acked; otherwise it is returned to the
 // queue for a later attempt.
 func drainInto(x io, pane string) {
+	drainIntoWithPrecheck(x, pane, false)
+}
+
+func drainIntoWithPrecheck(x io, pane string, precheckedEmpty bool) {
 	window, err := hqinput.RotationWindow(pane, x.nowNano()/int64(time.Second))
 	if err != nil {
 		recordIssue(issueRecoveryUnsafe, x.nowNano())
@@ -857,7 +875,7 @@ func drainInto(x io, pane string) {
 		}
 	}
 
-	attemptLegacyWake(x, pane, payload, id, claimed)
+	attemptLegacyWakeWithPrecheck(x, pane, payload, id, claimed, precheckedEmpty)
 }
 
 // finishDelivered closes a confirmed batch. One audit record per BATCH (never per entry):

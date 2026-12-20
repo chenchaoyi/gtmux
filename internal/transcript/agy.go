@@ -129,20 +129,26 @@ func CleanAgyUserContent(raw string) string {
 	if start := strings.Index(s, openTag); start >= 0 {
 		rest := s[start+len(openTag):]
 		if end := strings.Index(rest, closeTag); end >= 0 {
-			return strings.TrimSpace(rest[:end])
+			s = strings.TrimSpace(rest[:end])
+		} else {
+			s = strings.TrimSpace(rest)
 		}
-		return strings.TrimSpace(rest)
-	}
-	if strings.HasPrefix(s, "<CONTEXT_SUMMARY>") {
-		return ""
-	}
-	s = stripAgySystemMessages(s)
-	for _, marker := range []string{"<ADDITIONAL_METADATA>", "<USER_SETTINGS_CHANGE>"} {
-		if idx := strings.Index(s, marker); idx >= 0 {
-			s = strings.TrimSpace(s[:idx])
+	} else {
+		if strings.HasPrefix(s, "<CONTEXT_SUMMARY>") {
+			return ""
 		}
+		s = stripAgySystemMessages(s)
+		for _, marker := range []string{"<ADDITIONAL_METADATA>", "<USER_SETTINGS_CHANGE>"} {
+			if idx := strings.Index(s, marker); idx >= 0 {
+				s = strings.TrimSpace(s[:idx])
+			}
+		}
+		s = strings.TrimSpace(s)
 	}
-	return strings.TrimSpace(s)
+	if s != "" && !IsSystemWakePrompt(s) {
+		s = stripInjected(s)
+	}
+	return s
 }
 
 func stripAgySystemMessages(s string) string {

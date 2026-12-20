@@ -436,11 +436,7 @@ func errorSummary(content json.RawMessage) string {
 	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
 		s = s[:i]
 	}
-	const max = 80
-	if len(s) > max {
-		s = strings.TrimSpace(s[:max]) + "…"
-	}
-	return s
+	return clip(s, 80)
 }
 
 // Step is one collapsed middle action in a turn (a tool call). The chat view

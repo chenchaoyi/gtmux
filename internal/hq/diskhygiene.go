@@ -47,6 +47,9 @@ const (
 	// markers wait for a sweep that can tell.
 	markerMaxAge = 14 * 24 * time.Hour
 
+	// crashBurstMaxAge ages out short-window StopFailure burst counters under crashburst/.
+	crashBurstMaxAge = 24 * time.Hour
+
 	// noSizeCap disables pruneDir's size trimming so it only ages entries out (used for the
 	// marker dirs, which have no size budget — just a staleness cutoff).
 	noSizeCap int64 = 1 << 62
@@ -103,6 +106,8 @@ func diskHygieneSweep(now int64) {
 			})
 		}
 	}
+	// Prune short-window crash-burst dedup markers older than 24h.
+	_ = pruneDir(state.StorePath("crashburst"), crashBurstMaxAge, noSizeCap, nowT, nil)
 	// Prune stale dedup markers under gitwatch/ and prwatch/, preserving active
 	// scheduler/cache files (`last-run`, `cache.json`).
 	for _, dir := range []string{"gitwatch", "prwatch"} {
