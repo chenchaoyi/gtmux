@@ -148,10 +148,6 @@ func readyLegacyTarget(x io, pane, target string) bool {
 	return ready
 }
 
-func attemptLegacyWake(x io, pane, payload, id string, claims []string) {
-	attemptLegacyWakeWithPrecheck(x, pane, payload, id, claims, false)
-}
-
 func attemptLegacyWakeWithPrecheck(x io, pane, payload, id string, claims []string, precheckedEmpty bool) {
 	r := legacyAttempt(claims, payload, id, x.nowNano()/int64(time.Second)-1)
 	r.Pane, r.Target = pane, wakeIdentity(x, pane)
@@ -215,10 +211,6 @@ func prePasteBoxEmpty(x io, pane string, precheckedEmpty bool) bool {
 		return singleFrameBoxEmpty(x, pane)
 	}
 	return boxEmpty(x, pane)
-}
-
-func deliverPayload(x io, pane string, r attemptRecord) outcome {
-	return deliverPayloadWithPrecheck(x, pane, r, false)
 }
 
 func deliverPayloadWithPrecheck(x io, pane string, r attemptRecord, precheckedEmpty bool) outcome {

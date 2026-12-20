@@ -128,14 +128,6 @@ func (c *snapshotCache) refresh(load func() ([]byte, error)) ([]byte, error) {
 	return c.loadSnapshot(load)
 }
 
-func (c *snapshotCache) refreshPanes(load func() ([]Pane, []byte, error)) ([]byte, error) {
-	return c.refreshPanesWithGen(func() ([]Pane, []byte, uint64, error) {
-		gen := c.invGen.Load()
-		panes, body, err := load()
-		return panes, body, gen, err
-	})
-}
-
 func (c *snapshotCache) refreshPanesWithGen(load func() ([]Pane, []byte, uint64, error)) ([]byte, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
