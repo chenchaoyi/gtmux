@@ -292,7 +292,7 @@ var panePlainDirs = []string{
 	"usagewarn",      // the amber burn modifier
 	"usagewarn-gate", // per-pane usage-warning restate cooldown gate
 	"frame", "cpu",   // the hook-free working/idle samplers
-	"watchdog", // "already escalated this stuck episode"
+	"watchdog", "spinwatch", // "already escalated this stuck/spin episode"
 }
 
 // paneJSONDirs are pane-keyed directories whose entries carry a `.json` suffix.
@@ -369,6 +369,21 @@ func ReapDeadPaneState(live map[string]bool) int {
 	}
 	for _, fam := range hqwakePaneFamilies {
 		sweep(WorkflowPath("hqwake"), fam, "")
+	}
+	if entries, err := os.ReadDir(StorePath("crashburst")); err == nil {
+		for _, e := range entries {
+			if e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			pane, rest, ok := strings.Cut(name, "-")
+			if !ok || rest == "" || !IsPaneID(pane) || live[pane] {
+				continue
+			}
+			if os.Remove(StorePath("crashburst", name)) == nil {
+				removed++
+			}
+		}
 	}
 	return removed
 }

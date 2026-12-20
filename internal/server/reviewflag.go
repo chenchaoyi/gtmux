@@ -15,6 +15,22 @@ type reviewFlagRequest struct {
 	Action string `json:"action"`
 }
 
+// BumpAgents increments the SSE agents revision and broadcasts a refresh hint
+// without emitting any alert or push notification.
+func (s *Server) BumpAgents() {
+	if s != nil && s.hub != nil {
+		s.hub.bumpAgents()
+	}
+}
+
+// AgentsRevision returns the current SSE agents stream revision.
+func (s *Server) AgentsRevision() int {
+	if s == nil || s.hub == nil {
+		return 0
+	}
+	return s.hub.currentRev()
+}
+
 // handleReviewFlag mutates host-persisted human review/unread flags for owner
 // and paired-device callers (`POST /api/review-flag`). Share guests are denied
 // with 403 Forbidden. Mutations bump the SSE agents revision and never emit

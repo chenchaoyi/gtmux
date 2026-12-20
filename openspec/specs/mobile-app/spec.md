@@ -3442,7 +3442,7 @@ spent single-use codes.
 - **AND** empty required fields still report field validation without contacting the
   network, and a Keychain save failure after redeeming a code offers `Retry saving`
 
-### Requirement: Cross-device Needs review section, toggles, and Detail auto-clear
+### Requirement: Cross-device inline unread review markers, toggles, and Detail auto-clear
 
 On iPhone, iPad, and Android, `RadarPanel` SHALL keep flagged sessions inside `Waiting`, `Errored`, `Working`, and `Idle` without a separate **Needs review** section. In owner mode, flagged **Idle** rows SHALL sort first by `review_at` descending with auto-dot vs `>= 14px` SVG bookmark badges, a **Clear all** button on the **Idle** header when unread items exist, `RowSheet` toggle, and `DetailScreen` toggle plus `auto_clear`. Guests SHALL see none.
 

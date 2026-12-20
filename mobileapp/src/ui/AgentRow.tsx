@@ -74,8 +74,13 @@ export function AgentRow({
   const spokenStatus = agent.error
     ? (lang === 'zh' ? '报错' : 'errored')
     : (agent.status === 'idle' && agent.bg ? bgMark : statusLabel(agent.status, lang));
+  const spokenReview = agent.needs_review
+    ? agent.review_source === 'manual'
+      ? (lang === 'zh' ? '已标为待回看' : 'marked unread')
+      : (lang === 'zh' ? '未读' : 'unread')
+    : '';
   const accessibleLabel = Array.from(new Set([
-    primary(agent), agent.agent, spokenStatus, agent.session, agent.loc, agent.pane_id,
+    primary(agent), agent.agent, spokenStatus, spokenReview, agent.session, agent.loc, agent.pane_id,
     message, spokenTime && `${lang === 'zh' ? '状态持续' : 'status duration'} ${spokenTime}`,
   ].filter(Boolean))).join(', ');
 

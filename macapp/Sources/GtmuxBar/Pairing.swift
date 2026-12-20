@@ -260,20 +260,74 @@ enum Pairing {
     }
 }
 
+enum PairingLayout {
+    static let defaultWidth: CGFloat = 600
+    static let maxWidth: CGFloat = 680
+    static let desiredHeight: CGFloat = 680
+    static let minHeight: CGFloat = 420
+    static let screenMargin: CGFloat = 32
+
+    static func initialContentSize(visibleFrame: CGRect, titleBarHeight: CGFloat = 28) -> CGSize {
+        let roomH = max(320, visibleFrame.height - titleBarHeight - screenMargin)
+        let roomW = max(480, visibleFrame.width - screenMargin)
+        return CGSize(
+            width: min(defaultWidth, roomW),
+            height: min(desiredHeight, max(min(minHeight, roomH), roomH))
+        )
+    }
+
+    static func contentMinSize(visibleFrame: CGRect, titleBarHeight: CGFloat = 28) -> CGSize {
+        let roomH = max(320, visibleFrame.height - titleBarHeight - screenMargin)
+        let roomW = max(480, visibleFrame.width - screenMargin)
+        return CGSize(
+            width: min(defaultWidth, roomW),
+            height: min(minHeight, roomH)
+        )
+    }
+
+    static func contentMaxSize(visibleFrame: CGRect, titleBarHeight: CGFloat = 28) -> CGSize {
+        let maxH = max(desiredHeight, visibleFrame.height - titleBarHeight)
+        return CGSize(width: maxWidth, height: maxH)
+    }
+}
+
 /// PairingController owns the "Pair your phone" window (the QR panel).
 final class PairingController {
     static let shared = PairingController()
-    private var window: NSWindow?
+    private(set) var window: NSWindow?
 
     func show(l10n: L10n) {
+        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
+        let visible = screen.map(ScreenshotLayout.safeVisibleFrame(for:)) ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+
         if window == nil {
+            let initial = PairingLayout.initialContentSize(visibleFrame: visible)
             let w = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 600, height: 680),
-                styleMask: [.titled, .closable], backing: .buffered, defer: false)
-            w.contentViewController = NSHostingController(rootView: PairingView(l10n: l10n))
+                contentRect: NSRect(origin: .zero, size: initial),
+                styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                backing: .buffered,
+                defer: false
+            )
+            let host = NSHostingController(rootView: PairingView(l10n: l10n))
+            host.sizingOptions = []
+            w.contentViewController = host
+            let titleBar = max(24, w.frame.height - (w.contentView?.frame.height ?? initial.height))
+            let content = PairingLayout.initialContentSize(visibleFrame: visible, titleBarHeight: titleBar)
+            w.setContentSize(content)
+            w.contentMinSize = PairingLayout.contentMinSize(visibleFrame: visible, titleBarHeight: titleBar)
+            w.contentMaxSize = PairingLayout.contentMaxSize(visibleFrame: visible, titleBarHeight: titleBar)
             w.isReleasedWhenClosed = false
-            w.center()
+            w.setFrameOrigin(ScreenshotLayout.centeredOrigin(windowSize: w.frame.size, within: visible))
             window = w
+        } else if let w = window {
+            let titleBar = max(24, w.frame.height - (w.contentView?.frame.height ?? w.frame.height))
+            w.contentMinSize = PairingLayout.contentMinSize(visibleFrame: visible, titleBarHeight: titleBar)
+            w.contentMaxSize = PairingLayout.contentMaxSize(visibleFrame: visible, titleBarHeight: titleBar)
+            if w.frame.height > visible.height || !visible.intersects(w.frame) {
+                let content = PairingLayout.initialContentSize(visibleFrame: visible, titleBarHeight: titleBar)
+                w.setContentSize(content)
+                w.setFrameOrigin(ScreenshotLayout.centeredOrigin(windowSize: w.frame.size, within: visible))
+            }
         }
         window?.title = l10n.tr("Pair your devices", "配对设备")
         DirectServerStore.shared.windowOpened(
@@ -314,36 +368,40 @@ struct PairingView: View {
     @State private var movedAt: Date?
     var body: some View {
         // The same access and route controls as Preferences, then the Direct servers
-        // (when relevant), then the code to scan. See docs/design/DESIGN.md §13.
-        VStack(alignment: .leading, spacing: 16) {
-            PairingNotice(l10n: l10n)
-            section(l10n.tr("Remote access", "远程访问")) {
-                accessCard
-            }
-            if !ent.isPro { proHint }
-            if let err = remote.lastError { errorLine(err) }
+        // (when relevant), then the code to scan. Wrapped in ScrollView so 13" screens never clip.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                PairingNotice(l10n: l10n)
+                section(l10n.tr("Remote access", "远程访问")) {
+                    accessCard
+                }
+                if !ent.isPro { proHint }
+                if let err = remote.lastError { errorLine(err) }
 
-            if remote.busy {
-                switchingLine
-            } else if let p = info, remote.mode != .off {
-                PairingCodeContent(l10n: l10n, info: p, onRefresh: { reload() }) {
-                    PairingConnectionView(l10n: l10n, info: p, movedAt: movedAt,
-                                          recoveredNewAddress: recoveredNewAddress)
+                if remote.busy {
+                    switchingLine
+                } else if let p = info, remote.mode != .off {
+                    PairingCodeContent(l10n: l10n, info: p, onRefresh: { reload() }) {
+                        PairingConnectionView(l10n: l10n, info: p, movedAt: movedAt,
+                                              recoveredNewAddress: recoveredNewAddress)
+                    }
+                } else if remote.mode == .off {
+                    offExplainer
+                } else {
+                    VStack(spacing: 10) {
+                        ProgressView().controlSize(.large).frame(height: 148)
+                        Text(l10n.tr("Preparing a one-time pairing code…", "正在准备一次性配对码…"))
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
-            } else if remote.mode == .off {
-                offExplainer
-            } else {
-                VStack(spacing: 10) {
-                    ProgressView().controlSize(.large).frame(height: 148)
-                    Text(l10n.tr("Preparing a one-time pairing code…", "正在准备一次性配对码…"))
-                        .font(.system(size: 11)).foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .padding(panelPad)
+            .frame(width: panelWidth)
+            .frame(maxWidth: .infinity)
         }
-        .padding(panelPad)
-        .frame(width: panelWidth)
+        .frame(minWidth: panelWidth, maxWidth: PairingLayout.maxWidth)
         .onAppear {
             remote.refresh()
             if !holdingCode { holdingCode = true; pairStore.startPairCode() }

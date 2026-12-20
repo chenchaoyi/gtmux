@@ -222,7 +222,7 @@ esac
 				t.Fatal(err)
 			}
 			output := string(log)
-			if !strings.Contains(output, "send-keys -t %7 -l "+want) || strings.Contains(output, "%8") || strings.Contains(output, " Enter") || strings.Contains(output, " codex -- ") {
+			if !strings.Contains(output, "send-keys -t %7 -l -- "+want) || strings.Contains(output, "%8") || strings.Contains(output, " Enter") || strings.Contains(output, " codex -- ") {
 				t.Fatal("native entry routing changed", output, want)
 			}
 		})

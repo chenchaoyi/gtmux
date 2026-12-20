@@ -472,6 +472,16 @@ done
 # So: the PR that finishes a change archives it (`openspec archive <id>` also applies the
 # delta), and a merge/CI step is never a task. What stays in changes/ has real work left,
 # such as an implementation step or a manual acceptance on a device.
+for chg in openspec/changes/*/; do
+  [ -d "$chg" ] || continue
+  id="$(basename "$chg")"
+  [ "$id" = "archive" ] && continue
+  dup="$(find openspec/changes/archive -mindepth 1 -maxdepth 1 -type d \( -name "$id" -o -name "*-$id" \) 2>/dev/null | sort | head -1)"
+  if [ -n "$dup" ]; then
+    note "openspec/changes/$id duplicates archived change $dup — remove the orphaned in-flight directory"
+    fail=1
+  fi
+done
 for tasks in openspec/changes/*/tasks.md; do
   [ -f "$tasks" ] || continue
   case "$tasks" in openspec/changes/archive/*) continue ;; esac

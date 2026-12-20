@@ -9,7 +9,7 @@ final class ScreenshotController {
 
     var access = ScreenCaptureAccess()
     var capture: (URL, @escaping (CaptureOutcome) -> Void) -> Void = ScreenshotSelector.run
-    var readPanes: () -> Data = { GtmuxCLI.capture(["panes", "--json"]) ?? Data() }
+    var readPanes: () -> Data = { GtmuxCLI.capturePoll(["panes", "--json"], timeout: 4) ?? Data() }
     var presentAlert: (String, String) -> Void = { ScreenshotController.alert($0, $1) }
     var requestPermission: ((L10n) -> Void)?
     /// Delay before launching the selector when a popover needs to dismiss first.

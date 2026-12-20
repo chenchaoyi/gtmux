@@ -92,30 +92,108 @@ enum PalettePinyinSearch {
         return Keys(full: full, initials: initials)
     }
 
+    private static func isAllowedQueryScalar(_ s: UnicodeScalar) -> Bool {
+        guard s.isASCII else { return false }
+        if CharacterSet.alphanumerics.contains(s) { return true }
+        return s == " " || s == "\t" || s == "-" || s == "_"
+    }
+
+    private static func singleTokenScore(token: String, field: String, pinyinKeys: Keys?) -> Int {
+        if field == token { return 75 }
+        if field.hasPrefix(token) { return 65 }
+        if field.contains(token) { return 55 }
+        if let k = pinyinKeys, (!k.initials.isEmpty || !k.full.isEmpty) {
+            if k.initials == token || k.full == token { return 75 }
+            if k.initials.hasPrefix(token) || k.full.hasPrefix(token) { return 65 }
+            if k.initials.contains(token) || k.full.contains(token) { return 50 }
+        }
+        return 0
+    }
+
     /// Scores an ASCII/latin query against any CJK strings in `fields`.
+    /// Supports spaces, hyphens, and underscores for multi-token Pinyin + ASCII queries
+    /// (e.g. `"rc api"`, `"ri chang"`, `"rc_api"` matching `"日常更新 api"`).
     /// Returns 0 when the query itself is empty or non-ASCII, or no field has CJK.
     static func matchScore(fields: [String], query: String) -> Int {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !q.isEmpty else { return 0 }
-        // Only run Pinyin matching when query is ASCII alphanumeric (e.g. "rc", "richang").
-        guard q.unicodeScalars.allSatisfy({ $0.isASCII && CharacterSet.alphanumerics.contains($0) }) else {
+        // Only run Pinyin matching when query consists of ASCII alphanumerics and token separators.
+        guard q.unicodeScalars.allSatisfy(isAllowedQueryScalar) else {
             return 0
         }
+        let tokens = q.components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+        guard !tokens.isEmpty else { return 0 }
 
+        let normalizedFields = fields
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .filter { !$0.isEmpty }
+        let prepared: [(field: String, hasCJK: Bool, keys: Keys?)] = normalizedFields.map { f in
+            let cjk = containsCJK(f)
+            return (f, cjk, cjk ? keys(for: f) : nil)
+        }
+        guard prepared.contains(where: \.hasCJK) else { return 0 }
+
+        let compact = tokens.joined()
         var best = 0
-        for field in fields where containsCJK(field) {
-            let k = keys(for: field)
-            if k.initials.isEmpty && k.full.isEmpty { continue }
-            if k.initials == q || k.full == q {
+        for item in prepared where item.hasCJK {
+            guard let k = item.keys, (!k.initials.isEmpty || !k.full.isEmpty) else { continue }
+            if k.initials == compact || k.full == compact {
                 best = max(best, 75)
-            } else if k.initials.hasPrefix(q) || k.full.hasPrefix(q) {
+            } else if k.initials.hasPrefix(compact) || k.full.hasPrefix(compact) {
                 best = max(best, 65)
-            } else if k.initials.contains(q) || k.full.contains(q) {
+            } else if k.initials.contains(compact) || k.full.contains(compact) {
                 best = max(best, 50)
-            } else if q.count >= 2 && (AgentStore.fuzzy(q, in: k.initials) || AgentStore.fuzzy(q, in: k.full)) {
+            } else if tokens.count == 1, compact.count >= 2,
+                      (AgentStore.fuzzy(compact, in: k.initials) || AgentStore.fuzzy(compact, in: k.full)) {
                 best = max(best, 25)
             }
         }
+
+        if tokens.count > 1 {
+            // Single-field multi-token match (e.g. "rc api" or "ri chang" against "日常更新 api").
+            for item in prepared where item.hasCJK {
+                var minScore = Int.max
+                var allMatched = true
+                for tok in tokens {
+                    let s = singleTokenScore(token: tok, field: item.field, pinyinKeys: item.keys)
+                    if s == 0 {
+                        allMatched = false
+                        break
+                    }
+                    minScore = min(minScore, s)
+                }
+                if allMatched, minScore != Int.max {
+                    best = max(best, min(65, max(50, minScore)))
+                }
+            }
+
+            // Cross-field multi-token match where at least one token matched via CJK Pinyin.
+            if best < 50 {
+                var allMatched = true
+                var usedCJKPinyin = false
+                for tok in tokens {
+                    var bestTok = 0
+                    for item in prepared {
+                        let s = singleTokenScore(token: tok, field: item.field, pinyinKeys: item.keys)
+                        if s > bestTok {
+                            bestTok = s
+                        }
+                        if item.hasCJK, !item.field.contains(tok), s > 0 {
+                            usedCJKPinyin = true
+                        }
+                    }
+                    if bestTok == 0 {
+                        allMatched = false
+                        break
+                    }
+                }
+                if allMatched && usedCJKPinyin {
+                    best = max(best, 50)
+                }
+            }
+        }
+
         return best
     }
 }
@@ -163,5 +241,22 @@ struct PaletteMRUHistory: Equatable {
             }
         }
         return fallback
+    }
+
+    /// Resolves the target for `⌘L` inside the Command Deck.
+    /// When the user has not manually moved selection after opening (`!selectionMovedByUser`),
+    /// smart-focus may have landed on an urgent waiting session `C` while the user was actually
+    /// working in `ids.first` (`B`), so we exclude `ids.first` first to jump back to `A`.
+    func targetForPalette(
+        selectedAgentID: String?,
+        selectionMovedByUser: Bool,
+        among agents: [Agent]
+    ) -> Agent? {
+        if !selectionMovedByUser, let mostRecent = ids.first {
+            if let previous = target(excluding: mostRecent, among: agents) {
+                return previous
+            }
+        }
+        return target(excluding: selectedAgentID, among: agents)
     }
 }

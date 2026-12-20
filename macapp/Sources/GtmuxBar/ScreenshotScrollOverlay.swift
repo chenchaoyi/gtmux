@@ -279,7 +279,7 @@ final class ScreenshotScrollSession {
                                             userInfo: [NSLocalizedDescriptionKey: "No stitched image captured"]))
                 }
                 do {
-                    try png.write(to: outURL, options: .atomic)
+                    try ScreenshotCapture.writeTemporaryPNG(png, to: outURL)
                     return .success(outURL)
                 } catch {
                     return .failure(error)

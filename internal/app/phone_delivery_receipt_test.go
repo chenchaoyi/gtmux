@@ -95,6 +95,7 @@ func TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight(t *testing
 
 func isolatePhoneSendCache(t *testing.T) {
 	t.Helper()
+	t.Setenv("HOME", t.TempDir())
 	sendCacheMu.Lock()
 	oldReceipts := phoneReceipts
 	oldSending := phoneSending

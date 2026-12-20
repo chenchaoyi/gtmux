@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1901 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1903 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4623 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3156 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4631 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3171 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1256,6 +1256,24 @@
 | SCW-003 | Only explicit approval/menu evidence says waiting for a decision; known pre-mutation refusal states not sent, unknown receipt remains uncertain; no retry/fallback or approval answer; drafts survive; logs include stable reason and stage without screenshot path or message body; preserve the existing active-turn/next-turn/immediate receipt assertions and contradictory-exit protections when updating their explicit pre-mutation refusal expectation. Existing screenshot test assertions outside the changed copy remain unchanged. |
 | SCW-004 | Existing draft never causes capture shortcut to merely focus it; selection remains serialized, editor documents are independent; CLI handoff cannot replace a draft; permission denial and exhausted capacity preserve all open work; CLI-opened editors resolve targets from their own supplied store without requiring an earlier human capture or global snapshot |
 | SCW-005 | Known waiting flags refuse before mutation with confirmation cause; unknown or mixed unknown flags also refuse before mutation but report unavailable state rather than asserting a human request. No queue/steer/start fallback is enabled, and existing clear-state behavior remains unchanged. |
+| SAC-001 | DispatchIO.Events re-queries resume.LoadLive once bound and returns the matching Codex UserPromptSubmit event so Deliver settles as confirmed instead of screen-only failed. |
+| SAC-002 | Wake delivery performs reachability verification once per drain without repeating two redundant 300ms two-frame sleeps prior to paste, and confirms delivery cleanly. |
+| SAC-003 | send-keys -l receives -- before the escaped literal payload and preserves trailing/standalone semicolons and leading dashes. |
+| SAC-004 | Control characters are rejected before keystroke injection; direct single-line non-destructive slash commands in Chat mode execute as TUI commands returning delivery.command and delivery.output while destructive/multiline/Terminal-mode sends keep existing routing. |
+| SAC-005 | Auto-flagged panes clear needs_review on user interaction while manual flags remain until explicitly cleared, and /api/agents reflects review-flag mutations immediately without stale cached snapshots. |
+| SAC-006 | Boxed empty prompts, SGR-faint hints, and Auto/Plan/Safe mode lines are excluded from command output; restore defers premature autosave overwrite and treats process-running non-hook agents and prefilled panes as non-partial. |
+| SAC-007 | All clipped strings remain valid UTF-8 without split runes, mixed turns retain human instructions while pure wakes classify as system, and dead-pane spinwatch/crashburst records are swept cleanly. |
+| SAW-001 | Active done receipts remain visible across clock skew and prepended history pages, retire immediately when a new tail turn arrives, and fallback command output excludes SGR-faint placeholders, outer box borders, and mode hints. |
+| SAW-002 | startWorkbench resets curPane and curAgent to null, View Terminal switches only the Workbench tile to term mode without entering Focus view, and composerSyncHooks returns to its exact baseline count after dispose. |
+| SAW-003 | Catalog slash commands in Chat mode route via /api/command with parsed arguments and confirmation on requires_confirm; server-promoted delivery.command responses become settled command receipts without orphan user prompt echoes; Terminal mode still calls /api/send with mode='terminal'. |
+| SAW-004 | Clicking the header/tile bookmark posts mark/clear to /api/review-flag and immediately updates aria-pressed and is-flagged state; leaving Focus or switching to guest scope hides the bookmark control. |
+| SAW-005 | Mobile persists serverId on the saved pairing entry and exposes updated pairing copy and disabled button state; Web extracts codes for /api/enroll and verifies token links via /api/share. |
+| SAW-006 | Light accentInk/accentFill achieve >= 4.5:1 contrast, UsageSheet uses DisclosureChevron without raw Unicode carets, resets sub-state on close, renders '日均 X · 今日 Y×', AgentRow announces unread status, and Web CSS/ARIA pass all UI Craft single-definition, focus-visible, and 44px checks. |
+| SAM-001 | Unmodified digits 1..9 pass through to search text editing without sending replies to the waiting pane, while ⌥1..9 triggers the corresponding waiting option reply. |
+| SAM-002 | Token burn rates render with '/m' per-minute units rather than 60x overstated '/s' labels. |
+| SAM-003 | All Command Deck keyboard, focus, hover, preview, Notch-safe geometry, and multi-token Pinyin invariants hold with dead needsReview section code removed. |
+| SAM-004 | Keyboard selection clamps cleanly within bounds, right-arrow does not hijack search caret movement, panel height respects the target screen budget with scrollable restore/pairing views, and remote review state surfaces accurately. |
+| SAM-005 | Pipe writes throw/return cleanly without SIGPIPE/NSException crashes, temp PNGs use 0600 permissions, edge pixel sampling clamps within bitmap bounds, and loupeFrame avoids overlapping the top HUD. |
 | SCV-001 | User-muted categories are excluded from SelectSilentSpotChecks and CalibrationSummaryExtended.Throttled; user-normal overrides clear EligibleForL3/ThrottleRecovered and set HoldReason=user-override; MarkIfOpen only marks open advices; ExpireStale creates no .advice.lock when advice.jsonl is absent; SetOverride returns an error instead of silently wiping malformed calibration-overrides.json. |
 | SCV-002 | overview.HumanInput previews at most 3 items while overview.Decisions.BlockingCount equals 5, SuggestionsCount equals 2, and TotalCount equals 7. |
 | SCV-003 | Every response sets Cache-Control: no-store; every error returns application/json {"error":"..."} with the right HTTP status (400/403/405/500/501). |

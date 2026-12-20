@@ -47,7 +47,6 @@ const S: Dict = {
   idle: {en: 'idle', zh: '空闲'},
   running: {en: 'idle', zh: '空闲'},
   errored: {en: 'errored', zh: '出错'},
-  needs_review: {en: 'Needs review', zh: '待回看'},
   desktop: {en: 'External conversations', zh: '外部会话'},
   native: {en: 'Elsewhere', zh: '不在 tmux'},
   watched: {en: 'Watched', zh: '关注'},
@@ -71,7 +70,10 @@ const S: Dict = {
   pairSaveFailed: {en: 'Access was received, but could not be saved. Tap Retry saving. Your saved connections are unchanged. If you leave, get a new pairing code.', zh: '已取得访问凭据，但保存失败。请点「重试保存」。原有连接没有改变；若离开此页，请获取新的配对码。'},
   pairSaveRetry: {en: 'Retry saving', zh: '重试保存'},
   pairNeedAddress: {en: "Enter the server's address.", zh: '先填这台服务器的地址。'},
-  pairNeedToken: {en: 'Enter the token too (gtmux pair on the server shows it).', zh: '还要填 token（在服务器上运行 gtmux pair 可以看到）。'},
+  pairNeedToken: {
+    en: 'Enter the 8-character pairing code from gtmux pair (or a server token).',
+    zh: '请填写配对码（在服务器上运行 gtmux pair 查看）或访问 Token。',
+  },
   badToken: {en: 'Access was refused. Pair again or get a new share link.', zh: '访问被拒绝。请重新配对或获取新的分享链接。'},
   // A guest link the server confirmed it refuses: forgotten on this phone, and said once.
   guestRevokedTitle: {en: 'This share link was revoked', zh: '这个分享链接已被收回'},

@@ -4909,7 +4909,7 @@
           "name": "TestMSD002PhoneInputOptsIntoDirectUserDeliveryAndKeepsDraftProtection",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-002,USU-001,PSI-001"
+          "design": "MSD-002,USU-001,PSI-001,SAC-005"
         },
         {
           "id": "MAP-308489bd281c",
@@ -4918,7 +4918,7 @@
           "name": "TestMSD002PhoneReceiptCacheKeepsQueueMeaningAndExpiry",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-002,USU-001,PSI-001"
+          "design": "MSD-002,USU-001,PSI-001,SAC-005"
         },
         {
           "id": "MAP-4fe389e221e9",
@@ -4927,46 +4927,46 @@
           "name": "TestUSU001LookupPhoneSendStatusCoversReceiptsCommandsAndInFlight",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSD-002,USU-001,PSI-001"
+          "design": "MSD-002,USU-001,PSI-001,SAC-005"
         },
         {
           "id": "MAP-984dfeaa6769",
-          "line": 114,
+          "line": 115,
           "kind": "reviewed-selector",
           "name": "TestPSI001InFlightDuplicateSendIDCoalescesSuccessSingleExecution",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-002,USU-001,PSI-001"
+          "design": "MSD-002,USU-001,PSI-001,SAC-005"
         },
         {
           "id": "MAP-2b8bfea3fd44",
-          "line": 173,
+          "line": 174,
           "kind": "reviewed-selector",
           "name": "TestPSI001InFlightDuplicateSendIDPropagatesFailureAndAllowsFreshRetry",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-002,USU-001,PSI-001"
+          "design": "MSD-002,USU-001,PSI-001,SAC-005"
         },
         {
           "id": "MAP-f7023ce9ca13",
-          "line": 230,
+          "line": 231,
           "kind": "reviewed-selector",
           "name": "TestPSI001InFlightDuplicateWaiterRespectsContextCancelAndHTTPThreading",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-002,USU-001,PSI-001"
+          "design": "MSD-002,USU-001,PSI-001,SAC-005"
         },
         {
           "id": "MAP-cc49ef166d15",
-          "line": 308,
+          "line": 309,
           "kind": "reviewed-selector",
           "name": "TestPSI001InFlightPrimaryPanicReleasesWaitersAndCleansMap",
           "dynamic": false,
           "layer": "L2",
-          "design": "MSD-002,USU-001,PSI-001"
+          "design": "MSD-002,USU-001,PSI-001,SAC-005"
         }
       ],
-      "sha256": "a6b139a198d43b3306bbc7153495475d85fa17c5698b480154c7275ab9df386e"
+      "sha256": "5d081ecd55e9537bb8b3d65adc4c4f906019d6f50e5993b4c8ab39059f40a4eb"
     },
     "internal/app/phonedraft_test.go": {
       "sha256": "a3c9a2d11f34be9b9f4a653e730d673b52671c5b1cd1d1f666ae8906c9cac3ea",
@@ -12105,13 +12105,13 @@
       "sha256": "31b2e63509764464bb3cc9c9870f461a1e5273889070d7207fe014a6ceac484c"
     },
     "internal/dispatchbridge/dispatchbridge_test.go": {
-      "sha256": "a7e590f37b2b13d460cc089c396acccb7f71d61cb23db189b261b950b2196748",
+      "sha256": "72af7127550197b3724a1d7afbac86c7969722d75f5ef72156e2074285d0c039",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-6d9bb63bffbe",
-          "line": 12,
+          "line": 13,
           "kind": "Test",
           "name": "TestHookEquipped",
           "dynamic": false,
@@ -12119,7 +12119,7 @@
         },
         {
           "id": "LEG-2f8d9a6d25fe",
-          "line": 26,
+          "line": 27,
           "kind": "Test",
           "name": "TestEventsForPane_MapsAndFilters",
           "dynamic": false,
@@ -12127,7 +12127,7 @@
         },
         {
           "id": "LEG-2a7faf1826c2",
-          "line": 58,
+          "line": 59,
           "kind": "Test",
           "name": "TestEventsForPaneSession_RejectsOwnerlessCodexReceipts",
           "dynamic": false,
@@ -12135,7 +12135,7 @@
         },
         {
           "id": "LEG-f3145b9336e1",
-          "line": 77,
+          "line": 78,
           "kind": "Test",
           "name": "TestReadyGate",
           "dynamic": false,
@@ -12143,7 +12143,7 @@
         },
         {
           "id": "LEG-13051d952273",
-          "line": 120,
+          "line": 121,
           "kind": "Test",
           "name": "TestReadyGateCodexWaitsForItsOwnComposer",
           "dynamic": false,
@@ -12151,7 +12151,7 @@
         },
         {
           "id": "LEG-1174cb198d44",
-          "line": 141,
+          "line": 142,
           "kind": "Test",
           "name": "TestReadyGate_SessionStartShortCircuits",
           "dynamic": false,
@@ -12159,7 +12159,7 @@
         },
         {
           "id": "LEG-246fbf77b84a",
-          "line": 176,
+          "line": 177,
           "kind": "Test",
           "name": "TestReadyGate_NoEvent_TwoFrameUnchanged",
           "dynamic": false,
@@ -12167,7 +12167,7 @@
         },
         {
           "id": "LEG-76341507a66a",
-          "line": 189,
+          "line": 190,
           "kind": "Test",
           "name": "TestReadyGate_NoPollWhileNotComposerReady",
           "dynamic": false,
@@ -12175,7 +12175,7 @@
         },
         {
           "id": "LEG-8ba16b7cfb3f",
-          "line": 205,
+          "line": 206,
           "kind": "Test",
           "name": "TestReadyBlockerOf",
           "dynamic": false,
@@ -12183,7 +12183,7 @@
         },
         {
           "id": "LEG-6d4054d7d099",
-          "line": 236,
+          "line": 237,
           "kind": "Test",
           "name": "TestReadyGate_GtmuxItselfIsNotTheAgent",
           "dynamic": false,
@@ -12191,12 +12191,21 @@
         },
         {
           "id": "MAP-184e914249a3",
-          "line": 264,
+          "line": 265,
           "kind": "reviewed-selector",
           "name": "TestHQB002_ReadyGateIgnoresUntouchedPreLaunchFrame",
           "dynamic": false,
           "layer": "L1",
-          "design": "HQB-002"
+          "design": "HQB-002,SAC-001"
+        },
+        {
+          "id": "MAP-4a61c582084d",
+          "line": 288,
+          "kind": "reviewed-selector",
+          "name": "TestSAC001FreshCodexSpawnResolvesBoundSessionReceipt",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HQB-002,SAC-001"
         }
       ]
     },
@@ -33038,13 +33047,13 @@
       ]
     },
     "internal/tmux/tmux_test.go": {
-      "sha256": "232f456ae9cdb37f020891c2d14f275d968a524e3450f3742732931751da52cf",
+      "sha256": "4e66162066415fcc4cdd86345976cb504552424b98a172ed5743d45f6a9ff6ee",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-923262dbb681",
-          "line": 21,
+          "line": 22,
           "kind": "Test",
           "name": "TestInTmux",
           "dynamic": false,
@@ -33068,7 +33077,7 @@
         },
         {
           "id": "LEG-efa81dd33592",
-          "line": 65,
+          "line": 66,
           "kind": "Test",
           "name": "TestOKNoBin",
           "dynamic": false,
@@ -33076,7 +33085,7 @@
         },
         {
           "id": "LEG-b683499e7aac",
-          "line": 73,
+          "line": 74,
           "kind": "Test",
           "name": "TestServerUpNoBin",
           "dynamic": false,
@@ -33084,7 +33093,7 @@
         },
         {
           "id": "LEG-7c3954459c29",
-          "line": 81,
+          "line": 82,
           "kind": "Test",
           "name": "TestLinesNoBin",
           "dynamic": false,
@@ -33092,7 +33101,7 @@
         },
         {
           "id": "LEG-c51782cd4104",
-          "line": 89,
+          "line": 90,
           "kind": "Test",
           "name": "TestCapturePaneNoBin",
           "dynamic": false,
@@ -33100,7 +33109,7 @@
         },
         {
           "id": "LEG-cc662fa77b05",
-          "line": 102,
+          "line": 101,
           "kind": "Test",
           "name": "TestSendTextNoBin",
           "dynamic": false,
@@ -33116,7 +33125,7 @@
         },
         {
           "id": "LEG-92678d207009",
-          "line": 126,
+          "line": 127,
           "kind": "Test",
           "name": "TestSendKeyNoBin",
           "dynamic": false,
@@ -33132,7 +33141,7 @@
         },
         {
           "id": "LEG-75eef03f1776",
-          "line": 149,
+          "line": 147,
           "kind": "Test",
           "name": "TestCommandForcesUTF8",
           "dynamic": false,
@@ -33140,7 +33149,7 @@
         },
         {
           "id": "LEG-3998b2c2a3b5",
-          "line": 160,
+          "line": 161,
           "kind": "Test",
           "name": "TestUTF8Env",
           "dynamic": false,
@@ -33148,7 +33157,7 @@
         },
         {
           "id": "LEG-8ede19d72bfd",
-          "line": 193,
+          "line": 195,
           "kind": "Test",
           "name": "TestAttendedFrom",
           "dynamic": false,
@@ -33156,7 +33165,7 @@
         },
         {
           "id": "LEG-0c617a37e6fd",
-          "line": 211,
+          "line": 213,
           "kind": "Test",
           "name": "TestNoServer",
           "dynamic": false,
@@ -33164,7 +33173,7 @@
         },
         {
           "id": "LEG-c2b4b0e030be",
-          "line": 226,
+          "line": 228,
           "kind": "Test",
           "name": "TestPaneIDsWithoutTmuxIsUnknown",
           "dynamic": false,
@@ -33172,11 +33181,20 @@
         },
         {
           "id": "LEG-084667ecc10b",
-          "line": 235,
+          "line": 237,
           "kind": "Test",
           "name": "TestUTF8EnvironmentRespectsLocalePrecedence",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-3c90e3278de9",
+          "line": 247,
+          "kind": "reviewed-selector",
+          "name": "TestSAC003SendTextPreservesLeadingDashAndTrailingSemicolon",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SAC-003"
         }
       ]
     },
@@ -37476,13 +37494,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift": {
-      "sha256": "8215932b6075726828eac7ef71cd6830a166f80bd702a994035ddd99d5fd51d1",
+      "sha256": "ea23d5d3d7e3d0ec845359b9e6e169d646eb2074f8a0ea9fe2bd397ae2704c7c",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-16e1e2fef9a6",
-          "line": 16,
+          "line": 17,
           "kind": "XCTest",
           "name": "testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory",
           "dynamic": false,
@@ -37490,7 +37508,7 @@
         },
         {
           "id": "LEG-bbee510e54de",
-          "line": 33,
+          "line": 34,
           "kind": "XCTest",
           "name": "testEpochOnlyResetRemainsReadableWithoutParsingProviderText",
           "dynamic": false,
@@ -37498,11 +37516,20 @@
         },
         {
           "id": "LEG-bd1e3626611f",
-          "line": 42,
+          "line": 43,
           "kind": "XCTest",
           "name": "testHistoricalDetailsAreAvailableWithoutDominatingTheDefaultView",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-527b9c80cc3c",
+          "line": 71,
+          "kind": "reviewed-selector",
+          "name": "testSAM002_UsageBurnRateFormatsCompactPerMinute",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAM-002"
         }
       ]
     },
@@ -69655,7 +69682,7 @@
           "name": "TestRRBFinalPauseConfirmsBeforeNextStart",
           "dynamic": false,
           "layer": "L2",
-          "design": "RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
+          "design": "RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5,SAC-003"
         },
         {
           "id": "MAP-9546c6cf8013",
@@ -69664,7 +69691,7 @@
           "name": "TestRRBSelectionChangeDuringQueueRefusesSecond",
           "dynamic": false,
           "layer": "L2",
-          "design": "RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
+          "design": "RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5,SAC-003"
         },
         {
           "id": "MAP-392311ef00a4",
@@ -69673,7 +69700,7 @@
           "name": "TestRRBUnknownRemainsOccupiedAcrossCompatibilityRoute",
           "dynamic": false,
           "layer": "L2",
-          "design": "RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
+          "design": "RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5,SAC-003"
         },
         {
           "id": "MAP-39702e2506f0",
@@ -69682,10 +69709,10 @@
           "name": "TestRRBNativeEntryUsesFullPaneEvidenceAndExactTargets",
           "dynamic": false,
           "layer": "L2",
-          "design": "RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5"
+          "design": "RRB-R1,RRB-R2,RRB-R3,RRB-R6,RRB-R4,RRB-R5,SAC-003"
         }
       ],
-      "sha256": "6a5f0815c1e88cf8b37d531cd12bdcc0c97de92c0732dcc5b045a2e7adad3b10"
+      "sha256": "1fab4018f927339c2d289c39eae6342bb388b6eebb830dae77495f9da9b13e1e"
     },
     "internal/app/restore_visibility_test.go": {
       "layer": "L2",
@@ -75522,15 +75549,24 @@
       "cases": [
         {
           "id": "MAP-7a3a056eb5f9",
-          "line": 9,
+          "line": 13,
           "kind": "reviewed-selector",
           "name": "TestCHH005_StatCachesAndO1AgySessionTitle",
           "dynamic": false,
           "layer": "L2",
-          "design": "CHH-005"
+          "design": "CHH-005,SAC-007"
+        },
+        {
+          "id": "MAP-72f5e5337b25",
+          "line": 83,
+          "kind": "reviewed-selector",
+          "name": "TestSAC007UTF8ClippingWakeStrippingAndDeadPaneSweep",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CHH-005,SAC-007"
         }
       ],
-      "sha256": "d9eb6e9c18e2f57fab8761f8a962628eddd8009c2f05e2325170f5a9f316bdd1"
+      "sha256": "4ba0c69721a2b89c547673769f2edff61facc273c11323d3d0909cd08daa1ef8"
     },
     "mobileapp/scripts/deliver_mobile_package_test.py": {
       "layer": "G",
@@ -76594,37 +76630,46 @@
           "name": "testKeyRouterIMEGuardEscapeCtrlNavCmdShortcutsAndVerifiedReplies",
           "dynamic": false,
           "layer": "L1",
-          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001"
+          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
         },
         {
           "id": "MAP-a3ba53dd8057",
-          "line": 122,
+          "line": 219,
           "kind": "reviewed-selector",
           "name": "testLayoutTargetsPointerScreenAnchorsTopEdgeAndResetIncrementsFocusNonce",
           "dynamic": false,
           "layer": "L1",
-          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001"
+          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
         },
         {
           "id": "MAP-5ec46bb7bec9",
-          "line": 167,
+          "line": 264,
           "kind": "reviewed-selector",
           "name": "testModelSurfacesHQWatchedExternalCommandsRanksRelevanceAndStabilizesSelection",
           "dynamic": false,
           "layer": "L1",
-          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001"
+          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
         },
         {
           "id": "MAP-00f671ece596",
-          "line": 229,
+          "line": 326,
           "kind": "reviewed-selector",
           "name": "testViewItemIdentityLightDarkBorderAndWaitingHintFidelity",
           "dynamic": false,
           "layer": "L1",
-          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001"
+          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
+        },
+        {
+          "id": "MAP-59fb49fc5244",
+          "line": 122,
+          "kind": "reviewed-selector",
+          "name": "testSAM001_BareDigitsTypeIntoSearchWhileOptionDigitsDispatchWaitingReply",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MCP-001,MCP-002,MCP-003,MCP-004,MCD-001,SAM-001"
         }
       ],
-      "sha256": "2c8c9c20c28a73f903b3e0ad16ab81c4d5f5d3b0957a39c44843f2d5945b972d"
+      "sha256": "76fb0ff0be1e81950264bd655200ced337f22eccb3659f851aa65a1c12a6129c"
     },
     "macapp/Tests/GtmuxBarTests/MenuMainPolishTests.swift": {
       "layer": "L1",
@@ -78822,7 +78867,7 @@
           "name": "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         },
         {
           "id": "MAP-5a8e15fcf2ef",
@@ -78831,7 +78876,7 @@
           "name": "TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         },
         {
           "id": "MAP-0de23a043334",
@@ -78840,7 +78885,7 @@
           "name": "TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         },
         {
           "id": "MAP-9d0d35d23659",
@@ -78849,7 +78894,7 @@
           "name": "TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         },
         {
           "id": "MAP-715943631f97",
@@ -78858,7 +78903,7 @@
           "name": "TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         },
         {
           "id": "MAP-d2aadfa0afb0",
@@ -78867,7 +78912,7 @@
           "name": "TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         },
         {
           "id": "MAP-e91522703232",
@@ -78876,7 +78921,7 @@
           "name": "TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         },
         {
           "id": "MAP-872a0698b660",
@@ -78885,7 +78930,7 @@
           "name": "TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         },
         {
           "id": "MAP-f63a637cb8df",
@@ -78894,10 +78939,19 @@
           "name": "TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL",
           "dynamic": false,
           "layer": "L1",
-          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001"
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+        },
+        {
+          "id": "MAP-5644f4964634",
+          "line": 719,
+          "kind": "reviewed-selector",
+          "name": "TestSAC002DrainAvoidsRedundantPrePasteSleepsWhileKeepingDraftGuard",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
         }
       ],
-      "sha256": "53c54275830a77d338b083aa32b635836343c4dba63b0d0edc40173fde97ef90"
+      "sha256": "291dd6150eeb566aa38f6e3530c35e7d018806bc09c619f4185ef0159386c154"
     },
     "internal/hq/revive_brief_hardening_test.go": {
       "layer": "L1",
@@ -79019,7 +79073,7 @@
           "name": "TestDiscoverBuiltinsCustomCommandsAndSkills",
           "dynamic": false,
           "layer": "L1",
-          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
+          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
         },
         {
           "id": "MAP-b3428f4b6ecb",
@@ -79028,7 +79082,7 @@
           "name": "TestComposeSkillInvocationAndSlashClassification",
           "dynamic": false,
           "layer": "L1",
-          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
+          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
         },
         {
           "id": "MAP-ba4afe000366",
@@ -79037,7 +79091,7 @@
           "name": "TestDiscoverPreservesFullCJKAndMultilineDescriptions",
           "dynamic": false,
           "layer": "L1",
-          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
+          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
         },
         {
           "id": "MAP-122056d27989",
@@ -79046,7 +79100,7 @@
           "name": "TestCHO001ExpandedBuiltinCommandsIncludeRenameAndAgentBuiltins",
           "dynamic": false,
           "layer": "L1",
-          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
+          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
         },
         {
           "id": "MAP-8314b26f3f53",
@@ -79055,7 +79109,7 @@
           "name": "TestCSP001PromptBearingBuiltinsExposeInputHints",
           "dynamic": false,
           "layer": "L1",
-          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
+          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
         },
         {
           "id": "MAP-eb372e935c7b",
@@ -79064,10 +79118,19 @@
           "name": "TestCRL001InteractiveTUIScopedToPickers",
           "dynamic": false,
           "layer": "L1",
-          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001"
+          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
+        },
+        {
+          "id": "MAP-b46ea3016544",
+          "line": 313,
+          "kind": "reviewed-selector",
+          "name": "TestSAC004ResolveCommandLineControlCharsAndAgentChatSlashRouting",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PCS-001,PCS-002,SDF-001,CHO-001,CSP-001,CRL-001,SAC-004"
         }
       ],
-      "sha256": "556ddcee09aa9619be0d239bd499cf4c6ce9c87f42f4da84c4b74cad9b9f0bd4"
+      "sha256": "e40fff5fe04d7c4a338cd5df1a3ae402971f23d1c2fe000b672be63ee905db11"
     },
     "internal/server/commands_test.go": {
       "layer": "L1",
@@ -79991,15 +80054,24 @@
       "cases": [
         {
           "id": "MAP-79fd5f441604",
-          "line": 5,
+          "line": 17,
           "kind": "reviewed-selector",
           "name": "TestCHQ002ExtractCommandOutputStripsFooterAndGuardsEmptyBefore",
           "dynamic": false,
           "layer": "L1",
-          "design": "CHQ-002"
+          "design": "CHQ-002,SAC-006"
+        },
+        {
+          "id": "MAP-603ad402a929",
+          "line": 38,
+          "kind": "reviewed-selector",
+          "name": "TestSAC006CommandOutputChromeAndRemoteRestoreNonHookCompletion",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CHQ-002,SAC-006"
         }
       ],
-      "sha256": "938570f000040bb4dba07c3888a35a63005bb609cc815da6eb7a0bf2066924d8"
+      "sha256": "5d1f784309bda52a59f231c16a049db1bd7b09591156cd0cf083e681b7009bdf"
     },
     "internal/transcript/claude_command_test.go": {
       "layer": "L1",
@@ -82899,7 +82971,7 @@
           "name": "testMSH001_MenuViewDigitReplyGuardBlocksSearchModifiersAndUnloadedOptions",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-7d56bd1eea4e",
@@ -82908,7 +82980,7 @@
           "name": "testMSH002_ScrollBudgetAutoClampsRetinaAndRefusesExplicitOversize",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-750c57f0b8e6",
@@ -82917,7 +82989,7 @@
           "name": "testMSH002_ScrollLocalRectClampsToDisplayBounds",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-45aefa677a12",
@@ -82926,7 +82998,7 @@
           "name": "testMSH002_AgentAnnotateWithCropOffsetsSourceRectAndTransform",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-d44258c805eb",
@@ -82935,7 +83007,7 @@
           "name": "testMSH003_EditorRenderSnapshotFlattensAndEncodesOffMainActor",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-60dbe2db04ee",
@@ -82944,7 +83016,7 @@
           "name": "testMSH004_HQWorkspaceStoreCachesConversationRowsAcrossDraftTyping",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-6ee7f97ae93c",
@@ -82953,7 +83025,7 @@
           "name": "testMSH004_MarksViewMosaicTileCacheInvalidatesOnMoveAndBlockWidthChange",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-feb814ceb359",
@@ -82962,7 +83034,7 @@
           "name": "testMSH004_MultiMonitorHQWindowPreservesSecondaryDisplayAndRecentersOffscreen",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-729f7647b285",
@@ -82971,7 +83043,7 @@
           "name": "testMSH004_ScrollBarSizingTextFieldClampGlyphStateBoardAlertAndFormatters",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-dc00e8d18017",
@@ -82980,7 +83052,7 @@
           "name": "testSUH005_ScrollSessionAutoScrollGuardAndTeardownStop",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-a23b8f6f0c71",
@@ -82989,7 +83061,7 @@
           "name": "testR3H003_ScrollSessionCancelDuringFreshOrEngineStartNeverLeaksStream",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-55b741ab594f",
@@ -82998,7 +83070,7 @@
           "name": "testR3H003_ScrollingCaptureEngineCancelBeforeAndDuringStartStopsStream",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         },
         {
           "id": "MAP-77d29c0e0d46",
@@ -83007,10 +83079,19 @@
           "name": "testR3H003_AutoScrollerLocalMonitorIgnoresControlPanelAndPausesOnOwnWindow",
           "dynamic": false,
           "layer": "L1",
-          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001"
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
+        },
+        {
+          "id": "MAP-c9140cad9575",
+          "line": 618,
+          "kind": "reviewed-selector",
+          "name": "testSAM005_ScreenshotEdgeColorTopHudLoupeHintsWidthAndBoundedSend",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MSH-001,MSH-002,MSH-003,MSH-004,SUH-005,R3H-003,R2H-001,SAM-005"
         }
       ],
-      "sha256": "7d0042fd82b05444a1d622bd0d57813f1666873ba6d7b7e8d7b49f5cb2d6f4fa"
+      "sha256": "2ec4c6ca86c9e749ac2c3328fee15a345985e21b70d3f55d48c9b21edadaad08"
     },
     "internal/humanize/humanize_test.go": {
       "layer": "L1",
@@ -83581,15 +83662,24 @@
       "cases": [
         {
           "id": "MAP-0bd7bedc204d",
-          "line": 10,
+          "line": 11,
           "kind": "reviewed-selector",
           "name": "TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields",
           "dynamic": false,
           "layer": "L1",
-          "design": "R1H-002"
+          "design": "R1H-002,SAC-007"
+        },
+        {
+          "id": "MAP-dafbb9a10cb4",
+          "line": 91,
+          "kind": "reviewed-selector",
+          "name": "TestSAC007DetectToolErrorSampleUTF8Boundary",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "R1H-002,SAC-007"
         }
       ],
-      "sha256": "2a172cfd572084bf44cff068c7de361c815f4156bd3160085be413b06c829fd2"
+      "sha256": "3b01461b8c50a28d7f4968c9a026dbb674ad342a1c7afb67b37ac71687d0e37b"
     },
     "internal/knowledge/r1_hardening_test.go": {
       "layer": "L2",
@@ -84845,7 +84935,7 @@
           "name": "TestReviewFlagAutoMarkAndManualProtection",
           "dynamic": false,
           "layer": "L2",
-          "design": "REV-001,REV-002"
+          "design": "REV-001,REV-002,SAC-005"
         },
         {
           "id": "MAP-85155fa0271d",
@@ -84854,7 +84944,7 @@
           "name": "TestReviewFlagTransitionsAndClearSemantics",
           "dynamic": false,
           "layer": "L2",
-          "design": "REV-001,REV-002"
+          "design": "REV-001,REV-002,SAC-005"
         },
         {
           "id": "MAP-d70b21a76f3c",
@@ -84863,10 +84953,19 @@
           "name": "TestReviewFlagPruningAndJSONOverlay",
           "dynamic": false,
           "layer": "L2",
-          "design": "REV-001,REV-002"
+          "design": "REV-001,REV-002,SAC-005"
+        },
+        {
+          "id": "MAP-a22494665e2a",
+          "line": 175,
+          "kind": "reviewed-selector",
+          "name": "TestSAC005ReviewFlagAutoClearAndSnapshotInvalidation",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-001,REV-002,SAC-005"
         }
       ],
-      "sha256": "8a25ceb8f2410605608a52e2116d62bfce1e8308a9031f65fb1fdfc189b0efc2"
+      "sha256": "b39c8230a3ec7e2178a83d706223a1201c34b79306befa5724c5bfc114834346"
     },
     "internal/server/reviewflag_test.go": {
       "layer": "L2",
@@ -84915,42 +85014,51 @@
       "cases": [
         {
           "id": "MAP-8cd6906fff9f",
-          "line": 5,
+          "line": 7,
           "kind": "reviewed-selector",
           "name": "testAgentDecodingReviewFlagFieldsAndBackwardCompatibility",
           "dynamic": false,
           "layer": "L2",
-          "design": "REV-005,IUB-001"
+          "design": "REV-005,IUB-001,SAM-004"
         },
         {
           "id": "MAP-fe8a871af46a",
-          "line": 37,
+          "line": 39,
           "kind": "reviewed-selector",
           "name": "testRadarSectionsPlaceNeedsReviewBetweenWaitingAndWorkingWithoutDuplicates",
           "dynamic": false,
           "layer": "L2",
-          "design": "REV-005,IUB-001"
+          "design": "REV-005,IUB-001,SAM-004"
         },
         {
           "id": "MAP-aa7f43301d8d",
-          "line": 83,
+          "line": 82,
           "kind": "reviewed-selector",
           "name": "testNeedsReviewSectionDisappearsWhenEmpty",
           "dynamic": false,
           "layer": "L2",
-          "design": "REV-005,IUB-001"
+          "design": "REV-005,IUB-001,SAM-004"
         },
         {
           "id": "MAP-126775e71130",
-          "line": 92,
+          "line": 90,
           "kind": "reviewed-selector",
           "name": "testReviewFlagRequestConstructionLocalAndRemote",
           "dynamic": false,
           "layer": "L2",
-          "design": "REV-005,IUB-001"
+          "design": "REV-005,IUB-001,SAM-004"
+        },
+        {
+          "id": "MAP-7f273f37fc43",
+          "line": 109,
+          "kind": "reviewed-selector",
+          "name": "testSAM004_MenuViewKeyboardClampingSortDeterminismAndScreenBudgets",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "REV-005,IUB-001,SAM-004"
         }
       ],
-      "sha256": "44b50b7ee5c66d2d5a9c5e856702bec2af7ebc023160d793e898548cdc4a5e9e"
+      "sha256": "bbfc265b36330bbd24a9b4bd228b99de92bd1d9f934dcd4a4b4cbcb2dab7c7a3"
     },
     "mobileapp/src/api/reviewflag.test.ts": {
       "layer": "L2",
@@ -85047,7 +85155,7 @@
           "name": "testScreenRelativeLayoutDualPaneAutoCollapseChromeBudgetAndAnchoredResize",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002,SAM-003"
         },
         {
           "id": "MAP-dc24ffb85c11",
@@ -85056,7 +85164,7 @@
           "name": "testMenubarAlignedSectionOrderHQAttentionNeedsReviewAndIdleTailCollapse",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002,SAM-003"
         },
         {
           "id": "MAP-d510a335466e",
@@ -85065,7 +85173,7 @@
           "name": "testSmartInitialFocusPriorityScopeSlicingPrefixesAndSectionJump",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002,SAM-003"
         },
         {
           "id": "MAP-a1f32183853f",
@@ -85074,7 +85182,7 @@
           "name": "testKeyRouterFullCommandDeckShortcutsAndQuickReplyIsolation",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002,SAM-003"
         },
         {
           "id": "MAP-84d7bdc6877b",
@@ -85083,7 +85191,7 @@
           "name": "testChinesePinyinInitialsAndFullPinyinMatching",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002,SAM-003"
         },
         {
           "id": "MAP-384aed2eef32",
@@ -85092,10 +85200,123 @@
           "name": "testDigestDecodingLinkedPaneResolutionMRUHistoryAndPreviewRendering",
           "dynamic": false,
           "layer": "L2",
-          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002"
+          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002,SAM-003"
+        },
+        {
+          "id": "MAP-c99c1c4c4c78",
+          "line": 581,
+          "kind": "reviewed-selector",
+          "name": "testSAM003_CommandDeckFocusScopeHoverWatchedPreviewLayoutAndPinyinHardening",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MCD-001,MCD-002,MCD-003,MCD-004,MCD-005,MCD-006,IUB-002,SAM-003"
         }
       ],
-      "sha256": "325dfa657c67c7d91593700a77baebc4232eb308c5c743d3f174608ce70d16df"
+      "sha256": "cc9c39257c11f7a08a190b531971296934b4e465120f700ec4786378f259334b"
+    },
+    "internal/server/web/self-audit-20261220.test.cjs": {
+      "layer": "L2",
+      "stack": "go:testdata",
+      "cases": [
+        {
+          "id": "MAP-d5de5ed630b8",
+          "line": 277,
+          "kind": "reviewed-selector",
+          "name": "SAW-001 Web command receipt retirement survives server clock skew and Load earlier messages prepends while retiring on genuinely new tail turns",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-002,SAW-003,SAW-004,SAW-005,SAW-006"
+        },
+        {
+          "id": "MAP-df49599a2928",
+          "line": 327,
+          "kind": "reviewed-selector",
+          "name": "SAW-002 startWorkbench clears stale curPane so Workbench tiles stay in tile Terminal view and makeComposer.dispose splices composerSyncHooks",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-002,SAW-003,SAW-004,SAW-005,SAW-006"
+        },
+        {
+          "id": "MAP-41bd03176fc6",
+          "line": 368,
+          "kind": "reviewed-selector",
+          "name": "SAW-003 Web Chat routes direct typed catalog /command with destructive confirmation and promotes /api/send delivery.command into command receipts",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-002,SAW-003,SAW-004,SAW-005,SAW-006"
+        },
+        {
+          "id": "MAP-014c83fca2fe",
+          "line": 498,
+          "kind": "reviewed-selector",
+          "name": "SAW-004 Web Focus header #focus-review-btn and Workbench tile .review-toggle-btn toggle unread state and hide for guests and native sessions",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-002,SAW-003,SAW-004,SAW-005,SAW-006"
+        },
+        {
+          "id": "MAP-819912ba4c8b",
+          "line": 540,
+          "kind": "reviewed-selector",
+          "name": "SAW-005 Web gate code box accepts pasted #c= / #code= pairing URLs and verifies pasted #g= / #t= token URLs",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-002,SAW-003,SAW-004,SAW-005,SAW-006"
+        },
+        {
+          "id": "MAP-265fdfcc5dbe",
+          "line": 577,
+          "kind": "reviewed-selector",
+          "name": "SAW-006 Web CSS enforces WCAG AA tokens, single-definition selectors, ARIA listbox/tablist roles, focus-visible outlines, and 44px coarse targets",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-002,SAW-003,SAW-004,SAW-005,SAW-006"
+        }
+      ],
+      "sha256": "45dea8094fe622d0ff8fabfd3e7ebb8e29c494f84473234b63da57d7e64b3d0b"
+    },
+    "mobileapp/src/screens/SelfAuditWebMobile.test.tsx": {
+      "layer": "L2",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-9761ac463c23",
+          "line": 131,
+          "kind": "reviewed-selector",
+          "name": "SAW-001 Mobile command receipt retirement survives server clock skew and prepended history pages while stripping boxed and faint chrome",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-003,SAW-005,SAW-006"
+        },
+        {
+          "id": "MAP-0a4447bcf1c0",
+          "line": 200,
+          "kind": "reviewed-selector",
+          "name": "SAW-003 Mobile Composer routes direct typed catalog /command in Chat mode with destructive confirmation and GtmuxClient.sendResult extracts delivery.command",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-003,SAW-005,SAW-006"
+        },
+        {
+          "id": "MAP-10a1bf5e6fcc",
+          "line": 322,
+          "kind": "reviewed-selector",
+          "name": "SAW-005 Mobile redeemShareCodeAndSave preserves serverId and PairingScreen surfaces updated pairing copy and disabled accessibilityState",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-003,SAW-005,SAW-006"
+        },
+        {
+          "id": "MAP-c550db238ad2",
+          "line": 365,
+          "kind": "reviewed-selector",
+          "name": "SAW-006 Mobile Light theme accentInk/accentFill meet WCAG AA, UsageSheet uses SVG DisclosureChevron and resets modal sub-state, UsageComparison fixes ZH copy, and AgentRow speaks unread state",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "SAW-001,SAW-003,SAW-005,SAW-006"
+        }
+      ],
+      "sha256": "2317a757986ea9a440c58447345e94a2637b5d7007460340ef28c96acaf01181"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

@@ -47,6 +47,10 @@ final class HQUsageNavigation: ObservableObject {
     }
 }
 
+func hqFormatUsageBurnRate(_ rate: Double) -> String {
+    "\(hqCompactTok(Int64(rate.rounded())))/m"
+}
+
 struct HQUsageView: View {
     @ObservedObject var l10n: L10n
     @ObservedObject var store: HQResourceStore
@@ -626,8 +630,8 @@ struct HQUsageView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Text(hqCompactTok(s.tok)).font(HQTypography.code).foregroundStyle(p.fg2).frame(
                             width: 60, alignment: .trailing)
-                        Text(String(format: "%.0f/s", s.rate)).font(HQTypography.code).foregroundStyle(p.fg3)
-                            .frame(width: 56, alignment: .trailing)
+                        Text("\(hqCompactTok(Int64(s.rate.rounded())))/m").font(HQTypography.code).foregroundStyle(p.fg3)
+                            .lineLimit(1).frame(width: 68, alignment: .trailing)
                         Text("ctx \(Int(((s.ctx ?? 0) * 100).rounded()))%").font(HQTypography.code)
                             .foregroundStyle(p.fg3).frame(width: 64, alignment: .trailing)
                     }

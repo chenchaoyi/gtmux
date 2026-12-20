@@ -300,14 +300,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             },
             onOpenHQWorkspace: { [weak self] in
                 guard let self else { return }
-                Task { @MainActor in HQWorkspaceController.shared.show(l10n: self.l10n) }
+                Task { @MainActor in HQWorkspaceController.shared.show(l10n: self.l10n, selection: .overview) }
             },
             onJumpPaneID: { pane in
                 guard !pane.isEmpty else { return }
                 GtmuxCLI.spawn(["focus", pane])
             },
             onToggleReview: { [weak self] agent in
-                guard let self, !agent.paneID.isEmpty else { return }
+                guard let self, PaletteModel.isReviewableTmuxAgent(agent) else { return }
                 let action: ReviewFlagClient.Action = agent.needsReview ? .clear : .mark
                 ReviewFlagClient.send(pane: agent.paneID, action: action) { [store = self.store] in
                     store.refresh()
@@ -318,6 +318,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ReviewFlagClient.send(pane: nil, action: .clearAll) { [store = self.store] in
                     store.refresh()
                 }
+            },
+            onUnwatch: { [weak self] agent in
+                self?.unwatch(agent)
             })
     }
 
@@ -662,6 +665,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // reopen the panel the user just asked to close. To them that is a click that did
         // nothing, and clicking again (the natural response) closes-and-reopens again.
         if PopoverClick.reopenIsAnEcho(ofCloseAt: lastPopoverClose, now: Date()) { return }
+        PanelSize.shared.targetVisibleHeight = (button.window?.screen ?? NSScreen.main)?.visibleFrame.height
         WhatsNewStore.shared.autoCheck { [weak self] in
             guard let self else { return }
             self.upgradeNotesPending = true
@@ -732,7 +736,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for t in [0.05, 0.15, 0.35, 0.75, 1.5] {
         DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in
             guard let self else { return }
-            let scr = NSScreen.main
+            let scr = self.statusItem.button?.window?.screen ?? NSScreen.main
             let vf = scr?.visibleFrame ?? .zero
             let f = scr?.frame ?? .zero
             let size = self.popover.contentSize
@@ -925,7 +929,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let service = ScreenshotAgentService { [weak self] doc, data in
                 guard let self else { throw ScreenshotAgentFailure.refused("app-unavailable", "The screenshot editor is unavailable") }
                 let file = ScreenshotCapture.temporaryURL()
-                try data.write(to: file, options: .atomic)
+                try ScreenshotCapture.writeTemporaryPNG(data, to: file)
                 guard ScreenshotEditors.shared.open(doc: doc, captureFile: file, target: nil, store: self.store, l10n: self.l10n) else {
                     try? FileManager.default.removeItem(at: file)
                     throw ScreenshotAgentFailure.refused("editor-busy", "Screenshot window limit reached; existing drafts were preserved")

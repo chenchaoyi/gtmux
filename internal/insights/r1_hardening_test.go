@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields(t *testing.T) {
@@ -84,5 +85,20 @@ func TestR1H002_SamplePackAndReviewRedactAllProjectFrictionAndSourceFields(t *te
 	}
 	if strings.Contains(rev.Project, "sk-proj-ABCDEFGHIJKLMNOP1234") || strings.Contains(rev.Project, "alice@example.com") {
 		t.Fatalf("GenerateReview failed to redact rev.Project: %q", rev.Project)
+	}
+}
+
+func TestSAC007DetectToolErrorSampleUTF8Boundary(t *testing.T) {
+	// Leading spaces keep "Error:" inside [:400] while CJK runes straddle byte 400
+	// and TrimSpace keeps rune count < 96 so compactErrorSample returns the exact [:400] tail.
+	for pad := 375; pad <= 385; pad++ {
+		body := strings.Repeat(" ", pad) + "Error: 文件路径无法读取请检查权限设置"
+		got := detectToolErrorSample(body)
+		if got == "" {
+			t.Fatalf("pad=%d: expected error sample, got empty", pad)
+		}
+		if !utf8.ValidString(got) {
+			t.Fatalf("pad=%d: detectToolErrorSample produced invalid UTF-8: %q", pad, got)
+		}
 	}
 }

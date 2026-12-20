@@ -144,7 +144,9 @@ export function RadarPanel({
       .then(raw => {
         if (!alive || !raw) return;
         try {
-          setCollapsed(new Set(JSON.parse(raw) as SectionKey[]));
+          const validKeys = new Set<string>(['waiting', 'working', 'idle', 'running', 'native', 'watched', 'errored', 'desktop']);
+          const parsed = (JSON.parse(raw) as string[]).filter(k => validKeys.has(k)) as SectionKey[];
+          setCollapsed(new Set(parsed));
         } catch {}
       })
       .catch(() => {});

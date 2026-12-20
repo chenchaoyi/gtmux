@@ -148,10 +148,10 @@ func readyLegacyTarget(x io, pane, target string) bool {
 	return ready
 }
 
-func attemptLegacyWake(x io, pane, payload, id string, claims []string) {
+func attemptLegacyWakeWithPrecheck(x io, pane, payload, id string, claims []string, precheckedEmpty bool) {
 	r := legacyAttempt(claims, payload, id, x.nowNano()/int64(time.Second)-1)
 	r.Pane, r.Target = pane, wakeIdentity(x, pane)
-	if !readyLegacyTarget(x, pane, r.Target) || !boxEmpty(x, pane) {
+	if !readyLegacyTarget(x, pane, r.Target) {
 		for _, claim := range claims {
 			diag.ReportStoreFailure("hq-wake-queue", returnClaim(claim))
 		}
@@ -163,7 +163,7 @@ func attemptLegacyWake(x io, pane, payload, id string, claims []string) {
 		recordIssue(issueRecoveryUnsafe, x.nowNano())
 		return
 	}
-	switch deliverPayload(x, pane, r) {
+	switch deliverPayloadWithPrecheck(x, pane, r, precheckedEmpty) {
 	case delivered:
 		finishDelivered(pane, payload, claims)
 		diag.ReportStoreFailure("hq-wake-attempt", ignoreNativeMissing(os.Remove(path)))
@@ -206,9 +206,16 @@ func legacyCaptureColor(x io) func(string) string {
 	return x.capture
 }
 
-func deliverPayload(x io, pane string, r attemptRecord) outcome {
+func prePasteBoxEmpty(x io, pane string, precheckedEmpty bool) bool {
+	if precheckedEmpty {
+		return singleFrameBoxEmpty(x, pane)
+	}
+	return boxEmpty(x, pane)
+}
+
+func deliverPayloadWithPrecheck(x io, pane string, r attemptRecord, precheckedEmpty bool) outcome {
 	target, payload, id := r.Target, r.Payload, r.ID
-	if !readyLegacyTarget(x, pane, target) || !boxEmpty(x, pane) ||
+	if !readyLegacyTarget(x, pane, target) || !prePasteBoxEmpty(x, pane, precheckedEmpty) ||
 		!readyLegacyTarget(x, pane, target) {
 		return notAttempted
 	}

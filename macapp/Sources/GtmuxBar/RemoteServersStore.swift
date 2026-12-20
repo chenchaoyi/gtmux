@@ -232,11 +232,28 @@ final class RemoteServersStore: ObservableObject {
             if a.state == .working { return 2 }
             return 3
         }
-        return agents.enumerated().sorted { lhs, rhs in
-            let rl = rank(lhs.element), rr = rank(rhs.element)
+        return agents.sorted { l, r in
+            let rl = rank(l), rr = rank(r)
             if rl != rr { return rl < rr }
-            return lhs.offset < rhs.offset
-        }.map(\.element)
+            switch rl {
+            case 0, 2:
+                let cmp = l.primary.localizedCaseInsensitiveCompare(r.primary)
+                if cmp != .orderedSame { return cmp == .orderedAscending }
+                return l.id < r.id
+            case 1:
+                if l.since != r.since { return l.since > r.since }
+                return l.id < r.id
+            default:
+                if l.needsReview != r.needsReview { return l.needsReview }
+                if l.needsReview {
+                    let a = l.reviewAt ?? l.since
+                    let b = r.reviewAt ?? r.since
+                    if a != b { return a > b }
+                }
+                if l.since != r.since { return l.since > r.since }
+                return l.id < r.id
+            }
+        }
     }
 
     static func shellEscapeSingleQuoted(_ value: String) -> String {

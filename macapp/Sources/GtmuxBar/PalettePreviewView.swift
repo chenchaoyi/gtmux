@@ -15,6 +15,7 @@ struct PalettePreviewView: View {
     let onSendReplyOption: (Agent, Int) -> Void
     let onSendQuickReply: (Agent, String) -> Void
     let onToggleReview: (Agent) -> Void
+    var onUnwatch: (Agent) -> Void = { _ in }
     let onOpenHQMatter: (HQMatter) -> Void
     let onOpenHQWorkspace: () -> Void
     let onJumpPaneID: (String) -> Void
@@ -45,12 +46,22 @@ struct PalettePreviewView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(scheme == .dark ? Color.white.opacity(0.025) : Color.black.opacity(0.018))
         .onChange(of: model.quickReplyFocusNonce) { _, _ in
-            if model.quickReplyActive {
-                quickReplyFocused = true
+            DispatchQueue.main.async {
+                if model.quickReplyActive {
+                    quickReplyFocused = true
+                }
             }
         }
         .onChange(of: model.quickReplyActive) { _, active in
-            quickReplyFocused = active
+            if active {
+                DispatchQueue.main.async {
+                    if model.quickReplyActive {
+                        quickReplyFocused = true
+                    }
+                }
+            } else {
+                quickReplyFocused = false
+            }
         }
     }
 
@@ -58,6 +69,119 @@ struct PalettePreviewView: View {
 
     @ViewBuilder
     private func agentPreview(_ agent: Agent) -> some View {
+        if agent.watched {
+            watchedPanePreview(agent)
+        } else {
+            standardAgentPreview(agent)
+        }
+    }
+
+    @ViewBuilder
+    private func watchedPanePreview(_ agent: Agent) -> some View {
+        let digest = context.digest(for: agent)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 10) {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
+                            .frame(width: 32, height: 32)
+                            .overlay(Image(systemName: "eye").font(.system(size: 14)).foregroundStyle(p.fg2))
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                Text(agent.primary)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(p.fg)
+                                    .lineLimit(2)
+                                Spacer(minLength: 4)
+                                if !agent.relativeTimeLabel.isEmpty {
+                                    Text(agent.relativeTimeLabel)
+                                        .font(.system(size: 11, design: .monospaced))
+                                        .foregroundStyle(p.fg3)
+                                        .monospacedDigit()
+                                }
+                            }
+                            HStack(spacing: 6) {
+                                badgePill(
+                                    symbol: "eye",
+                                    text: l10n.tr("Watched pane", "关注窗格"),
+                                    color: p.fg2
+                                )
+                                if !agent.paneID.isEmpty {
+                                    monoChip(agent.paneID)
+                                }
+                                if !agent.loc.isEmpty {
+                                    monoChip(agent.loc)
+                                }
+                            }
+                        }
+                    }
+
+                    HQActionLayout {
+                        if !agent.loc.isEmpty {
+                            metaChip(symbol: "terminal", text: agent.loc, tint: p.fg2)
+                        } else if !agent.session.isEmpty {
+                            metaChip(symbol: "terminal", text: agent.session, tint: p.fg2)
+                        }
+                        if let proj = nonEmpty(digest?.project) ?? nonEmpty(agent.project) {
+                            metaChip(symbol: "folder", text: proj, tint: p.fg2)
+                        }
+                        if agent.detached {
+                            metaChip(symbol: "rectangle.slash", text: l10n.tr("no window", "无窗口"), tint: p.fg3)
+                        }
+                    }
+
+                    subtleInfoCard(
+                        l10n.tr(
+                            "Pinned plain tmux pane (\(agent.loc.isEmpty ? agent.paneID : agent.loc)). Press ⏎ to focus it in your terminal, or stop watching when you no longer need it on the radar.",
+                            "已关注的普通 tmux 窗格（\(agent.loc.isEmpty ? agent.paneID : agent.loc)）。按 ⏎ 可直接切到终端窗格，不再需要时可取消关注。"
+                        )
+                    )
+                }
+                .padding(16)
+            }
+
+            Divider().overlay(p.divider)
+            HStack(spacing: 8) {
+                Button {
+                    onJump(agent)
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.up.forward.app")
+                            .font(.system(size: 12, weight: .medium))
+                        Text(l10n.tr("Jump", "跳转"))
+                            .font(.system(size: 11.5, weight: .semibold))
+                        keycap("⏎")
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+
+                if !agent.paneID.isEmpty {
+                    Button {
+                        onUnwatch(agent)
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "eye.slash")
+                                .font(.system(size: 12))
+                            Text(l10n.tr("Stop watching", "取消关注"))
+                                .font(.system(size: 11.5, weight: .medium))
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+        }
+    }
+
+    @ViewBuilder
+    private func standardAgentPreview(_ agent: Agent) -> some View {
         let digest = context.digest(for: agent)
         let linked = context.linkedMatters(forPane: agent.paneID)
         let canTmuxInteract = !agent.isNative && !agent.paneID.isEmpty
@@ -69,7 +193,7 @@ struct PalettePreviewView: View {
                     agentMetaStrip(agent, digest: digest)
 
                     if agent.isSupervisor {
-                        hqSupervisorDigestBlock
+                        hqSupervisorDigestBlock(agent, digest: digest)
                     } else {
                         if agent.errored {
                             let err = !agent.errorText.isEmpty ? agent.errorText : (digest?.error ?? "")
@@ -133,7 +257,7 @@ struct PalettePreviewView: View {
                                     Image(systemName: "number.square")
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(Theme.Status.waiting)
-                                    Text(l10n.tr("Quick reply options (press 1–9)", "快捷回复选项（空搜索时直接按 1–9）"))
+                                    Text(l10n.tr("Quick reply options (press ⌥1–9)", "快捷回复选项（按 ⌥1–9）"))
                                         .font(.system(size: 11, weight: .semibold))
                                         .foregroundStyle(p.fg2)
                                     Spacer()
@@ -280,9 +404,10 @@ struct PalettePreviewView: View {
         }
     }
 
-    private var hqSupervisorDigestBlock: some View {
+    private func hqSupervisorDigestBlock(_ agent: Agent, digest: PaletteDigestRow?) -> some View {
         let blocking = context.blockingMatters.count
         let suggestions = context.activeProposals.count
+        let workerWaiting = model.store.workerWaiting
         return VStack(alignment: .leading, spacing: 10) {
             previewBlock(
                 title: l10n.tr("Fleet status", "全局态势"),
@@ -290,6 +415,21 @@ struct PalettePreviewView: View {
                 accent: model.store.hqState == .normal ? Theme.Status.idle : Theme.Status.waiting,
                 body: hqSummaryBody(blocking: blocking, suggestions: suggestions)
             )
+            if agent.state == .waiting, let ask = nonEmpty(digest?.ask) {
+                previewBlock(
+                    title: l10n.tr("Waiting prompt", "当前提问"),
+                    symbol: "questionmark.bubble",
+                    accent: Theme.Status.waiting,
+                    body: ask
+                )
+            } else if let last = nonEmpty(digest?.last) {
+                previewBlock(
+                    title: l10n.tr("Latest output", "最近输出"),
+                    symbol: "text.alignleft",
+                    accent: p.fg2,
+                    body: last
+                )
+            }
             HStack(spacing: 8) {
                 statMiniCard(
                     title: l10n.tr("Blocking", "阻塞待决"),
@@ -303,8 +443,8 @@ struct PalettePreviewView: View {
                 )
                 statMiniCard(
                     title: l10n.tr("Waiting", "待处理"),
-                    value: "\(model.store.waiting)",
-                    tint: model.store.waiting > 0 ? Theme.Status.waiting : p.fg3
+                    value: "\(workerWaiting)",
+                    tint: workerWaiting > 0 ? Theme.Status.waiting : p.fg3
                 )
             }
         }
@@ -340,6 +480,13 @@ struct PalettePreviewView: View {
                     .font(.system(size: 12.5))
                     .foregroundStyle(p.fg)
                     .focused($quickReplyFocused)
+                    .onAppear {
+                        DispatchQueue.main.async {
+                            if model.quickReplyActive {
+                                quickReplyFocused = true
+                            }
+                        }
+                    }
                     .onSubmit {
                         let text = model.quickReplyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
                         guard !text.isEmpty else { return }
@@ -414,19 +561,21 @@ struct PalettePreviewView: View {
                     .buttonStyle(.bordered)
                     .controlSize(.small)
 
-                    Button {
-                        onToggleReview(agent)
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: agent.needsReview ? "bookmark.slash" : "bookmark")
-                                .font(.system(size: 12))
-                            Text(agent.needsReview ? l10n.tr("Clear", "取消回看") : l10n.tr("Review", "待回看"))
-                                .font(.system(size: 11.5, weight: .medium))
-                            keycap("⌘U")
+                    if PaletteModel.isReviewableTmuxAgent(agent) {
+                        Button {
+                            onToggleReview(agent)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: agent.needsReview ? "bookmark.slash" : "bookmark")
+                                    .font(.system(size: 12))
+                                Text(agent.needsReview ? l10n.tr("Clear", "取消回看") : l10n.tr("Review", "待回看"))
+                                    .font(.system(size: 11.5, weight: .medium))
+                                keycap("⌘U")
+                            }
                         }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
 
                 Spacer(minLength: 0)
@@ -824,6 +973,25 @@ struct PalettePreviewView: View {
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(p.divider, lineWidth: 0.5))
     }
 
+    static func localizedWaitingKind(_ kind: String, l10n: L10n) -> String {
+        let zhKind: String
+        switch kind.lowercased() {
+        case "permission": zhKind = "权限确认"
+        case "plan": zhKind = "方案确认"
+        case "question": zhKind = "提问"
+        default: zhKind = kind
+        }
+        return l10n.tr(kind, zhKind)
+    }
+
+    static func waitingStatusLabel(kind: String?, l10n: L10n) -> String {
+        guard let raw = kind?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return l10n.tr("Waiting", "等待回复")
+        }
+        let localized = localizedWaitingKind(raw, l10n: l10n)
+        return l10n.tr("Waiting (\(raw))", "等待回复 (\(localized))")
+    }
+
     private func statusChip(for agent: Agent, kind: String?) -> some View {
         let color: Color
         let label: String
@@ -832,11 +1000,7 @@ struct PalettePreviewView: View {
             label = l10n.tr("Errored", "出错")
         } else if agent.state == .waiting {
             color = Theme.Status.waiting
-            if let kind, !kind.isEmpty {
-                label = l10n.tr("Waiting (\(kind))", "等待回复 (\(kind))")
-            } else {
-                label = l10n.tr("Waiting", "等待回复")
-            }
+            label = Self.waitingStatusLabel(kind: kind, l10n: l10n)
         } else if agent.needsReview {
             color = Theme.Status.working
             label = l10n.tr("Needs review", "待回看")

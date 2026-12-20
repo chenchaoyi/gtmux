@@ -899,8 +899,8 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   ) : null;
 
   const visibleReceipts = useMemo(
-    () => visibleCommandReceipts(commandReceipts, turns),
-    [commandReceipts, turns],
+    () => visibleCommandReceipts(commandReceipts, recentTurns),
+    [commandReceipts, recentTurns],
   );
   const commandReceiptsList = visibleReceipts.length > 0 ? (
     <View testID="chat-command-receipts" style={styles.cmdList}>
@@ -1426,6 +1426,7 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   cmdBranch: {fontSize: 12, color: pal.fg3, lineHeight: 18},
   cmdOutText: {flex: 1, fontSize: 12.5, lineHeight: 18, color: pal.fg2},
   cmdFooter: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16},
+  cmdLinkRow: {flexDirection: 'row', alignItems: 'center', gap: 2},
   cmdLink: {fontSize: 11.5, fontWeight: '600', color: pal.fg2},
 
 
@@ -1509,7 +1510,7 @@ function CommandEventRow({
           <Text style={[styles.cmdBranch, {fontFamily}]}>└</Text>
           <Text style={styles.cmdOutText}>
             {interactive
-              ? lang === 'zh' ? '已打开交互视图' : 'Opened interactive view'
+              ? lang === 'zh' ? '已打开实时画面' : 'Opened live view'
               : lang === 'zh' ? '命令已执行' : 'Command executed'}
           </Text>
         </View>
@@ -1534,17 +1535,29 @@ function CommandEventRow({
             </TouchableOpacity>
           )}
           {interactive && onOpenLive && (
-            <TouchableOpacity testID="chat-command-live" accessibilityRole="button" onPress={onOpenLive} hitSlop={hitSlop}>
+            <TouchableOpacity
+              testID="chat-command-live"
+              accessibilityRole="button"
+              onPress={onOpenLive}
+              hitSlop={hitSlop}
+              style={styles.cmdLinkRow}>
               <Text style={[styles.cmdLink, {color: readingColors(pal).link}]}>
-                {lang === 'zh' ? '实时画面 ›' : 'Live view ›'}
+                {lang === 'zh' ? '实时画面' : 'Live view'}
               </Text>
+              <Chevron size={14} color={readingColors(pal).link} />
             </TouchableOpacity>
           )}
           {(interactive || !shownText) && onOpenTerminal && (
-            <TouchableOpacity testID="chat-command-terminal" accessibilityRole="button" onPress={onOpenTerminal} hitSlop={hitSlop}>
+            <TouchableOpacity
+              testID="chat-command-terminal"
+              accessibilityRole="button"
+              onPress={onOpenTerminal}
+              hitSlop={hitSlop}
+              style={styles.cmdLinkRow}>
               <Text style={styles.cmdLink}>
-                {lang === 'zh' ? '查看终端 ›' : 'Terminal ›'}
+                {lang === 'zh' ? '查看终端' : 'View Terminal'}
               </Text>
+              <Chevron size={14} color={pal.fg2} />
             </TouchableOpacity>
           )}
         </View>

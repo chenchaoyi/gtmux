@@ -8,7 +8,7 @@ export type StatusName = 'waiting' | 'working' | 'idle' | 'running';
 // failure. It gets its own bucket because "finished" and "stopped on an error" call for
 // different things from the reader, and burying the second among the first is how a
 // session that needs a human sat under a green ✓.
-export type SectionKey = StatusName | 'native' | 'watched' | 'errored' | 'needs_review' | 'desktop';
+export type SectionKey = StatusName | 'native' | 'watched' | 'errored' | 'desktop';
 
 export interface SessionFollowSettings {
   hq: boolean; notify: boolean; knowledge: boolean; revision: number;

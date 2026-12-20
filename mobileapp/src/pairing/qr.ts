@@ -77,8 +77,14 @@ export async function redeemShareCodeAndSave(
   deviceName: string,
   save: (mac: PairedMac) => Promise<void>,
 ): Promise<void> {
-  const {token, scope, serverName} = await enrollRedeem(result.url, result.code, deviceName);
-  await save({url: result.url, token, name: serverName || result.name, scope: scope === 'owner' ? 'owner' : 'guest'});
+  const {token, scope, serverName, serverId} = await enrollRedeem(result.url, result.code, deviceName);
+  await save({
+    url: result.url,
+    token,
+    name: serverName || result.name,
+    scope: scope === 'owner' ? 'owner' : 'guest',
+    ...(serverId ? {serverId} : {}),
+  });
 }
 
 // labelFromUrl makes a friendly server label from a base URL when the QR omits

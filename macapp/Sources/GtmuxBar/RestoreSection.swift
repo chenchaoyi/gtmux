@@ -1,12 +1,22 @@
 import SwiftUI
 
+private struct RestorePlanContentHeight: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 /// Availability comes from the core's pending plan, never from radar row counts.
 /// Kept as a view so plan and in-flight updates remain observable during recovery.
 struct RestoreSection: View {
+    static let maxPlanListHeight: CGFloat = 180
+
     @ObservedObject var store: AgentStore
     @ObservedObject var l10n: L10n
     var onRestore: () -> Void
     @State private var restoreExpanded = false
+    @State private var planContentHeight: CGFloat = 0
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -128,41 +138,61 @@ struct RestoreSection: View {
     }
 
     @ViewBuilder private func restorePlanList(_ plan: RestorePlan, _ p: Theme.Palette) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(l10n.tr("Opens new tabs. Your current sessions stay open.", "在新标签页打开，保留当前所有会话。"))
-                .font(.system(size: 10)).foregroundStyle(p.fg3)
-            ForEach(plan.sessions) { s in
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(s.name).font(.system(size: 11, weight: .medium)).foregroundStyle(p.fg2)
-                            .lineLimit(1).truncationMode(.tail)
-                        Text(l10n.tr("\(s.windows)w · \(s.panes)p", "\(s.windows) 窗口 · \(s.panes) 窗格"))
-                            .font(.system(size: 9)).foregroundStyle(p.fg3)
-                        Spacer(minLength: 0)
-                        if let state = s.state {
-                            Text(state == "detached" ? l10n.tr("Not open in Terminal", "未在终端打开") : l10n.tr("From save", "来自存档"))
-                                .font(.system(size: 9)).foregroundStyle(p.fg3)
-                        }
-                    }
-                    ForEach(s.agents) { a in
-                        HStack(spacing: 5) {
-                            // ↻ resumable · × transcript gone (won't resume). Color, not
-                            // just glyph, matches the status language (green=ok, dim=gone).
-                            Image(systemName: a.alive ? "arrow.clockwise" : "xmark")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(a.alive ? Theme.Status.idle : p.fg3)
-                            Text(a.label).font(.system(size: 10)).foregroundStyle(p.fg3)
+        let estimated = min(
+            Self.maxPlanListHeight,
+            CGFloat(max(1, plan.sessions.count)) * 22 + CGFloat(plan.agentCount) * 16 + 24
+        )
+        let boundedHeight = planContentHeight > 0
+            ? min(planContentHeight, Self.maxPlanListHeight)
+            : estimated
+        ScrollView {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(l10n.tr("Opens new tabs. Your current sessions stay open.", "在新标签页打开，保留当前所有会话。"))
+                    .font(.system(size: 10)).foregroundStyle(p.fg3)
+                ForEach(plan.sessions) { s in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(s.name).font(.system(size: 11, weight: .medium)).foregroundStyle(p.fg2)
                                 .lineLimit(1).truncationMode(.tail)
+                            Text(l10n.tr("\(s.windows)w · \(s.panes)p", "\(s.windows) 窗口 · \(s.panes) 窗格"))
+                                .font(.system(size: 9)).foregroundStyle(p.fg3)
                             Spacer(minLength: 0)
-                        }.padding(.leading, 10)
+                            if let state = s.state {
+                                Text(state == "detached" ? l10n.tr("Not open in Terminal", "未在终端打开") : l10n.tr("From save", "来自存档"))
+                                    .font(.system(size: 9)).foregroundStyle(p.fg3)
+                            }
+                        }
+                        ForEach(s.agents) { a in
+                            HStack(spacing: 5) {
+                                // ↻ resumable · × transcript gone (won't resume). Color, not
+                                // just glyph, matches the status language (green=ok, dim=gone).
+                                Image(systemName: a.alive ? "arrow.clockwise" : "xmark")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(a.alive ? Theme.Status.idle : p.fg3)
+                                Text(a.label).font(.system(size: 10)).foregroundStyle(p.fg3)
+                                    .lineLimit(1).truncationMode(.tail)
+                                Spacer(minLength: 0)
+                            }.padding(.leading, 10)
+                        }
                     }
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("restore-plan")
+            .padding(.horizontal, 14).padding(.top, 1).padding(.bottom, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(GeometryReader { g in
+                Color.clear.preference(key: RestorePlanContentHeight.self, value: g.size.height)
+            })
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("restore-plan")
-        .padding(.horizontal, 14).padding(.top, 1).padding(.bottom, 7)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: boundedHeight)
+        .frame(maxHeight: Self.maxPlanListHeight)
+        .onPreferenceChange(RestorePlanContentHeight.self) { h in
+            let r = h.rounded()
+            if r >= 1, abs(r - planContentHeight) >= 1 {
+                planContentHeight = r
+            }
+        }
     }
 
 }

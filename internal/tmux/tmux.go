@@ -220,7 +220,11 @@ func CaptureFullColor(pane string) string { return capture(pane, true, 200, true
 // interpreted as tmux key names), optionally followed by Enter. This is a WRITE.
 func SendText(pane, text string, enter bool) error {
 	if text != "" {
-		if _, err := Run("send-keys", "-t", pane, "-l", text); err != nil {
+		escaped := text
+		if strings.HasSuffix(escaped, ";") {
+			escaped = escaped[:len(escaped)-1] + `\;`
+		}
+		if _, err := Run("send-keys", "-t", pane, "-l", "--", escaped); err != nil {
 			return err
 		}
 	}

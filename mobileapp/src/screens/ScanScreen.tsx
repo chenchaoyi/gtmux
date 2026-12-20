@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   deniedPrimary: {
-    backgroundColor: CYAN,
+    backgroundColor: '#0E7490',
     borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',

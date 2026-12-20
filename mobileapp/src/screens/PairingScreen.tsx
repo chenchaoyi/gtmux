@@ -671,7 +671,7 @@ export function PairingScreen({
                   </Text>
 
                   <Text style={[styles.label, {color: pal.fg2}]}>
-                    {lang === 'zh' ? '服务器地址或配对链接' : 'Server Address'}
+                    {lang === 'zh' ? '服务器地址或配对链接' : 'Server Address or Pairing Link'}
                   </Text>
                   <TextInput
                     testID={TestIds.pairing.host}
@@ -758,8 +758,10 @@ export function PairingScreen({
                     testID={TestIds.pairing.connect}
                     accessibilityRole="button"
                     accessibilityLabel={t(pendingSave.current ? 'pairSaveRetry' : 'connect')}
+                    accessibilityState={{disabled: busy || !manualReady, busy}}
                     style={[
                       styles.primaryPill,
+                      {backgroundColor: pal.accentFill},
                       !manualReady && styles.pillDimmed,
                       busy && styles.pillBusy,
                     ]}
@@ -837,7 +839,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   primaryPill: {
-    backgroundColor: BRAND,
+    backgroundColor: '#0E7490',
     borderRadius: 24,
     minHeight: 50,
     paddingVertical: 14,

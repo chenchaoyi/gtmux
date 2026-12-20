@@ -183,9 +183,27 @@ final class PaletteContextStore: ObservableObject {
     private var digestInFlight = false
     private var hqInFlight = false
     private var toastResetWork: DispatchWorkItem?
+    private var refreshTimer: Timer?
+    private(set) var generation: UInt64 = 0
 
     private let digestThrottle: TimeInterval = 2.0
     private let hqThrottle: TimeInterval = 5.0
+    private let fetchDigestsClosure: @Sendable () -> [PaletteDigestRow]?
+    private let fetchSnapshotClosure: @Sendable () -> HQWorkspaceSnapshot?
+
+    var isPollingActive: Bool { refreshTimer != nil }
+
+    init(
+        fetchDigests: @escaping @Sendable () -> [PaletteDigestRow]? = { PaletteContextStore.fetchDigestRows() },
+        fetchSnapshot: @escaping @Sendable () -> HQWorkspaceSnapshot? = { PaletteContextStore.fetchHQSnapshot() }
+    ) {
+        self.fetchDigestsClosure = fetchDigests
+        self.fetchSnapshotClosure = fetchSnapshot
+    }
+
+    deinit {
+        refreshTimer?.invalidate()
+    }
 
     func digest(for agent: Agent) -> PaletteDigestRow? {
         if !agent.paneID.isEmpty, let row = digestsByPane[agent.paneID] {
@@ -264,12 +282,42 @@ final class PaletteContextStore: ObservableObject {
     /// Matters linked to a specific tmux pane (for showing context in the agent preview).
     func linkedMatters(forPane paneID: String) -> [HQMatter] {
         guard !paneID.isEmpty, let snap = hqSnapshot else { return [] }
+        let convPaneByID: [String: String] = Dictionary(
+            uniqueKeysWithValues: snap.conversations.compactMap { conv in
+                guard let pane = conv.pane, !pane.isEmpty else { return nil }
+                return (conv.id, pane)
+            }
+        )
         return snap.matters.filter { matter in
             guard matter.state == "needs-input" || matter.state == "open" else { return false }
             return matter.activeParticipants.contains { part in
-                part.conversation.pane == paneID
+                guard part.until == nil || part.until == 0 else { return false }
+                let resolvedPane = (part.conversation.pane?.isEmpty == false)
+                    ? part.conversation.pane
+                    : convPaneByID[part.conversation.id]
+                return resolvedPane == paneID
             }
         }
+    }
+
+    /// Starts the 3s live context refresh timer while the Command Deck is visible.
+    func startVisiblePolling(interval: TimeInterval = 3.0) {
+        refreshTimer?.invalidate()
+        refresh(force: true)
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            self?.refresh()
+        }
+    }
+
+    /// Stops visible polling and invalidates any in-flight refresh completions on hide.
+    func cancel() {
+        refreshTimer?.invalidate()
+        refreshTimer = nil
+        generation &+= 1
+        digestInFlight = false
+        hqInFlight = false
+        actingProposalID = nil
+        clearToast()
     }
 
     func refresh(force: Bool = false) {
@@ -283,11 +331,13 @@ final class PaletteContextStore: ObservableObject {
         if !force, now.timeIntervalSince(lastDigestRefresh) < digestThrottle { return }
         digestInFlight = true
         lastDigestRefresh = now
+        let gen = generation
+        let fetch = fetchDigestsClosure
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let rows = Self.fetchDigestRows()
+            let rows = fetch()
             DispatchQueue.main.async {
-                guard let self else { return }
+                guard let self, self.generation == gen else { return }
                 self.digestInFlight = false
                 if let rows {
                     self.applyDigestRows(rows)
@@ -302,11 +352,13 @@ final class PaletteContextStore: ObservableObject {
         if !force, now.timeIntervalSince(lastHQRefresh) < hqThrottle { return }
         hqInFlight = true
         lastHQRefresh = now
+        let gen = generation
+        let fetch = fetchSnapshotClosure
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let snapshot = Self.fetchHQSnapshot()
+            let snapshot = fetch()
             DispatchQueue.main.async {
-                guard let self else { return }
+                guard let self, self.generation == gen else { return }
                 self.hqInFlight = false
                 if let snapshot {
                     self.hqSnapshot = snapshot

@@ -3,6 +3,8 @@ package tmux
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -239,5 +241,68 @@ func TestUTF8EnvironmentRespectsLocalePrecedence(t *testing.T) {
 	env := utf8Env()
 	if got := env[len(env)-1]; got != "LC_ALL="+defaultUTF8Locale {
 		t.Fatalf("non-UTF LC_ALL still wins: %s", got)
+	}
+}
+
+func TestSAC003SendTextPreservesLeadingDashAndTrailingSemicolon(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	dir := t.TempDir()
+	logPath := filepath.Join(dir, "argv.log")
+	stub := filepath.Join(dir, "fake-tmux")
+	script := "#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\" >> \"$SAC003_LOG\"; done\nprintf -- '---\\n' >> \"$SAC003_LOG\"\n"
+	if err := os.WriteFile(stub, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SAC003_LOG", logPath)
+
+	saved := Bin
+	Bin = stub
+	t.Cleanup(func() { Bin = saved })
+
+	cases := []struct {
+		name     string
+		text     string
+		enter    bool
+		wantText string
+	}{
+		{"leading -R flag lookalike", "-R", false, "-R"},
+		{"leading -l flag lookalike", "-l", false, "-l"},
+		{"leading -n flag lookalike", "-n", true, "-n"},
+		{"standalone semicolon", ";", false, `\;`},
+		{"trailing semicolon", "echo ok;", true, `echo ok\;`},
+		{"interior semicolon untouched", "echo a; echo b", false, "echo a; echo b"},
+		{"leading dash and trailing semicolon", "-t foo;", false, `-t foo\;`},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_ = os.Remove(logPath)
+			if err := SendText("%9", tc.text, tc.enter); err != nil {
+				t.Fatalf("SendText(%q, %v) err = %v", tc.text, tc.enter, err)
+			}
+			raw, err := os.ReadFile(logPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			calls := strings.Split(strings.TrimSuffix(string(raw), "---\n"), "---\n")
+			if tc.enter && len(calls) != 2 {
+				t.Fatalf("expected 2 tmux invocations, got %d (%q)", len(calls), string(raw))
+			}
+			if !tc.enter && len(calls) != 1 {
+				t.Fatalf("expected 1 tmux invocation, got %d (%q)", len(calls), string(raw))
+			}
+			gotFirst := strings.Split(strings.TrimSuffix(calls[0], "\n"), "\n")
+			wantFirst := []string{"-u", "send-keys", "-t", "%9", "-l", "--", tc.wantText}
+			if !reflect.DeepEqual(gotFirst, wantFirst) {
+				t.Fatalf("first invocation argv = %q, want %q", gotFirst, wantFirst)
+			}
+			if tc.enter {
+				gotSecond := strings.Split(strings.TrimSuffix(calls[1], "\n"), "\n")
+				wantSecond := []string{"-u", "send-keys", "-t", "%9", "Enter"}
+				if !reflect.DeepEqual(gotSecond, wantSecond) {
+					t.Fatalf("enter invocation argv = %q, want %q", gotSecond, wantSecond)
+				}
+			}
+		})
 	}
 }

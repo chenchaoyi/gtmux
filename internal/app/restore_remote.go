@@ -278,8 +278,10 @@ func runRemoteRestore(id string, store restorejob.Store, runner remoteRestoreRun
 	restoreFromApp = true
 	restoreResumeFlag = p.ResumeMode
 	var results []restorejob.Result
+	var lastAttempts []resumeAttempt
 	remoteRestoreProgress = func(phase string, attempts []resumeAttempt) error {
 		if attempts != nil {
+			lastAttempts = append([]resumeAttempt(nil), attempts...)
 			results = make([]restorejob.Result, 0, len(attempts))
 			for _, a := range attempts {
 				results = append(results, restorejob.Result{Loc: a.Loc, Pane: a.Pane, State: a.State, IssueState: a.IssueState})
@@ -331,10 +333,13 @@ func runRemoteRestore(id string, store restorejob.Store, runner remoteRestoreRun
 			partial = true
 		}
 	}
-	for _, a := range results {
-		if a.State != "confirmed" {
-			partial = true
+	for _, a := range lastAttempts {
+		if a.State == "confirmed" ||
+			(a.State == "process-running" && !agentConfirmsByHook(a.Record.Agent)) ||
+			(a.State == "prefilled" && p.ResumeMode == "type") {
+			continue
 		}
+		partial = true
 	}
 	expected := 0
 	for _, s := range rows {

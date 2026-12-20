@@ -66,4 +66,61 @@ final class HQUsagePresentationTests: XCTestCase {
             }
         }
     }
+
+    // SAM-002
+    @MainActor func testSAM002_UsageBurnRateFormatsCompactPerMinute() throws {
+        XCTAssertEqual(hqFormatUsageBurnRate(0), "0/m")
+        XCTAssertEqual(hqFormatUsageBurnRate(412.4), "412/m")
+        XCTAssertEqual(hqFormatUsageBurnRate(12_400), "12k/m")
+        XCTAssertEqual(hqFormatUsageBurnRate(2_910_000), "2.9M/m")
+        XCTAssertFalse(hqFormatUsageBurnRate(850).hasSuffix("/s"))
+
+        let burnJSON = """
+        {
+          "sources": [{"agent": "codex", "name": "Codex"}],
+          "sessions": [
+            {"pane_id": "%1", "loc": "gtmux:0.0", "agent": "Codex", "agent_key": "codex", "tok": 184000, "ctx": 0.64, "rate": 12400},
+            {"pane_id": "%2", "loc": "api:0.0", "agent": "Claude Code", "agent_key": "claude", "tok": 42000, "ctx": 0.31, "rate": 412}
+          ]
+        }
+        """
+        let burnData = Data(burnJSON.utf8)
+        _ = try JSONDecoder().decode(HQUsageReport.self, from: burnData)
+        let resourceStore = HQResourceStore(read: { args in
+            args == ["usage", "--json"] ? burnData : nil
+        })
+        resourceStore.start(page: .usage)
+        defer { resourceStore.stop() }
+        let deadline = Date().addingTimeInterval(1.0)
+        while resourceStore.usage == nil && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertNotNil(resourceStore.usage)
+        let nav = HQUsageNavigation(defaults: UserDefaults(suiteName: "gtmux-sam002-\(UUID().uuidString)") ?? .standard)
+
+        NativeUIProbe.prepareAccessibility()
+        let root = HQUsageView(l10n: .shared, store: resourceStore, navigation: nav)
+            .frame(width: 720, height: 420)
+        let host = NSHostingView(rootView: root)
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 420),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer { window.close() }
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+        host.layoutSubtreeIfNeeded()
+
+        let labels = NativeUIProbe.elements(host).compactMap { el -> String? in
+            (el.accessibilityValue() as? String) ?? el.accessibilityLabel()
+        }
+        XCTAssertTrue(labels.contains { $0.contains("12k/m") }, "Expected compact per-minute burn rate 12k/m in HQUsageView")
+        XCTAssertTrue(labels.contains { $0.contains("412/m") }, "Expected per-minute burn rate 412/m in HQUsageView")
+        XCTAssertFalse(labels.contains { $0.contains("12400/s") || $0.contains("412/s") }, "HQUsageView must never render /s for per-minute rates")
+    }
 }

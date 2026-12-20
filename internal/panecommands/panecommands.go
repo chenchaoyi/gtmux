@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -356,9 +357,78 @@ func ShouldRouteAsCommand(text, mode string) (string, bool) {
 	return "", false
 }
 
+// ShouldRouteAsAgentCommand classifies a raw text submission against both
+// generic slash routing (ShouldRouteAsCommand) and the target pane's discovered
+// agent command catalog (built-in + workspace/user custom commands, excluding
+// skills and confirmation-gated commands like /exit with trailing prose).
+func ShouldRouteAsAgentCommand(agent, cwd, text, mode string) (CommandRequest, bool) {
+	if hasForbiddenCommandControl(text) {
+		return CommandRequest{}, false
+	}
+	if slashLine, ok := ShouldRouteAsCommand(text, mode); ok {
+		fields := strings.Fields(slashLine)
+		if len(fields) == 0 {
+			return CommandRequest{}, false
+		}
+		var args string
+		if len(fields) > 1 {
+			args = strings.Join(fields[1:], " ")
+		}
+		return CommandRequest{Kind: "command", Slash: fields[0], Arguments: args}, true
+	}
+	normMode := strings.ToLower(strings.TrimSpace(mode))
+	if normMode != "" && normMode != "chat" {
+		return CommandRequest{}, false
+	}
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" || strings.ContainsAny(trimmed, "\r\n") || !strings.HasPrefix(trimmed, "/") {
+		return CommandRequest{}, false
+	}
+	fields := strings.Fields(trimmed)
+	if len(fields) == 0 || !isValidSlashToken(fields[0]) {
+		return CommandRequest{}, false
+	}
+	slash := fields[0]
+	var args string
+	if len(fields) > 1 {
+		args = strings.Join(fields[1:], " ")
+	}
+	for _, c := range Discover(agent, cwd).Commands {
+		if !strings.EqualFold(c.Slash, slash) {
+			continue
+		}
+		if c.RequiresConfirm {
+			return CommandRequest{}, false
+		}
+		kind := c.Kind
+		if kind == "" {
+			kind = "command"
+		}
+		return CommandRequest{
+			Kind:      kind,
+			Action:    c.Action,
+			Slash:     c.Slash,
+			Arguments: args,
+		}, true
+	}
+	return CommandRequest{}, false
+}
+
+func hasForbiddenCommandControl(s string) bool {
+	for _, r := range s {
+		if unicode.IsControl(r) && r != '\r' && r != '\n' && r != '\t' {
+			return true
+		}
+	}
+	return false
+}
+
 // ResolveCommandLine resolves a structured CommandRequest (control/tui/custom/command)
 // into a validated single-line slash command ready for TUI keystroke execution.
 func ResolveCommandLine(agent string, req CommandRequest) (string, bool) {
+	if hasForbiddenCommandControl(req.Slash) || hasForbiddenCommandControl(req.Arguments) {
+		return "", false
+	}
 	slash := strings.TrimSpace(req.Slash)
 	if slash == "" && req.Action != "" {
 		slash = ControlSlash(agent, req.Action)
@@ -376,10 +446,17 @@ func ResolveCommandLine(agent string, req CommandRequest) (string, bool) {
 	if len(fields) == 0 || !isValidSlashToken(fields[0]) {
 		return "", false
 	}
-	args := strings.TrimSpace(req.Arguments)
-	if strings.ContainsAny(args, "\r\n") {
-		args = strings.Join(strings.Fields(args), " ")
+	slash = fields[0]
+	args := req.Arguments
+	if len(fields) > 1 {
+		inlineArgs := strings.Join(fields[1:], " ")
+		if strings.TrimSpace(args) != "" {
+			args = inlineArgs + " " + args
+		} else {
+			args = inlineArgs
+		}
 	}
+	args = strings.Join(strings.Fields(args), " ")
 	if args != "" {
 		return slash + " " + args, true
 	}

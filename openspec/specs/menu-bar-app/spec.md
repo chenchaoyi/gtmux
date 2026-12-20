@@ -1743,7 +1743,7 @@ onboarding flow.
 - **THEN** concise setup steps and 1-tap copyable commands appear for that platform
 - **AND** `PairingCodeContent` displays `Get Started → Pair via QR Code` / `开始连接 → 扫码配对`
 
-### Requirement: Dynamic Needs review section and review flag actions in macOS menu bar
+### Requirement: Dynamic inline unread review markers and review flag actions in macOS menu bar
 
 The macOS menu bar app SHALL decode `needs_review`, `review_source`, and `review_at` on `Agent` rows and keep flagged sessions inside their existing execution-state sections (`Waiting`, `Errored`, `Working`, `Idle`) without creating a standalone `Needs review` section. Flagged `Idle` rows SHALL sort first by `review_at` descending with auto-dot vs `bookmark.fill` badges, show `Clear all / 全部已看` on the `Idle` header when unread items exist, and fire `auto_clear` on click.
 

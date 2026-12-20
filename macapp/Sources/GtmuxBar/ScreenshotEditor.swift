@@ -252,7 +252,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
                                             userInfo: [NSLocalizedDescriptionKey: "Could not render the image."]))
                 }
                 do {
-                    try png.write(to: file, options: .atomic)
+                    try ScreenshotCapture.writeTemporaryPNG(png, to: file)
                     return .success(file)
                 } catch {
                     return .failure(error)
@@ -437,6 +437,10 @@ enum ScreenshotLayout {
         return (width: width, offset: CGPoint(x: x, y: y))
     }
 
+    static func hintsBarWidth(stageWidth: CGFloat, displayWidth: CGFloat) -> CGFloat {
+        max(1, max(stageWidth, displayWidth))
+    }
+
     static func saveName(now: Date = Date()) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
@@ -485,19 +489,21 @@ struct ScreenshotEditorView: View {
 
     private var stage: some View {
         GeometryReader { geometry in
+            let stageWidth = max(1, geometry.size.width - 2 * ScreenshotLayout.stageSide)
             let display = ScreenshotLayout.displaySize(image: model.doc.pointSize,
-                within: CGSize(width: geometry.size.width - 2 * ScreenshotLayout.stageSide,
+                within: CGSize(width: stageWidth,
                                height: geometry.size.height - ScreenshotLayout.stageTop - ScreenshotLayout.stageBottom))
+            let hintsWidth = ScreenshotLayout.hintsBarWidth(stageWidth: stageWidth, displayWidth: display.width)
             ZStack(alignment: .top) {
                 Color(nsColor: ScreenshotLayout.backdrop)
-                VStack(alignment: .leading, spacing: ScreenshotLayout.hintGap) {
+                VStack(alignment: .center, spacing: ScreenshotLayout.hintGap) {
                     canvas(display: display)
                     Text(Self.hints(l10n))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                        .frame(width: display.width, alignment: .leading)
+                        .frame(width: hintsWidth, alignment: .center)
                 }
                 .padding(.top, ScreenshotLayout.stageTop)
                 .padding(.horizontal, ScreenshotLayout.stageSide)

@@ -50,12 +50,12 @@ import {ChatView, type ChatJumpTarget} from '../ui/ChatView';
 import {
   type ChatCommandReceipt,
   COMMAND_RECEIPT_DONE_TTL_MS,
-  countConversationalTurns,
   countPersistedCommandTurns,
   extractPaneCommandOutput,
   formatCommandDisplay,
   isDoneReceiptRetired,
   isInteractiveCommand,
+  tailConversationalTurnKey,
 } from '../ui/commandReceipt';
 import {LIVE_INITIAL_TAIL_LINES} from '../ui/LiveProgress';
 import {SessionReset} from '../ui/chatWindow';
@@ -470,6 +470,8 @@ function PaneDetailView({
   useEffect(() => {pendingEcho.current = null; echoAttempts.current.clear(); paneBeforeSend.current.clear(); setPendingPrompt(''); setPendingDelivered(false); setBusyHint(null);}, [client, chatIdentity]);
   const historyReadOnly = (chatRecord.identity === chatIdentity && !!chatRecord.readOnlyHistory) || !!live.observed_conversation;
   const chatLoaded = chatRecord.identity === chatIdentity && chatRecord.loaded;
+  const chatLoadedRef = useRef(chatLoaded);
+  chatLoadedRef.current = chatLoaded;
   const chatFailed = chatRecord.identity === chatIdentity && !!chatRecord.failed;
   const chatAssociationFailed = chatRecord.identity === chatIdentity && !!chatRecord.associationFailed;
   // How many OLDER turns the server left out to bound the payload — shown by ChatView so
@@ -713,9 +715,44 @@ function PaneDetailView({
       const isActiveAttempt = () =>
         recovery.isCurrent() && !!lane?.isActive() && paneRead.current === lane &&
         (attempt === sendAttempt.current || pendingEcho.current?.id === p.send_id);
-      const settleAccepted = (delivery?: SendDelivery, snap?: {text?: string; cols?: number; cursor?: {x: number; up: number; visible: boolean}} | null) => {
+      const settleAccepted = (
+        delivery?: SendDelivery,
+        snap?: {text?: string; cols?: number; cursor?: {x: number; up: number; visible: boolean}} | null,
+        commandMeta?: {command: string; output?: string},
+      ) => {
         recovery.accept(p);
-        if (pendingEcho.current?.id === p.send_id) {
+        if (commandMeta?.command) {
+          if (pendingEcho.current?.id === p.send_id) {
+            pendingEcho.current = null;
+            setPendingPrompt('');
+            setPendingDelivered(false);
+            setPendingDelivery(undefined);
+          }
+          const resolvedCmd = commandMeta.command;
+          const beforeText = (p.send_id && paneBeforeSend.current.get(p.send_id)) ?? '';
+          const output =
+            commandMeta.output ||
+            (beforeText && snap?.text ? extractPaneCommandOutput(beforeText, snap.text, resolvedCmd) : '');
+          const interactive = isInteractiveCommand({kind: 'tui', slash: resolvedCmd});
+          const now = Date.now();
+          const entry: ChatCommandReceipt = {
+            id: p.send_id ?? newSendId(),
+            command: resolvedCmd,
+            output,
+            status: 'done',
+            at: now,
+            completedAt: now,
+            interactive,
+            priorPersisted: countPersistedCommandTurns(turnsRef.current, resolvedCmd),
+            priorTailTurnKey: chatLoadedRef.current ? tailConversationalTurnKey(turnsRef.current) : undefined,
+          };
+          setCommandReceipts(prev => [...prev.filter(item => item.status !== 'done').slice(-19), entry]);
+          if (interactive) {
+            setChatLiveOpen(true);
+            setOpenLiveSeq(s => s + 1);
+          }
+          receiptRefresh.current();
+        } else if (pendingEcho.current?.id === p.send_id) {
           noteChatEchoReceipt(pendingEcho.current!, delivery);
           setPendingDelivered(true); setPendingDelivery(delivery); receiptRefresh.current();
           const note = busyNote(live.status, lang === 'zh');
@@ -766,7 +803,11 @@ function PaneDetailView({
             // Authority failures restore through the same scoped append-only lane.
             return;
           }
-          settleAccepted(r.delivery, r.pane);
+          settleAccepted(
+            r.delivery,
+            r.pane,
+            r.command ? {command: r.command, output: r.output} : undefined,
+          );
         })
         .catch(() => {
           if (!isActiveAttempt()) return;
@@ -807,13 +848,20 @@ function PaneDetailView({
   }, [cmdScopeKey, chatIdentity]);
 
   useEffect(() => {
-    if (commandReceipts.length === 0) return;
+    if (!chatLoaded || commandReceipts.length === 0) return;
+    const tailKey = tailConversationalTurnKey(turns);
+    if (commandReceipts.some(r => r.priorTailTurnKey === undefined)) {
+      setCommandReceipts(prev =>
+        prev.map(r => (r.priorTailTurnKey === undefined ? {...r, priorTailTurnKey: tailKey} : r)),
+      );
+      return;
+    }
     const conversational = turns.filter(t => t.kind !== 'command');
     const now = Date.now();
     if (commandReceipts.some(r => isDoneReceiptRetired(r, conversational, now))) {
       setCommandReceipts(prev => prev.filter(r => !isDoneReceiptRetired(r, conversational, now)));
     }
-  }, [turns, commandReceipts]);
+  }, [chatLoaded, turns, commandReceipts]);
 
   useEffect(() => {
     let nextExpiry = Infinity;
@@ -875,7 +923,7 @@ function PaneDetailView({
           at: Date.now(),
           interactive,
           priorPersisted: countPersistedCommandTurns(turnsRef.current, cmdLabel),
-          priorConversationalTurns: countConversationalTurns(turnsRef.current),
+          priorTailTurnKey: chatLoadedRef.current ? tailConversationalTurnKey(turnsRef.current) : undefined,
         };
         setCommandReceipts(prev => [...prev.filter(item => item.status !== 'done').slice(-19), entry]);
       }

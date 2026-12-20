@@ -14,17 +14,18 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/assets"
 	"github.com/chenchaoyi/gtmux/internal/agentclient"
 	"github.com/chenchaoyi/gtmux/internal/agents"
+	"github.com/chenchaoyi/gtmux/internal/ansi"
 	"github.com/chenchaoyi/gtmux/internal/artifact"
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
@@ -59,6 +60,39 @@ const defaultServePort = 8765
 // rosterMgr is the live enroll manager, so the slow tick can flush what the hot auth path
 // recorded. A package var because the tick closure is built before serve assembles deps.
 var rosterMgr *server.EnrollManager
+
+// activeServeServer holds the running server instance so review-flag auto-clears
+// triggered by send/command/focus/key input can bump the SSE agents revision.
+var activeServeServer atomic.Pointer[server.Server]
+
+func canonicalReviewPaneID(target string) string {
+	t := strings.TrimSpace(target)
+	if state.IsPaneID(t) {
+		return t
+	}
+	if t == "" {
+		return ""
+	}
+	if resolved := strings.TrimSpace(tmux.Display(t, "#{pane_id}")); state.IsPaneID(resolved) {
+		return resolved
+	}
+	return ""
+}
+
+func autoClearPaneReviewFlag(target string) bool {
+	pane := canonicalReviewPaneID(target)
+	if pane == "" {
+		return false
+	}
+	cleared, err := radar.AutoClearReviewFlag(pane)
+	if err != nil || !cleared {
+		return false
+	}
+	if srv := activeServeServer.Load(); srv != nil {
+		srv.BumpAgents()
+	}
+	return true
+}
 
 // flushRoster persists last-seen / platform / address when a request changed them.
 func flushRoster() {
@@ -410,9 +444,13 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 		// emulating a terminal. `alternate_on` is the precise full-screen-TUI signal.
 		AttachCursor: attachCursor,
 		Focus: func(id string) error {
+			pane := canonicalReviewPaneID(id)
 			err := panefocus.FocusPaneByID(id)
-			if err == nil && state.IsPaneID(id) {
-				_, _ = radar.AutoClearReviewFlag(id)
+			if err == nil {
+				if pane == "" {
+					pane = id
+				}
+				autoClearPaneReviewFlag(pane)
 			}
 			return err
 		},
@@ -623,6 +661,7 @@ func newServeServer(bind string, port int, token, relayURL, relayToken string, e
 	deps.Share.OnBroadcast(deps.Enroll.BroadcastGuestScopes)
 
 	srv := server.New(server.Config{Addr: addr, Token: token, ServerName: displayName, ServerID: serverID}, deps)
+	activeServeServer.Store(srv)
 	deps.Push.SetStatusSource(serveCachedAgentStatuses)
 	return srv
 }
@@ -1343,11 +1382,7 @@ func sendToPane(id, text, key string, enter bool, sendID string) error {
 }
 
 func sendToPaneWithReceipt(id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
-	rec, err := sendToPaneWithMode(id, text, key, enter, sendID, "")
-	if err == nil && state.IsPaneID(id) {
-		_, _ = radar.AutoClearReviewFlag(id)
-	}
-	return rec, err
+	return sendToPaneWithMode(id, text, key, enter, sendID, "")
 }
 
 func sendToPaneWithMode(id, text, key string, enter bool, sendID, mode string) (server.InputReceipt, error) {
@@ -1355,19 +1390,33 @@ func sendToPaneWithMode(id, text, key string, enter bool, sendID, mode string) (
 }
 
 func sendToPaneWithModeContext(ctx context.Context, id, text, key string, enter bool, sendID, mode string) (server.InputReceipt, error) {
-	if key == "" && enter && text != "" {
-		if slashLine, ok := panecommands.ShouldRouteAsCommand(text, mode); ok {
-			pane := tmux.Display(id, "#{pane_id}")
-			if pane == "" {
+	if key == "" && enter && strings.HasPrefix(strings.TrimSpace(text), "/") {
+		pane := tmux.Display(id, "#{pane_id}")
+		if pane == "" {
+			if _, ok := panecommands.ShouldRouteAsCommand(text, mode); ok {
 				return server.InputReceipt{}, fmt.Errorf("pane not found")
 			}
+		} else {
 			agentCmd, plain := resolvePaneAgent(pane)
 			if !plain {
-				return runSlashCommandForPaneContext(ctx, pane, agentCmd, slashLine, sendID, true)
+				cwd := strings.TrimSpace(tmux.Display(pane, "#{pane_current_path}"))
+				if req, ok := panecommands.ShouldRouteAsAgentCommand(agentCmd, cwd, text, mode); ok {
+					if slashLine, valid := panecommands.ResolveCommandLine(agentCmd, req); valid {
+						rec, err := runSlashCommandForPaneContext(ctx, pane, agentCmd, slashLine, sendID, true)
+						if err == nil {
+							autoClearPaneReviewFlag(pane)
+						}
+						return rec, err
+					}
+				}
 			}
 		}
 	}
-	return sendToPaneWithReceiptCoreContext(ctx, id, text, key, enter, sendID)
+	rec, err := sendToPaneWithReceiptCoreContext(ctx, id, text, key, enter, sendID)
+	if err == nil {
+		autoClearPaneReviewFlag(id)
+	}
+	return rec, err
 }
 
 func sendToPaneWithReceiptCoreContext(ctx context.Context, id, text, key string, enter bool, sendID string) (server.InputReceipt, error) {
@@ -1663,11 +1712,16 @@ func runPaneCommand(req panecommands.CommandRequest) (server.InputReceipt, error
 	return runPaneCommandContext(context.Background(), req)
 }
 
-func runPaneCommandContext(ctx context.Context, req panecommands.CommandRequest) (server.InputReceipt, error) {
+func runPaneCommandContext(ctx context.Context, req panecommands.CommandRequest) (rec server.InputReceipt, err error) {
 	pane := tmux.Display(req.ID, "#{pane_id}")
 	if pane == "" {
 		return server.InputReceipt{}, fmt.Errorf("pane not found")
 	}
+	defer func() {
+		if err == nil {
+			autoClearPaneReviewFlag(pane)
+		}
+	}()
 	agentCmd, plain := resolvePaneAgent(pane)
 	if strings.EqualFold(req.Kind, "skill") {
 		text, useKeystroke := panecommands.ComposeSkillInvocation(agentCmd, req.Skills, req.Prompt)
@@ -1817,17 +1871,70 @@ func runSlashCommandForPaneContext(ctx context.Context, pane, agentCmd, slashLin
 	return receipt, nil
 }
 
-var (
-	cmdAnsiCSIRe = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
-	cmdAnsiOSCRe = regexp.MustCompile(`\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)`)
-)
-
 func stripCmdANSI(s string) string {
 	if !strings.ContainsRune(s, '\x1b') {
 		return s
 	}
-	s = cmdAnsiOSCRe.ReplaceAllString(s, "")
-	return cmdAnsiCSIRe.ReplaceAllString(s, "")
+	return ansi.StripDroppingFaint(s)
+}
+
+func trimCommandBoxBorders(line string) string {
+	t := strings.TrimSpace(line)
+	for _, b := range []string{"│", "┃"} {
+		if strings.HasPrefix(t, b) {
+			t = strings.TrimSpace(strings.TrimPrefix(t, b))
+			break
+		}
+	}
+	for _, b := range []string{"│", "┃"} {
+		if strings.HasSuffix(t, b) {
+			t = strings.TrimSpace(strings.TrimSuffix(t, b))
+			break
+		}
+	}
+	return t
+}
+
+func isAntigravityModeChrome(inner string) bool {
+	s := strings.Join(strings.Fields(inner), " ")
+	if s == "" {
+		return false
+	}
+	promptBody := s
+	hasPrompt := false
+	for _, p := range []string{"> ", "❯ ", "› "} {
+		if strings.HasPrefix(promptBody, p) {
+			promptBody = strings.TrimSpace(strings.TrimPrefix(promptBody, p))
+			hasPrompt = true
+			break
+		}
+	}
+	lowerPrompt := strings.ToLower(promptBody)
+	if hasPrompt {
+		for _, prefix := range []string{
+			"auto mode:",
+			"plan mode:",
+			"safe mode:",
+			"accept-edits mode:",
+			"best-of-n mode:",
+		} {
+			if strings.HasPrefix(lowerPrompt, prefix) {
+				return true
+			}
+		}
+	}
+	for _, prefix := range []string{
+		"auto mode: edits & safe commands auto-approved",
+		"accept-edits mode: file edits auto-approved",
+		"plan mode: research & plan only",
+		"safe mode:",
+		"best-of-n mode: parallel arms",
+	} {
+		if strings.HasPrefix(strings.ToLower(s), prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func isCommandChromeLine(line string) bool {
@@ -1835,15 +1942,22 @@ func isCommandChromeLine(line string) bool {
 	if t == "" {
 		return true
 	}
-	// Bare prompt glyphs with no command text.
-	if t == ">" || t == "❯" || t == "›" || t == "$" || t == "%" {
+	inner := trimCommandBoxBorders(t)
+	if inner == "" {
+		return true
+	}
+	// Bare prompt glyphs with no command text (including inside boxed composers).
+	if inner == ">" || inner == "❯" || inner == "›" || inner == "$" || inner == "%" {
+		return true
+	}
+	if isAntigravityModeChrome(inner) {
 		return true
 	}
 	// Pure horizontal rules / box borders.
 	allRule := true
 	for _, r := range t {
 		switch r {
-		case '─', '━', '═', '┄', '┈', '╌', '—', '-', '=', '_', ' ', '╭', '╮', '╰', '╯', '│', '┌', '┐', '└', '┘', '┼', '┬', '┴', '├', '┤':
+		case '─', '━', '═', '┄', '┈', '╌', '—', '-', '=', '_', ' ', '╭', '╮', '╰', '╯', '│', '┃', '┌', '┐', '└', '┘', '┏', '┓', '┗', '┛', '┼', '╋', '┬', '┳', '┴', '┻', '├', '┣', '┤', '┫':
 		default:
 			allRule = false
 		}
@@ -1854,7 +1968,7 @@ func isCommandChromeLine(line string) bool {
 	if allRule {
 		return true
 	}
-	lower := strings.ToLower(t)
+	lower := strings.ToLower(inner)
 	if strings.Contains(lower, "? for shortcuts") || strings.Contains(lower, "shift+tab to cycle") {
 		return true
 	}
@@ -1862,7 +1976,7 @@ func isCommandChromeLine(line string) bool {
 }
 
 func normalizeCommandEchoLine(line string) string {
-	t := strings.TrimSpace(line)
+	t := trimCommandBoxBorders(line)
 	for _, p := range []string{"> ", "❯ ", "› ", "$ ", "% "} {
 		if strings.HasPrefix(t, p) {
 			t = strings.TrimSpace(strings.TrimPrefix(t, p))
@@ -2228,9 +2342,7 @@ func serveHostInfoWithID(serverID string) any {
 // stream (%12, 2026-10-06). With no server the radar scans no panes, and its orphan-marker
 // sweep does not run on an empty scan.
 func serveAgentStatuses() []server.AgentStatus {
-	panes := radar.RefreshAgentsSnapshot()
-	serveReviewSampler.observe(panes)
-	return agentStatusesFromPanes(panes)
+	return agentStatusesFromPanes(radar.RefreshAgentsSnapshotWith(serveReviewSampler.observe))
 }
 
 // serveCachedAgentStatuses reads the 1.5s-cached radar snapshot so fan-out callers

@@ -159,6 +159,17 @@ enum GtmuxCLI {
     /// deadlocks the moment the writer fills the pipe buffer of the stream nobody is
     /// reading yet — which the other two helpers dodge by pointing one stream at
     /// /dev/null, an option a caller that needs both does not have.
+    /// Writes data to a child process stdin pipe without raising SIGPIPE or throwing an
+    /// Objective-C `NSFileHandleOperationException` if the child exits early (broken pipe).
+    static func writeStdinSafely(_ data: Data, to handle: FileHandle) {
+        let fd = handle.fileDescriptor
+        if fd >= 0 {
+            _ = fcntl(fd, F_SETNOSIGPIPE, 1)
+        }
+        try? handle.write(contentsOf: data)
+        try? handle.close()
+    }
+
     static func captureFull(_ args: [String], cwd: String? = nil, stdin: String? = nil)
         -> (status: Int32, stdout: String, stderr: String) {
         let proc = makeProcess(args, cwd: cwd)
@@ -174,8 +185,7 @@ enum GtmuxCLI {
         }
         do { try proc.run() } catch { return (-1, "", "") }
         if let input, let stdin {
-            input.fileHandleForWriting.write(Data((stdin + "\n").utf8))
-            try? input.fileHandleForWriting.close()
+            writeStdinSafely(Data((stdin + "\n").utf8), to: input.fileHandleForWriting)
         }
         var outData = Data(), errData = Data()
         let group = DispatchGroup()

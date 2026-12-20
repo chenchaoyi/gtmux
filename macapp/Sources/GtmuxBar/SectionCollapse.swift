@@ -15,24 +15,22 @@ final class SectionCollapse: ObservableObject {
         collapsed = Set(raw.split(separator: ",").map(String.init))
     }
 
-    /// The errored and needs-review sections fold on their own keys so folding Idle
-    /// never hides errored or unreviewed sessions.
-    private func key(_ s: Status, errored: Bool, needsReview: Bool) -> String {
+    /// The errored section folds on its own key so folding Idle never hides errored sessions.
+    private func key(_ s: Status, errored: Bool) -> String {
         if errored { return "errored" }
-        if needsReview { return "needs_review" }
         return s.rawValue
     }
 
-    func isCollapsed(_ s: Status, errored: Bool = false, needsReview: Bool = false) -> Bool {
-        collapsed.contains(key(s, errored: errored, needsReview: needsReview))
+    func isCollapsed(_ s: Status, errored: Bool = false) -> Bool {
+        collapsed.contains(key(s, errored: errored))
     }
 
     enum ExternalGroup: String { case elsewhere, external }
     func isCollapsed(_ group: ExternalGroup) -> Bool { collapsed.contains(group.rawValue) }
     func toggle(_ group: ExternalGroup) { toggleKey(group.rawValue) }
 
-    func toggle(_ s: Status, errored: Bool = false, needsReview: Bool = false) {
-        toggleKey(key(s, errored: errored, needsReview: needsReview))
+    func toggle(_ s: Status, errored: Bool = false) {
+        toggleKey(key(s, errored: errored))
     }
 
     private func toggleKey(_ k: String) {

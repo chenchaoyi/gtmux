@@ -26,9 +26,9 @@ func TestHWR001_PrePasteGuardRaceReturnsClaimCleanly(t *testing.T) {
 			origCapture := x.capture
 			x.capture = func(pane string) string {
 				captureCalls++
-				// Captures 1-2: drain() boxEmpty; Captures 3-4: attemptLegacyWake() boxEmpty.
+				// Captures 1-2: drain() two-frame reach; Capture 3: deliverPayload() single-frame pre-paste check.
 				// Trip the guard right before deliverPayload() runs its own pre-paste check.
-				if captureCalls == 4 {
+				if captureCalls == 3 {
 					if mode == "busy" {
 						busy = true
 					} else {
@@ -712,6 +712,83 @@ func TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL(t *testing.T) {
 		health := ReadHealth(f.io().nowNano() / int64(time.Second))
 		if health.Uncertain != 1 || !hasLegacyIssue(health) {
 			t.Fatalf("expected %s to stay active while active .legacy-uncertain remains, got %+v", issueUnknownLegacyInput, health)
+		}
+	})
+}
+
+func TestSAC002DrainAvoidsRedundantPrePasteSleepsWhileKeepingDraftGuard(t *testing.T) {
+	t.Run("drain_uses_single_pre_paste_sleep_and_fast_recheck", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		f := &fake{}
+		x := f.io()
+		sleeps := 0
+		captures := 0
+		prePasteSleeps := -1
+		prePasteCaptures := -1
+
+		origCapture := x.capture
+		x.capture = func(pane string) string {
+			captures++
+			return origCapture(pane)
+		}
+		x.captureColor = nil
+		origSleep := x.sleep
+		x.sleep = func() {
+			sleeps++
+			if origSleep != nil {
+				origSleep()
+			}
+		}
+		origPaste := x.paste
+		x.paste = func(pane, text string) error {
+			prePasteSleeps = sleeps
+			prePasteCaptures = captures
+			return origPaste(pane, text)
+		}
+
+		deliver(x, "%hq", "» ◆ gtmux·goal-changed  demo:0.0 (%7) │ goal:\"fast drain\"")
+		if f.pastes != 1 || f.enters != 1 || len(f.sent) != 1 {
+			t.Fatalf("expected clean delivery: pastes=%d enters=%d sent=%v", f.pastes, f.enters, f.sent)
+		}
+		if prePasteSleeps != 1 {
+			t.Fatalf("pre-paste sleeps = %d, want 1 (two-frame reach in drain only, no redundant pre-paste sleeps)", prePasteSleeps)
+		}
+		if prePasteCaptures != 3 {
+			t.Fatalf("pre-paste captures = %d, want 3 (2 in drain reach + 1 fast pre-paste recheck)", prePasteCaptures)
+		}
+	})
+
+	t.Run("direct_deliverPayload_without_precheck_keeps_two_frame_boxEmpty", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		f := &fake{}
+		x := f.io()
+		sleeps := 0
+		captures := 0
+		prePasteSleeps := -1
+		prePasteCaptures := -1
+
+		origCapture := x.capture
+		x.capture = func(pane string) string {
+			captures++
+			return origCapture(pane)
+		}
+		x.captureColor = nil
+		x.sleep = func() { sleeps++ }
+		origPaste := x.paste
+		x.paste = func(pane, text string) error {
+			prePasteSleeps = sleeps
+			prePasteCaptures = captures
+			return origPaste(pane, text)
+		}
+
+		enqueue(x, "» ▸ gtmux·done  demo:0.0 (%9) │ direct drainInto")
+		drainInto(x, "%hq")
+		if f.pastes != 1 || f.enters != 1 || len(f.sent) != 1 {
+			t.Fatalf("direct drainInto failed: pastes=%d enters=%d sent=%v", f.pastes, f.enters, f.sent)
+		}
+		if prePasteSleeps != 1 || prePasteCaptures != 2 {
+			t.Fatalf("direct drainInto without precheck must run full two-frame boxEmpty: prePasteSleeps=%d prePasteCaptures=%d (want 1, 2)",
+				prePasteSleeps, prePasteCaptures)
 		}
 	})
 }

@@ -1141,7 +1141,7 @@ Tabbed browser dialogs such as HQ Hub SHALL apply symmetric top and bottom paddi
 - **WHEN** HQ Hub is opened on desktop or mobile
 - **THEN** `.hq-hub-tabs` applies equal non-zero top and bottom padding between the header border and tab-bar border, and Machine KPI cards stay contained within the dialog body width
 
-### Requirement: Owner-only Needs review section and toggles in Web mirror
+### Requirement: Owner-only inline unread review markers and toggles in Web mirror
 
 In owner mode, the Web mirror SHALL keep flagged sessions inside existing execution-state sections (`Waiting`, `Errored`, `Working`, `Idle`) without a separate **Needs review** section. Flagged **Idle** rows SHALL sort first by `review_at` descending with auto-dot vs `>= 14px` SVG bookmark icons, a **Clear all / 全部已看** control on the **Idle** header when unread items exist, mark/clear toggles, and `auto_clear` on viewing `"auto"` panes. Guest views SHALL hide badges and controls.
 
