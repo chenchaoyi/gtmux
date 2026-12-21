@@ -597,6 +597,158 @@ export interface HQBoard {
   structured?: BoardStructured;
 }
 
+function asObj(v: unknown): Record<string, unknown> | null {
+  return v !== null && typeof v === 'object' && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : null;
+}
+
+function normalizeBoardPaneItem(raw: unknown): BoardPaneItem | null {
+  const o = asObj(raw);
+  if (!o) return null;
+  const item = {...(o as unknown as BoardPaneItem)};
+  if ('pane_ids' in o) {
+    item.pane_ids = Array.isArray(o.pane_ids)
+      ? o.pane_ids.filter((x): x is string => typeof x === 'string')
+      : undefined;
+  }
+  item.id = typeof o.id === 'string' ? o.id : '';
+  item.doing = typeof o.doing === 'string' ? o.doing : '';
+  item.headline = typeof o.headline === 'string' ? o.headline : '';
+  item.live_present = Boolean(o.live_present);
+  item.category = typeof o.category === 'string' ? o.category : 'idle';
+  return item;
+}
+
+function uniqueBoardId(seen: Map<string, number>, base: string, fallbackPrefix: string): string {
+  const key = base || fallbackPrefix;
+  const n = (seen.get(key) ?? 0) + 1;
+  seen.set(key, n);
+  return n === 1 ? key : `${key}-${n}`;
+}
+
+function normalizeBoardHandoffGroup(
+  raw: unknown,
+  groupSeen: Map<string, number>,
+): BoardHandoffGroup | null {
+  const o = asObj(raw);
+  if (!o) return null;
+  const entrySeen = new Map<string, number>();
+  const entries: BoardHandoffEntry[] = Array.isArray(o.entries)
+    ? o.entries
+        .map((entryRaw, idx) => {
+          const eo = asObj(entryRaw);
+          if (!eo) return null;
+          const entry = {...(eo as unknown as BoardHandoffEntry)};
+          entry.id = uniqueBoardId(
+            entrySeen,
+            typeof eo.id === 'string' ? eo.id : '',
+            `he-${idx}`,
+          );
+          entry.headline = typeof eo.headline === 'string' ? eo.headline : '';
+          if ('panes' in eo) {
+            entry.panes = Array.isArray(eo.panes)
+              ? eo.panes.filter((x): x is string => typeof x === 'string')
+              : undefined;
+          }
+          return entry;
+        })
+        .filter((x): x is BoardHandoffEntry => x !== null)
+    : [];
+  return {
+    ...(o as unknown as BoardHandoffGroup),
+    id: uniqueBoardId(groupSeen, typeof o.id === 'string' ? o.id : '', 'ho'),
+    title: typeof o.title === 'string' ? o.title : '',
+    entries,
+  };
+}
+
+/**
+ * Coerces nullable array/object fields in `BoardStructured` so older Go servers emitting
+ * JSON `null` slices (e.g. prose-only `handoffs[].entries: null`) never crash consumers.
+ */
+export function normalizeBoardStructured(raw: unknown): BoardStructured | undefined {
+  const s = asObj(raw);
+  if (!s) return undefined;
+  const fr = asObj(s.freshness);
+  const fl = asObj(s.fleet);
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const freshness: BoardFreshness = {
+    updated_at: num(fr?.updated_at),
+    age_sec: num(fr?.age_sec),
+    stale: Boolean(fr?.stale),
+    bytes: num(fr?.bytes),
+    lines: num(fr?.lines),
+    oversize: Boolean(fr?.oversize),
+  };
+  const fleet: BoardFleetSummary = {
+    total_live: num(fl?.total_live),
+    waiting: num(fl?.waiting),
+    working: num(fl?.working),
+    errored: num(fl?.errored),
+    idle: num(fl?.idle),
+    shell: num(fl?.shell),
+    tracked_panes: num(fl?.tracked_panes),
+    decisions: num(fl?.decisions),
+    open_proposals: num(fl?.open_proposals),
+    active_matters: num(fl?.active_matters),
+    ...(typeof fl?.resource_tier === 'string' ? {resource_tier: fl.resource_tier} : {}),
+    ...(typeof fl?.resource_summary === 'string' ? {resource_summary: fl.resource_summary} : {}),
+    ...(typeof fl?.hq_verdict === 'string' ? {hq_verdict: fl.hq_verdict} : {}),
+    drift_untracked: num(fl?.drift_untracked),
+    drift_gone: num(fl?.drift_gone),
+  };
+  const decisions: BoardDecision[] = Array.isArray(s.decisions)
+    ? s.decisions.filter((x): x is BoardDecision => asObj(x) !== null)
+    : [];
+  const panes: BoardPaneItem[] = Array.isArray(s.panes)
+    ? s.panes.map(normalizeBoardPaneItem).filter((x): x is BoardPaneItem => x !== null)
+    : [];
+  const reaped = Array.isArray(s.reaped)
+    ? s.reaped.map(normalizeBoardPaneItem).filter((x): x is BoardPaneItem => x !== null)
+    : undefined;
+  const untracked_panes = Array.isArray(s.untracked_panes)
+    ? s.untracked_panes.filter((x): x is BoardUntrackedPane => asObj(x) !== null)
+    : undefined;
+  const groupSeen = new Map<string, number>();
+  const handoffs: BoardHandoffGroup[] = Array.isArray(s.handoffs)
+    ? s.handoffs
+        .map(g => normalizeBoardHandoffGroup(g, groupSeen))
+        .filter((x): x is BoardHandoffGroup => x !== null)
+    : [];
+  const standing: BoardStandingItem[] = Array.isArray(s.standing)
+    ? s.standing.filter((x): x is BoardStandingItem => asObj(x) !== null)
+    : [];
+  const extra_sections = Array.isArray(s.extra_sections)
+    ? s.extra_sections.filter((x): x is BoardExtraSection => asObj(x) !== null)
+    : undefined;
+
+  return {
+    version: typeof s.version === 'number' ? s.version : 1,
+    freshness,
+    fleet,
+    decisions,
+    panes,
+    ...(reaped !== undefined ? {reaped} : {}),
+    ...(untracked_panes !== undefined ? {untracked_panes} : {}),
+    handoffs,
+    standing,
+    ...(extra_sections !== undefined ? {extra_sections} : {}),
+  };
+}
+
+export function normalizeHQBoard(raw: unknown): HQBoard {
+  const o = asObj(raw);
+  if (!o) return {exists: false};
+  const structured = normalizeBoardStructured(o.structured);
+  return {
+    exists: Boolean(o.exists),
+    ...(typeof o.updated_at === 'number' ? {updated_at: o.updated_at} : {}),
+    ...(typeof o.text === 'string' ? {text: o.text} : {}),
+    ...(structured ? {structured} : {}),
+  };
+}
+
 // HQEvent mirrors one internal/events Record from GET /api/hq/events — the
 // severity-tagged fleet ledger. The radar shows the present instant; this is history.
 export interface HQEvent {
@@ -1718,7 +1870,7 @@ export class GtmuxClient {
     const r = await tfetch(`${this.base}/api/hq/board`, {headers: this.h(), ...(signal ? {signal} : {})});
     if (definitelyNone(r)) return {exists: false};
     const j = await unreadAnswer(r, 'hq/board');
-    return j && typeof j === 'object' ? (j as HQBoard) : {exists: false};
+    return normalizeHQBoard(j);
   }
 
   // hqEvents: the fleet's recent history at a severity floor (GET /api/hq/events),

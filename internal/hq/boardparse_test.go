@@ -1,6 +1,7 @@
 package hq
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -153,5 +154,56 @@ func TestSBP001_ParseBoardCustomFallbackAndStableHandoffIDs(t *testing.T) {
 	}
 	if bRes.Handoffs[0].Entries[0].ID != aRes.Handoffs[1].Entries[0].ID {
 		t.Fatalf("handoff entry ID shifted on prepend: before=%q after=%q", bRes.Handoffs[0].Entries[0].ID, aRes.Handoffs[1].Entries[0].ID)
+	}
+}
+
+func TestHBNS001_ProseHandoffAndEmptyCollectionsMarshalNonNullArrays(t *testing.T) {
+	now := int64(1_760_000_000)
+	md := `# Situation Board
+
+## ① Now — live panes
+| pane | loc | doing | state |
+|---|---|---|---|
+| %16 | gtmux:0.0 | Fix talk crash | Working |
+
+## ② Handoff log — newest first
+
+### 2026-12-21 — Shift handoff
+- 19:40 **Verified PR #2193**: CI green on %16.
+- 19:40 **Verified PR #2193**: Follow-up note with identical timestamp and lead.
+
+### 2026-12-20 — Historical archive summary
+Older milestones were compacted into notes/board-archive.md after full verification.
+`
+	got := ParseBoard(md, now-60, now, nil)
+	if len(got.Handoffs) != 2 {
+		t.Fatalf("expected 2 handoff groups, got %d: %+v", len(got.Handoffs), got.Handoffs)
+	}
+	if len(got.Handoffs[0].Entries) != 2 || got.Handoffs[0].Entries[0].ID == got.Handoffs[0].Entries[1].ID {
+		t.Fatalf("expected colliding handoff entry IDs to be disambiguated, got %+v", got.Handoffs[0].Entries)
+	}
+	if got.Handoffs[1].Entries == nil || len(got.Handoffs[1].Entries) != 0 {
+		t.Fatalf("expected prose handoff group Entries to be non-nil empty slice, got %#v", got.Handoffs[1].Entries)
+	}
+	if !strings.Contains(got.Handoffs[1].Body, "board-archive.md") {
+		t.Fatalf("expected prose handoff group Body preserved, got %q", got.Handoffs[1].Body)
+	}
+
+	payload := BoardPayload{
+		Exists:     true,
+		UpdatedAt:  now - 60,
+		Text:       md,
+		Structured: got,
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatalf("json.Marshal failed: %v", err)
+	}
+	js := string(raw)
+	if strings.Contains(js, ":null") {
+		t.Fatalf("expected zero JSON null values in BoardPayload, got %s", js)
+	}
+	if !strings.Contains(js, `"decisions":[]`) || !strings.Contains(js, `"standing":[]`) || !strings.Contains(js, `"entries":[]`) {
+		t.Fatalf("expected empty JSON arrays for decisions, standing, and prose handoff entries, got %s", js)
 	}
 }

@@ -16,7 +16,12 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {BoardDecision, BoardPaneItem, HQBoard} from '../api/client';
+import {
+  BoardDecision,
+  BoardPaneItem,
+  HQBoard,
+  normalizeBoardStructured,
+} from '../api/client';
 import {Agent} from '../api/types';
 import {useModalEscape} from '../keys/useModalEscape';
 import {darkCodeBackground} from '../ui/codeReading';
@@ -209,7 +214,10 @@ export function BoardSheet({
   const kpiTwoCol = effectiveWidth < 520;
   useModalEscape(visible, onClose);
 
-  const structured = board?.structured ?? null;
+  const structured = useMemo(
+    () => (board?.structured ? normalizeBoardStructured(board.structured) ?? null : null),
+    [board?.structured],
+  );
   const rawText = board?.text ?? '';
   const hasStructured = Boolean(structured);
 
@@ -236,22 +244,30 @@ export function BoardSheet({
   const tones = useMemo(() => boardSemanticTones(pal), [pal]);
   const mdColors = useMemo(() => boardMdColors(pal), [pal]);
 
-  // Legacy markdown outline derivation.
+  // Legacy markdown outline derivation (deferred while modal is closed).
   const effectiveSections = useMemo(
-    () => (sections.length > 0 ? sections : rawText ? parseBoardSections(rawText) : []),
-    [sections, rawText],
+    () =>
+      !visible
+        ? []
+        : sections.length > 0
+        ? sections
+        : rawText
+        ? parseBoardSections(rawText)
+        : [],
+    [visible, sections, rawText],
   );
-  const ask = useMemo(() => findAsk(effectiveSections), [effectiveSections]);
-  const outline = useMemo(() => boardOutline(effectiveSections), [effectiveSections]);
-  const items = useMemo(() => (ask ? askItems(ask.body) : []), [ask]);
+  const ask = useMemo(() => (visible ? findAsk(effectiveSections) : null), [visible, effectiveSections]);
+  const outline = useMemo(() => (visible ? boardOutline(effectiveSections) : []), [visible, effectiveSections]);
+  const items = useMemo(() => (visible && ask ? askItems(ask.body) : []), [visible, ask]);
 
   const hasOpenPane = Boolean(onOpenPane);
   const livePanes = useMemo(
-    () => (hasOpenPane ? extractBoardLivePanes(effectiveSections, agents) : []),
-    [effectiveSections, agents, hasOpenPane],
+    () => (visible && hasOpenPane ? extractBoardLivePanes(effectiveSections, agents) : []),
+    [visible, effectiveSections, agents, hasOpenPane],
   );
   const livePaneIds = useMemo(() => {
     const ids = new Set<string>();
+    if (!visible) return ids;
     for (const p of livePanes) ids.add(p.paneId);
     if (agents) {
       for (const a of agents) {
@@ -271,7 +287,7 @@ export function BoardSheet({
       }
     }
     return ids;
-  }, [livePanes, agents, structured]);
+  }, [visible, livePanes, agents, structured]);
 
   const searching = deferredQuery.trim() !== '';
   const filteredLegacy = useMemo(
@@ -284,12 +300,12 @@ export function BoardSheet({
   );
 
   const structuredPartition = useMemo(
-    () => (structured ? partitionBoardPanes(structured) : null),
-    [structured],
+    () => (visible && structured ? partitionBoardPanes(structured) : null),
+    [visible, structured],
   );
   const filteredStructured = useMemo(
-    () => (structured ? filterStructuredBoard(structured, filter, deferredQuery) : null),
-    [structured, filter, deferredQuery],
+    () => (visible && structured ? filterStructuredBoard(structured, filter, deferredQuery) : null),
+    [visible, structured, filter, deferredQuery],
   );
 
   // Reset transient filters on close; seed default expanded sections once per open visit.
@@ -1031,7 +1047,8 @@ export function BoardSheet({
             <View style={styles.cardStack}>
               {filteredStructured.handoffs.map(group => {
                 const groupOpen = isHandoffGroupOpen(group.id);
-                const entryCount = group.entries.length;
+                const groupEntries = Array.isArray(group.entries) ? group.entries : [];
+                const entryCount = groupEntries.length;
                 return (
                   <View
                     key={group.id}
@@ -1060,7 +1077,7 @@ export function BoardSheet({
 
                     {groupOpen && (
                       <View style={[styles.handoffGroupBody, {borderTopColor: pal.divider}]}>
-                        {group.entries.map((entry, idx) => {
+                        {groupEntries.map((entry, idx) => {
                           const entryOpen = isHandoffEntryOpen(entry.id);
                           const hasBody = Boolean(entry.body && entry.body.trim() !== '');
                           return (
@@ -1544,6 +1561,7 @@ export function BoardSheet({
       presentationStyle="pageSheet"
       onDismiss={onDismiss}
       onRequestClose={onClose}>
+      {visible ? (
       <View
         onLayout={e => {
           const w = e.nativeEvent.layout.width;
@@ -1884,6 +1902,7 @@ export function BoardSheet({
           </View>
         </ScrollView>
       </View>
+      ) : null}
     </Modal>
   );
 }

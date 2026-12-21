@@ -2892,11 +2892,13 @@
   },
   "internal/hq/boardparse_test.go": {
     "cases": [
-      "SBP-001"
+      "SBP-001",
+      "HBNS-001"
     ],
     "selectors": [
       "TestSBP001_ParseBoardBilingualAndLiveCorrelation",
-      "TestSBP001_ParseBoardCustomFallbackAndStableHandoffIDs"
+      "TestSBP001_ParseBoardCustomFallbackAndStableHandoffIDs",
+      "TestHBNS001_ProseHandoffAndEmptyCollectionsMarshalNonNullArrays"
     ]
   },
   "internal/hq/boardsize_test.go": {
@@ -6431,7 +6433,8 @@
       "HPX-002",
       "SUH-001",
       "SUH-002",
-      "R1WM-006"
+      "R1WM-006",
+      "HBNS-003"
     ],
     "selectors": [
       "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
@@ -6449,7 +6452,8 @@
       "UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls",
       "HPX-002 Web HQ prefill uses unified structured prompts across Insights, Board, Knowledge, and Matter plus end-cursor/scroll and dialog focus handoff",
       "SUH-001 Web calibration panel preserves omissionDraft across failure re-renders, falls back to item.why, and uses canonical ZH toggle label",
-      "SUH-002 Web HQ Hub pending captures summary renders 14px SVG chevron and applyComposerPrefill reports preservedExisting"
+      "SUH-002 Web HQ Hub pending captures summary renders 14px SVG chevron and applyComposerPrefill reports preservedExisting",
+      "HBNS-003 renderBoardView renders prose-only handoff groups with entries: null and null collection fields without throwing"
     ]
   },
   "internal/server/web/hq-insights.test.cjs": {
@@ -7346,7 +7350,8 @@
   },
   "macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift": {
     "cases": [
-      "SBP-004"
+      "SBP-004",
+      "HBNS-004"
     ],
     "selectors": [
       "testSidebarIncludesSituationBoardWithLocalizedTitles",
@@ -7354,7 +7359,8 @@
       "testResourceStoreRefreshesSameSecondBoardTextAndStructuredChanges",
       "testExecutiveFleetSortingDrawersAndFiltering",
       "testOutlineIDsStayStableAcrossPrependsAndMarkdownHandlesStrikethroughAndBreaks",
-      "testStructuredBoardViewFitsCompactAndWideWidthsInBothAppearances"
+      "testStructuredBoardViewFitsCompactAndWideWidthsInBothAppearances",
+      "testHBNS004_BoardDocDecodesExplicitNullArraySlicesCleanly"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQCardReportTests.swift": {
@@ -9100,7 +9106,8 @@
     "cases": [
       "BRU-002",
       "AUD-003",
-      "SBP-003"
+      "SBP-003",
+      "HBNS-002"
     ],
     "selectors": [
       "filters sections, entries, and decisions by search query and restores prior open state on clear",
@@ -9109,7 +9116,8 @@
       "never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",
       "allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",
       "SBP-003 shows explicit loading and error states with Retry and never flashes empty",
-      "SBP-003 renders executive zones, inline decision accept/reply without Alert, live pane jump, search expansion, and Raw toggle"
+      "SBP-003 renders executive zones, inline decision accept/reply without Alert, live pane jump, search expansion, and Raw toggle",
+      "HBNS-002 normalizes null structured slices without crashing while closed in Talk to HQ or when opened"
     ]
   },
   "mobileapp/src/screens/ChatReceiptOwnerLifetime.test.tsx": {

@@ -316,4 +316,57 @@ import XCTest
             }
         }
     }
+
+    // HBNS-004
+    func testHBNS004_BoardDocDecodesExplicitNullArraySlicesCleanly() throws {
+        let nullSlicesJSON = """
+        {
+          "exists": true,
+          "updated_at": 1760000100,
+          "text": "# Board",
+          "structured": {
+            "version": 1,
+            "freshness": null,
+            "fleet": null,
+            "decisions": null,
+            "panes": [
+              {
+                "id": "p-1",
+                "pane_id": "%16",
+                "pane_ids": null,
+                "doing": "Fix crash",
+                "headline": "Working",
+                "live_present": true,
+                "category": "active"
+              }
+            ],
+            "reaped": null,
+            "untracked_panes": null,
+            "handoffs": [
+              {
+                "id": "ho-prose",
+                "date": "2026-12-20",
+                "title": "2026-12-20 Archive",
+                "entries": null,
+                "body": "Compacted older entries."
+              }
+            ],
+            "standing": null,
+            "extra_sections": null
+          }
+        }
+        """
+        let doc = try JSONDecoder().decode(BoardDoc.self, from: Data(nullSlicesJSON.utf8))
+        let structured = try XCTUnwrap(doc.structured)
+        XCTAssertEqual(structured.decisions, [])
+        XCTAssertEqual(structured.reaped, [])
+        XCTAssertEqual(structured.untrackedPanes, [])
+        XCTAssertEqual(structured.standing, [])
+        XCTAssertEqual(structured.extraSections, [])
+        XCTAssertEqual(structured.panes.count, 1)
+        XCTAssertEqual(structured.panes[0].paneIds, [])
+        XCTAssertEqual(structured.handoffs.count, 1)
+        XCTAssertEqual(structured.handoffs[0].entries, [])
+        XCTAssertEqual(structured.handoffs[0].body, "Compacted older entries.")
+    }
 }

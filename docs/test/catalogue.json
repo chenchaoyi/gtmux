@@ -48701,7 +48701,7 @@
       ]
     },
     "mobileapp/src/screens/BoardSheet.test.tsx": {
-      "sha256": "e3bc4065eeb5016dec5adefd57451470da9bf542494cb3c24c5d992241370515",
+      "sha256": "d2fb604c73242fbd1a9d449440154c68d5d5d189c62c0973e6aac1c4cce80d12",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -48848,7 +48848,7 @@
           "name": "filters sections, entries, and decisions by search query and restores prior open state on clear",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003,SBP-003"
+          "design": "BRU-002,AUD-003,SBP-003,HBNS-002"
         },
         {
           "id": "MAP-b08f96dd2b62",
@@ -48857,7 +48857,7 @@
           "name": "shows waiting-first live pane chips and expanded-row jump button that invoke onOpenPane",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003,SBP-003"
+          "design": "BRU-002,AUD-003,SBP-003,HBNS-002"
         },
         {
           "id": "MAP-a0929d9db228",
@@ -48866,7 +48866,7 @@
           "name": "toggles expand-all and collapse-all for multi-entry sections, wires RefreshControl, and exposes high-contrast previewable links",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003,SBP-003"
+          "design": "BRU-002,AUD-003,SBP-003,HBNS-002"
         },
         {
           "id": "MAP-7211e53ded92",
@@ -48875,7 +48875,7 @@
           "name": "never renders Open %N buttons for dead, supervisor, or struck-through rows when zero panes are live",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003,SBP-003"
+          "design": "BRU-002,AUD-003,SBP-003,HBNS-002"
         },
         {
           "id": "MAP-87b43653126a",
@@ -48884,7 +48884,7 @@
           "name": "allows collapsing auto-expanded sections during search without corrupting pre-search open state, and re-seeds cleanly on reopen",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003,SBP-003"
+          "design": "BRU-002,AUD-003,SBP-003,HBNS-002"
         },
         {
           "id": "MAP-0cefaabeb470",
@@ -48893,7 +48893,7 @@
           "name": "SBP-003 shows explicit loading and error states with Retry and never flashes empty",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003,SBP-003"
+          "design": "BRU-002,AUD-003,SBP-003,HBNS-002"
         },
         {
           "id": "MAP-07e60a374434",
@@ -48902,7 +48902,16 @@
           "name": "SBP-003 renders executive zones, inline decision accept/reply without Alert, live pane jump, search expansion, and Raw toggle",
           "dynamic": false,
           "layer": "L1",
-          "design": "BRU-002,AUD-003,SBP-003"
+          "design": "BRU-002,AUD-003,SBP-003,HBNS-002"
+        },
+        {
+          "id": "MAP-0f5b983dadb8",
+          "line": 868,
+          "kind": "reviewed-selector",
+          "name": "HBNS-002 normalizes null structured slices without crashing while closed in Talk to HQ or when opened",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "BRU-002,AUD-003,SBP-003,HBNS-002"
         }
       ]
     },
@@ -77467,7 +77476,7 @@
           "name": "WFP-001 renderBoardView renders markdown safely, shows updated age, and distinguishes empty board in EN and ZH",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-f3ae6ad5a85d",
@@ -77476,7 +77485,7 @@
           "name": "WFP-001 renderKnowledgeIndex and renderKnowledgeDetail support bilingual resolution, sorting, topics, pending candidates, and safe detail view",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-a70cc525b9c8",
@@ -77485,7 +77494,7 @@
           "name": "WFP-001 renderEventsView filters by severity and HQ actions and renders untrusted summaries safely",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-b0b45ac0dc2b",
@@ -77494,7 +77503,7 @@
           "name": "KBP1-004 createKnowledgeWorkspace preserves search focus, renders localized calm views, handles masked vault reveal, backlinks, inspector, and remote actions",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-6dbf819152c3",
@@ -77503,7 +77512,7 @@
           "name": "KBP2-003: Web workspace supports quick capture, candidate dismiss, 1-step promote+carry, confirm, and sync",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-6006bddb9c1e",
@@ -77512,7 +77521,7 @@
           "name": "KBP3-003: Web workspace supports CAS Markdown editing, preview, conflict preservation, vault edit gating, and revision history",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-7f3cdd5056df",
@@ -77521,7 +77530,7 @@
           "name": "KBMH-003",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-0cb697bc63c5",
@@ -77530,7 +77539,7 @@
           "name": "KBTV-002: Web workspace renders topic SVG icons, per-row pills in mixed views, hides pills on single topic, renames Standing rules, and shows explanation banner",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-9d9acd4ae5be",
@@ -77539,7 +77548,7 @@
           "name": "KBHF-002: Web workspace renders structured Takeaways + collapsed evidence, 3-card standing-rule form with optional notes, and separate product feedback",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-cdb9c8acd3eb",
@@ -77548,7 +77557,7 @@
           "name": "PHP2-005 renderProposalsTray renders non-blocking proposals separately from Needs Input, gates Always allow to reversible L1/L2, and dispatches actions cleanly",
           "dynamic": false,
           "layer": "L2",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-1255cda487c1",
@@ -77557,7 +77566,7 @@
           "name": "SBP-002 renderBoardView renders structured executive briefing with KPI strip, lifted decisions, live pane jump, search/filter, SVG chevrons, and Raw toggle",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-e182d1374478",
@@ -77566,7 +77575,7 @@
           "name": "PHP5-004 renderProposalsTray shows calm High impact badge only when harm_tier is high",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-342c03df1aac",
@@ -77575,7 +77584,7 @@
           "name": "UDC-005 unified Decisions orders Blocking before Suggestions, forwards optional dismiss reason, and renders HQ Calibration controls",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-7d06213dcd3d",
@@ -77584,7 +77593,7 @@
           "name": "HPX-002 Web HQ prefill uses unified structured prompts across Insights, Board, Knowledge, and Matter plus end-cursor/scroll and dialog focus handoff",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-d4ecfe8f9ff9",
@@ -77593,7 +77602,7 @@
           "name": "SUH-001 Web calibration panel preserves omissionDraft across failure re-renders, falls back to item.why, and uses canonical ZH toggle label",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         },
         {
           "id": "MAP-2639128266de",
@@ -77602,10 +77611,19 @@
           "name": "SUH-002 Web HQ Hub pending captures summary renders 14px SVG chevron and applyComposerPrefill reports preservedExisting",
           "dynamic": false,
           "layer": "L1",
-          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006"
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
+        },
+        {
+          "id": "MAP-672b8a3a5a12",
+          "line": 1785,
+          "kind": "reviewed-selector",
+          "name": "HBNS-003 renderBoardView renders prose-only handoff groups with entries: null and null collection fields without throwing",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFP-001,KBP1-004,KBP2-003,KBP3-003,KBMH-003,KBTV-002,KBHF-002,PHP2-005,SBP-002,PHP5-004,UDC-005,HPX-002,SUH-001,SUH-002,R1WM-006,HBNS-003"
         }
       ],
-      "sha256": "ddef42aa44fd696a1200afc03ff267d51d23000f0d7e61a6aad78dc70b3ea73c"
+      "sha256": "f75eb87e5e5f43c668a2a738dda7d1484bbe2f5ac569ceb2f094cbc6f6cce2ae"
     },
     "tests/web/web-feature-parity.test.cjs": {
       "layer": "L2",
@@ -81748,24 +81766,33 @@
       "cases": [
         {
           "id": "MAP-79c7e7f094ef",
-          "line": 8,
+          "line": 9,
           "kind": "reviewed-selector",
           "name": "TestSBP001_ParseBoardBilingualAndLiveCorrelation",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-001"
+          "design": "SBP-001,HBNS-001"
         },
         {
           "id": "MAP-fa8550527781",
-          "line": 131,
+          "line": 132,
           "kind": "reviewed-selector",
           "name": "TestSBP001_ParseBoardCustomFallbackAndStableHandoffIDs",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-001"
+          "design": "SBP-001,HBNS-001"
+        },
+        {
+          "id": "MAP-6ed7720c7e61",
+          "line": 160,
+          "kind": "reviewed-selector",
+          "name": "TestHBNS001_ProseHandoffAndEmptyCollectionsMarshalNonNullArrays",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-001,HBNS-001"
         }
       ],
-      "sha256": "4d5d7fc56b901024c535b50b3fb545b08cde7ce3e96df1986d776648b0281094"
+      "sha256": "fd227b02e9d6f1b6ab597c08d25fe9329d26b99eadcdd965802b114c3ea0680f"
     },
     "internal/server/hq_board_test.go": {
       "layer": "L1",
@@ -81794,7 +81821,7 @@
           "name": "testSidebarIncludesSituationBoardWithLocalizedTitles",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004"
+          "design": "SBP-004,HBNS-004"
         },
         {
           "id": "MAP-651c5d868f49",
@@ -81803,7 +81830,7 @@
           "name": "testBoardDocDecodesStructuredPayloadAndRemainsBackwardCompatible",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004"
+          "design": "SBP-004,HBNS-004"
         },
         {
           "id": "MAP-2c23a442230c",
@@ -81812,7 +81839,7 @@
           "name": "testResourceStoreRefreshesSameSecondBoardTextAndStructuredChanges",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004"
+          "design": "SBP-004,HBNS-004"
         },
         {
           "id": "MAP-e7127e6d3c00",
@@ -81821,7 +81848,7 @@
           "name": "testExecutiveFleetSortingDrawersAndFiltering",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004"
+          "design": "SBP-004,HBNS-004"
         },
         {
           "id": "MAP-238051b2d8c7",
@@ -81830,7 +81857,7 @@
           "name": "testOutlineIDsStayStableAcrossPrependsAndMarkdownHandlesStrikethroughAndBreaks",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004"
+          "design": "SBP-004,HBNS-004"
         },
         {
           "id": "MAP-ad65dbf24be4",
@@ -81839,10 +81866,19 @@
           "name": "testStructuredBoardViewFitsCompactAndWideWidthsInBothAppearances",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004"
+          "design": "SBP-004,HBNS-004"
+        },
+        {
+          "id": "MAP-ff794de4c09a",
+          "line": 321,
+          "kind": "reviewed-selector",
+          "name": "testHBNS004_BoardDocDecodesExplicitNullArraySlicesCleanly",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "SBP-004,HBNS-004"
         }
       ],
-      "sha256": "bc5b639db216614d1ae7d28f6ed3913e807d822fe6cd3e5055a86d01297c29d9"
+      "sha256": "e7520cab6cf25354ed037042c2b31767acea1f67241f19ad136bcddcf1b1a18d"
     },
     "internal/app/screenshot_extended_test.go": {
       "layer": "L1",

@@ -290,6 +290,19 @@ export function UsageSheet({
 
   const showScopeBar = allChoices.length >= 2 || hiddenAgents.length > 0;
 
+  if (!visible) {
+    return (
+      <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
+        visible={false}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onDismiss={onDismiss}
+        onRequestClose={onClose}
+      />
+    );
+  }
+
   return (
     <Modal
       supportedOrientations={MODAL_ORIENTATIONS}

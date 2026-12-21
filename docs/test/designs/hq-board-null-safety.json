@@ -1,0 +1,57 @@
+{
+  "id": "hq-board-null-safety",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Antigravity implementation owner, self-review before implementation",
+    "date": "2026-12-21",
+    "decision": "Verify prose-only handoff subsections never emit JSON null array slices in Go BoardJSON/ParseBoard, Mobile normalizes nullable BoardStructured slices and isolates closed BoardSheet modals from crashing Talk to HQ, and Web/macOS tolerate null BoardStructured array fields",
+    "notes": "Covers Go ParseBoard non-null JSON slice serialization (HBNS-001), Mobile client/boardModel/BoardSheet null-slice normalization and closed-modal rendering isolation (HBNS-002), Web hq-hub renderBoardView null-slice safety (HBNS-003), and macOS BoardDoc null-slice decoding safety (HBNS-004)."
+  },
+  "cases": [
+    {
+      "id": "HBNS-001",
+      "layer": "L1",
+      "description": "ParseBoard and JSON marshaling emit empty JSON arrays [] rather than null for prose-only handoff groups and empty structured collections",
+      "setup": "Situation board Markdown containing a dated ### handoff subsection with prose paragraphs and zero bullet items alongside empty decision and standing sections.",
+      "action": "Call ParseBoard and json.Marshal on the structured payload.",
+      "expected": "The prose handoff group preserves Body while Entries is a non-nil empty slice marshaled as \"entries\":[], and decisions, panes, handoffs, and standing never marshal as JSON null.",
+      "planned_files": [
+        "internal/hq/boardparse_test.go"
+      ]
+    },
+    {
+      "id": "HBNS-002",
+      "layer": "L2",
+      "description": "Mobile hqBoard client, boardModel, and BoardSheet normalize null structured array slices without crashing whether BoardSheet is closed in Talk to HQ or opened",
+      "setup": "An HQBoard payload from an unpatched server whose structured payload carries null for handoffs[].entries and top-level/nested optional arrays.",
+      "action": "Normalize via ApiClient.hqBoard / normalizeHQBoard, mount BoardSheet while closed (visible=false) as in Talk to HQ, confirm zero body evaluation or error, then open BoardSheet (visible=true) and expand the prose handoff group.",
+      "expected": "While visible=false, BoardSheet does not mount executive/raw body nodes or throw on malformed board data; when visible=true, BoardSheet renders KPI strip and prose handoff group body cleanly with zero TypeError.",
+      "planned_files": [
+        "mobileapp/src/screens/BoardSheet.test.tsx"
+      ]
+    },
+    {
+      "id": "HBNS-003",
+      "layer": "L2",
+      "description": "Web HQ Hub renderBoardView renders prose-only handoff groups with entries: null and null collection fields without throwing",
+      "setup": "Web Node VM fakeDoc harness with a structured board payload where handoffs[0].entries is null and group body holds prose.",
+      "action": "Render renderBoardView, expand the prose handoff group, and run search queries across the board.",
+      "expected": "renderBoardView renders the handoff group title and prose body cleanly without throwing TypeError during initial paint, expansion, or search.",
+      "planned_files": [
+        "internal/server/web/hq-hub.test.cjs"
+      ]
+    },
+    {
+      "id": "HBNS-004",
+      "layer": "L1",
+      "description": "macOS BoardDoc JSONDecoder decodes explicit null values for handoffs[].entries, decisions, panes, standing, and nested pane arrays as empty Swift arrays",
+      "setup": "JSON payload for BoardDoc containing explicit null values on structured collection fields and handoff group entries.",
+      "action": "Decode BoardDoc via JSONDecoder.",
+      "expected": "Decoding succeeds without DecodingError and yields empty arrays [] while preserving prose group body and scalar fields.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQBoardStructuredTests.swift"
+      ]
+    }
+  ],
+  "seal": "20fe92668f96dea89dbc6c9b0330ff79900a364756dac46ecd1f7fa639305526"
+}

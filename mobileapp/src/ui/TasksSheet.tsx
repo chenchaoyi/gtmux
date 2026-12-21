@@ -48,6 +48,18 @@ export function TasksSheet({
   const [runOpen, setRunOpen] = useState(true);
   const [doneOpen, setDoneOpen] = useState(true);
 
+  if (!visible) {
+    return (
+      <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
+        visible={false}
+        transparent
+        animationType="slide"
+        onRequestClose={onClose}
+      />
+    );
+  }
+
   const sorted = ordered(tasks);
   const running = sorted.filter(isRunning);
   const finished = sorted.filter(t => !isRunning(t));

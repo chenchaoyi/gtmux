@@ -292,7 +292,7 @@ function paneMatchesTerms(pane: BoardPaneItem, terms: string[]): boolean {
   return matchesAllTerms(
     terms,
     pane.pane_id ?? '',
-    (pane.pane_ids ?? []).join(' '),
+    (Array.isArray(pane.pane_ids) ? pane.pane_ids : []).join(' '),
     pane.loc ?? '',
     pane.doing ?? '',
     pane.headline ?? '',
@@ -359,12 +359,13 @@ export function filterStructuredBoard(
 
   if (includeHandoffs) {
     for (const group of structured.handoffs ?? []) {
+      const safeEntries = Array.isArray(group.entries) ? group.entries : [];
       if (!searching) {
-        handoffs.push(group);
+        handoffs.push(group.entries === safeEntries ? group : {...group, entries: safeEntries});
         continue;
       }
       const groupHit = matchesAllTerms(terms, group.title ?? '', group.date ?? '', group.body ?? '');
-      const matchedEntries = (group.entries ?? []).filter(entry =>
+      const matchedEntries = safeEntries.filter(entry =>
         matchesAllTerms(
           terms,
           group.title ?? '',
@@ -372,11 +373,11 @@ export function filterStructuredBoard(
           entry.time ?? '',
           entry.headline ?? '',
           entry.body ?? '',
-          (entry.panes ?? []).join(' '),
+          (Array.isArray(entry.panes) ? entry.panes : []).join(' '),
         ),
       );
       if (groupHit || matchedEntries.length > 0) {
-        const keptEntries = matchedEntries.length > 0 ? matchedEntries : group.entries ?? [];
+        const keptEntries = matchedEntries.length > 0 ? matchedEntries : safeEntries;
         handoffs.push({...group, entries: keptEntries});
         autoExpandHandoffGroupIds.add(group.id);
         for (const entry of matchedEntries) {

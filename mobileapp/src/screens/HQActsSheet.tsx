@@ -73,8 +73,19 @@ export function HQActsSheet({
   const insets = useSafeAreaInsets();
   const regular = layout === 'regular';
   // The same 24-hour tally the header row shows, so the row and the sheet agree.
-  const day = useMemo(() => tally(acts, now, DAY), [acts, now]);
-  const days = useMemo(() => groupByDay(acts, now), [acts, now]);
+  const day = useMemo(() => (visible ? tally(acts, now, DAY) : []), [visible, acts, now]);
+  const days = useMemo(() => (visible ? groupByDay(acts, now) : []), [visible, acts, now]);
+  if (!visible) {
+    return (
+      <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
+        visible={false}
+        transparent
+        animationType="slide"
+        onRequestClose={onClose}
+      />
+    );
+  }
   return (
     <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <TouchableOpacity style={[styles.backdrop, regular && styles.backdropRegular]} activeOpacity={1} accessible={false} onPress={onClose}>

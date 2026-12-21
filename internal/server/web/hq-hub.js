@@ -1364,10 +1364,14 @@
       if (state.filter === 'all' || state.filter === 'handoffs') {
         var visibleGroups = [];
         handoffs.forEach(function (g) {
-          var entries = (g.entries || []).filter(function (e) {
-            return boardMatchesQuery(terms, [g.title, e.time, e.headline, e.body, (e.panes || []).join(' ')].join(' '));
+          if (!g) return;
+          var rawEntries = Array.isArray(g.entries) ? g.entries : [];
+          var entries = rawEntries.filter(function (e) {
+            if (!e) return false;
+            var ePanes = Array.isArray(e.panes) ? e.panes : [];
+            return boardMatchesQuery(terms, [g.title, e.time, e.headline, e.body, ePanes.join(' ')].join(' '));
           });
-          if (entries.length > 0 || (g.body && boardMatchesQuery(terms, g.title + ' ' + g.body))) {
+          if (entries.length > 0 || (g.body && boardMatchesQuery(terms, (g.title || '') + ' ' + g.body))) {
             visibleGroups.push({ group: g, entries: entries });
           }
         });
