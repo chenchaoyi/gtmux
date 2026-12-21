@@ -1781,3 +1781,52 @@ test('SUH-002 Web HQ Hub pending captures summary renders 14px SVG chevron and a
   );
   assert.equal(ta.value, 'First draft');
 });
+
+test('HBNS-003 renderBoardView renders prose-only handoff groups with entries: null and null collection fields without throwing', () => {
+  const doc = fakeDoc();
+  const now = 2_000_000;
+  const payload = {
+    exists: true,
+    updated_at: now - 30,
+    text: '# Board\n\n### 2026-12-20 Archive\nOlder notes archived.',
+    structured: {
+      version: 1,
+      freshness: { updated_at: now - 30, age_sec: 30, stale: false, bytes: 320, lines: 8, oversize: false },
+      fleet: { total_live: 1, waiting: 0, working: 1, errored: 0, idle: 0, shell: 0, tracked_panes: 1, decisions: 0 },
+      decisions: null,
+      panes: null,
+      reaped: null,
+      untracked_panes: null,
+      handoffs: [
+        {
+          id: 'ho-prose',
+          date: '2026-12-20',
+          title: '2026-12-20 — Archive summary',
+          entries: null,
+          body: 'Older milestones compacted into archive.',
+        },
+      ],
+      standing: null,
+      extra_sections: null,
+    },
+  };
+
+  const view = hqHub.renderBoardView(doc, payload, {
+    zh: false,
+    nowSec: now,
+    renderMarkdown: src => {
+      const d = doc.createElement('div');
+      d.textContent = src;
+      return d;
+    },
+  });
+  const text = allText(view);
+  assert.match(text, /2026-12-20 — Archive summary/);
+  assert.match(text, /Older milestones compacted into archive\./);
+
+  const search = collect(view).find(n => n.attrs['data-testid'] === 'hq-board-search');
+  assert.ok(search);
+  search.value = 'compacted';
+  search.oninput({ target: search });
+  assert.match(allText(view), /Older milestones compacted into archive\./);
+});

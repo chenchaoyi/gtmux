@@ -1051,6 +1051,17 @@ export function KnowledgeSheet({visible, index, nowSecs, pal, zh, onClose, onRef
     }
     onClose();
   }, [activePending, captureOpen, showBack, isCalibration, goBack, onClose]);
+  if (!visible) {
+    return (
+      <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
+        visible={false}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={handleRequestClose}
+      />
+    );
+  }
   const sheetBody = (
       <View
         testID="knowledge-root"

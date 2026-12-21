@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4631 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4635 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3171 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
@@ -483,6 +483,10 @@
 | HQ-AD-004 | Matching dsh.HomeID resolves a valid hqworkspace.Conversation even before a resume record exists; foreign home IDs are rejected. |
 | CAS-008 | HQ passes associationFailed=true and keeps the already loaded reply after failure; its visible Retry handler performs another read and clears associationFailed on success. Existing HQScreen.poll.test.tsx/UR-001 source, selectors and catalogue metadata remain byte-for-byte the base versions. No arbitrary old delivery is replayed and no real session input occurs. |
 | HQBC-001 | Exact language-specific titles are lifted. The original number, short first-line quote and group are retained. An explicit recommendation is recognized. Removal leaves the other item and its number intact. An empty decision section produces no actionable item. |
+| HBNS-001 | The prose handoff group preserves Body while Entries is a non-nil empty slice marshaled as "entries":[], and decisions, panes, handoffs, and standing never marshal as JSON null. |
+| HBNS-002 | While visible=false, BoardSheet does not mount executive/raw body nodes or throw on malformed board data; when visible=true, BoardSheet renders KPI strip and prose handoff group body cleanly with zero TypeError. |
+| HBNS-003 | renderBoardView renders the handoff group title and prose body cleanly without throwing TypeError during initial paint, expansion, or search. |
+| HBNS-004 | Decoding succeeds without DecodingError and yields empty arrays [] while preserving prose group body and scalar fields. |
 | MC-HQ-CHOICE | Choosing a current HQ option immediately prepares and focuses the same-matter draft without IPC or auto-send; edited text is preserved and stale questions have explicit feedback. |
 | MC-HQ-WINDOW | The complete native HQ window keeps a long question header, original conversation and composer inside narrow/wide viewports; AX choice activation updates the real NSTextView and focus, independent of read timeout. |
 | MC-HQ-READ | Stored matter/overview reads do not perform roster or historical discovery. Slow or failed optional source enrichment cannot block selection/preparing replies or replace newer matters/drafts. Legacy CLI fallback is bounded to explicit unsupported flags. |

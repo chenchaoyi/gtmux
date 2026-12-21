@@ -1579,6 +1579,19 @@ export function InsightsSheet({
     [onDiscussWithHQ, activeReview, zh],
   );
 
+  if (!visible) {
+    return (
+      <Modal
+        supportedOrientations={MODAL_ORIENTATIONS}
+        visible={false}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onDismiss={onDismiss}
+        onRequestClose={onClose}
+      />
+    );
+  }
+
   const summary = effectiveReport?.summary;
   const isEmpty =
     !!effectiveReport &&

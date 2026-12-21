@@ -1,7 +1,7 @@
 import React from 'react';
 import {Alert, RefreshControl, Text, StyleSheet} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
-import {BoardStructured, HQBoard} from '../api/client';
+import {BoardStructured, HQBoard, normalizeHQBoard} from '../api/client';
 import {Agent} from '../api/types';
 import {BoardSheet, boardMdColors, boardSemanticTones} from './BoardSheet';
 import {parseBoardSections} from './boardSections';
@@ -863,5 +863,126 @@ describe('SBP-003 executive Situation Board', () => {
     expect(tree.root.findAllByProps({testID: 'hq-board-executive'}).length).toBeGreaterThan(0);
 
     alertSpy.mockRestore();
+  });
+
+  test('HBNS-002 normalizes null structured slices without crashing while closed in Talk to HQ or when opened', () => {
+    const rawUnpatchedServerPayload = {
+      exists: true,
+      updated_at: 1760000100,
+      text: '# Situation Board\n\n## ② Handoff log\n\n### 2026-12-20 Archive note\nCompacted older shifts.\n',
+      structured: {
+        version: 1,
+        freshness: {
+          updated_at: 1760000100,
+          age_sec: 30,
+          stale: false,
+          bytes: 400,
+          lines: 12,
+          oversize: false,
+        },
+        fleet: {
+          total_live: 2,
+          waiting: 0,
+          working: 1,
+          errored: 0,
+          idle: 1,
+          shell: 0,
+          tracked_panes: 1,
+          decisions: 0,
+          open_proposals: 0,
+          active_matters: 0,
+          drift_untracked: 0,
+          drift_gone: 0,
+        },
+        decisions: null,
+        panes: [
+          {
+            id: 'p-1',
+            pane_id: '%16',
+            pane_ids: null,
+            loc: 'gtmux:0.0',
+            doing: 'Fix HQ crash',
+            headline: 'Working',
+            live_present: true,
+            live_status: 'working',
+            category: 'active',
+          },
+        ],
+        reaped: null,
+        untracked_panes: null,
+        handoffs: [
+          {
+            id: 'hg-latest',
+            date: '2026-12-21',
+            title: '2026-12-21 Today',
+            entries: [
+              {
+                id: 'he-live',
+                time: '19:45',
+                headline: 'Investigated Talk to HQ crash',
+                body: 'Found prose handoff entries: null.',
+                panes: null,
+              },
+            ],
+          },
+          {
+            id: 'hg-prose',
+            date: '2026-12-20',
+            title: '2026-12-20 Archive note',
+            entries: null,
+            body: 'Compacted older shifts into archive.',
+          },
+        ],
+        standing: null,
+        extra_sections: null,
+      },
+    };
+
+    // 1. ApiClient normalizer coerces every null collection to a safe array.
+    const normalized = normalizeHQBoard(rawUnpatchedServerPayload);
+    expect(normalized.structured?.decisions).toEqual([]);
+    expect(normalized.structured?.standing).toEqual([]);
+    expect(normalized.structured?.handoffs[1].entries).toEqual([]);
+    expect(normalized.structured?.panes[0].pane_ids).toBeUndefined();
+
+    // 2. Even if raw unnormalized JSON reaches BoardSheet while closed (visible=false, as in Talk to HQ),
+    // BoardSheet defers body evaluation completely and never throws.
+    let tree!: Tree;
+    act(() => {
+      tree = renderer.create(
+        <BoardSheet
+          visible={false}
+          board={rawUnpatchedServerPayload as unknown as HQBoard}
+          sections={[]}
+          age="updated just now"
+          pal={paletteFor('dark')}
+          zh={false}
+          onClose={() => {}}
+        />,
+      );
+    });
+    expect(tree.root.findAllByProps({testID: 'hq-board-executive'})).toHaveLength(0);
+    expect(nodeCount(tree)).toBe(0);
+
+    // 3. Opening BoardSheet (visible=true) with the raw null-bearing payload renders cleanly and expands prose handoff group.
+    act(() => {
+      tree.update(
+        <BoardSheet
+          visible
+          board={rawUnpatchedServerPayload as unknown as HQBoard}
+          sections={[]}
+          age="updated just now"
+          pal={paletteFor('dark')}
+          zh={false}
+          onClose={() => {}}
+        />,
+      );
+    });
+    expect(tree.root.findAllByProps({testID: 'hq-board-executive'}).length).toBeGreaterThan(0);
+    expect(strings(tree)).toContain('Investigated Talk to HQ crash');
+    expect(strings(tree)).toContain('2026-12-20 Archive note');
+    press(tree, 'hq-board-handoff-group-hg-prose');
+    expect(strings(tree)).toContain('Compacted older shifts into archive.');
+    act(() => tree.unmount());
   });
 });

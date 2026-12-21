@@ -328,6 +328,7 @@ func ParseBoard(text string, updatedAt, now int64, live *BoardLiveContext) *Boar
 	// Split Markdown into fence-aware sections.
 	sections := splitBoardSections(lines)
 	trackedIDs := map[string]bool{}
+	seenIDs := map[string]int{}
 	inHandoff := false
 
 	for _, sec := range sections {
@@ -341,17 +342,23 @@ func ParseBoard(text string, updatedAt, now int64, live *BoardLiveContext) *Boar
 
 		switch {
 		case isAskSectionHeading(titleTrim):
-			out.Decisions = append(out.Decisions, parseBoardDecisions(sec.lines)...)
+			for _, dec := range parseBoardDecisions(sec.lines) {
+				dec.ID = uniqueBoardID(seenIDs, dec.ID)
+				out.Decisions = append(out.Decisions, dec)
+			}
 		case isReapedHeading(titleTrim):
 			rows := parseBoardPaneRows(sec.lines, true, liveByID)
 			out.Reaped = append(out.Reaped, rows...)
 		case isStandingHeading(titleTrim):
 			items := parseBoardStanding(sec.lines)
 			if len(items) > 0 {
-				out.Standing = append(out.Standing, items...)
+				for _, it := range items {
+					it.ID = uniqueBoardID(seenIDs, it.ID)
+					out.Standing = append(out.Standing, it)
+				}
 			} else if body := strings.TrimSpace(strings.Join(sec.lines, "\n")); body != "" {
 				out.ExtraSections = append(out.ExtraSections, BoardExtraSection{
-					ID:    "sec-" + shortBoardHash(titleTrim),
+					ID:    uniqueBoardID(seenIDs, "sec-"+shortBoardHash(titleTrim)),
 					Level: sec.level,
 					Title: titleTrim,
 					Body:  body,
@@ -371,7 +378,7 @@ func ParseBoard(text string, updatedAt, now int64, live *BoardLiveContext) *Boar
 			}
 			if rem := strings.TrimSpace(remaining); rem != "" && !isSeedPlaceholderOnly(rem) {
 				out.ExtraSections = append(out.ExtraSections, BoardExtraSection{
-					ID:    "sec-" + shortBoardHash(titleTrim+":notes"),
+					ID:    uniqueBoardID(seenIDs, "sec-"+shortBoardHash(titleTrim+":notes")),
 					Level: 3,
 					Title: titleTrim,
 					Body:  rem,
@@ -380,6 +387,7 @@ func ParseBoard(text string, updatedAt, now int64, live *BoardLiveContext) *Boar
 		case inHandoff && sec.level == 3:
 			grp := parseHandoffGroup(titleTrim, sec.lines)
 			if len(grp.Entries) > 0 || grp.Body != "" {
+				grp.ID = uniqueBoardID(seenIDs, grp.ID)
 				out.Handoffs = append(out.Handoffs, grp)
 			}
 		case inHandoff && sec.level == 2:
@@ -388,13 +396,13 @@ func ParseBoard(text string, updatedAt, now int64, live *BoardLiveContext) *Boar
 				entries := parseHandoffBullets(sec.lines, "ho-top")
 				if len(entries) > 0 {
 					out.Handoffs = append(out.Handoffs, BoardHandoffGroup{
-						ID:      "ho-" + shortBoardHash(titleTrim),
+						ID:      uniqueBoardID(seenIDs, "ho-"+shortBoardHash(titleTrim)),
 						Title:   titleTrim,
 						Entries: entries,
 					})
 				} else {
 					out.ExtraSections = append(out.ExtraSections, BoardExtraSection{
-						ID:    "sec-" + shortBoardHash(titleTrim),
+						ID:    uniqueBoardID(seenIDs, "sec-"+shortBoardHash(titleTrim)),
 						Level: sec.level,
 						Title: titleTrim,
 						Body:  body,
@@ -417,7 +425,7 @@ func ParseBoard(text string, updatedAt, now int64, live *BoardLiveContext) *Boar
 				}
 				if rem := strings.TrimSpace(remaining); rem != "" && !isSeedPlaceholderOnly(rem) {
 					out.ExtraSections = append(out.ExtraSections, BoardExtraSection{
-						ID:    "sec-" + shortBoardHash(titleTrim),
+						ID:    uniqueBoardID(seenIDs, "sec-"+shortBoardHash(titleTrim)),
 						Level: sec.level,
 						Title: titleTrim,
 						Body:  rem,
@@ -425,7 +433,7 @@ func ParseBoard(text string, updatedAt, now int64, live *BoardLiveContext) *Boar
 				}
 			} else if body := strings.TrimSpace(strings.Join(sec.lines, "\n")); body != "" && !isSeedPlaceholderOnly(body) {
 				out.ExtraSections = append(out.ExtraSections, BoardExtraSection{
-					ID:    "sec-" + shortBoardHash(titleTrim),
+					ID:    uniqueBoardID(seenIDs, "sec-"+shortBoardHash(titleTrim)),
 					Level: sec.level,
 					Title: titleTrim,
 					Body:  body,
@@ -573,7 +581,7 @@ func isSeedPlaceholderOnly(s string) bool {
 }
 
 func parseBoardDecisions(lines []string) []BoardDecision {
-	var out []BoardDecision
+	out := []BoardDecision{}
 	curGroup := ""
 	var cur *BoardDecision
 	flush := func() {
@@ -656,7 +664,7 @@ func parseBoardPaneSection(lines []string, liveByID map[string]BoardLivePane) ([
 }
 
 func parseBoardPaneRows(lines []string, forceReaped bool, liveByID map[string]BoardLivePane) []BoardPaneItem {
-	var items []BoardPaneItem
+	items := []BoardPaneItem{}
 	for i := 0; i < len(lines); i++ {
 		if i+1 < len(lines) && looksLikeTableHeader(lines[i], lines[i+1]) {
 			header := splitTableRow(lines[i])
@@ -886,6 +894,9 @@ func parseHandoffGroup(title string, lines []string) BoardHandoffGroup {
 	}
 	id := "ho-" + shortBoardHash(title)
 	entries := parseHandoffBullets(lines, id)
+	if entries == nil {
+		entries = []BoardHandoffEntry{}
+	}
 	body := ""
 	if len(entries) == 0 {
 		body = strings.TrimSpace(strings.Join(lines, "\n"))
@@ -900,7 +911,8 @@ func parseHandoffGroup(title string, lines []string) BoardHandoffGroup {
 }
 
 func parseHandoffBullets(lines []string, groupID string) []BoardHandoffEntry {
-	var out []BoardHandoffEntry
+	out := []BoardHandoffEntry{}
+	seen := map[string]int{}
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		if !strings.HasPrefix(trimmed, "- ") && !strings.HasPrefix(trimmed, "* ") {
@@ -935,7 +947,7 @@ func parseHandoffBullets(lines []string, groupID string) []BoardHandoffEntry {
 		}
 		panes := dedupStrings(boardPaneIDRe.FindAllString(raw, -1))
 		out = append(out, BoardHandoffEntry{
-			ID:       "he-" + shortBoardHash(groupID+"|"+ts+"|"+headline),
+			ID:       uniqueBoardID(seen, "he-"+shortBoardHash(groupID+"|"+ts+"|"+headline)),
 			Time:     ts,
 			Headline: headline,
 			Body:     body,
@@ -946,7 +958,7 @@ func parseHandoffBullets(lines []string, groupID string) []BoardHandoffEntry {
 }
 
 func parseBoardStanding(lines []string) []BoardStandingItem {
-	var out []BoardStandingItem
+	out := []BoardStandingItem{}
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
 		if !strings.HasPrefix(trimmed, "- ") && !strings.HasPrefix(trimmed, "* ") {
@@ -998,6 +1010,14 @@ func dedupStrings(in []string) []string {
 func shortBoardHash(s string) string {
 	sum := sha1.Sum([]byte(s))
 	return hex.EncodeToString(sum[:])[:10]
+}
+
+func uniqueBoardID(seen map[string]int, base string) string {
+	seen[base]++
+	if seen[base] == 1 {
+		return base
+	}
+	return fmt.Sprintf("%s-%d", base, seen[base])
 }
 
 func clipBoardRunes(s string, max int) string {

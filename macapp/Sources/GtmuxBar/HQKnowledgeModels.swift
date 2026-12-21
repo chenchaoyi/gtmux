@@ -335,8 +335,8 @@ struct BoardStructured: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
-        freshness = try c.decode(BoardFreshness.self, forKey: .freshness)
-        fleet = try c.decode(BoardFleetSummary.self, forKey: .fleet)
+        freshness = try c.decodeIfPresent(BoardFreshness.self, forKey: .freshness) ?? BoardFreshness()
+        fleet = try c.decodeIfPresent(BoardFleetSummary.self, forKey: .fleet) ?? BoardFleetSummary()
         decisions = try c.decodeIfPresent([BoardDecision].self, forKey: .decisions) ?? []
         panes = try c.decodeIfPresent([BoardPaneItem].self, forKey: .panes) ?? []
         reaped = try c.decodeIfPresent([BoardPaneItem].self, forKey: .reaped) ?? []
