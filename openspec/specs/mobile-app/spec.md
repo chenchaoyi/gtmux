@@ -3346,6 +3346,10 @@ The mobile, iPad, and Web session composers SHALL provide a Commands and Skills 
 ### Requirement: Mobile Situation Board presents a live-correlated executive briefing without empty-state flashes
 The Mobile Situation Board (`BoardSheet`) SHALL preserve preloaded board data with explicit loading, error, and Retry states, render the structured executive briefing (KPI strip, freshness indicator, WCAG-AA lifted Decisions with inline accept/reply actions, priority-grouped live pane cards, chronological handoff timeline, standing context, and Raw toggle), and filter/auto-expand matching pane cards and handoff entries during search.
 
+#### Scenario: Closed Situation Board isolates background board polls and normalizes nullable structured arrays
+- **WHEN** `Talk to HQ` preloads `GET /api/hq/board` while `BoardSheet` is closed (`visible === false`), including payloads from older servers where `structured` array fields or `handoffs[].entries` are `null`
+- **THEN** `BoardSheet` defers body tree rendering while closed without crashing `HQScreen`, and opening `BoardSheet` normalizes nullable array fields to `[]` and renders prose handoff subsections cleanly
+
 #### Scenario: Opening Situation Board from HQ Overview never flashes empty and supports inline decision actions
 - **WHEN** the user taps the Situation Board card from HQ Overview on iPhone, iPad, or Android
 - **THEN** `BoardSheet` immediately renders the preloaded board (or an explicit loading indicator if uncached, or an error banner with Retry on fetch failure) instead of flashing `"No situation board notes yet"`
