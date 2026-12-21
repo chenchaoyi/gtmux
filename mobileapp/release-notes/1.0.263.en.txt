@@ -1,0 +1,3 @@
+- Fixed a crash after entering Talk to HQ when the Situation Board contained prose-only handoff notes, hardened nullable board handling, and skipped background rendering for closed HQ sheets.
+- Cleaner slash command execution in Chat: completed one-shot command receipts automatically clear after 8 seconds (paused while expanded) or on newer conversation turns with a manual close button, interactive Live view opens only for terminal pickers, and typing catalog `/commands` directly in Chat routes through structured command execution with confirmation on destructive commands.
+- Faster pairing & UI polish: paste full pairing or guest URLs directly into manual code inputs, improved Light-theme contrast, and spoken unread-marker status for VoiceOver on session rows.

@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.263',
+    en: [
+      '- Fixed a crash after entering Talk to HQ when the Situation Board contained prose-only handoff notes, hardened nullable board handling, and skipped background rendering for closed HQ sheets.',
+      '- Cleaner slash command execution in Chat: completed one-shot command receipts automatically clear after 8 seconds (paused while expanded) or on newer conversation turns with a manual close button, interactive Live view opens only for terminal pickers, and typing catalog `/commands` directly in Chat routes through structured command execution with confirmation on destructive commands.',
+      '- Faster pairing & UI polish: paste full pairing or guest URLs directly into manual code inputs, improved Light-theme contrast, and spoken unread-marker status for VoiceOver on session rows.',
+    ],
+    zh: [
+      '- 修复进入「Talk to HQ」后因态势板纯正文交接子节触发的崩溃问题，补齐态势板空数组兜底，并跳过后台未打开弹窗的渲染计算。',
+      '- 更清爽的对话斜杠命令回执：一次性命令执行完成后回执会在 8 秒后或新对话轮次到达时自动收起（展开查看时暂停计时，并支持手动关闭），仅交互式选择器才自动拉起实时终端视图；在聊天框直接输入目录中的 `/命令` 即可走结构化命令执行并对危险命令弹出确认。',
+      '- 配对与界面体验优化：手动配对码输入框支持直接粘贴完整配对或访客链接，优化浅色主题对比度，并为旁白补齐会话未读状态朗读。',
+    ],
+  },
+  {
     version: '1.0.262',
     en: [
       '- Cleaner session grouping with inline unread markers: removed the separate "Needs review" section so sessions stay inside Waiting, Errored, Working, and Idle—unread completed sessions float to the top of Idle with their inline dot or manual bookmark badge, and the Idle header offers one-tap Clear all whenever unread items exist.',
