@@ -1,0 +1,24 @@
+{
+  "id": "codex-inline-warning-status",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, self-review before implementation",
+    "date": "2026-12-23",
+    "decision": "Handle the inline status observed in the release candidate.",
+    "notes": "Only recognized shortcut and F2 combinations should be dropped. Keep user input, output warnings and menus protected."
+  },
+  "cases": [
+    {
+      "id": "CIWS-001",
+      "layer": "L1",
+      "description": "Read a Codex idle composer when shortcuts and a warning counter share the status row",
+      "setup": "Synthetic plain and ANSI frames matching Codex 0.179 with shortcut hints, spacing, model and warning counts",
+      "action": "Extract idle and typed drafts and check ambiguous status text",
+      "expected": "Known status does not block an empty draft. Preserve edits, real warnings and menu safeguards.",
+      "planned_files": [
+        "internal/dispatch/codex_inline_status_test.go"
+      ]
+    }
+  ],
+  "seal": "0e4ff53c23170048ee6edb6cd6f4aec8e4e4ce1dc4aa3baa6f23847a8dbe4082"
+}
