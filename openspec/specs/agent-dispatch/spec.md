@@ -121,7 +121,9 @@ a short grace). The fallback SHALL be hardened: it SHALL capture the full screen
 scrollback margin (never a tail sample), locate the input region STRUCTURALLY (by its
 separator/box line, so "❯ text" is unambiguously draft vs submitted; a box with a prompt
 line below it is a box the transcript shows, not the input region, and the split falls
-back to the last prompt), find evidence by
+back to the last prompt), treat a final Codex `⚠ N warnings · f2 to view` counter
+below the `›` composer as footer chrome (including singular `warning`) while keeping
+actual warning output and choice prompts distinct, find evidence by
 PATTERN SEARCH rather than a fixed line offset — tolerant of a wrap the pane inserted into
 a long line (the head is also matched with all whitespace removed, in the history as in the
 draft) — and require TWO consecutive consistent

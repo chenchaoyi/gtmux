@@ -924,6 +924,7 @@ LEG-5cad8d388db0,L1,Go core / CLI / server,internal/dispatch/attention_test.go,1
 LEG-11940cef4f3f,L1,Go core / CLI / server,internal/dispatch/attention_test.go,39,Test,TestSetDispositionRecordsHow,False,legacy-not-retrospectively-reviewed
 LEG-8a5e700e01f4,L1,Go core / CLI / server,internal/dispatch/attention_test.go,60,Test,TestRetiredFieldsStillLoad,False,legacy-not-retrospectively-reviewed
 LEG-97d02ab9a98a,L1,Go core / CLI / server,internal/dispatch/awaited_test.go,5,Test,TestAwaitedRegistry_RoundTrip,False,legacy-not-retrospectively-reviewed
+MAP-97894cffe05c,L1,go:internal,internal/dispatch/codex_warning_footer_test.go,5,reviewed-selector,TestHWCP003CodexWarningFooter,False,HWCP-003
 MAP-d4960d0338b1,L1,go:internal,internal/dispatch/core_hardening_test.go,7,reviewed-selector,TestCQH005TasksByPaneMatchesTaskForPaneAcrossEpochs,False,CQH-005
 LEG-d4467a84dcbd,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,153,Test,TestDeliver_HookHappyPath_NoScreenNeeded,False,legacy-not-retrospectively-reviewed
 LEG-c70bbf458175,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,171,Test,TestDeliver_Fragment_ClearedThenRePastedOnce,False,legacy-not-retrospectively-reviewed
@@ -1781,6 +1782,8 @@ LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,su
 MAP-86df01d5b655,L1,go:internal,internal/hqnudge/perf_guard_test.go,8,reviewed-selector,TestPerfGuardObserveWakeEvidenceThrottlesEmptyPrune,False,SPR-006
 MAP-f3b3ea5388b6,L1,go:internal,internal/hqnudge/stale_collapse_test.go,18,reviewed-selector,TestCollapseStaleOnStartAuditsAndPreservesProtected,False,"HCA-004,C2HQ-008"
 MAP-385d256c3e24,L1,reviewed implementation,internal/hqnudge/storage_layout_test.go,12,reviewed-selector,TestGSS012StorageLayoutKeepsNativeWakeEvidence,False,GSS-012
+MAP-3659e3a28081,L1,go:internal,internal/hqnudge/wake_composer_test.go,9,reviewed-selector,TestHWCP001AmbiguousWakeEvidence,False,"HWCP-001,HWCP-002"
+MAP-fc2612dddcbf,L1,go:internal,internal/hqnudge/wake_composer_test.go,23,reviewed-selector,TestHWCP002CodexWakeRecovery,False,"HWCP-001,HWCP-002"
 MAP-668432a74697,L1,go:internal,internal/hqnudge/wake_identity_test.go,5,reviewed-selector,TestWakeAgentMatchesAndReceiptResolution,False,CSW-001
 MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,17,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
 MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,69,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"

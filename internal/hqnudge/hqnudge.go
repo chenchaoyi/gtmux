@@ -996,8 +996,11 @@ func ackConfirmed(x io, pane, id string, since int64) bool {
 	if receiptConfirmed(x, pane, id, since) {
 		return true
 	}
-	history, draft, _ := dispatch.SplitInputRegion(x.captureFull(pane))
-	return dispatch.ContainsHead(history, id) && !dispatch.ContainsHead(draft, id)
+	// Without a recognized input boundary the splitter returns the whole
+	// frame as history, including any unsubmitted paste. Keep the attempt
+	// available for a later receipt or exact-draft repair in that case.
+	history, draft, structured := dispatch.SplitInputRegion(x.captureFull(pane))
+	return structured && dispatch.ContainsHead(history, id) && !dispatch.ContainsHead(draft, id)
 }
 
 func readFailCount() int {

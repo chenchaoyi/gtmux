@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1903 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1905 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4635 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4638 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3171 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
@@ -684,6 +684,9 @@
 | HWA-008 | A receiver/start observation does not confirm durable handoff. Changed successor is reported independently, one reset at most, stale retry is inert. |
 | HWA-001 | Both original inodes, bytes, pins and journal records remain. The independent wake submits exactly once without paste or replay. Unreadable or unidentifiable intent still prevents all admission. |
 | HWA-002 | An unclaimed merge keeps its due time and identity. A new generation has a distinct name even at identical due time. It cannot overwrite an existing sending or parked entry. A provably refused obsolete generation yields to a newer pending one while uncertain records remain frozen. Neither operation pastes into the pane. |
+| HWCP-001 | Ambiguous or draft-only evidence cannot close the batch. Confirmed receipt and structured submitted history can. |
+| HWCP-002 | An intact stable wake is submitted once without repaste. Changed or ambiguous drafts are never submitted. |
+| HWCP-003 | Recognize the Codex draft without treating historical prompts above real warning output as live input. |
 | HWA-012 | Acceptance alone neither starts nor confirms delivery. An exact prompt in the acknowledged newly-started turn records both independent observations once. An unrelated turn, an unproven prompt, and authorizing an automatic replay remain excluded. The health view lists a live acknowledgement after its grace period and clears that missing-proof issue after the exact receipt settles. |
 | HWA-013 | An old or unrelated turn cannot establish wake delivery or new start. The exact matching composite yields timestamps without waiving a pending workspace obligation. |
 | HWA-017 | Original old-target evidence remains and is never submitted. Independent work proceeds exactly once, with no Paste or Enter. |

@@ -2327,6 +2327,14 @@
       "TestSSW002_NarrowCroppedAndWrappedAgyModePlaceholders"
     ]
   },
+  "internal/dispatch/codex_warning_footer_test.go": {
+    "cases": [
+      "HWCP-003"
+    ],
+    "selectors": [
+      "TestHWCP003CodexWarningFooter"
+    ]
+  },
   "internal/dispatch/core_hardening_test.go": {
     "cases": [
       "CQH-005"
@@ -3946,6 +3954,16 @@
     ],
     "selectors": [
       "TestHWW003RealWakePromptGetsExactIndependentAudit"
+    ]
+  },
+  "internal/hqnudge/wake_composer_test.go": {
+    "cases": [
+      "HWCP-001",
+      "HWCP-002"
+    ],
+    "selectors": [
+      "TestHWCP001AmbiguousWakeEvidence",
+      "TestHWCP002CodexWakeRecovery"
     ]
   },
   "internal/hqnudge/wake_evidence_review_test.go": {

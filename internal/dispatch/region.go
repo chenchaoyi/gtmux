@@ -7,6 +7,7 @@
 package dispatch
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -187,11 +188,25 @@ func splitByPrompt(lines []string) (history, draft string, structured bool) {
 	// the last prompt line on screen is the ALREADY-SUBMITTED previous turn, with agent
 	// output, errors, or the replacement prompt sitting below the blank separator. Never
 	// mistake that historical prompt for an unsubmitted draft.
-	if looksLikePostPromptTurnOutput(lines[end:]) {
+	tail := lines[end:]
+	// Codex adds this right-aligned counter when typing hides its shortcut
+	// hints. Only the final status row is chrome. Real warnings and menus
+	// above it must still disqualify a historical prompt.
+	if strings.HasPrefix(strings.TrimSpace(lines[mark]), "›") {
+		for len(tail) > 0 && strings.TrimSpace(tail[len(tail)-1]) == "" {
+			tail = tail[:len(tail)-1]
+		}
+		if len(tail) > 0 && codexWarningCounter.MatchString(strings.TrimSpace(tail[len(tail)-1])) {
+			tail = tail[:len(tail)-1]
+		}
+	}
+	if looksLikePostPromptTurnOutput(tail) {
 		return strings.Join(lines, "\n"), "", false
 	}
 	return strings.Join(lines[:mark], "\n"), stripBoxChrome(lines[mark:end]), true
 }
+
+var codexWarningCounter = regexp.MustCompile(`^⚠ [0-9]+ warnings? · [fF]2 to view$`)
 
 func looksLikePostPromptTurnOutput(tail []string) bool {
 	if len(tail) == 0 {

@@ -1,5 +1,16 @@
 # Troubleshooting & footguns (living checklist)
 
+## Codex HQ wake stays in the composer despite a delivery audit (2026-12-23)
+
+Compare the same batch ID across paste, Enter, delivery and the HQ pane's
+`UserPromptSubmit` timestamps. A missing Enter and an early delivery record
+can mean the screen parser mistook a draft for history. Inspect the full
+terminal width, including the far right of the last row. Codex may replace
+shortcut hints with a warning count while a draft is present. The F2 counter
+is footer text, whereas a real warning below an old prompt can be turn output.
+An unreadable boundary cannot prove delivery. Preserve the attempt and allow
+Enter-only recovery only on the original target with an exact stable draft.
+
 ## Signal-cleanup fixture reports leftover files with no error (2026-10-20)
 
 CI can report `TestMemoryDiagnosticsSignalCleanup: signal left diagnostic listener files: <nil>`. Its readiness file was created before the socket path was written, so a parent could read an empty path and accidentally inspect `.`. The failed run did not log the path, so it cannot establish which directory remained. Publish the fixture's readiness with a same-directory rename after writing, require a nonempty path, and include that synthetic path in future failures. Keep the real signal and directory-removal assertions; do not add a sleep, weaken the cleanup check or infer a production memory leak from this fixture failure.

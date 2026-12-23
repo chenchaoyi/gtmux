@@ -6,6 +6,7 @@ import sys
 REQUIRED_POINTERS = ("CLAUDE.md", "GEMINI.md")
 MAX_POINTER_LINES = 10
 AGENTS_TOP_HEADER_LINES = 80
+AGENTS_MAX_BYTES = 32768
 REQUIRED_MOBILE_HANDOFF_HELPER = "mobileapp/scripts/deliver-mobile-package.py"
 REQUIRED_MOBILE_WORKFLOWS = (
     "ios-test-delivery.yml",
@@ -35,6 +36,11 @@ def check_repo(root: Path) -> list[str]:
     elif not agents.is_file():
         errors.append("AGENTS.md is missing (canonical repo instructions)")
     else:
+        if agents.stat().st_size > AGENTS_MAX_BYTES:
+            errors.append(
+                f"AGENTS.md exceeds the {AGENTS_MAX_BYTES}-byte Codex instruction budget. "
+                "Move detailed references into docs/maintainers/ and link them from the entry."
+            )
         raw_text = agents.read_text(encoding="utf-8", errors="replace")
         text = raw_text.strip()
         if not text:

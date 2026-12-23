@@ -85353,6 +85353,47 @@
         }
       ],
       "sha256": "2317a757986ea9a440c58447345e94a2637b5d7007460340ef28c96acaf01181"
+    },
+    "internal/dispatch/codex_warning_footer_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-97894cffe05c",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestHWCP003CodexWarningFooter",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HWCP-003"
+        }
+      ],
+      "sha256": "2d9a217a5c0e03a3d4a43af04742e64300ee2179080e48ae192a87114f74aaa8"
+    },
+    "internal/hqnudge/wake_composer_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-3659e3a28081",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestHWCP001AmbiguousWakeEvidence",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HWCP-001,HWCP-002"
+        },
+        {
+          "id": "MAP-fc2612dddcbf",
+          "line": 23,
+          "kind": "reviewed-selector",
+          "name": "TestHWCP002CodexWakeRecovery",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HWCP-001,HWCP-002"
+        }
+      ],
+      "sha256": "8a44cce200cdc0acc8f82381aea3f370c43461282f3bad2d354647d92975965e"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",
