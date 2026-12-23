@@ -63,7 +63,20 @@
         "internal/hq/rotateguard_test.go",
         "internal/hq/agy_dsh_rotation_test.go"
       ]
+    },
+    {
+      "id": "GTS-006",
+      "layer": "L2",
+      "description": "Retain transport and rotation outcomes under guarded submission",
+      "setup": "Raw and capacity fixtures return normalized agent frames, Codex fallback renders a Codex prompt, rotation shows its pasted command",
+      "action": "Exercise CLI and HTTP error, cache and native route loss paths, and the delayed reset Enter",
+      "expected": "Capacity errors retain their code. Fresh sends remain submitted, prior uncertain IDs never replay, rotation samples the pasted command before Enter.",
+      "planned_files": [
+        "internal/app/send_outcome_test.go",
+        "internal/app/send_transport_fallback_test.go",
+        "internal/hq/r1_hardening_test.go"
+      ]
     }
   ],
-  "seal": "5cb2189dbcd8dddab02700aefe82932738cc16bf928154ff85b75647e6276034"
+  "seal": "2f511d3a1841aa9706b1d5cbb991b8a4952d8048e702dbe83577bdbf11ee1f6d"
 }
