@@ -27,7 +27,7 @@
       "action": "Parse Codex multiline wake with quotes, blank lines and warning hints",
       "expected": "Keep edits inside draft, allow intact wake only",
       "planned_files": [
-        "internal/hqnudge/wake_composer_test.go"
+        "internal/hqnudge/guard_terminal_test.go"
       ]
     },
     {
@@ -65,5 +65,5 @@
       ]
     }
   ],
-  "seal": "3c3bd2e4fb56cc46e53af31f4e25f3285291aec782d3ac69d475f1bd5677ac96"
+  "seal": "5cb2189dbcd8dddab02700aefe82932738cc16bf928154ff85b75647e6276034"
 }
