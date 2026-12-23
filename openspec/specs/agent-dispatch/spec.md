@@ -1792,7 +1792,7 @@ The prompt parser and dispatch draft guard MUST recognize active bottom-of-scree
 - **THEN** `tmux send-keys -l` receives `--` before the escaped literal argument and types the exact characters into the pane
 
 ### Requirement: Current terminal submission evidence
-Terminal verification SHALL distinguish the complete draft from status chrome, including multiline paragraphs, quoted continuations and Codex F2 counters with adjacent hints. A known composer SHALL require a fresh submission receipt or new history evidence outside the input. Short substrings, stale history and unrelated same-prefix prompts SHALL NOT suffice. A clear error or unreadable post-clear frame SHALL block repeated paste. Slash commands SHALL verify stable ownership before each Enter.
+Terminal verification SHALL distinguish the complete draft from status chrome, including multiline paragraphs, quoted continuations and Codex F2 counters with adjacent hints, even when the counter shares the shortcut row. A known composer SHALL require a fresh submission receipt or new history evidence outside the input. Short substrings, stale history and unrelated same-prefix prompts SHALL NOT suffice. A clear error or unreadable post-clear frame SHALL block repeated paste. Slash commands SHALL verify stable ownership before each Enter.
 
 #### Scenario: Fast phone send
 - **WHEN** Enter returns without verified delivery

@@ -222,7 +222,15 @@ func splitByPrompt(lines []string) (history, draft string, structured bool) {
 	return strings.Join(lines[:mark], "\n"), stripBoxChrome(lines[mark:end]), true
 }
 
-var codexStatus = regexp.MustCompile(`^(?:⚠ [0-9]+ warnings? · [fF]2 to view|← for agents(?: · \? for shortcuts)?|\? for shortcuts|(?i:gpt-[^ ]+|o[0-9]+)(?: .*)? · .+|(?i:gpt-[^ ]+ (?:low|medium|high|xhigh))(?:/|~/).+)$`)
+// Codex can right-align the F2 counter on the same row as shortcut
+// hints when the composer is idle. Both components must match in full.
+const (
+	codexHints   = `(?:← for agents(?: · \? for shortcuts)?|\? for shortcuts)`
+	codexCounter = `⚠ [0-9]+ warnings? · [fF]2 to view`
+	codexModel   = `(?i:gpt-[^ ]+|o[0-9]+)(?: .*)? · .+|(?i:gpt-[^ ]+ (?:low|medium|high|xhigh))(?:/|~/).+`
+)
+
+var codexStatus = regexp.MustCompile(`^(?:` + codexHints + `(?: +` + codexCounter + `)?|` + codexCounter + `|` + codexModel + `)$`)
 
 func looksLikePostPromptTurnOutput(tail []string) bool {
 	if len(tail) == 0 {

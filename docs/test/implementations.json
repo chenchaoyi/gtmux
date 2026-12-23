@@ -12076,5 +12076,13 @@
     "selectors": [
       "TestGTS002EditedWake"
     ]
+  },
+  "internal/dispatch/codex_inline_status_test.go": {
+    "cases": [
+      "CIWS-001"
+    ],
+    "selectors": [
+      "TestCIWS001CodexInlineStatus"
+    ]
   }
 }

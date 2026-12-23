@@ -925,6 +925,7 @@ LEG-5cad8d388db0,L1,Go core / CLI / server,internal/dispatch/attention_test.go,1
 LEG-11940cef4f3f,L1,Go core / CLI / server,internal/dispatch/attention_test.go,39,Test,TestSetDispositionRecordsHow,False,legacy-not-retrospectively-reviewed
 LEG-8a5e700e01f4,L1,Go core / CLI / server,internal/dispatch/attention_test.go,60,Test,TestRetiredFieldsStillLoad,False,legacy-not-retrospectively-reviewed
 LEG-97d02ab9a98a,L1,Go core / CLI / server,internal/dispatch/awaited_test.go,5,Test,TestAwaitedRegistry_RoundTrip,False,legacy-not-retrospectively-reviewed
+MAP-224f829212b7,L1,go:internal,internal/dispatch/codex_inline_status_test.go,10,reviewed-selector,TestCIWS001CodexInlineStatus,False,CIWS-001
 MAP-97894cffe05c,L1,go:internal,internal/dispatch/codex_warning_footer_test.go,5,reviewed-selector,TestHWCP003CodexWarningFooter,False,HWCP-003
 MAP-d4960d0338b1,L1,go:internal,internal/dispatch/core_hardening_test.go,7,reviewed-selector,TestCQH005TasksByPaneMatchesTaskForPaneAcrossEpochs,False,CQH-005
 LEG-d4467a84dcbd,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,153,Test,TestDeliver_HookHappyPath_NoScreenNeeded,False,legacy-not-retrospectively-reviewed
