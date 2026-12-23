@@ -70,3 +70,17 @@ func TestEventsReady(t *testing.T) {
 		t.Error("another pane's session-start must not read ready")
 	}
 }
+
+func TestGTS003BoundReceipt(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().Unix()
+	events.Append(events.Record{Ts: now, Event: "UserPromptSubmit", Pane: "%1", AgentSession: "a", Summary: "#abc123"})
+	cursor := events.CurrentSeq()
+	if SessionReceipt("%1", "a", "#abc123", now, cursor) != NoEvidence || SessionReceipt("%1", "b", "#abc123", now, 0) != NoEvidence || eventsReceipt("%1", "#abc", now) != NoEvidence || dispatch.HeadsMatch("apply", "apply update") {
+		t.Fatal("ambiguous receipt")
+	}
+	events.Append(events.Record{Ts: now, Event: "UserPromptSubmit", Pane: "%1", AgentSession: "a", Summary: "#abc123"})
+	if SessionReceipt("%1", "a", "#abc123", now, cursor) != Confirmed {
+		t.Fatal("lost fresh receipt")
+	}
+}

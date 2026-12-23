@@ -295,9 +295,10 @@ Types into a pane via `tmux send-keys`. JSON body — supply **exactly one** of:
 | `prompt_id` | string | OPTIONAL waiting-prompt digest from a push notification quick-reply; when set, the server refuses with `409 Conflict` (`{"error":"prompt changed","code":"prompt-changed","submission":"not-submitted"}`) if the pane is no longer waiting on that exact prompt |
 
 A `text`+`enter` send into an AGENT pane goes through the paste→confirm→submit core
-(`dispatch.PasteAndSubmit`): the full draft is confirmed present in the agent's input box,
-then Enter is sent — the response does NOT block on the post-submit landing-verification
-loop (it carries the input echo, which must return fast). A **plain terminal pane** (no
+(`dispatch.PasteAndSubmitResult`). An unreadable known composer or an existing
+draft prevents appending. The terminal sender checks the complete paste in two
+frames before Enter. The response returns without waiting for landing verification.
+A submitted or queued response alone leaves an undelivered task unconfirmed. A **plain terminal pane** (no
 coding agent in the pane's process subtree, a bare shell in the foreground) has no input
 box to confirm, so it is typed into DIRECTLY — text (keystrokes when single-line, the
 bracketed paste buffer when multi-line) then Enter, no box-confirm. Running the box-confirm

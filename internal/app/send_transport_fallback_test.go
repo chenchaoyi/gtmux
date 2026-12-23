@@ -46,9 +46,9 @@ case "$1" in
     cat > "$GTMUX_FIXTURE_BUFFER";;
   paste-buffer)
     printf 'paste-buffer\n' >> "$GTMUX_FIXTURE_MUTATIONS"
-    { printf '⌸ ❯ '; cat "$GTMUX_FIXTURE_BUFFER"; printf '\n'; } > "$GTMUX_FIXTURE_FRAME";;
-  capture-pane)
-    if [ -f "$GTMUX_FIXTURE_FRAME" ]; then cat "$GTMUX_FIXTURE_FRAME"; else printf '⌸ ❯ \n'; fi;;
+    { printf '› '; cat "$GTMUX_FIXTURE_BUFFER"; printf '\n'; } > "$GTMUX_FIXTURE_FRAME";;
+  capture-pane|if-shell)
+    if [ -f "$GTMUX_FIXTURE_FRAME" ]; then cat "$GTMUX_FIXTURE_FRAME"; else printf '› \n'; fi;;
   send-keys) printf 'send-keys %s\n' "$last" >> "$GTMUX_FIXTURE_MUTATIONS";;
 esac
 `), 0700); err != nil {

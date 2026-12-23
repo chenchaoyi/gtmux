@@ -105,15 +105,18 @@ func TestR1H009_HQHardeningSuite(t *testing.T) {
 			t.Fatalf("writeRotationFile: %v", err)
 		}
 		var order []string
+		var draft string
 		io := dispatch.IO{
-			Capture:      func() string { return "❯ " },
-			CaptureColor: func() string { return "❯ " },
+			Capture:      func() string { return "❯ " + draft },
+			CaptureColor: func() string { return "❯ " + draft },
 			InMode:       func() bool { return false },
 			Paste: func(s string) error {
+				draft = s
 				order = append(order, "paste:"+s)
 				return nil
 			},
 			Enter: func() error {
+				draft = ""
 				order = append(order, "enter")
 				return nil
 			},

@@ -13,6 +13,7 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
+	"github.com/chenchaoyi/gtmux/internal/driver"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqinput"
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -29,6 +30,8 @@ const legacyRescueMaxAttempts = 4
 type attemptRecord struct {
 	ID             string   `json:"id"`
 	Payload        string   `json:"payload"`
+	PriorMatches   int      `json:"prior_matches,omitempty"`
+	Cursor         int64    `json:"cursor,omitempty"`
 	Since          int64    `json:"since"`
 	Entries        []string `json:"entries"`
 	Pane           string   `json:"pane,omitempty"`
@@ -149,7 +152,12 @@ func readyLegacyTarget(x io, pane, target string) bool {
 }
 
 func attemptLegacyWakeWithPrecheck(x io, pane, payload, id string, claims []string, precheckedEmpty bool) {
-	r := legacyAttempt(claims, payload, id, x.nowNano()/int64(time.Second)-1)
+	r := legacyAttempt(claims, payload, id, x.nowNano()/int64(time.Second))
+	if x.captureFull != nil {
+		history, _, _ := dispatch.SplitInputRegion(x.captureFull(pane))
+		r.PriorMatches = batchOccurrences(history, id)
+	}
+	r.Cursor = events.CurrentSeq()
 	r.Pane, r.Target = pane, wakeIdentity(x, pane)
 	if !readyLegacyTarget(x, pane, r.Target) {
 		for _, claim := range claims {
@@ -224,14 +232,17 @@ func deliverPayloadWithPrecheck(x io, pane string, r attemptRecord, precheckedEm
 	}
 	diag.For("hq").Act("act.wake.pasted", "system", pane, diag.OK, "Terminal paste returned success", "batch", id)
 	if waitExactWakeDraft(x, pane, target, payload, pasteSettlePolls) {
-		diag.For("hq").Act("act.wake.entered", "system", pane, diag.OK, "Exact wake draft reached composer", "batch", id)
-		_ = x.enter(pane)
+		if err := x.enter(pane); err != nil {
+			diag.For("hq").Act("act.wake.enter-failed", "system", pane, diag.Failed, "Terminal Enter failed", "batch", id)
+		} else {
+			diag.For("hq").Act("act.wake.entered", "system", pane, diag.OK, "Terminal Enter returned success", "batch", id)
+		}
 		x.sleep()
 	}
 	if wakeIdentity(x, pane) != target {
 		return unacked
 	}
-	if waitAckConfirmed(x, pane, target, payload, id, r.Since, ackSettlePolls) {
+	if waitAckConfirmed(r.fenced(x), pane, target, payload, id, r.Since, ackSettlePolls) {
 		return delivered
 	}
 	if exactWakeDraft(x, pane, target, payload) || exactWakeDraftPresent(x, pane, target, payload) {
@@ -256,7 +267,7 @@ func waitExactWakeDraft(x io, pane, target, payload string, maxPolls int) bool {
 		}
 		if ready {
 			draft, structured := dispatch.DraftOfColored(capture(pane))
-			if structured && dispatch.DraftIsExactly(draft, payload) {
+			if structured && dispatch.SubmissionDraftMatches(draft, payload) {
 				x.sleep()
 				ready2, mismatch2 := legacyTargetState(x, pane, target)
 				if mismatch2 {
@@ -264,7 +275,7 @@ func waitExactWakeDraft(x io, pane, target, payload string, maxPolls int) bool {
 				}
 				if ready2 {
 					draft2, structured2 := dispatch.DraftOfColored(capture(pane))
-					if structured2 && dispatch.DraftIsExactly(draft2, payload) {
+					if structured2 && dispatch.SubmissionDraftMatches(draft2, payload) {
 						ready3, mismatch3 := legacyTargetState(x, pane, target)
 						if mismatch3 {
 							return false
@@ -300,7 +311,7 @@ func waitAckConfirmed(x io, pane, target, payload, id string, since int64, maxPo
 			if ackConfirmed(x, pane, id, since) {
 				return true
 			}
-			if draft, structured := dispatch.DraftOfColored(capture(pane)); structured && dispatch.DraftIsExactly(draft, payload) {
+			if draft, structured := dispatch.DraftOfColored(capture(pane)); structured && dispatch.SubmissionDraftMatches(draft, payload) {
 				return false
 			}
 		}
@@ -318,7 +329,7 @@ func exactWakeDraft(x io, pane, target, payload string) bool {
 			return false
 		}
 		draft, structured := dispatch.DraftOfColored(capture(pane))
-		if !structured || !dispatch.DraftIsExactly(draft, payload) {
+		if !structured || !dispatch.SubmissionDraftMatches(draft, payload) {
 			return false
 		}
 		if frame == 0 {
@@ -343,7 +354,7 @@ func exactWakeDraftPresent(x io, pane, target, payload string) bool {
 			return false
 		}
 		draft, structured := dispatch.DraftOfColored(capture(pane))
-		if !structured || !dispatch.DraftIsExactly(draft, payload) {
+		if !structured || !dispatch.SubmissionDraftMatches(draft, payload) {
 			return false
 		}
 		if frame == 0 {
@@ -430,7 +441,7 @@ func repairStranded(x io, pane string) {
 		}
 		diag.ReportStoreFailure("hq-wake-attempt", ignoreNativeMissing(os.Remove(repairPath())))
 	}
-	if targetMatches && ackConfirmed(x, pane, m.ID, m.Since) {
+	if targetMatches && ackConfirmed(m.fenced(x), pane, m.ID, m.Since) {
 		settleConfirmed()
 		return
 	}
@@ -456,7 +467,7 @@ func repairStranded(x io, pane string) {
 			if exactWakeDraft(x, pane, m.Target, m.Payload) {
 				_ = x.enter(pane)
 				x.sleep()
-				if waitAckConfirmed(x, pane, m.Target, m.Payload, m.ID, m.Since, ackSettlePolls) {
+				if waitAckConfirmed(m.fenced(x), pane, m.Target, m.Payload, m.ID, m.Since, ackSettlePolls) {
 					settleConfirmed()
 					return
 				}
@@ -578,7 +589,7 @@ func rescueStrandedLegacyAttempts(x io, pane string) {
 		if len(members) == 0 {
 			continue
 		}
-		if ackConfirmed(x, pane, r.ID, r.Since) {
+		if ackConfirmed(r.fenced(x), pane, r.ID, r.Since) {
 			settleMembers(r, p, members)
 			continue
 		}
@@ -616,7 +627,7 @@ func rescueStrandedLegacyAttempts(x io, pane string) {
 			"batch", r.ID, "attempt", r.RescueAttempts)
 		_ = x.enter(pane)
 		x.sleep()
-		if waitAckConfirmed(x, pane, r.Target, r.Payload, r.ID, r.Since, ackSettlePolls) {
+		if waitAckConfirmed(r.fenced(x), pane, r.Target, r.Payload, r.ID, r.Since, ackSettlePolls) {
 			settleMembers(r, p, members)
 		} else if r.RescueAttempts >= legacyRescueMaxAttempts {
 			for _, m := range members {
@@ -666,7 +677,7 @@ func settleEarlierAttempts(x io, pane string, protected map[string]bool) bool {
 			}
 			continue
 		}
-		if !ackConfirmed(x, pane, r.ID, r.Since) {
+		if !ackConfirmed(r.fenced(x), pane, r.ID, r.Since) {
 			continue
 		}
 		var claimed []string
@@ -763,7 +774,7 @@ func hasActionableLegacyAttempt(x io, pane string, queue []os.DirEntry) bool {
 // attempt for pane now has a matching driver receipt so drain can settle it even
 // after its rescue attempts were exhausted.
 func hasConfirmedLegacyAttempt(x io, pane string) bool {
-	if pane == "" || x.receipt == nil {
+	if pane == "" || (x.receipt == nil && x.fencedReceipt == nil) {
 		return false
 	}
 	files, err := os.ReadDir(attemptsDir())
@@ -784,7 +795,7 @@ func hasConfirmedLegacyAttempt(x io, pane string) bool {
 		if r.Pane != pane || len(legacyAttemptMembers(r, queue)) == 0 {
 			continue
 		}
-		if receiptConfirmed(x, pane, r.ID, r.Since) {
+		if receiptConfirmed(r.fenced(x), pane, r.ID, r.Since) {
 			return true
 		}
 	}
@@ -954,4 +965,15 @@ func retireStaleLegacyUncertain(x io, pane string) int {
 		}
 	}
 	return retired
+}
+
+// Reuse the original fence for delayed acknowledgement and Enter-only repair.
+func (r attemptRecord) fenced(x io) io {
+	x.priorMatches = r.PriorMatches
+	if x.fencedReceipt != nil {
+		x.receipt = func(pane, needle string, since int64) driver.Verdict {
+			return x.fencedReceipt(pane, needle, since, r.Cursor)
+		}
+	}
+	return x
 }

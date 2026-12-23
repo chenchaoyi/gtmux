@@ -20,6 +20,11 @@ import (
 // Unsubmitted: that verdict belongs to evidence sources that can observe a
 // paste sitting unsubmitted (the wake channel's draft check, P2).
 func eventsReceipt(pane, needle string, since int64) Verdict {
+	return SessionReceipt(pane, "", needle, since, 0)
+}
+
+// SessionReceipt restricts a receipt to a bound conversation and journal fence.
+func SessionReceipt(pane, session, needle string, since, cursor int64) Verdict {
 	now := time.Now().Unix()
 	win := now - since + 2
 	if win < 1 {
@@ -29,7 +34,7 @@ func eventsReceipt(pane, needle string, since int64) Verdict {
 		if r.Pane != pane || r.Ts < since || r.Event != "UserPromptSubmit" {
 			continue
 		}
-		if dispatch.HeadsMatch(r.Summary, needle) {
+		if r.Seq > cursor && (session == "" || r.AgentSession == session) && dispatch.HeadsMatch(r.Summary, needle) {
 			return Confirmed
 		}
 	}

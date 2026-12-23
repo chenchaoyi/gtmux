@@ -91,3 +91,16 @@ func withoutSpace(s string) string {
 		return r
 	}, s)
 }
+
+// SubmissionDraftMatches applies the wrap-tolerant comparison at the Enter
+// boundary. On a single visible row a changed word boundary cannot be a
+// soft wrap. Preserve it even when both spaceless fingerprints are identical.
+func SubmissionDraftMatches(draft, payload string) bool {
+	if !DraftIsExactly(draft, payload) {
+		return false
+	}
+	if strings.Contains(draft, "\n") || withoutSpace(draft) != withoutSpace(payload) {
+		return true
+	}
+	return normalizeSpace(draft) == normalizeSpace(payload)
+}

@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1905 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1906 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4638 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3171 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4639 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3175 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -473,6 +473,12 @@
 | GSS-017 | The new group inode and original group are retained, and the rollback stops before moving live stores or retiring the journal. |
 | GSS-018 | A genuine full disabled-services block establishes evidence, while truncated or ambiguous replies are refused. |
 | GSS-019 | Both failed attempts leave each original group and the journal available. The retry sync is required even when the marker is absent. The ordinary retry finishes with intact store identity and any staging retained. |
+| GTS-001 | Block ambiguous writes and false receipts, preserve confirmed new submissions and shell sends |
+| GTS-002 | Keep edits inside draft, allow intact wake only |
+| GTS-003 | Only exact fresh proof qualifies |
+| GTS-004 | Edited drafts stop Enter and unverified submissions cannot deliver tasks |
+| GTS-005 | Require stable owned command before Enter across supported agents |
+| GTS-006 | Capacity errors retain their code. Fresh sends remain submitted, prior uncertain IDs never replay, rotation samples the pasted command before Enter. |
 | WFG-001 | Returns zero errors. |
 | WFG-002 | Each malformed fixture returns a non-empty error list naming the offending file and invariant. |
 | WFG-003 | Returns errors naming both missing/empty skill paths. |

@@ -176,6 +176,11 @@ esac
 				return agentclient.FinishNative(r, "accepted", "")
 			},
 		}
+		// The raw transport fixtures bypass WrapIO and must supply its
+		// normalized composer contract themselves.
+		if scenario == "raw" || scenario == "capacity" {
+			io.Capture = func() string { return agentclient.NormalizeFrame(frame, false) }
+		}
 		if scenario == "raw" {
 			io.Enter = func() error { enterCount++; return nil }
 			return io

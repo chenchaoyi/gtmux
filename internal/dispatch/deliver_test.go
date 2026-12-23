@@ -172,10 +172,11 @@ func TestDeliver_Fragment_ClearedThenRePastedOnce(t *testing.T) {
 	f := &fakeIO{
 		caps: []string{
 			// A fragment is called only once the draft stops growing AND the WHOLE pane holds
-			// still through the render-motion window (renderMotionFrames) — so the same "cl"
+			// still through the render-motion window (renderMotionFrames) — so the same "imp"
 			// must hold for that many static frames before the clear.
-			boxDraft("cl"), boxDraft("cl"), boxDraft("cl"), boxDraft("cl"),
-			boxDraft("cl"), boxDraft("cl"), boxDraft("cl"), // 7 static frames: a genuine fragment
+			boxDraft("imp"), boxDraft("imp"), boxDraft("imp"), boxDraft("imp"),
+			boxDraft("imp"), boxDraft("imp"), boxDraft("imp"), // 7 static frames: a genuine fragment
+			boxDraft("imp"), boxDraft("imp"), // prefix still belongs to this attempt
 			boxEmpty("history"),         // ClearDraft worked: the box is empty
 			boxEmpty("history"),         // retry re-reads: nothing in the draft to keep
 			boxDraft(taskText),          // paste #2: full text
@@ -363,7 +364,7 @@ func TestDeliver_CodexFoldedPaste_SubmitsAndRecoversSwallowedEnter(t *testing.T)
 	goal := strings.Repeat("a", 1688)
 	chip := "[Pasted Content 1688 chars]"
 	f := &fakeIO{caps: []string{
-		boxDraft(chip),                 // paste is present, but has not been submitted
+		boxDraft(chip), boxDraft(chip), // paste is present, but has not been submitted
 		boxDraft(chip), boxDraft(chip), // first Enter is swallowed
 		boxEmpty("me: " + goal), boxEmpty("me: " + goal),
 	}}
@@ -424,7 +425,7 @@ func TestDeliver_CodexFoldedPaste_ScreenNeedsStartedTurn(t *testing.T) {
 		{"chip without execution", "me: " + chip, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			f := &fakeIO{caps: []string{boxDraft(chip), boxEmpty(tc.history), boxEmpty(tc.history)}}
+			f := &fakeIO{caps: []string{boxDraft(chip), boxDraft(chip), boxEmpty(tc.history), boxEmpty(tc.history)}}
 			r := Deliver(f.io(), Opts{Pane: "%1", HasComposer: true, DeliverTimeout: 4}, goal)
 			if r.Delivered != tc.landed || f.pasteCalls != 1 {
 				t.Fatalf("screen verdict=%+v pastes=%d", r, f.pasteCalls)
@@ -446,7 +447,7 @@ func TestDeliver_CodexFoldedPaste_RetryUsesRecordedDraft(t *testing.T) {
 	}
 	// The second call sees exactly the recorded draft. Only Enter is permitted.
 	g := &fakeIO{clock: f.clock, preDraft: chip, recentHash: f.recentHash, recentTs: f.recentTs,
-		caps: []string{boxDraft(chip), boxDraft(chip), boxEmpty("me: " + goal), boxEmpty("me: " + goal)}}
+		caps: []string{boxDraft(chip), boxDraft(chip), boxDraft(chip), boxEmpty("me: " + goal), boxEmpty("me: " + goal)}}
 	retry := Deliver(g.io(), Opts{Pane: "%1", HasComposer: true, ResendWindow: 90, DeliverTimeout: 10}, goal)
 	if !retry.Delivered || g.pasteCalls != 0 || g.enterCalls != 1 {
 		t.Fatalf("retry must submit the existing chip without repasting: %+v pastes=%d enters=%d", retry, g.pasteCalls, g.enterCalls)
@@ -1125,18 +1126,16 @@ func TestPasteAndSubmit_RefusesADraft(t *testing.T) {
 	}
 }
 
-// Our OWN text in the box is not someone else's draft: a re-send whose paste already
-// landed (the ack was lost, not the message) must proceed and confirm idempotently,
-// exactly as it did before the guard existed.
-func TestDeliver_OwnDraftIsNotAClobber(t *testing.T) {
+// Legacy scenario: unknown ownership must now stop the send.
+func TestDeliver_UnownedMatchingDraftIsProtected(t *testing.T) {
 	f := &fakeIO{
 		preDraft: taskText,
 		caps:     []string{boxEmpty("me: " + taskText)},
 		evs:      []Ev{{Kind: EvSubmit, Head: NormalizeHead(taskText), Ts: 0}},
 	}
 	r := Deliver(f.io(), Opts{Pane: "%1", HookEquipped: true, HasComposer: true, DeliverTimeout: 10}, taskText)
-	if r.State == StateRefusedDraft {
-		t.Fatalf("a draft holding OUR delivery must not be treated as a clobber, got %+v", r)
+	if r.State != StateRefusedDraft || f.pasteCalls != 0 || f.enterCalls != 0 {
+		t.Fatalf("unowned or unreadable draft was not protected: %+v", r)
 	}
 }
 
@@ -1212,8 +1211,8 @@ func TestDeliver_IdlePaneFragmentIsNotDestroyed(t *testing.T) {
 // text. This is the boundary of the rule above.
 func TestDeliver_HookLessFragmentStillClearsAndRetries(t *testing.T) {
 	f := &fakeIO{caps: []string{
-		boxDraft("frag"), boxDraft("frag"), boxDraft("frag"), boxDraft("frag"),
-		boxDraft("frag"), boxDraft("frag"), boxDraft("frag"), boxDraft("frag"),
+		boxDraft("impl"), boxDraft("impl"), boxDraft("impl"), boxDraft("impl"),
+		boxDraft("impl"), boxDraft("impl"), boxDraft("impl"), boxDraft("impl"),
 	}}
 	Deliver(f.io(), Opts{Pane: "%1", HookEquipped: false, DeliverTimeout: 2,
 		PasteRetries: 1, PasteSettle: 1}, taskText)
@@ -1229,9 +1228,9 @@ func TestDeliver_HookLessFragmentStillClearsAndRetries(t *testing.T) {
 // EMPTY read back "把评论里 273 改成 265" and refused a legitimate send.
 func TestDeliver_GhostTextIsNotADraft(t *testing.T) {
 	const ghost = "\x1b[2mrun the tests again\x1b[0m" // faint = the agent's suggestion
-	f := &fakeIO{caps: []string{boxEmpty("me: " + taskText)},
+	f := &fakeIO{caps: []string{boxDraft(taskText), boxDraft(taskText), boxEmpty("me: " + taskText)},
 		evs: []Ev{{Kind: EvSubmit, Head: NormalizeHead(taskText), Ts: 0}}}
-	io := f.io()
+	io := f.rawIO()
 	io.CaptureColor = func() string { return boxDraft(ghost) }
 	r := Deliver(io, Opts{Pane: "%1", HookEquipped: true, HasComposer: true, DeliverTimeout: 10}, taskText)
 	if r.State == StateRefusedDraft {
@@ -1258,7 +1257,7 @@ func TestDeliver_RealDraftInAColorCaptureStillRefuses(t *testing.T) {
 func TestDeliver_DraftGuardNeedsTwoAgreeingFrames(t *testing.T) {
 	frames := []string{boxDraft("phantom"), boxEmpty("")} // settles empty on the second read
 	i := 0
-	f := &fakeIO{caps: []string{boxEmpty("me: " + taskText)},
+	f := &fakeIO{caps: []string{boxDraft(taskText), boxDraft(taskText), boxEmpty("me: " + taskText)},
 		evs: []Ev{{Kind: EvSubmit, Head: NormalizeHead(taskText), Ts: 0}}}
 	io := f.io()
 	io.CaptureColor = func() string {
@@ -1291,27 +1290,20 @@ func TestDeliver_NoComposerIsNotGuarded(t *testing.T) {
 	}
 }
 
-// An UNREADABLE pane fails OPEN. An empty capture means the tmux call failed, the pane
-// died, or the server is wedged — none of which is evidence that someone is typing.
-// Fail-closed here would turn one tmux hiccup into a blanket refusal of every send.
-func TestDeliver_UnreadablePaneFailsOpen(t *testing.T) {
+// Legacy scenario: unknown ownership must now stop the send.
+func TestDeliver_UnreadableComposerStopsPaste(t *testing.T) {
 	f := &fakeIO{caps: []string{boxEmpty("me: " + taskText)},
 		evs: []Ev{{Kind: EvSubmit, Head: NormalizeHead(taskText), Ts: 0}}}
 	io := f.io()
 	io.CaptureColor = func() string { return "" } // tmux gave us nothing
 	r := Deliver(io, Opts{Pane: "%1", HookEquipped: true, HasComposer: true, DeliverTimeout: 10}, taskText)
-	if r.State == StateRefusedDraft {
-		t.Fatalf("an unreadable pane must not refuse the send, got %+v", r)
-	}
-	if !r.Delivered {
-		t.Errorf("the send should have proceeded and been judged by the receipt, got %+v", r)
+	if r.State != StateRefusedDraft || f.pasteCalls != 0 || f.enterCalls != 0 {
+		t.Fatalf("unowned or unreadable draft was not protected: %+v", r)
 	}
 }
 
-// A pane in copy/view-mode is showing its SCROLLBACK, not its composer, so the box on
-// screen may be an old one scrolled into view. The guard skips rather than refuse against
-// text nobody is typing; pasteWithGuard drops the mode a moment later.
-func TestDeliver_CopyModePaneIsNotGuarded(t *testing.T) {
+// Legacy scenario: unknown ownership must now stop the send.
+func TestDeliver_CopyModeChecksLiveComposer(t *testing.T) {
 	f := &fakeIO{
 		preDraft: "an old line scrolled into view",
 		caps:     []string{boxEmpty("me: " + taskText)},
@@ -1319,8 +1311,8 @@ func TestDeliver_CopyModePaneIsNotGuarded(t *testing.T) {
 		inMode:   true,
 	}
 	r := Deliver(f.io(), Opts{Pane: "%1", HookEquipped: true, HasComposer: true, DeliverTimeout: 10}, taskText)
-	if r.State == StateRefusedDraft {
-		t.Fatalf("a copy-mode pane must not be draft-guarded, got %+v", r)
+	if r.State != StateRefusedDraft || f.pasteCalls != 0 || f.enterCalls != 0 {
+		t.Fatalf("unowned or unreadable draft was not protected: %+v", r)
 	}
 }
 
@@ -1335,7 +1327,7 @@ func TestDraftGuardIsBounded(t *testing.T) {
 		Sleep:        func() { sleeps++ },
 		Now:          func() int64 { return 0 },
 	}
-	blocked, _ := draftBlocked(io, Opts{Pane: "%1", HasComposer: true}, taskText)
+	blocked, _ := checkDraft(io, &Opts{Pane: "%1", HasComposer: true}, taskText)
 	if !blocked {
 		t.Fatal("setup: a stable non-empty draft should block")
 	}
@@ -1345,7 +1337,7 @@ func TestDraftGuardIsBounded(t *testing.T) {
 	// …and the cheap path — an empty box, the common case — costs ONE read and no wait.
 	reads, sleeps = 0, 0
 	io.CaptureColor = func() string { reads++; return boxDraft("") }
-	if blocked, _ := draftBlocked(io, Opts{Pane: "%1", HasComposer: true}, taskText); blocked {
+	if blocked, _ := checkDraft(io, &Opts{Pane: "%1", HasComposer: true}, taskText); blocked {
 		t.Fatal("an empty box must not block")
 	}
 	if reads != 1 || sleeps != 0 {
@@ -1360,7 +1352,7 @@ func TestDraftGuardToleratesAMissingSleep(t *testing.T) {
 		CaptureColor: func() string { return boxDraft("typing") },
 		Now:          func() int64 { return 0 },
 	}
-	if blocked, _ := draftBlocked(io, Opts{Pane: "%1", HasComposer: true}, taskText); !blocked {
+	if blocked, _ := checkDraft(io, &Opts{Pane: "%1", HasComposer: true}, taskText); !blocked {
 		t.Error("a stable draft should still block without a clock wired")
 	}
 }
@@ -1687,7 +1679,7 @@ func TestDeliver_ChipLeftTheBox_KeepsTheInterlock(t *testing.T) {
 func TestDeliver_AnsweringTheMenuStillGoesThrough(t *testing.T) {
 	f := &fakeIO{caps: []string{claudePermissionMenu, claudePermissionMenu, claudePermissionMenu, boxEmpty("⏺ Bash(rm -f probe.txt)")}}
 	r := Deliver(f.rawIO(), Opts{Pane: "%1", HasComposer: true, DeliverTimeout: 4}, "1")
-	if r.State == StateRefusedWaiting || r.State == StateRefusedDraft || f.pasteCalls == 0 {
+	if r.State == StateRefusedWaiting || r.State == StateRefusedDraft || f.pasteCalls == 0 || f.enterCalls != 1 {
 		t.Fatalf("an answer to the menu was refused: %+v (pastes=%d)", r, f.pasteCalls)
 	}
 }
@@ -1790,5 +1782,59 @@ func TestDeliverRefusesInlineSurveyAsWaitingNotDraft(t *testing.T) {
 	r = Deliver(f.rawIO(), Opts{Pane: "%33", HasComposer: true, DeliverTimeout: 4}, "0")
 	if r.State == StateRefusedWaiting || r.State == StateRefusedDraft || f.pasteCalls == 0 {
 		t.Fatalf("answering inline survey with 0 was refused: %+v (pastes=%d)", r, f.pasteCalls)
+	}
+}
+
+func TestGTS001SubmissionProof(t *testing.T) {
+	if SubmissionDraftMatches("applyupdate", "apply update") || freshHistory("› apply update", "", "apply", true) || !freshHistory("› apply", "", "apply", true) {
+		t.Fatal("short prompt boundary lost")
+	}
+	changed := &fakeIO{caps: []string{boxDraft("[Pasted text #1]"), boxDraft("[Pasted text #2]")}}
+	if r := PasteAndSubmitResult(changed.io(), Opts{HasComposer: true}, taskText); r.Submitted() || changed.enterCalls != 0 {
+		t.Fatal("submitted a replacement chip")
+	}
+	opts := Opts{Pane: "%1", HasComposer: true, DeliverTimeout: 4}
+	for _, d := range []string{taskText + " extra", "[Pasted text #1]", taskText} {
+		f := &fakeIO{preDraft: d}
+		if r := PasteAndSubmitResult(f.io(), opts, taskText); r.Submitted() || f.pasteCalls != 0 {
+			t.Fatalf("appended to %q", d)
+		}
+	}
+	for _, after := range []string{taskText, "queued messages", boxEmpty("queued messages " + taskText)} {
+		before := "queued messages " + taskText + "\n" + boxDraft(taskText)
+		f := &fakeIO{caps: []string{before, before, after}}
+		if r := Deliver(f.io(), opts, taskText); r.Delivered || r.State == StateQueued || f.enterCalls != 1 {
+			t.Errorf("stale evidence %+v", r)
+		}
+	}
+	f := &fakeIO{caps: []string{boxDraft(taskText), boxDraft(taskText + " edit")}}
+	if r := PasteAndSubmitResult(f.io(), opts, taskText); r.Submitted() || f.enterCalls != 0 {
+		t.Fatal("submitted user edit")
+	}
+	for _, frame := range []string{"unknown", boxEmpty("")} {
+		f := &fakeIO{caps: []string{boxDraft("imp"), boxDraft("imp"), frame}}
+		io := f.rawIO()
+		if frame != "unknown" {
+			io.ClearDraft = func() error { return errUnconfirmedPaste }
+		}
+		if clearedForRetry(io, opts, taskText) {
+			t.Fatal("unsafe clear allowed retry")
+		}
+	}
+	for _, foreign := range []string{"edit", "imp and more"} {
+		f := &fakeIO{caps: []string{boxDraft(foreign)}}
+		if clearedForRetry(f.rawIO(), opts, taskText) || f.clearCalls != 0 {
+			t.Fatal("cleared unowned draft")
+		}
+	}
+	for _, e := range []Ev{{Seq: 3, DispatchHash: PayloadHash("%1", taskText)}, {Seq: 4, DispatchHash: "other"}, {Seq: 4, DispatchHash: PayloadHash("%1", taskText)}} {
+		e.Kind, e.Head = EvSubmit, NormalizeNeedle(taskText)
+		f := &fakeIO{evs: []Ev{e}}
+		io := f.io()
+		io.EventCursor = func() int64 { return 3 }
+		opts.HookEquipped = true
+		if submitConfirmed(io, opts, e.Head, 0, 3, taskText) != (e.Seq == 4 && e.DispatchHash != "other") {
+			t.Fatal(e)
+		}
 	}
 }

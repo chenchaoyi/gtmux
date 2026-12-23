@@ -122,7 +122,9 @@ type io struct {
 	// session recorded a prompt-submit carrying needle (the batch id) since the
 	// given unix second? nil / NoEvidence → the screen ack judges (I2). The driver
 	// kill-switches act here: receipt off resolves to NoEvidence.
-	receipt func(pane, needle string, since int64) driver.Verdict
+	receipt       func(pane, needle string, since int64) driver.Verdict
+	priorMatches  int
+	fencedReceipt func(pane, needle string, since, cursor int64) driver.Verdict
 	// foreground names the pane's foreground command, so a drain can tell a shell
 	// waiting for an agent to start from the agent itself. nil → unknown → proceed.
 	nativePrepare       func(pane string) func(payload, id string) (dispatch.Result, bool)
@@ -166,17 +168,22 @@ var prod = io{
 	sleep:       func() { time.Sleep(twoFrameGap) },
 	nowNano:     func() int64 { return time.Now().UnixNano() },
 	inMode:      tmux.InMode,
-	receipt: func(pane, needle string, since int64) driver.Verdict {
-		_, hasCodex := resume.CodexFrontendForPane(pane)
+	fencedReceipt: func(pane, needle string, since, cursor int64) driver.Verdict {
+		frontend, hasCodex := resume.CodexFrontendForPane(pane)
+		session := ""
 		nativeAgent := ""
 		if a, ok := agentclient.ForPane(pane); ok {
 			nativeAgent = a.Agent
+			session = a.SessionID
 		}
 		fg := strings.TrimSpace(tmux.Display(pane, "#{pane_current_command}"))
 		liveAgent := ""
 		if loc := tmux.Display(pane, "#{session_name}:#{window_index}.#{pane_index}"); loc != "" {
 			if r, ok := resume.LoadLive(loc); ok {
 				liveAgent = r.Agent
+				if session == "" {
+					session = r.SessionID
+				}
 			}
 		}
 		agent := resolveReceiptAgent(fg, liveAgent, hasCodex, nativeAgent,
@@ -187,7 +194,13 @@ var prod = io{
 		if d.Receipt == nil {
 			return driver.NoEvidence
 		}
-		return d.Receipt(pane, needle, since)
+		if hasCodex {
+			session = frontend.SessionID
+		}
+		if session == "" {
+			return driver.NoEvidence
+		}
+		return driver.SessionReceipt(pane, session, needle, since, cursor)
 	},
 	foreground: func(pane string) string {
 		if _, ok := resume.CodexFrontendForPane(pane); ok {
@@ -1000,7 +1013,21 @@ func ackConfirmed(x io, pane, id string, since int64) bool {
 	// frame as history, including any unsubmitted paste. Keep the attempt
 	// available for a later receipt or exact-draft repair in that case.
 	history, draft, structured := dispatch.SplitInputRegion(x.captureFull(pane))
-	return structured && dispatch.ContainsHead(history, id) && !dispatch.ContainsHead(draft, id)
+	return structured && batchOccurrences(history, id) > x.priorMatches && !strings.Contains(strings.Join(strings.Fields(draft), ""), id)
+}
+
+// Count whole batch IDs and ignore longer identifiers containing the same prefix.
+func batchOccurrences(history, id string) int {
+	if id == "" {
+		return 0
+	}
+	count := 0
+	for _, word := range strings.Fields(history) {
+		if word == id {
+			count++
+		}
+	}
+	return count
 }
 
 func readFailCount() int {

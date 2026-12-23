@@ -159,16 +159,13 @@
   `Opts.ClobberDraft`, deliberately SEPARATE from the interlock's `Force`: serve sets Force
   on every `/api/send` (it has its own sendID idempotency), and merging them would leave the
   phone — a send from another device into a pane whose owner may be typing — unprotected.
-  A fragment verdict on a hook-equipped pane where the paste DID land no longer clears the
-  draft (the screen can't tell a short render from a short paste; the receipt judges).
-  **The guard is scoped and fails OPEN** (its job is to protect a send, never block one):
-  it runs ONLY when `Opts.HasComposer` — a KNOWN agent drives the pane (a vim/ssh/TUI pane
-  has no composer, and reading one there returns the transcript as a "draft"); it reads the
-  COLOR capture via `DraftOfColored` and needs TWO agreeing frames (a plain capture strips
-  the SGR-faint markers, so Claude's ghost suggestion reads as a typed draft — shipped in
-  v0.46.2, fixed v0.46.3, see TROUBLESHOOTING); and it PROCEEDS on everything it cannot
-  judge — unreadable capture, copy-mode, no input region, our own text. Bounded at 2 reads
-  + 1 poll interval, never loops. Full decision table in the `agent-dispatch` spec.
+  For `Opts.HasComposer`, exit copy mode and inspect the live colour capture.
+  Recheck unreadable boundaries and existing drafts before refusing. An ordinary
+  send must never append to matching text. Require stable ownership after paste.
+  Only a recorded folded retry can resume with Enter alone. A confirmed new
+  hook event or fresh screen evidence can settle a verified send. The phone
+  updates the task ledger only on confirmed delivery. See `agent-dispatch`.
+
   `gtmux send` verifies by default (`--no-verify` opts out — that skips CONFIRMATION, never
   the draft guard); `POST /api/send` stays fast/unverified. `tasks` is the dispatch/needs-you
   ledger; `reap` safely reclaims a finished dispatch (worktree-clean + branch-merged

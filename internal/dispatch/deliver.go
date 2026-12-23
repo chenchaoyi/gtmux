@@ -73,9 +73,11 @@ const (
 // Ev is one recent lifecycle event for the target pane, reduced to what verify
 // needs (read from events.jsonl by the caller).
 type Ev struct {
-	Kind string
-	Head string // normalized content head (EvSubmit)
-	Ts   int64
+	Seq          int64
+	DispatchHash string
+	Kind         string
+	Head         string // normalized content head (EvSubmit)
+	Ts           int64
 }
 
 // IO is the injectable I/O surface — real tmux/events in production, fakes in
@@ -104,6 +106,7 @@ type IO struct {
 	ClearDraft   func() error             // clear the input draft (C-u); optional
 	InMode       func() bool              // pane is in tmux copy/view-mode (input swallowed); optional
 	ExitMode     func() error             // drop out of copy/view-mode before typing; optional
+	EventCursor  func() int64             // journal sequence immediately before Enter
 	Events       func(sinceTs int64) []Ev // recent lifecycle events for this pane; optional
 	Now          func() int64             // unix seconds (injectable clock)
 	Sleep        func()                   // wait one poll interval (prod sleeps; test advances)
@@ -175,12 +178,13 @@ type Opts struct {
 	// that is not even true. Off by default, so a caller that has not thought about it gets
 	// the pre-guard behavior rather than a mystery refusal.
 	HasComposer    bool
-	ResendWindow   int64 // seconds; 0 disables the interlock
-	DeliverTimeout int64 // seconds to confirm before giving up
-	HookGrace      int64 // seconds to wait for a submit event before using the screen fallback
-	PasteRetries   int   // extra paste attempts on a fragment
-	PasteSettle    int   // extra frames to let a paste render before calling it a fragment
-	EnterRetries   int   // extra Enter attempts on a swallowed submit
+	menuAnswer     string // exact menu shown when the operator selected an option
+	ResendWindow   int64  // seconds; 0 disables the interlock
+	DeliverTimeout int64  // seconds to confirm before giving up
+	HookGrace      int64  // seconds to wait for a submit event before using the screen fallback
+	PasteRetries   int    // extra paste attempts on a fragment
+	PasteSettle    int    // extra frames to let a paste render before calling it a fragment
+	EnterRetries   int    // extra Enter attempts on a swallowed submit
 }
 
 func (o Opts) MatchesTarget(session, home, instance string, pid int) bool {
@@ -244,25 +248,13 @@ func Deliver(io IO, opts Opts, text string) (result Result) {
 		}
 	}
 
-	// 1b · Draft guard: never write into someone else's unsubmitted text.
-	//
-	// A paste APPENDS to the input box. If the user (or the agent's own prompt) has a
-	// half-written line sitting there, delivering concatenates the payload onto it and
-	// submits the pair as one message — the user's sentence is mangled and sent without
-	// them ever pressing Enter. The nudge channel has refused a non-empty box since
-	// hq-nudge-hardening; the dispatch channel never did, so `gtmux send` (CLI, HQ, and
-	// the phone) could silently eat a draft.
-	//
-	// Refusing is the right answer here rather than queueing: unlike a wake, a send has a
-	// caller waiting on a verdict, and a refusal it can see beats a message it cannot
-	// take back. A draft that ALREADY holds this delivery is not someone else's text —
-	// it is our own re-send landing idempotently, so it proceeds. `--force` overrides,
-	// same as the interlock.
+	// A normal send never appends to a draft, even when the text matches.
+	// An interlocked folded retry is eligible only for Enter.
 	if resumeDraft {
 		if !stableCollapsedDraft(io, text) {
 			return draftRefusal(evidenceTail(io.Capture()))
 		}
-	} else if blocked, evidence := draftBlocked(io, opts, text); blocked {
+	} else if blocked, evidence := checkDraft(io, &opts, text); blocked {
 		return draftRefusal(evidence)
 	}
 
@@ -313,6 +305,17 @@ func Deliver(io IO, opts Opts, text string) (result Result) {
 		result.JudgedBy = JudgedByScreen
 		return failed(io, opts, text, result)
 	}
+	if resumeDraft {
+		preSubmitScreen = io.Capture()
+		_, draft, ok := SplitInputRegion(preSubmitScreen)
+		if !ok || !codexPasteChipMatches(draft, text) || (io.InMode != nil && io.InMode()) {
+			return draftRefusal(evidenceTail(preSubmitScreen))
+		}
+	}
+	var cursor int64
+	if io.EventCursor != nil {
+		cursor = io.EventCursor()
+	}
 	attempts := 1
 	if err := io.Enter(); err != nil {
 		return failed(io, opts, text, InputFailureResult(err, attempts))
@@ -345,7 +348,7 @@ func Deliver(io IO, opts Opts, text string) (result Result) {
 		first = false
 
 		// PRIMARY — deterministic hook evidence (no screen-read needed).
-		if submitConfirmed(io, opts, head, start) {
+		if submitConfirmed(io, opts, head, start, cursor, text) {
 			return Result{Delivered: true, State: StateLanded, Attempts: attempts, JudgedBy: JudgedByDriver}
 		}
 
@@ -362,7 +365,7 @@ func Deliver(io IO, opts Opts, text string) (result Result) {
 		// paste still sits in the box with its Enter swallowed. Calling that queued ended
 		// the delivery before the re-Enter below: the text stayed in %6's box for two
 		// hours, and every later send was refused as somebody's draft (2026-10-05).
-		if looksQueued(screen) && !(structured && draftHasDelivery(draft, text)) {
+		if (!opts.HasComposer || structured) && looksQueued(screen) && !looksQueued(preSubmitScreen) && !(structured && draftHasDelivery(draft, text)) {
 			return Result{State: StateQueued, Attempts: attempts, JudgedBy: JudgedByScreen}
 		}
 
@@ -375,8 +378,8 @@ func Deliver(io IO, opts Opts, text string) (result Result) {
 			// text never had, so a 40-rune head straddling it never matched the history —
 			// a narrow Codex pane reported a landed prompt as failed (2026-10-04, %16).
 			wrapHead := NormalizeHead(text)
-			landed := !ContainsHead(draft, text) && !containsSpaceless(draft, wrapHead) &&
-				(ContainsHead(history, text) || containsSpaceless(history, wrapHead) ||
+			landed := (!opts.HasComposer || structured) && !ContainsHead(draft, text) && !containsSpaceless(draft, wrapHead) &&
+				(freshHistory(history, preSubmitHistory, text, opts.HasComposer) || (!opts.HasComposer && !structured && ContainsHead(history, text)) ||
 					codexStartedFromFold(history, draft, screen, preSubmitHistory, text) ||
 					chipLanded(history, draft, preSubmitHistory, pastedChip))
 			// An Enter submits whatever the box holds, so it is pressed again only on a box
@@ -390,7 +393,7 @@ func Deliver(io IO, opts Opts, text string) (result Result) {
 			}
 			if ours && prevOurs && attempts <= opts.EnterRetries && heldWhy == "" &&
 				io.Now()-lastEnter >= backoff(attempts) {
-				if heldWhy = held(io); heldWhy == "" {
+				if heldWhy = held(io); heldWhy == "" && (io.InMode == nil || !io.InMode()) {
 					if err := io.Enter(); err != nil {
 						result := InputFailureResult(err, attempts)
 						// A blocked retry cannot resolve the previous Enter.
@@ -410,7 +413,7 @@ func Deliver(io IO, opts Opts, text string) (result Result) {
 			// real misjudgment source ("NOT delivered" reported while UserPromptSubmit sat
 			// in the stream). Only after this re-read may the screen's failure verdict
 			// stand; a stream-confirmed landing is final.
-			if submitConfirmed(io, opts, head, start) {
+			if submitConfirmed(io, opts, head, start, cursor, text) {
 				return Result{Delivered: true, State: StateLanded, Attempts: attempts, JudgedBy: JudgedByDriver}
 			}
 			if heldWhy != "" {
@@ -463,11 +466,18 @@ func failed(io IO, opts Opts, text string, r Result) Result {
 // loop and the pre-failure final re-check consult. False when the event channel is
 // absent or silent, which is NEVER failure evidence — the judgment falls to the
 // screen (I2).
-func submitConfirmed(io IO, opts Opts, head string, since int64) bool {
+func submitConfirmed(io IO, opts Opts, head string, since, cursor int64, text string) bool {
+	if io.Accepted != nil && io.Accepted() {
+		return true
+	}
 	if !opts.HookEquipped || io.Events == nil {
 		return false
 	}
 	for _, e := range io.Events(since) {
+		// A 40-rune summary may have discarded a distinguishing suffix.
+		if io.EventCursor != nil && (e.Seq <= cursor || (len([]rune(head)) >= headRunes && e.DispatchHash != PayloadHash(opts.Pane, text))) {
+			continue
+		}
 		if e.Kind == EvSubmit && HeadsMatch(e.Head, head) {
 			return true
 		}
@@ -485,13 +495,8 @@ func submitConfirmed(io IO, opts Opts, head string, since int64) bool {
 // only in whether they confirm the landing AFTER submit — not in whether they confirm
 // the DRAFT before it.
 //
-// Enter is sent whenever the paste was PLACED — a confirmed full draft, a pane with no
-// locatable input region (a plain shell, where the draft can't be validated and a bare
-// command must still submit), or a CHURNING pane whose box read never settled but whose
-// non-empty draft shows the paste landed (a busy %pane; submitting best-effort beats
-// silently dropping the send — the receipt still lands on the event stream). It is
-// WITHHELD only when the guard positively settled on a fragment it could not place in
-// full ON A QUIET pane: submitting a known-truncated draft is exactly what this fixes.
+// Known terminal composers require stable owned content before Enter.
+// Plain shell input retains its ordinary best-effort submission behavior.
 // The bool wrapper preserves the older callers' success and refusal contract.
 func PasteAndSubmit(io IO, opts Opts, text string) (ok bool, refused State) {
 	result := PasteAndSubmitResult(io, opts, text)
@@ -518,7 +523,7 @@ func PasteAndSubmitResult(io IO, opts Opts, text string) (result Result) {
 			return InputFailureResult(err, 0)
 		}
 	}
-	if blocked, evidence := draftBlocked(io, opts, text); blocked {
+	if blocked, evidence := checkDraft(io, &opts, text); blocked {
 		return draftRefusal(evidence)
 	}
 	if why := held(io); why != "" {
@@ -550,28 +555,18 @@ func PasteAndSubmitResult(io IO, opts Opts, text string) (result Result) {
 // refused a non-empty box since hq-nudge-hardening; the dispatch channel never did, which
 // left `gtmux send` (CLI, HQ, and the phone) able to eat a draft silently.
 //
-// Two things are NOT a clobber: a box that already holds THIS delivery (our own re-send
-// landing idempotently after a lost ack), and a pane with no locatable input region at all
-// (a plain shell — nothing to protect, and post-submit verification judges it).
-func draftBlocked(io IO, opts Opts, text string) (bool, string) {
+// Matching text alone does not prove ownership. Recorded folded retries
+// are handled separately before calling this guard.
+func checkDraft(io IO, opts *Opts, text string) (bool, string) {
 	if opts.ClobberDraft || !opts.HasComposer {
 		return false, ""
 	}
-	// A pane in copy/view-mode is showing its SCROLLBACK, not its composer: the box on
-	// screen may be an old one scrolled into view. Reading it would refuse against text
-	// nobody is typing. pasteWithGuard drops the mode a moment later (exitCopyMode), so
-	// skipping here costs nothing — the delivery still happens, unguarded, which is the
-	// pre-guard behavior for a case the guard cannot judge.
+	// Read the live composer only after exiting scrollback.
 	if io.InMode != nil && io.InMode() {
-		return false, ""
+		if io.ExitMode == nil || io.ExitMode() != nil || io.InMode() {
+			return true, "cannot inspect composer in copy mode"
+		}
 	}
-	// Read the draft the way every OTHER "is there an unsubmitted draft?" caller does, and
-	// for the reason region.go spells out: on a PLAIN capture the faint markers are gone,
-	// so Claude Code's dim suggested-next-command GHOST text is indistinguishable from a
-	// typed draft. Reading plain here refused real sends to an idle Claude pane whose box
-	// was in fact empty (seen live on %7: plain read "把评论里 273 改成 265", the color read
-	// correctly read nothing). DraftOfColored is identity on plain text, so a caller with
-	// no color capture wired degrades rather than breaks.
 	held := func() (string, bool, bool) {
 		raw := ""
 		if io.CaptureColor != nil {
@@ -581,16 +576,16 @@ func draftBlocked(io IO, opts Opts, text string) (bool, string) {
 		}
 		if menuOpts := prompt.WaitingOptions(raw); len(menuOpts) > 0 {
 			if isMenuAnswer(menuOpts, text) {
+				opts.menuAnswer = formatWaitingOptionsSummary(menuOpts)
 				return "", false, false
 			}
 			return formatWaitingOptionsSummary(menuOpts), true, true
 		}
 		draft, structured := DraftOfColored(raw)
-		// An unlocatable input region is NOT a draft to protect: a plain shell has no
-		// composer, and post-submit verification is the judge there. (The nudge channel
-		// makes the opposite call because it can queue and retry; a refusal cannot.)
-		if !structured || normalizeSpace(draft) == "" ||
-			(draftHasDelivery(draft, text) && !strings.Contains(draft, "[Pasted Content ")) {
+		if !structured {
+			return "", true, false
+		}
+		if normalizeSpace(draft) == "" {
 			return "", false, false
 		}
 		return draft, true, false
@@ -615,6 +610,9 @@ func draftBlocked(io IO, opts Opts, text string) (bool, string) {
 	// draft. Say so: the user has a question to answer, not a box to clear.
 	if isMenu || (io.Capture != nil && prompt.WaitingOptions(io.Capture()) != nil) || menuHints(draft) {
 		return true, EvidenceMenuOpen + clampEvidence(draft)
+	}
+	if draft == "" {
+		return true, "composer unavailable after two reads"
 	}
 	return true, "input box holds unsubmitted text: " + clampEvidence(draft)
 }
@@ -682,17 +680,65 @@ func pasteWithGuard(io IO, opts Opts, text string) error {
 	for attempt := 0; ; attempt++ {
 		// A retry re-reads FIRST: if the last attempt's paste is now in the draft (it
 		// only rendered late), it is already delivered and pasting again would duplicate it.
-		if attempt > 0 && draftHolds(io, text) {
-			return nil
+		if attempt > 0 {
+			_, d, ok := SplitInputRegion(io.Capture())
+			if !ok || held(io) != "" || (io.InMode != nil && io.InMode()) {
+				return errUnconfirmedPaste
+			}
+			if draftIsOurs(d, text, "") {
+				return nil
+			}
+			if normalizeSpace(d) != "" {
+				return errUnconfirmedPaste
+			}
 		}
 		// Copy/view-mode swallows paste-buffer (and the later Enter) as mode-nav
 		// commands (incident: a scrolled pane silently ate a whole dispatch). Drop out
 		// of the mode BEFORE pasting so the payload actually reaches the input box.
-		exitCopyMode(io)
+		if opts.HasComposer && !opts.ClobberDraft {
+			if io.InMode != nil && io.InMode() {
+				return errUnconfirmedPaste
+			}
+		} else {
+			exitCopyMode(io)
+		}
 		if err := io.Paste(text); err != nil {
 			return err
 		}
-		verdict, _ := confirmPaste(io, opts, text)
+		if opts.menuAnswer != "" {
+			// A digit answers only the menu that was visible before the paste.
+			for i := 0; i < 2; i++ {
+				if i > 0 && io.Sleep != nil {
+					io.Sleep()
+				}
+				if formatWaitingOptionsSummary(prompt.WaitingOptions(io.Capture())) != opts.menuAnswer || (io.InMode != nil && io.InMode()) {
+					return errUnconfirmedPaste
+				}
+			}
+			return nil
+		}
+		// Retain the actual confirmed frame. Two unrelated folded chips
+		// cannot establish ownership even when each looks valid in isolation.
+		var confirmed string
+		probe := io
+		probe.Capture = func() string { confirmed = io.Capture(); return confirmed }
+		verdict, _ := confirmPaste(probe, opts, text)
+		if opts.HasComposer && !opts.ClobberDraft {
+			// Never clear a known composer on ambiguous evidence. A second
+			// read must still show the complete payload before submitting.
+			if verdict == pasteInDraft {
+				if io.Sleep != nil {
+					io.Sleep()
+				}
+				_, first, _ := SplitInputRegion(confirmed)
+				current := io.Capture()
+				_, d, ok := SplitInputRegion(current)
+				if ok && first == d && prompt.WaitingOptions(current) == nil && ownedPaste(d, text) && (io.InMode == nil || !io.InMode()) {
+					return nil
+				}
+			}
+			return errUnconfirmedPaste
+		}
 		// A fragment verdict on a pane where something DID reach the box is the one case
 		// where the guard's cure is worse than the disease. The verdict authorizes C-u —
 		// destroying the draft — and the scrape cannot tell "the agent rendered less than
@@ -722,7 +768,7 @@ func pasteWithGuard(io IO, opts Opts, text string) error {
 			return nil
 		}
 		// A settled fragment. Retry only while a retry can't duplicate anything.
-		if attempt >= opts.PasteRetries || !clearedForRetry(io, opts) {
+		if attempt >= opts.PasteRetries || !clearedForRetry(io, opts, text) {
 			return errUnconfirmedPaste
 		}
 	}
@@ -780,9 +826,13 @@ func confirmPaste(io IO, opts Opts, text string) (pasteVerdict, bool) {
 		frame := io.Capture()
 		_, draft, structured := SplitInputRegion(frame)
 		if !structured {
+			if opts.HasComposer && !opts.ClobberDraft && i < budget {
+				io.Sleep()
+				continue
+			}
 			return pasteUnverifiable, peak > 0
 		}
-		if draftHasDelivery(draft, text) {
+		if draftHasDelivery(draft, text) && (!opts.HasComposer || opts.ClobberDraft || ownedPaste(draft, text)) {
 			return pasteInDraft, true
 		}
 		wrongFold := strings.Contains(draft, "[Pasted Content ")
@@ -902,14 +952,29 @@ const (
 // looking — so the retry CONCATENATED the instruction onto the leftover, which is how
 // one dispatched message ended up on screen two and three times. An unclearable draft
 // now fails the delivery, with the box in the evidence for the caller to read.
-func clearedForRetry(io IO, opts Opts) bool {
+func clearedForRetry(io IO, opts Opts, text string) bool {
 	if io.ClearDraft == nil {
 		return false
 	}
-	_ = io.ClearDraft()
+	// C-u is destructive. Only a stable, nonempty, strict prefix of the
+	// current paste is eligible on the legacy retry path.
+	_, first, ok := SplitInputRegion(io.Capture())
+	if !ok || first == "" || first == text || !strings.HasPrefix(text, first) {
+		return false
+	}
+	if io.Sleep != nil {
+		io.Sleep()
+	}
+	_, second, ok := SplitInputRegion(io.Capture())
+	if !ok || second != first || held(io) != "" || (io.InMode != nil && io.InMode()) || io.ClearDraft() != nil {
+		return false
+	}
 	for i := 0; ; i++ {
 		_, draft, structured := SplitInputRegion(io.Capture())
-		if !structured || normalizeSpace(draft) == "" {
+		if !structured {
+			return false
+		}
+		if normalizeSpace(draft) == "" {
 			return true
 		}
 		if i >= opts.PasteSettle {
@@ -920,10 +985,6 @@ func clearedForRetry(io IO, opts Opts) bool {
 }
 
 // draftHolds reports whether the pane's draft already holds the delivery.
-func draftHolds(io IO, text string) bool {
-	_, draft, structured := SplitInputRegion(io.Capture())
-	return structured && draftHasDelivery(draft, text)
-}
 
 func stableCollapsedDraft(io IO, text string) bool {
 	if io.CaptureColor == nil && io.Capture == nil {
@@ -978,7 +1039,7 @@ func exitCopyMode(io IO) {
 // review of #1338). What is left: a later chip with the same number AND line count as
 // ours, which a chip's text cannot tell apart.
 func draftIsOurs(draft, text, ourChip string) bool {
-	if DraftIsExactly(draft, text) || (ourChip != "" && strings.TrimSpace(draft) == ourChip) {
+	if SubmissionDraftMatches(draft, text) || (ourChip != "" && strings.TrimSpace(draft) == ourChip) {
 		return true
 	}
 	rest, images := stripImagePathLines(text)
@@ -989,7 +1050,7 @@ func draftIsOurs(draft, text, ourChip string) bool {
 	if strings.TrimSpace(rest) == "" {
 		return left == ""
 	}
-	return DraftIsExactly(left, rest)
+	return SubmissionDraftMatches(left, rest)
 }
 
 // chipLanded reports a Claude Code folded paste that left the box and now shows in the
@@ -1172,16 +1233,12 @@ func isImagePathLine(line string) bool {
 	return false
 }
 
-// HeadsMatch compares two normalized heads tolerantly (equal, or one a prefix of
-// the other) — the event head and the delivered head are the same content, so an
-// exact match is expected; containment guards against a length mismatch. Exported
-// because the driver receipt (internal/driver) matches event summaries against a
-// delivery needle with the same rule Deliver uses.
+// HeadsMatch rejects empty or partial event summaries.
 func HeadsMatch(a, b string) bool {
 	if a == "" || b == "" {
 		return false
 	}
-	return a == b || strings.Contains(a, b) || strings.Contains(b, a)
+	return a == b
 }
 
 // backoff returns the minimum seconds between the nth and (n+1)th Enter: 1, 2, 4,
@@ -1225,4 +1282,53 @@ func evidenceTail(capture string) string {
 		lines = lines[len(lines)-n:]
 	}
 	return strings.TrimSpace(strings.Join(lines, "\n"))
+}
+
+func ownedPaste(draft, text string) bool {
+	return draftIsOurs(draft, text, "") || collapsedPasteChip.MatchString(strings.TrimSpace(draft)) || codexPasteChipMatches(draft, text)
+}
+
+func freshHistory(history, before, text string, composer bool) bool {
+	if composer && len([]rune(text)) <= headRunes && !strings.Contains(text, "\n") {
+		// Short commands are common substrings of unrelated output. Require
+		// a complete echo with an optional speaker or prompt marker.
+		count := func(frame string) int {
+			total := 0
+			for _, line := range strings.Split(frame, "\n") {
+				row := strings.TrimSpace(line)
+				for _, marker := range []string{"", "› ", "❯ ", "> ", "▌ ", "me: ", "you: "} {
+					if row == marker+strings.TrimSpace(text) {
+						total++
+						break
+					}
+				}
+			}
+			return total
+		}
+		return count(history) > count(before)
+	}
+	needle := withoutSpace(text)
+	return needle != "" && strings.Count(withoutSpace(history), needle) > strings.Count(withoutSpace(before), needle)
+}
+
+// StableCommand checks both frames immediately before an automated Enter.
+func StableCommand(io IO, text string) bool {
+	if io.CaptureColor == nil {
+		return false
+	}
+	for i := 0; i < 2; i++ {
+		if i > 0 && io.Sleep != nil {
+			io.Sleep()
+		}
+		raw := io.CaptureColor()
+		d, ok := DraftOfColored(raw)
+		matches := strings.TrimSpace(d) == strings.TrimSpace(text)
+		if !strings.HasPrefix(text, "/") {
+			matches = SubmissionDraftMatches(d, text)
+		}
+		if !ok || prompt.WaitingOptions(raw) != nil || !matches || (io.InMode != nil && io.InMode()) || held(io) != "" {
+			return false
+		}
+	}
+	return true
 }

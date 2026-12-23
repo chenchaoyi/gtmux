@@ -108,11 +108,12 @@ semantics remain unchanged.
 
 ### Requirement: Layered verification — deterministic evidence before screen-reading
 
-Delivery verification SHALL be layered to minimize misjudgment. For a hook-equipped
-agent (one whose session-events stream records prompt submissions — e.g. Claude
-Code), the system SHALL treat the stream as authoritative: a `UserPromptSubmit`
-event on the pane whose recorded content head matches the delivered text CONFIRMS the
-landing, and no screen read is required. The head recorded by the hook and the head
+A hook-equipped agent SHALL confirm landing from a fresh `UserPromptSubmit`
+on the target pane and bound session after the pre-Enter journal cursor.
+The summary must equal the delivery head. A head at the recording limit also
+requires the matching outbound payload fingerprint.
+
+The head recorded by the hook and the head
 the verifier matches against SHALL be produced by the SAME normalization pipeline
 (one shared implementation), so a cleaning/normalization difference can never make
 the verifier ignore a genuine submit event. Screen-reading SHALL be used only as a
@@ -153,7 +154,7 @@ so a misjudgment can be attributed to its layer.
 #### Scenario: A hook-equipped agent confirms from the stream
 
 - **WHEN** a task is delivered to a Claude Code pane and a `UserPromptSubmit` event
-  with a matching content head appears on the stream
+  with a fresh, fully correlated submission appears on the stream
 - **THEN** the delivery is confirmed landed WITHOUT reading the screen
 
 #### Scenario: A titled input-box border still bounds the draft
@@ -226,23 +227,15 @@ attachment chip (e.g. Claude Code's `[Image #N]`) standing in for it — the TUI
 a pasted image path into the chip immediately, so the path text itself never appears
 in the draft; any remaining prose in the payload must still match head AND tail on
 its own, and a chip SHALL NOT vouch for a payload that had no image-path lines. A partial/fragment paste SHALL be retried or reported as failed,
-never submitted as-is. The fragment verdict SHALL be reserved for a QUIET pane whose
-draft settled short: a paste that demonstrably reached the box (a non-empty draft) on a
-pane whose transcript is STILL redrawing frame-to-frame (the target agent mid-turn, so no
-clean frame ever reads back the full head+tail) SHALL NOT be treated as a fragment —
-clearing or withholding there silently drops the send into a working pane and the
-destructive draft-clear mangles the good paste — but SHALL be submitted best-effort,
-leaving the post-submit landing check (verified paths) or the agent's own submit receipt
-(fast path) as the authority.
+never submitted as-is. For a known guarded composer, two frames SHALL show the complete owned
+payload or its recognized folded representation before Enter. A moving screen,
+an unreadable boundary or a matching head and tail with a changed middle SHALL
+NOT authorize Enter or clearing the input. A plain terminal without a known
+composer retains its best-effort submission path. Legacy fragment recovery
+SHALL require a stable strict prefix before clearing, successful clear and two
+readable empty frames before repeating a paste.
 
-For a HOOK-EQUIPPED agent that protection SHALL extend to a QUIET pane as well: when a
-paste demonstrably reached the box, a fragment verdict SHALL NOT authorize clearing and
-re-pasting, because the screen cannot distinguish "the agent rendered less than we pasted"
-from "the agent has not finished rendering what we pasted", and the second case is the
-common one on an idle pane whose TUI redraws a beat late. The delivery SHALL be submitted
-and judged by the receipt, which matches the FULL payload — so a genuinely truncated paste
-is reported failed rather than silently mangled. A hook-LESS agent has no receipt, so the
-draft scrape remains its only evidence and the clear-and-retry SHALL still apply there. A submission whose Enter was swallowed (the text remains in
+A submission whose Enter was swallowed (the text remains in
 the draft and no submit event arrived) SHALL be resubmitted with backoff, and each
 resubmit SHALL re-confirm the draft STILL holds the full text first — the system
 SHALL NOT re-send Enter blindly against a draft that is empty (already submitted) or
@@ -272,7 +265,7 @@ turn started after two agreeing frames. A chip still in the composer SHALL NOT.
 
 #### Scenario: A churning pane's placed paste submits best-effort, not treated as a fragment
 
-- **WHEN** the paste has reached the input box (the draft is non-empty) but the pane's
+- **WHEN** a legacy send without a known composer shows a non-empty draft but the pane's
   transcript keeps redrawing every frame — the target agent is mid-turn — so no clean
   frame ever reads back the full head+tail within the settle window
 - **THEN** the delivery is judged a busy pane, not a fragment: the draft is NOT cleared
@@ -404,12 +397,15 @@ after the current turn" from "landed now" and from "failed".
   swallowed-Enter retry runs (a delivery reported `queued` this way sat unsubmitted in
   a pane's box for two hours, refusing every later send as a draft, 2026-10-05)
 
+#### Scenario: Old queue indicators cannot acknowledge a new request
+- **WHEN** the same indicator predates Enter or the known input boundary is unreadable
+- **THEN** the indicator alone cannot establish queue acceptance
+
 ### Requirement: Delivery never writes into an unsubmitted draft
 
 A paste APPENDS to a pane's input box; it does not replace it. So before delivering, the
 system SHALL read the target's input draft and SHALL REFUSE the delivery
-(`state:"refused-draft"`, writing nothing to the pane) when it holds UNSUBMITTED text that
-is not the delivery itself — otherwise the payload is concatenated onto someone's
+(`state:"refused-draft"`, writing nothing to the pane) when it holds UNSUBMITTED text without confirmed ownership — otherwise the payload is concatenated onto someone's
 half-written line and both are submitted as one message, without its author ever pressing
 Enter. The refusal SHALL quote enough of the draft for the caller to recognize whose text
 it protected.
@@ -428,18 +424,7 @@ in fact empty. The refusal SHALL require TWO agreeing reads: one frame caught mi
 can show a phantom, and a refusal cannot be taken back the way the wake channel's
 queue-and-retry can.
 
-**The guard SHALL fail OPEN, and SHALL be bounded.** It exists to protect a send, never to
-block one, so every condition it cannot judge SHALL let the delivery proceed:
-
-| condition | behavior |
-|---|---|
-| the pane has no known agent (no composer) | proceed — nothing meaningful to read |
-| the capture is unreadable (tmux failed, pane gone, server wedged) | proceed — an unreadable pane is not evidence someone is typing |
-| the pane is in copy/view-mode | proceed — the screen shows scrollback, not the composer |
-| no locatable input region (a plain shell) | proceed — there is no draft to protect |
-| the draft already holds THIS delivery | proceed — an idempotent re-send after a lost ack |
-| the override is set | proceed |
-| a non-empty foreign draft, seen twice | REFUSE |
+For a known terminal composer the guard SHALL check again after exiting copy mode and refuse persistent unreadable input. An unowned draft, including matching text or an unrelated folded paste, SHALL prevent appending. A proven retry may resume with Enter alone. Plain shells remain outside this composer policy.
 
 The check SHALL cost at most two reads and one poll interval, and SHALL NOT loop, retry, or
 wait on any condition — a bounded pre-check may add a known cost to a send; it may not spin
@@ -499,14 +484,17 @@ unverified alike, INCLUDING `POST /api/send`.
 - **THEN** the delivery proceeds — the guard applies only where a draft means something
 
 #### Scenario: An unreadable pane does not block the send
+- **WHEN** a plain shell has no composer
+- **THEN** terminal input continues through the ordinary shell path
 
-- **WHEN** the pane capture comes back empty because the tmux call failed
-- **THEN** the delivery proceeds and is judged by the post-submit verification
+#### Scenario: Known agent input remains unreadable
+
+- **WHEN** a known agent has no readable input boundary on both samples
+- **THEN** no paste or Enter occurs
 
 #### Scenario: Our own re-send is not a clobber
-
-- **WHEN** the draft already holds the delivery being sent (a retry after a lost ack)
-- **THEN** the delivery proceeds and confirms idempotently
+- **WHEN** text already appears in the input box
+- **THEN** matching content alone grants no permission to append or submit
 
 #### Scenario: The phone cannot waive draft protection
 
@@ -1802,3 +1790,14 @@ The prompt parser and dispatch draft guard MUST recognize active bottom-of-scree
 #### Scenario: Sending literal text beginning with a dash or ending with a semicolon
 - **WHEN** `tmux.SendText` delivers `-n` or `echo ok;` to a target pane
 - **THEN** `tmux send-keys -l` receives `--` before the escaped literal argument and types the exact characters into the pane
+
+### Requirement: Current terminal submission evidence
+Terminal verification SHALL distinguish the complete draft from status chrome, including multiline paragraphs, quoted continuations and Codex F2 counters with adjacent hints. A known composer SHALL require a fresh submission receipt or new history evidence outside the input. Short substrings, stale history and unrelated same-prefix prompts SHALL NOT suffice. A clear error or unreadable post-clear frame SHALL block repeated paste. Slash commands SHALL verify stable ownership before each Enter.
+
+#### Scenario: Fast phone send
+- **WHEN** Enter returns without verified delivery
+- **THEN** the response may be submitted but the task ledger SHALL NOT mark the goal landed
+
+#### Scenario: Mixed draft
+- **WHEN** user text precedes or follows the pasted request
+- **THEN** the ordinary guarded delivery leaves it untouched

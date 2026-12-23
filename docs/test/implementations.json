@@ -1316,10 +1316,12 @@
   },
   "internal/app/pane_command_test.go": {
     "cases": [
-      "PCS-004"
+      "PCS-004",
+      "GTS-004"
     ],
     "selectors": [
-      "TestRunSlashCommandKeystrokesDraftGuardAndAutocompleteEnter"
+      "TestRunSlashCommandKeystrokesDraftGuardAndAutocompleteEnter",
+      "TestGTS004PhoneProof"
     ]
   },
   "internal/app/panes_focus_guard_test.go": {
@@ -1688,7 +1690,8 @@
     "cases": [
       "SPL-009",
       "SPL-014",
-      "SPL-015"
+      "SPL-015",
+      "GTS-006"
     ],
     "selectors": [
       "TestSPL009CLIAndHTTPDispatchOutcomes",
@@ -1698,7 +1701,8 @@
   },
   "internal/app/send_transport_fallback_test.go": {
     "cases": [
-      "SPL-019"
+      "SPL-019",
+      "GTS-006"
     ],
     "selectors": [
       "TestSPL019HTTPProtectsNativeIDAfterRouteLoss"
@@ -2345,10 +2349,12 @@
   },
   "internal/dispatch/deliver_test.go": {
     "cases": [
-      "HTR-002"
+      "HTR-002",
+      "GTS-001"
     ],
     "selectors": [
-      "TestDeliverRefusesInlineSurveyAsWaitingNotDraft"
+      "TestDeliverRefusesInlineSurveyAsWaitingNotDraft",
+      "TestGTS001SubmissionProof"
     ]
   },
   "internal/dispatch/hardening_test.go": {
@@ -2810,7 +2816,8 @@
   "internal/hq/agy_dsh_rotation_test.go": {
     "cases": [
       "AHR-002",
-      "HQ-AD-002"
+      "HQ-AD-002",
+      "GTS-005"
     ],
     "selectors": [
       "TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness",
@@ -3294,7 +3301,8 @@
   },
   "internal/hq/r1_hardening_test.go": {
     "cases": [
-      "R1H-009"
+      "R1H-009",
+      "GTS-006"
     ],
     "selectors": [
       "TestR1H009_HQHardeningSuite"
@@ -3328,10 +3336,12 @@
   },
   "internal/hq/rotateguard_test.go": {
     "cases": [
-      "HRB-007"
+      "HRB-007",
+      "GTS-005"
     ],
     "selectors": [
-      "TestSentRotationRequiresCurrentEvidenceInsteadOfJournal"
+      "TestSentRotationRequiresCurrentEvidenceInsteadOfJournal",
+      "TestGTS005EditedRotation"
     ]
   },
   "internal/hq/rotation_admission_test.go": {
@@ -12049,6 +12059,22 @@
     ],
     "selectors": [
       "testSAM002_UsageBurnRateFormatsCompactPerMinute"
+    ]
+  },
+  "internal/driver/receipt_test.go": {
+    "cases": [
+      "GTS-003"
+    ],
+    "selectors": [
+      "TestGTS003BoundReceipt"
+    ]
+  },
+  "internal/hqnudge/guard_terminal_test.go": {
+    "cases": [
+      "GTS-002"
+    ],
+    "selectors": [
+      "TestGTS002EditedWake"
     ]
   }
 }

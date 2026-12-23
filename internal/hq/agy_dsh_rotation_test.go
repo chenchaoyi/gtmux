@@ -67,12 +67,13 @@ func TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression(t *testing.T
 			t.Fatal(err)
 		}
 		var pasted []string
+		var draft string
 		enters := 0
 		io := dispatch.IO{
-			Capture:      func() string { return "❯ " },
-			CaptureColor: func() string { return "❯ " },
-			Paste:        func(s string) error { pasted = append(pasted, s); return nil },
-			Enter:        func() error { enters++; return nil },
+			Capture:      func() string { return "❯ " + draft },
+			CaptureColor: func() string { return "❯ " + draft },
+			Paste:        func(s string) error { draft = s; pasted = append(pasted, s); return nil },
+			Enter:        func() error { enters++; draft = ""; return nil },
 			Sleep:        func() {},
 		}
 		// Tick 1: sends /clear + Enter.
@@ -153,11 +154,12 @@ func TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression(t *testing.T
 			t.Fatal(err)
 		}
 		var pasted []string
+		var draft string
 		io := dispatch.IO{
-			Capture:      func() string { return "❯ " },
-			CaptureColor: func() string { return "❯ " },
-			Paste:        func(s string) error { pasted = append(pasted, s); return nil },
-			Enter:        func() error { return nil },
+			Capture:      func() string { return "❯ " + draft },
+			CaptureColor: func() string { return "❯ " + draft },
+			Paste:        func(s string) error { draft = s; pasted = append(pasted, s); return nil },
+			Enter:        func() error { draft = ""; return nil },
 			Sleep:        func() {},
 		}
 		// Tick 1: sends /new.

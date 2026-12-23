@@ -39,6 +39,9 @@ func TestRunSlashCommandKeystrokesDraftGuardAndAutocompleteEnter(t *testing.T) {
 			sendKeys: func(s string) error { sentText = s; return nil },
 			enter:    func() error { enters++; return nil },
 			captureColor: func() string {
+				if enters == 0 {
+					return "❯ " + sentText
+				}
 				return "────────────\n❯ \n────────────"
 			},
 			sleep: func(time.Duration) {},
@@ -64,4 +67,29 @@ func TestRunSlashCommandKeystrokesDraftGuardAndAutocompleteEnter(t *testing.T) {
 			t.Fatalf("expected 2 bounded enters for autocomplete popup, got res=%+v enters=%d", res, enters)
 		}
 	})
+}
+
+func TestGTS004PhoneProof(t *testing.T) {
+	reads := 0
+	r := runSlashCommand(slashCommandIO{boxEmpty: func() bool { return true }, sendKeys: func(string) error { return nil }, enter: func() error { t.Fatal("submitted edit"); return nil }, captureColor: func() string {
+		reads++
+		if reads == 1 {
+			return "› /exit"
+		}
+		return "› /exit edited"
+	}}, "/exit")
+	if r.Submitted() {
+		t.Fatal(r)
+	}
+	t.Setenv("HOME", t.TempDir())
+	now := time.Now().Unix()
+	if err := dispatch.AddTask(dispatch.Task{ID: "trial", Pane: "%1", Goal: "do this", CreatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	for _, result := range []dispatch.Result{{State: dispatch.StateSubmitted}, {State: dispatch.StateQueued}, {State: dispatch.StateLanded, Delivered: true}} {
+		recordPhoneDelivery(result, "%1", "do this", now)
+		if task, ok := dispatch.LoadTask("trial"); !ok || task.Delivered != result.Delivered {
+			t.Fatal(task, result)
+		}
+	}
 }

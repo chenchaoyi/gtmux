@@ -1655,7 +1655,7 @@ func sendToPaneObserved(id, text, key string, enter bool, sendID string, observe
 			observe(result)
 		}
 		now := time.Now().Unix()
-		dispatch.MarkDelivered(id, text, now)
+		recordPhoneDelivery(result, id, text, now)
 		if actor := diag.Caller(); actor == "hq" || strings.HasPrefix(actor, "agent:") {
 			events.AuditSend(id, string(result.State), text, now)
 		}
@@ -1754,7 +1754,14 @@ func runPaneCommandContext(ctx context.Context, req panecommands.CommandRequest)
 	return runSlashCommandForPaneContext(ctx, pane, agentCmd, slashLine, req.SendID, true)
 }
 
+func recordPhoneDelivery(result dispatch.Result, id, text string, now int64) {
+	if result.Delivered {
+		dispatch.MarkDelivered(id, text, now)
+	}
+}
+
 type slashCommandIO struct {
+	hold         func() string
 	boxEmpty     func() bool
 	exitCopyMode func() error
 	sendKeys     func(text string) error
@@ -1769,9 +1776,11 @@ type slashCommandIO struct {
 // the exact slash line in the composer, one bounded follow-up Enter submits it.
 func runSlashCommand(io slashCommandIO, slashLine string) dispatch.Result {
 	if io.exitCopyMode != nil {
-		_ = io.exitCopyMode()
+		if err := io.exitCopyMode(); err != nil {
+			return dispatch.InputFailureResult(err, 0)
+		}
 	}
-	if io.boxEmpty != nil && !io.boxEmpty() {
+	if io.boxEmpty == nil || !io.boxEmpty() || (io.hold != nil && io.hold() != "") {
 		return dispatch.Result{
 			State:       dispatch.StateRefusedDraft,
 			Submission:  dispatch.SubmissionNotSubmitted,
@@ -1785,6 +1794,14 @@ func runSlashCommand(io slashCommandIO, slashLine string) dispatch.Result {
 	if io.sleep != nil {
 		io.sleep(80 * time.Millisecond)
 	}
+	guard := dispatch.IO{CaptureColor: io.captureColor, Hold: io.hold, Sleep: func() {
+		if io.sleep != nil {
+			io.sleep(80 * time.Millisecond)
+		}
+	}}
+	if !dispatch.StableCommand(guard, slashLine) {
+		return dispatch.Result{State: dispatch.StateRefusedDraft, Submission: dispatch.SubmissionNotSubmitted, FailureCode: dispatch.InputDraftPresent, Evidence: "command changed or composer unavailable before Enter"}
+	}
 	if err := io.enter(); err != nil {
 		return dispatch.InputFailureResult(err, 1)
 	}
@@ -1793,8 +1810,7 @@ func runSlashCommand(io slashCommandIO, slashLine string) dispatch.Result {
 		if io.sleep != nil {
 			io.sleep(120 * time.Millisecond)
 		}
-		if draft, structured := dispatch.DraftOfColored(io.captureColor()); structured &&
-			strings.Join(strings.Fields(draft), " ") == strings.Join(strings.Fields(slashLine), " ") {
+		if dispatch.StableCommand(guard, slashLine) {
 			if err := io.enter(); err != nil {
 				return dispatch.InputFailureResult(err, 2)
 			}
@@ -1836,7 +1852,15 @@ func runSlashCommandForPaneContext(ctx context.Context, pane, agentCmd, slashLin
 	if captureReceipt {
 		before = captureColor()
 	}
+	stamp := tmux.PaneGeneration(pane)
+	command := tmux.Display(pane, "#{pane_current_command}")
 	res := runSlashCommand(slashCommandIO{
+		hold: func() string {
+			if ctx.Err() != nil || stamp == "" || command == "" || tmux.InMode(pane) || tmux.PaneGeneration(pane) != stamp || tmux.Display(pane, "#{pane_current_command}") != command {
+				return "terminal target changed"
+			}
+			return ""
+		},
 		boxEmpty: func() bool {
 			return dispatch.BoxEmpty(dispatch.IO{
 				CaptureColor: captureColor,

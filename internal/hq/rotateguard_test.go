@@ -47,13 +47,20 @@ func (s *spyPane) io() dispatch.IO {
 		CaptureColor: func() string { return s.screen },
 		InMode:       func() bool { return s.inMode },
 		Paste: func(t string) error {
+			s.screen = box(t)
 			if s.onPaste != nil {
 				s.onPaste()
 			}
 			s.pasted = append(s.pasted, t)
 			return nil
 		},
-		Enter:    func() error { s.enters++; return s.enterErr },
+		Enter: func() error {
+			s.enters++
+			if s.enterErr == nil {
+				s.screen = box("")
+			}
+			return s.enterErr
+		},
 		ExitMode: func() error { return nil },
 		Sleep:    func() {},
 	}
@@ -331,5 +338,16 @@ func TestRotationNotSentIsNotConfirmedByEvents(t *testing.T) {
 		if rec.Event == events.AuditEventRotate && rec.AgentSession == "new-session" {
 			t.Fatal("an unsent rotation was confirmed")
 		}
+	}
+}
+
+func TestGTS005EditedRotation(t *testing.T) {
+	now := time.Now()
+	r := testRotationRequest(t, now)
+	p := &spyPane{screen: box("")}
+	p.onPaste = func() { p.screen = box("/new user edit") }
+	advanceHQRotation(r, "%6", "codex", "old-session", p.io(), testBoundary("task_complete", now.Add(-time.Minute)), now)
+	if len(p.pasted) != 1 || p.enters != 0 {
+		t.Fatal(p)
 	}
 }

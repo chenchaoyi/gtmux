@@ -145,3 +145,16 @@ func classifyReply(reply string) string {
 	}
 	return "report"
 }
+
+// Only echo an already recorded outbound fingerprint. Never fingerprint an
+// unrelated prompt in the journal, even on a pane with an active send.
+func matchedDispatchHash(event, pane, text string, observe bool) string {
+	if !observe || event != "UserPromptSubmit" || pane == "" || text == "" {
+		return ""
+	}
+	hash, _ := dispatch.RecentSend(pane)
+	if hash != "" && hash == dispatch.PayloadHash(pane, text) {
+		return hash
+	}
+	return ""
+}
