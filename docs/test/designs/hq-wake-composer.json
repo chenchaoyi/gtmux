@@ -1,0 +1,46 @@
+{
+  "id": "hq-wake-composer",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, self-review before implementation",
+    "date": "2026-12-23",
+    "decision": "Require proof of submission independent of a visible batch ID.",
+    "notes": "Exercise real Codex composer layout, uncertain captures and safe exact draft recovery with synthetic payloads."
+  },
+  "cases": [
+    {
+      "id": "HWCP-001",
+      "layer": "L1",
+      "description": "Do not acknowledge an ambiguous terminal frame or a visible draft as submitted",
+      "setup": "Synthetic wake IDs in unstructured frames, composer and history",
+      "action": "Check receipt and screen fallback",
+      "expected": "Ambiguous or draft-only evidence cannot close the batch. Confirmed receipt and structured submitted history can.",
+      "planned_files": [
+        "internal/hqnudge/wake_composer_test.go"
+      ]
+    },
+    {
+      "id": "HWCP-002",
+      "layer": "L2",
+      "description": "Codex composer wake delivery and recovery respect user edits",
+      "setup": "Codex prompt with ANSI and plain warning-count footer, wrapped synthetic wake, delayed rendering, swallowed Enter and edited content",
+      "action": "Run the terminal wake delivery with simulated paste and Enter",
+      "expected": "An intact stable wake is submitted once without repaste. Changed or ambiguous drafts are never submitted.",
+      "planned_files": [
+        "internal/hqnudge/wake_composer_test.go"
+      ]
+    },
+    {
+      "id": "HWCP-003",
+      "layer": "L1",
+      "description": "Codex F2 warning counter below the prompt is footer chrome only",
+      "setup": "Singular and plural warning counts, ordinary warning output, menu and other agents",
+      "action": "Split plain and ANSI composer frames",
+      "expected": "Recognize the Codex draft without treating historical prompts above real warning output as live input.",
+      "planned_files": [
+        "internal/dispatch/codex_warning_footer_test.go"
+      ]
+    }
+  ],
+  "seal": "e6c87472cccce2a0daa58d482852c20e0cba0451f39ca905559862e2ea622a9d"
+}
