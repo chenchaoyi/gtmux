@@ -129,7 +129,7 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 [![浏览器工作台，左侧为雷达，右侧看板打开一个会话](docs/guides/img/web-workspace-zh.png)](docs/guides/img/web-workspace-zh.png)
 
-相关指南：[用手机、iPad 和浏览器管理](docs/guides/phone-and-web.zh.md) · [从任意电脑接回会话](docs/guides/attach-from-anywhere.zh.md)。
+相关指南：[用手机、iPad 和浏览器管理](docs/guides/phone-and-web.zh.md) · [应用内预览](docs/guides/in-app-previews.zh.md) · [从任意电脑接回会话](docs/guides/attach-from-anywhere.zh.md)。
 
 ### 3. 对话阅读、斜杠命令、轨迹与截图上下文
 
@@ -158,7 +158,7 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 - **跨端知识库（KMS）：** 可在 CLI、Mac 菜单栏、移动端或 Web 浮动 HQ 中心直接检索、审阅、带并发冲突保护地在线编辑 Markdown 知识条目并查看修订历史。日常纠错、`gtmux capture` 与每日免模型日志挖掘（`gtmux knowledge mine`）都会汇入台账；派活或排查前，`gtmux knowledge consult` 与 `gtmux spawn --inject-kb` 自动带出匹配项目的非敏感规则。
 - **静态加密敏感库：** 标记为 `--sensitive` 的账号、内网地址或 SSH 密钥路径默认采用无 cgo 的 `age` X25519 静态加密落盘（自动适配 macOS Keychain、Linux Secret Service 或 `0600` 密钥文件回退），渲染视图自动脱敏，绝不混入普通 Agent 指令，并支持 `gtmux knowledge vault backup` 备份。
 
-相关指南：[使用 HQ 协调任务](docs/guides/hq-supervisor.zh.md) · [HQ 知识库](docs/knowledge.zh.md) · [Proactive HQ 架构设计](docs/design/PROACTIVE-HQ.zh.md) · [统一决策与调教校准](docs/design/UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)。
+相关指南：[使用 HQ 协调任务](docs/guides/hq-supervisor.zh.md) · [HQ 知识库](docs/knowledge.zh.md) · [审核知识条目](docs/guides/knowledge-review.zh.md) · [Proactive HQ 架构设计](docs/design/PROACTIVE-HQ.zh.md) · [统一决策与调教校准](docs/design/UNIFIED-DECISIONS-AND-CALIBRATION.zh.md)。
 
 ### 6. 多 Agent 适配器接入
 
