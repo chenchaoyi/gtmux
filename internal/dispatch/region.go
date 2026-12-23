@@ -7,6 +7,7 @@
 package dispatch
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -168,30 +169,68 @@ func splitByPrompt(lines []string) (history, draft string, structured bool) {
 			break
 		}
 	}
+	// Codex indents continuation rows. Quoted text may itself begin
+	// with a prompt glyph, even after a blank paragraph.
+	if mark >= 0 && strings.HasPrefix(lines[mark], "  ") {
+		for j := mark - 1; j >= 0; j-- {
+			if strings.HasPrefix(lines[j], "›") && isPromptLine(lines[j]) {
+				mark = j
+				break
+			}
+			if strings.TrimSpace(lines[j]) != "" && !strings.HasPrefix(lines[j], "  ") {
+				break
+			}
+		}
+	}
 	if mark < 0 {
 		// No structure at all — treat the whole capture as history (nothing is
 		// confidently a draft), so a landing must show up in history to count.
 		return strings.Join(lines, "\n"), "", false
 	}
-	// The draft is the prompt line and its CONTIGUOUS continuation lines, stopping at the
-	// first blank line below it. A no-box composer (Codex) draws a status FOOTER below the
-	// input — model · cwd, a mode line — separated from it by a blank row; taking the whole
-	// tail (lines[mark:]) swallowed that footer as a phantom draft, so an idle Codex read as
-	// holding an unsubmitted draft forever (a stuck `waiting`). A real multi-line draft
-	// renders contiguously (no blank between its lines), so it survives.
+	// An empty line separates the composer from status, but may also
+	// separate paragraphs inside the composer. Peel only known footer rows.
 	end := mark + 1
 	for end < len(lines) && strings.TrimSpace(lines[end]) != "" {
 		end++
 	}
-	// When a boxed agent temporarily replaces its composer with a modal or inline survey,
-	// the last prompt line on screen is the ALREADY-SUBMITTED previous turn, with agent
-	// output, errors, or the replacement prompt sitting below the blank separator. Never
-	// mistake that historical prompt for an unsubmitted draft.
-	if looksLikePostPromptTurnOutput(lines[end:]) {
+	tail := lines[end:]
+	if strings.HasPrefix(strings.TrimSpace(lines[mark]), "›") && end < len(lines) {
+		last := len(lines)
+		for last > end && strings.TrimSpace(lines[last-1]) == "" {
+			last--
+		}
+		footer := last
+		for footer > end {
+			row := strings.TrimSpace(lines[footer-1])
+			switch {
+			case codexStatus.MatchString(row):
+				footer--
+			case footer >= end+2 && strings.HasSuffix(strings.TrimSpace(lines[footer-2]), "/") && codexStatus.MatchString(strings.TrimSpace(lines[footer-2])) && strings.HasPrefix(lines[footer-1], "  ") && !strings.ContainsAny(row, " ⚠"):
+				// A narrow Codex status row wraps the working directory after a slash.
+				footer -= 2
+			case footer >= end+2 && strings.HasPrefix(strings.TrimSpace(lines[footer-2]), "⚠ ") && codexStatus.MatchString(strings.TrimSpace(lines[footer-2])+" "+row):
+				footer -= 2
+			default:
+				return splitCodexPrompt(lines, mark, end, last, footer)
+			}
+		}
+		return splitCodexPrompt(lines, mark, end, last, footer)
+	}
+	if looksLikePostPromptTurnOutput(tail) {
 		return strings.Join(lines, "\n"), "", false
 	}
 	return strings.Join(lines[:mark], "\n"), stripBoxChrome(lines[mark:end]), true
 }
+
+// Codex can right-align the F2 counter on the same row as shortcut
+// hints when the composer is idle. Both components must match in full.
+const (
+	codexHints   = `(?:← for agents(?: · \? for shortcuts)?|\? for shortcuts)`
+	codexCounter = `⚠ [0-9]+ warnings? · [fF]2 to view`
+	codexModel   = `(?i:gpt-[^ ]+|o[0-9]+)(?: .*)? · .+|(?i:gpt-[^ ]+ (?:low|medium|high|xhigh))(?:/|~/).+`
+)
+
+var codexStatus = regexp.MustCompile(`^(?:` + codexHints + `(?: +` + codexCounter + `)?|` + codexCounter + `|` + codexModel + `)$`)
 
 func looksLikePostPromptTurnOutput(tail []string) bool {
 	if len(tail) == 0 {
@@ -720,4 +759,15 @@ func applyForeground(fg, params string) string {
 		}
 	}
 	return fg
+}
+
+// Leave every paragraph before the final status block in the draft.
+func splitCodexPrompt(lines []string, mark, end, last, footer int) (string, string, bool) {
+	if footer < last && strings.TrimSpace(lines[footer-1]) == "" {
+		last = footer
+	}
+	if looksLikePostPromptTurnOutput(lines[end:last]) {
+		return strings.Join(lines, "\n"), "", false
+	}
+	return strings.Join(lines[:mark], "\n"), stripBoxChrome(lines[mark:last]), true
 }

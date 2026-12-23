@@ -1310,7 +1310,7 @@ func Run(stdin io.Reader, args []string) int {
 			events.Append(events.Record{
 				Ts: time.Now().Unix(), Event: event, State: decisionState(d, event),
 				Pane: pane, Session: session, Agent: display, Kind: string(waitKind),
-				Summary: summary, Class: evClass, Origin: origin, TerminalRole: role,
+				DispatchHash: matchedDispatchHash(event, pane, promptText, observe), Summary: summary, Class: evClass, Origin: origin, TerminalRole: role,
 				// Recorded on EVERY event, not just the pane-less ones: which record will
 				// need attributing later is not knowable when it is written.
 				AgentSession: agentSession, HomeID: homeID, Client: client, KnowledgeAllowed: learning,

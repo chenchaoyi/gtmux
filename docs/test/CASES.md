@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1903 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1907 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4635 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3171 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4640 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3175 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -276,6 +276,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | CBA-006 | Canceled proof causes zero not-yet-started receipt/index writes and no new live authority before close. Factory callback returns the actual cancellation cause. Partial IO only retires its own exact written live proof, retains committed history and a replacement owner. Valid uncanceled legacy/missing-index recovery and original guards remain; no recursive lease or new lock cycle. |
 | CHI-001 | The child test passes. The caller sentinel's bytes and directory entries are unchanged. A test may still set its own override explicitly after TestMain. |
 | CHI-002 | Each bad target marks Stop as needing repair. The checks never run the hook. The repaired configuration validates and preserves the foreign hook. Available bare and absolute commands keep their existing behavior. |
+| CIWS-001 | Known status does not block an empty draft. Preserve edits, real warnings and menu safeguards. |
 | CNRV4-001 | Default target is exact physical Codex; preserve cwd/Home/quoted proxy and capability-bound --no-daemon; unknown or preparation errors refuse without compatibility send |
 | CNRV4-002 | Only exact stopped-owner migration may publish; ready requires fresh native owner and exact CAS; unknown/conflicting evidence never grants input authority |
 | CNRV4-003 | Persist occupation before send; unknown never replayed; errors observable, no false absence/fallback; cancellation retains occupation without sending; private helper roles are not ordinary runtime passes |
@@ -473,6 +474,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | GSS-017 | The new group inode and original group are retained, and the rollback stops before moving live stores or retiring the journal. |
 | GSS-018 | A genuine full disabled-services block establishes evidence, while truncated or ambiguous replies are refused. |
 | GSS-019 | Both failed attempts leave each original group and the journal available. The retry sync is required even when the marker is absent. The ordinary retry finishes with intact store identity and any staging retained. |
+| GTS-001 | Block ambiguous writes and false receipts, preserve confirmed new submissions and shell sends |
+| GTS-002 | Keep edits inside draft, allow intact wake only |
+| GTS-003 | Only exact fresh proof qualifies |
+| GTS-004 | Edited drafts stop Enter and unverified submissions cannot deliver tasks |
+| GTS-005 | Require stable owned command before Enter across supported agents |
+| GTS-006 | Capacity errors retain their code. Fresh sends remain submitted, prior uncertain IDs never replay, rotation samples the pasted command before Enter. |
 | WFG-001 | Returns zero errors. |
 | WFG-002 | Each malformed fixture returns a non-empty error list naming the offending file and invariant. |
 | WFG-003 | Returns errors naming both missing/empty skill paths. |
@@ -684,6 +691,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | HWA-008 | A receiver/start observation does not confirm durable handoff. Changed successor is reported independently, one reset at most, stale retry is inert. |
 | HWA-001 | Both original inodes, bytes, pins and journal records remain. The independent wake submits exactly once without paste or replay. Unreadable or unidentifiable intent still prevents all admission. |
 | HWA-002 | An unclaimed merge keeps its due time and identity. A new generation has a distinct name even at identical due time. It cannot overwrite an existing sending or parked entry. A provably refused obsolete generation yields to a newer pending one while uncertain records remain frozen. Neither operation pastes into the pane. |
+| HWCP-001 | Ambiguous or draft-only evidence cannot close the batch. Confirmed receipt and structured submitted history can. |
+| HWCP-002 | An intact stable wake is submitted once without repaste. Changed or ambiguous drafts are never submitted. |
+| HWCP-003 | Recognize the Codex draft without treating historical prompts above real warning output as live input. |
 | HWA-012 | Acceptance alone neither starts nor confirms delivery. An exact prompt in the acknowledged newly-started turn records both independent observations once. An unrelated turn, an unproven prompt, and authorizing an automatic replay remain excluded. The health view lists a live acknowledgement after its grace period and clears that missing-proof issue after the exact receipt settles. |
 | HWA-013 | An old or unrelated turn cannot establish wake delivery or new start. The exact matching composite yields timestamps without waiving a pending workspace obligation. |
 | HWA-017 | Original old-target evidence remains and is never submitted. Independent work proceeds exactly once, with no Paste or Enter. |

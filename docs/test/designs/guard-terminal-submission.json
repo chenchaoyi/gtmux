@@ -1,0 +1,82 @@
+{
+  "id": "guard-terminal-submission",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, self-review before implementation",
+    "date": "2026-12-23",
+    "decision": "Require fresh proof of draft ownership and delivery across terminal writers.",
+    "notes": "Exercise real Codex composer layout, uncertain captures and safe exact draft recovery with synthetic payloads."
+  },
+  "cases": [
+    {
+      "id": "GTS-001",
+      "layer": "L2",
+      "description": "Send across unreadable, copy, matching and edited drafts, failed clear and stale history or queue",
+      "setup": "Synthetic terminal and event fixtures with controlled state transitions",
+      "action": "Send across unreadable, copy, matching and edited drafts, failed clear and stale history or queue",
+      "expected": "Block ambiguous writes and false receipts, preserve confirmed new submissions and shell sends",
+      "planned_files": [
+        "internal/dispatch/deliver_test.go"
+      ]
+    },
+    {
+      "id": "GTS-002",
+      "layer": "L2",
+      "description": "Parse Codex multiline wake with quotes, blank lines and warning hints",
+      "setup": "Synthetic terminal and event fixtures with controlled state transitions",
+      "action": "Parse Codex multiline wake with quotes, blank lines and warning hints",
+      "expected": "Keep edits inside draft, allow intact wake only",
+      "planned_files": [
+        "internal/hqnudge/guard_terminal_test.go"
+      ]
+    },
+    {
+      "id": "GTS-003",
+      "layer": "L2",
+      "description": "Check overlapping prompt and batch event summaries",
+      "setup": "Synthetic terminal and event fixtures with controlled state transitions",
+      "action": "Check overlapping prompt and batch event summaries",
+      "expected": "Only exact fresh proof qualifies",
+      "planned_files": [
+        "internal/driver/receipt_test.go"
+      ]
+    },
+    {
+      "id": "GTS-004",
+      "layer": "L2",
+      "description": "Submit slash command and evaluate phone task state",
+      "setup": "Synthetic terminal and event fixtures with controlled state transitions",
+      "action": "Submit slash command and evaluate phone task state",
+      "expected": "Edited drafts stop Enter and unverified submissions cannot deliver tasks",
+      "planned_files": [
+        "internal/app/pane_command_test.go"
+      ]
+    },
+    {
+      "id": "GTS-005",
+      "layer": "L2",
+      "description": "Rotate a clean or changed agent composer",
+      "setup": "Synthetic terminal and event fixtures with controlled state transitions",
+      "action": "Rotate a clean or changed agent composer",
+      "expected": "Require stable owned command before Enter across supported agents",
+      "planned_files": [
+        "internal/hq/rotateguard_test.go",
+        "internal/hq/agy_dsh_rotation_test.go"
+      ]
+    },
+    {
+      "id": "GTS-006",
+      "layer": "L2",
+      "description": "Retain transport and rotation outcomes under guarded submission",
+      "setup": "Raw and capacity fixtures return normalized agent frames, Codex fallback renders a Codex prompt, rotation shows its pasted command",
+      "action": "Exercise CLI and HTTP error, cache and native route loss paths, and the delayed reset Enter",
+      "expected": "Capacity errors retain their code. Fresh sends remain submitted, prior uncertain IDs never replay, rotation samples the pasted command before Enter.",
+      "planned_files": [
+        "internal/app/send_outcome_test.go",
+        "internal/app/send_transport_fallback_test.go",
+        "internal/hq/r1_hardening_test.go"
+      ]
+    }
+  ],
+  "seal": "2f511d3a1841aa9706b1d5cbb991b8a4952d8048e702dbe83577bdbf11ee1f6d"
+}

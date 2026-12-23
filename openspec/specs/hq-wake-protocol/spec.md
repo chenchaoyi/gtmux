@@ -258,7 +258,9 @@ Enter, the batch SHALL park for Enter-only repair rather than abandoning the dra
 
 A restart, transport error, or absent confirmation SHALL preserve the original intake
 evidence without re-pasting or classifying the result as delivery or discard. A late
-driver or screen receipt can confirm only the original batch. The legacy receipt
+driver or screen receipt can confirm only the original batch. Screen confirmation
+SHALL require a recognized input boundary with the batch ID in history and absent
+from the draft. An unstructured capture cannot confirm delivery. The legacy receipt
 path SHALL honor native protected slots and shall never replace an occupied claim.
 
 An already parked uncertain claim MAY remain recognized after an OS device-number
@@ -1417,3 +1419,14 @@ Once `hqnudge` has confirmed composer reachability under the `hqinput` lock in `
 #### Scenario: Hook-triggered wake drains after a single locked reachability check
 - **WHEN** `hqnudge.drain` acquires `hqinput` lock and confirms `ReachEmpty` on the HQ pane
 - **THEN** the legacy paste+Enter path delivers the batch without repeating redundant 300ms two-frame sleeps prior to `paste`
+
+### Requirement: Terminal wake and rotation ownership
+A terminal wake SHALL require an exact batch receipt for the intended session or an unambiguous history boundary. A quoted continuation SHALL remain draft content. Rotation and bootstrap SHALL recheck the intended target and stable owned text after paste before sending Enter.
+
+#### Scenario: User edits a wake
+- **WHEN** an additional paragraph or quoted line appears in the composer
+- **THEN** recovery leaves it untouched and cannot use the still-visible draft as a receipt
+
+#### Scenario: Reset is interrupted
+- **WHEN** the target changes, copy mode opens or the reset draft changes
+- **THEN** no reset Enter or blind repaste follows

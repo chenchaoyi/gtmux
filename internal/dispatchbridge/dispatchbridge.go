@@ -63,7 +63,7 @@ func eventsForPaneSession(pane string, sinceTs int64, codexSession string) []dis
 		default:
 			continue
 		}
-		out = append(out, dispatch.Ev{Kind: kind, Head: r.Summary, Ts: r.Ts})
+		out = append(out, dispatch.Ev{Seq: r.Seq, DispatchHash: r.DispatchHash, Kind: kind, Head: r.Summary, Ts: r.Ts})
 	}
 	return out
 }
@@ -82,6 +82,12 @@ func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
 		isCodex = true
 	}
 	loc := tmuxDisplayFn(pane, "#{session_name}:#{window_index}.#{pane_index}")
+	boundSession := ""
+	if !isCodex && loc != "" {
+		if r, ok := loadLiveResumeFn(loc); ok && r.Agent != "" && len(agentCmd) > 0 && agentKey(agentCmd[0]) == r.Agent {
+			boundSession = r.SessionID
+		}
+	}
 	var (
 		codexMu      sync.Mutex
 		codexSession string
@@ -116,6 +122,7 @@ func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
 		ClearDraft:   func() error { return tmux.SendKey(pane, "C-u") },
 		InMode:       func() bool { return tmux.InMode(pane) },
 		ExitMode:     func() error { return tmux.ExitCopyMode(pane) },
+		EventCursor:  events.CurrentSeq,
 		Events: func(since int64) []dispatch.Ev {
 			if isCodex {
 				sid := resolveCodexSession()
@@ -124,7 +131,7 @@ func DispatchIO(pane string, agentCmd ...string) dispatch.IO {
 				}
 				return eventsForPaneSession(pane, since, sid)
 			}
-			return eventsForPaneSession(pane, since, "")
+			return eventsForPaneSession(pane, since, boundSession)
 		},
 		Now:        func() int64 { return time.Now().Unix() },
 		Sleep:      func() { time.Sleep(pollInterval) },

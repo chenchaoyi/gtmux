@@ -1921,30 +1921,23 @@ payload and the interlock refuses the second. The path means something on this M
 gtmux send %5 --message-file note.txt --attach "Screen Shot.png"
 ```
 
-**The draft guard refuses text it identifies as someone else's unsubmitted line.** A paste appends to the
-input box, so delivering onto a half-typed line would submit their words with your
-payload. Every path (the CLI, HQ, `--no-verify`, and the phone) reads the draft first
-and refuses a confirmed conflicting draft (`state:"refused-draft"`, nothing written)
-with the draft quoted back. Unreadable or unrecognised drafts can pass, as below.
-`--force` waives it; the phone's idempotency key does not, since a send from another
-device has nobody present to undo it.
+**A send protects unsent drafts in known agent panes.** CLI, HQ, `--no-verify` and phone sends
+check the live input box before pasting. The colour capture excludes dim suggestions.
+A conflicting or unreadable draft gets one more read before refusal. The operator can
+override this check with `--force`. A phone idempotency key never overrides the check.
 
-This draft guard runs only on a pane a known agent drives (a pane running vim, ssh or
-some other TUI has no composer, and reading one there returns the transcript as a
-"draft"). It reads the colour capture, so the agent's own dim suggested-next-command is
-not mistaken for your typing, and wants the same thing in two frames before refusing.
-Everything it cannot judge lets the send through:
-
-| what it sees | what it does |
+| What the sender sees | Action |
 |---|---|
-| no agent in the pane (no composer) | sends |
-| the capture fails (tmux hiccup, pane gone) | sends |
-| the pane is scrolled (copy-mode) | sends |
-| a plain shell, no input box | sends |
-| your own text, the same message being re-sent | sends (idempotent) |
-| someone else's text, seen twice | **refuses** |
+| Plain shell or a terminal without a known agent composer | Use the normal terminal path |
+| Copy mode | Exit and inspect the live composer |
+| Input boundary still unreadable | Stop before pasting |
+| Existing text, even a copy of the same message | Refuse to append |
+| Recorded retry with the matching stable Codex folded paste | Retry Enter only |
+| Text changed after paste | Leave the draft untouched |
 
-It costs at most two reads and one poll interval, and never loops.
+Known composers require stable content before Enter. A successful key operation alone
+leaves a phone task unconfirmed. Verification looks for a fresh matching receipt or new
+history outside the composer. A pre-existing queue indicator cannot confirm acceptance.
 
 A send that ends `failed` may be retried immediately: the interlock drops the record of
 an attempt that never landed, so the retry is not answered with `refused-duplicate`. A

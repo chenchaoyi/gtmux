@@ -397,7 +397,15 @@ func ProcessPendingHQRotation() {
 	// Clear any optional CLI feedback survey blocking the HQ composer before
 	// advanceHQRotationWithClock checks BoxEmpty (never touches real menus).
 	_ = hqnudge.DismissFeedbackSurvey(pane)
-	advanceHQRotationWithClock(r, pane, agent, sid, dispatchbridge.RotationIO(pane, ioAgent), transcript.CodexLastTurnBoundary, time.Now, reason)
+	io := dispatchbridge.RotationIO(pane, ioAgent)
+	io.Hold = func() string {
+		a, s, _ := hqSessionEvidence(pane, &r)
+		if hqpane.Find() != pane || a != agent || s != sid || !rotationTargetMatches(r.TargetStamp, rotationTargetStamp(pane)) || state.Exists(state.ActivePath(pane)) || state.Exists(state.WaitingPath(pane)) {
+			return "HQ target unavailable"
+		}
+		return ""
+	}
+	advanceHQRotationWithClock(r, pane, agent, sid, io, transcript.CodexLastTurnBoundary, time.Now, reason)
 }
 
 func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io dispatch.IO,
@@ -595,9 +603,9 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 				diag.ReportStoreFailure("hq-rotation", err)
 				return
 			}
-			if err := io.Paste(hqBriefingPrompt()); err == nil {
-				settleRotationPaste(io)
-				_ = io.Enter()
+			brief := hqBriefingPrompt()
+			if err := io.Paste(brief); err != nil || !rotationDraftReady(io, brief) || io.Enter() != nil {
+				failRotation(r, "could not submit startup briefing; inspect HQ input box", now.Unix())
 			}
 			return
 		}
@@ -660,8 +668,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 		failRotation(r, "could not paste reset command; inspect HQ input box", now.Unix())
 		return
 	}
-	settleRotationPaste(io)
-	if err := io.Enter(); err != nil {
+	if !rotationDraftReady(io, r.Input) || io.Enter() != nil {
 		failRotation(r, "could not submit reset command; inspect HQ input box", now.Unix())
 		return
 	}
@@ -819,4 +826,12 @@ func holdRotationIdentity(r rotationRequest, reason string, now time.Time) {
 		// crash after it) is never proof of display/read or permission to republish.
 		notify.Send(notify.Options{Kind: "attention", Title: i18n.Tr("HQ is waiting for identity verification", "HQ 轮换等待身份确认"), Subtitle: "gtmux", Message: i18n.Tr("HQ identity could not be verified. The request remains pending; no reset was sent.", "暂时无法确认 HQ 身份，轮换请求仍保留，未发送重置命令。"), Pane: r.Pane, Session: "gtmux HQ"})
 	}
+}
+
+func rotationDraftReady(io dispatch.IO, text string) bool {
+	settleRotationPaste(io)
+	if io.Sleep == nil {
+		io.Sleep = func() { settleRotationPaste(dispatch.IO{}) }
+	}
+	return dispatch.StableCommand(io, text)
 }

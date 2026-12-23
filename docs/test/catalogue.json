@@ -10535,7 +10535,7 @@
       ]
     },
     "internal/dispatch/deliver_test.go": {
-      "sha256": "90f99314d5a8b174eabd5548a596e8e18d84ae9aeda0318ede11d81d631f7693",
+      "sha256": "4d870723be26900f869b026b8f52daa47ee26cfddf230b3d91688a72efbc09ec",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -10557,7 +10557,7 @@
         },
         {
           "id": "LEG-e4b4d9657d76",
-          "line": 195,
+          "line": 196,
           "kind": "Test",
           "name": "TestConfirmPaste_CodexFooterMotion_IsBusy",
           "dynamic": false,
@@ -10565,7 +10565,7 @@
         },
         {
           "id": "LEG-5a3f39721463",
-          "line": 212,
+          "line": 213,
           "kind": "Test",
           "name": "TestConfirmPaste_FullyQuiet_IsFragment",
           "dynamic": false,
@@ -10573,7 +10573,7 @@
         },
         {
           "id": "LEG-eacc8a7fbcb1",
-          "line": 227,
+          "line": 228,
           "kind": "Test",
           "name": "TestDeliver_LateRenderedPaste_NotPastedTwice",
           "dynamic": false,
@@ -10581,7 +10581,7 @@
         },
         {
           "id": "LEG-abc40d628fdc",
-          "line": 252,
+          "line": 253,
           "kind": "Test",
           "name": "TestDeliver_UnclearableDraft_FailsRatherThanDuplicate",
           "dynamic": false,
@@ -10589,7 +10589,7 @@
         },
         {
           "id": "LEG-5aff4fed631c",
-          "line": 274,
+          "line": 275,
           "kind": "Test",
           "name": "TestDeliver_MultiLineText_LandsWithOneSubmit",
           "dynamic": false,
@@ -10597,7 +10597,7 @@
         },
         {
           "id": "LEG-50e65ae55f56",
-          "line": 296,
+          "line": 297,
           "kind": "Test",
           "name": "TestDeliver_FragmentNeverCompletes_Fails",
           "dynamic": false,
@@ -10605,7 +10605,7 @@
         },
         {
           "id": "LEG-d20f7d230cb5",
-          "line": 307,
+          "line": 308,
           "kind": "Test",
           "name": "TestDeliver_BusyPaneProgressiveRender_WaitsAndLands",
           "dynamic": false,
@@ -10613,7 +10613,7 @@
         },
         {
           "id": "LEG-0f8d3093c037",
-          "line": 343,
+          "line": 344,
           "kind": "Test",
           "name": "TestDeliver_SwallowedEnter_ReEnters",
           "dynamic": false,
@@ -10621,7 +10621,7 @@
         },
         {
           "id": "LEG-3d74cacd91c1",
-          "line": 362,
+          "line": 363,
           "kind": "Test",
           "name": "TestDeliver_CodexFoldedPaste_SubmitsAndRecoversSwallowedEnter",
           "dynamic": false,
@@ -10629,7 +10629,7 @@
         },
         {
           "id": "LEG-1a77a98cd888",
-          "line": 376,
+          "line": 377,
           "kind": "Test",
           "name": "TestDeliver_CodexFoldedPaste_WrongSizeIsProtected",
           "dynamic": false,
@@ -10637,7 +10637,7 @@
         },
         {
           "id": "LEG-85aaa0ae0f9b",
-          "line": 387,
+          "line": 388,
           "kind": "Test",
           "name": "TestDeliver_CodexFoldedPaste_TruncatedPasteIsNotSubmitted",
           "dynamic": false,
@@ -10645,7 +10645,7 @@
         },
         {
           "id": "LEG-74473cf6cd23",
-          "line": 396,
+          "line": 397,
           "kind": "Test",
           "name": "TestCodexPasteChipMatchesChineseCharacterCount",
           "dynamic": false,
@@ -10653,7 +10653,7 @@
         },
         {
           "id": "LEG-29521ceee407",
-          "line": 404,
+          "line": 405,
           "kind": "Test",
           "name": "TestCodexStartedFromFold_RejectsOldActivity",
           "dynamic": false,
@@ -10661,7 +10661,7 @@
         },
         {
           "id": "LEG-aaffed4e0396",
-          "line": 415,
+          "line": 416,
           "kind": "Test",
           "name": "TestDeliver_CodexFoldedPaste_ScreenNeedsStartedTurn",
           "dynamic": false,
@@ -10677,7 +10677,7 @@
         },
         {
           "id": "LEG-38f2840fba2f",
-          "line": 436,
+          "line": 437,
           "kind": "Test",
           "name": "TestDeliver_CodexFoldedPaste_RetryUsesRecordedDraft",
           "dynamic": false,
@@ -10685,7 +10685,7 @@
         },
         {
           "id": "LEG-c0e425501aed",
-          "line": 456,
+          "line": 457,
           "kind": "Test",
           "name": "TestDeliver_EmptyBoxNoSubmit_NotWorking",
           "dynamic": false,
@@ -10693,7 +10693,7 @@
         },
         {
           "id": "LEG-a20bf0448260",
-          "line": 471,
+          "line": 472,
           "kind": "Test",
           "name": "TestDeliver_Queued_ReportedDistinctly",
           "dynamic": false,
@@ -10701,7 +10701,7 @@
         },
         {
           "id": "LEG-cb0a2cf28a5f",
-          "line": 484,
+          "line": 485,
           "kind": "Test",
           "name": "TestDeliver_SingleTransientFrame_NotMisjudged",
           "dynamic": false,
@@ -10709,7 +10709,7 @@
         },
         {
           "id": "LEG-aadafaa6442c",
-          "line": 504,
+          "line": 505,
           "kind": "Test",
           "name": "TestDeliver_UnstructuredShell_ProceedsAndLands",
           "dynamic": false,
@@ -10717,7 +10717,7 @@
         },
         {
           "id": "LEG-2fc25855b0cd",
-          "line": 521,
+          "line": 522,
           "kind": "Test",
           "name": "TestDeliver_Timeout_NeverReportsSuccess",
           "dynamic": false,
@@ -10725,7 +10725,7 @@
         },
         {
           "id": "LEG-7d8128689231",
-          "line": 533,
+          "line": 534,
           "kind": "Test",
           "name": "TestDeliver_Interlock_RefusesDuplicate",
           "dynamic": false,
@@ -10733,7 +10733,7 @@
         },
         {
           "id": "LEG-ee4abcda4266",
-          "line": 550,
+          "line": 551,
           "kind": "Test",
           "name": "TestDeliver_Interlock_ForceOverrides",
           "dynamic": false,
@@ -10741,7 +10741,7 @@
         },
         {
           "id": "LEG-fb11a1491f65",
-          "line": 567,
+          "line": 568,
           "kind": "Test",
           "name": "TestDeliver_CopyMode_ExitedBeforePaste",
           "dynamic": false,
@@ -10749,7 +10749,7 @@
         },
         {
           "id": "LEG-3de5629d9cfd",
-          "line": 591,
+          "line": 592,
           "kind": "Test",
           "name": "TestDeliver_NotInMode_NoCancel",
           "dynamic": false,
@@ -10757,7 +10757,7 @@
         },
         {
           "id": "LEG-b48be38867e2",
-          "line": 610,
+          "line": 611,
           "kind": "Test",
           "name": "TestDeliver_HeadOnlyDraft_NotSubmittedAsWhole",
           "dynamic": false,
@@ -10765,7 +10765,7 @@
         },
         {
           "id": "LEG-586d4a862598",
-          "line": 626,
+          "line": 627,
           "kind": "Test",
           "name": "TestDeliver_TailRendersLate_WaitedNotTruncated",
           "dynamic": false,
@@ -10773,7 +10773,7 @@
         },
         {
           "id": "LEG-d4d7fea6bfd9",
-          "line": 650,
+          "line": 651,
           "kind": "Test",
           "name": "TestDeliver_NoBlindReEnter_OnceDraftEmpty",
           "dynamic": false,
@@ -10781,7 +10781,7 @@
         },
         {
           "id": "LEG-c68c378b2aaa",
-          "line": 670,
+          "line": 671,
           "kind": "Test",
           "name": "TestPasteAndSubmit_ConfirmsFullDraftThenEnters",
           "dynamic": false,
@@ -10789,7 +10789,7 @@
         },
         {
           "id": "LEG-20cbb272aebc",
-          "line": 687,
+          "line": 688,
           "kind": "Test",
           "name": "TestPasteAndSubmit_WrappedCJKLine_ConfirmsNotChurns",
           "dynamic": false,
@@ -10797,7 +10797,7 @@
         },
         {
           "id": "LEG-324946bf442e",
-          "line": 717,
+          "line": 718,
           "kind": "Test",
           "name": "TestPasteAndSubmit_WithholdsEnterOnFragment",
           "dynamic": false,
@@ -10805,7 +10805,7 @@
         },
         {
           "id": "LEG-3711b9fcf952",
-          "line": 730,
+          "line": 731,
           "kind": "Test",
           "name": "TestConfirmPaste_BusyPaneReturnsPasteBusy",
           "dynamic": false,
@@ -10813,7 +10813,7 @@
         },
         {
           "id": "LEG-2059abb7c47f",
-          "line": 744,
+          "line": 745,
           "kind": "Test",
           "name": "TestConfirmPaste_QuietFragmentStaysFragment",
           "dynamic": false,
@@ -10821,7 +10821,7 @@
         },
         {
           "id": "LEG-1f46d71060c2",
-          "line": 753,
+          "line": 754,
           "kind": "Test",
           "name": "TestConfirmPaste_MultilineGrewThenFragment_StaysFragment",
           "dynamic": false,
@@ -10829,7 +10829,7 @@
         },
         {
           "id": "LEG-f0474f264c46",
-          "line": 768,
+          "line": 769,
           "kind": "Test",
           "name": "TestPasteAndSubmit_BusyPaneSubmitsBestEffort",
           "dynamic": false,
@@ -10837,7 +10837,7 @@
         },
         {
           "id": "LEG-8fa5f0bed740",
-          "line": 796,
+          "line": 797,
           "kind": "Test",
           "name": "TestDeliver_BusyHookPane_SubmitsThenReceiptLands",
           "dynamic": false,
@@ -10845,7 +10845,7 @@
         },
         {
           "id": "LEG-b193a4ff2be1",
-          "line": 822,
+          "line": 823,
           "kind": "Test",
           "name": "TestPasteAndSubmit_UnstructuredShellSubmits",
           "dynamic": false,
@@ -10853,7 +10853,7 @@
         },
         {
           "id": "LEG-899162dffc89",
-          "line": 838,
+          "line": 839,
           "kind": "Test",
           "name": "TestEvidenceTail",
           "dynamic": false,
@@ -10861,7 +10861,7 @@
         },
         {
           "id": "LEG-bc19e3d922db",
-          "line": 857,
+          "line": 858,
           "kind": "Test",
           "name": "TestDeliver_StrippablePrefix_EventStillMatches",
           "dynamic": false,
@@ -10869,7 +10869,7 @@
         },
         {
           "id": "LEG-7efa28ba7ca1",
-          "line": 877,
+          "line": 878,
           "kind": "Test",
           "name": "TestDeliver_TimeoutRecheck_LateEventNotLost",
           "dynamic": false,
@@ -10877,7 +10877,7 @@
         },
         {
           "id": "LEG-317330da7336",
-          "line": 905,
+          "line": 906,
           "kind": "Test",
           "name": "TestDeliver_JudgedByScreen_Attributed",
           "dynamic": false,
@@ -10885,7 +10885,7 @@
         },
         {
           "id": "LEG-5ddfb45e325e",
-          "line": 931,
+          "line": 932,
           "kind": "Test",
           "name": "TestPasteAndSubmit_ImagePathFoldedIntoChip_Submits",
           "dynamic": false,
@@ -10893,7 +10893,7 @@
         },
         {
           "id": "LEG-be8c0044ee8d",
-          "line": 943,
+          "line": 944,
           "kind": "Test",
           "name": "TestPasteAndSubmit_BodyPlusImagePath_ChipAndProseSubmit",
           "dynamic": false,
@@ -10901,7 +10901,7 @@
         },
         {
           "id": "LEG-6853443510a6",
-          "line": 952,
+          "line": 953,
           "kind": "Test",
           "name": "TestPasteAndSubmit_ImagePathButNoChipNoPath_StillWithheld",
           "dynamic": false,
@@ -10909,7 +10909,7 @@
         },
         {
           "id": "LEG-c1867a157a90",
-          "line": 961,
+          "line": 962,
           "kind": "Test",
           "name": "TestPasteAndSubmit_ProseWithStaleChip_NotMistakenForDelivery",
           "dynamic": false,
@@ -10917,7 +10917,7 @@
         },
         {
           "id": "LEG-4c69a126f30c",
-          "line": 971,
+          "line": 972,
           "kind": "Test",
           "name": "TestStripImagePathLines",
           "dynamic": false,
@@ -10925,7 +10925,7 @@
         },
         {
           "id": "LEG-eafc31cb7c93",
-          "line": 985,
+          "line": 986,
           "kind": "Test",
           "name": "TestPasteAndSubmit_LiteralWrappedImagePath_Submits",
           "dynamic": false,
@@ -10933,7 +10933,7 @@
         },
         {
           "id": "LEG-61b97f12875b",
-          "line": 1010,
+          "line": 1011,
           "kind": "Test",
           "name": "TestDraftHoldsImagePaths_TruncatedPathIsNotHeld",
           "dynamic": false,
@@ -10941,7 +10941,7 @@
         },
         {
           "id": "LEG-f7b188b6bf39",
-          "line": 1026,
+          "line": 1027,
           "kind": "Test",
           "name": "TestDeliver_HookEquipped_FragmentDefersToReceipt",
           "dynamic": false,
@@ -10949,7 +10949,7 @@
         },
         {
           "id": "LEG-dc5cde94b928",
-          "line": 1047,
+          "line": 1048,
           "kind": "Test",
           "name": "TestDeliver_HookLess_FragmentStillFails",
           "dynamic": false,
@@ -10957,7 +10957,7 @@
         },
         {
           "id": "LEG-cfe621880b72",
-          "line": 1063,
+          "line": 1064,
           "kind": "Test",
           "name": "TestDeliver_RefusesToClobberAUsersDraft",
           "dynamic": false,
@@ -10965,7 +10965,7 @@
         },
         {
           "id": "LEG-ed8a37848de8",
-          "line": 1088,
+          "line": 1089,
           "kind": "Test",
           "name": "TestDeliver_ClobberDraftOverridesTheGuard",
           "dynamic": false,
@@ -10973,7 +10973,7 @@
         },
         {
           "id": "LEG-78494c9b3284",
-          "line": 1104,
+          "line": 1105,
           "kind": "Test",
           "name": "TestDeliver_InterlockForceDoesNotWaiveTheDraftGuard",
           "dynamic": false,
@@ -10981,7 +10981,7 @@
         },
         {
           "id": "LEG-04bcb812c6d0",
-          "line": 1117,
+          "line": 1118,
           "kind": "Test",
           "name": "TestPasteAndSubmit_RefusesADraft",
           "dynamic": false,
@@ -10989,7 +10989,7 @@
         },
         {
           "id": "LEG-e05153603c92",
-          "line": 1131,
+          "line": 1129,
           "kind": "Test",
           "name": "TestDeliver_OwnDraftIsNotAClobber",
           "dynamic": false,
@@ -10997,7 +10997,7 @@
         },
         {
           "id": "LEG-492bb3e86bb0",
-          "line": 1148,
+          "line": 1147,
           "kind": "Test",
           "name": "TestDeliver_FailedSendDoesNotPoisonItsRetry",
           "dynamic": false,
@@ -11005,7 +11005,7 @@
         },
         {
           "id": "LEG-043ca20e33af",
-          "line": 1165,
+          "line": 1164,
           "kind": "Test",
           "name": "TestDeliver_QueuedSendKeepsItsInterlock",
           "dynamic": false,
@@ -11013,7 +11013,7 @@
         },
         {
           "id": "LEG-9cfa5c37751c",
-          "line": 1188,
+          "line": 1187,
           "kind": "Test",
           "name": "TestDeliver_IdlePaneFragmentIsNotDestroyed",
           "dynamic": false,
@@ -11021,7 +11021,7 @@
         },
         {
           "id": "LEG-e6e60728021f",
-          "line": 1213,
+          "line": 1212,
           "kind": "Test",
           "name": "TestDeliver_HookLessFragmentStillClearsAndRetries",
           "dynamic": false,
@@ -11029,7 +11029,7 @@
         },
         {
           "id": "LEG-1c8528b7e747",
-          "line": 1230,
+          "line": 1229,
           "kind": "Test",
           "name": "TestDeliver_GhostTextIsNotADraft",
           "dynamic": false,
@@ -11037,7 +11037,7 @@
         },
         {
           "id": "LEG-3abfb623bdd3",
-          "line": 1246,
+          "line": 1245,
           "kind": "Test",
           "name": "TestDeliver_RealDraftInAColorCaptureStillRefuses",
           "dynamic": false,
@@ -11045,7 +11045,7 @@
         },
         {
           "id": "LEG-3393e44f132b",
-          "line": 1258,
+          "line": 1257,
           "kind": "Test",
           "name": "TestDeliver_DraftGuardNeedsTwoAgreeingFrames",
           "dynamic": false,
@@ -11053,7 +11053,7 @@
         },
         {
           "id": "LEG-36b3cb1b0379",
-          "line": 1282,
+          "line": 1281,
           "kind": "Test",
           "name": "TestDeliver_NoComposerIsNotGuarded",
           "dynamic": false,
@@ -11061,7 +11061,7 @@
         },
         {
           "id": "LEG-ad9ef8ebfc90",
-          "line": 1297,
+          "line": 1293,
           "kind": "Test",
           "name": "TestDeliver_UnreadablePaneFailsOpen",
           "dynamic": false,
@@ -11069,7 +11069,7 @@
         },
         {
           "id": "LEG-4fa83d304205",
-          "line": 1314,
+          "line": 1305,
           "kind": "Test",
           "name": "TestDeliver_CopyModePaneIsNotGuarded",
           "dynamic": false,
@@ -11077,7 +11077,7 @@
         },
         {
           "id": "LEG-256b27f4d5db",
-          "line": 1330,
+          "line": 1322,
           "kind": "Test",
           "name": "TestDraftGuardIsBounded",
           "dynamic": false,
@@ -11085,7 +11085,7 @@
         },
         {
           "id": "LEG-309bf2e0df19",
-          "line": 1357,
+          "line": 1349,
           "kind": "Test",
           "name": "TestDraftGuardToleratesAMissingSleep",
           "dynamic": false,
@@ -11093,7 +11093,7 @@
         },
         {
           "id": "LEG-c9a42d02361d",
-          "line": 1372,
+          "line": 1364,
           "kind": "Test",
           "name": "TestDeliver_WrappedCJKInHistory_Lands",
           "dynamic": false,
@@ -11101,7 +11101,7 @@
         },
         {
           "id": "LEG-c294634e74e3",
-          "line": 1395,
+          "line": 1387,
           "kind": "Test",
           "name": "TestDeliver_WrappedCJKStillInDraft_IsNotLanded",
           "dynamic": false,
@@ -11109,7 +11109,7 @@
         },
         {
           "id": "LEG-4b8a5566eb8e",
-          "line": 1428,
+          "line": 1420,
           "kind": "Test",
           "name": "TestDeliver_QueuedHintWhileOurTextIsStillInTheBox_ReEnters",
           "dynamic": false,
@@ -11117,7 +11117,7 @@
         },
         {
           "id": "LEG-fed6d1eecfa9",
-          "line": 1447,
+          "line": 1439,
           "kind": "Test",
           "name": "TestDeliver_QueuedOnceOurTextLeftTheBox",
           "dynamic": false,
@@ -11125,7 +11125,7 @@
         },
         {
           "id": "LEG-ea66355d9e5b",
-          "line": 1462,
+          "line": 1454,
           "kind": "Test",
           "name": "TestDeliver_ReEnter_NeverSubmitsTheUsersText",
           "dynamic": false,
@@ -11141,7 +11141,7 @@
         },
         {
           "id": "LEG-f21829c8876d",
-          "line": 1484,
+          "line": 1476,
           "kind": "Test",
           "name": "TestDeliver_ReEnter_WrappedChinese",
           "dynamic": false,
@@ -11149,7 +11149,7 @@
         },
         {
           "id": "LEG-7d46638eeaef",
-          "line": 1505,
+          "line": 1497,
           "kind": "Test",
           "name": "TestDraftIsOurs_Chips",
           "dynamic": false,
@@ -11157,7 +11157,7 @@
         },
         {
           "id": "LEG-abbf523b481d",
-          "line": 1541,
+          "line": 1533,
           "kind": "Test",
           "name": "TestDeliver_ReEnter_NeverSubmitsAnotherPastesChip",
           "dynamic": false,
@@ -11165,7 +11165,7 @@
         },
         {
           "id": "LEG-3538dddb8a83",
-          "line": 1554,
+          "line": 1546,
           "kind": "Test",
           "name": "TestDeliver_ReEnter_OurChip",
           "dynamic": false,
@@ -11173,7 +11173,7 @@
         },
         {
           "id": "LEG-71264ae46b42",
-          "line": 1566,
+          "line": 1558,
           "kind": "Test",
           "name": "TestDeliver_ReEnter_NeverSubmitsAnIdenticalChipThatCameBack",
           "dynamic": false,
@@ -11181,7 +11181,7 @@
         },
         {
           "id": "LEG-7f4a142bfbcd",
-          "line": 1580,
+          "line": 1572,
           "kind": "Test",
           "name": "TestDeliver_ReEnter_NeverSubmitsACodexChipThatCameBack",
           "dynamic": false,
@@ -11189,7 +11189,7 @@
         },
         {
           "id": "LEG-81aa94a2e572",
-          "line": 1595,
+          "line": 1587,
           "kind": "Test",
           "name": "TestDeliver_ClaudeChipInHistory_Landed",
           "dynamic": false,
@@ -11197,7 +11197,7 @@
         },
         {
           "id": "LEG-3d68b8d469e7",
-          "line": 1631,
+          "line": 1623,
           "kind": "Test",
           "name": "TestDeliver_ChoiceMenuIsNotADraft",
           "dynamic": false,
@@ -11205,7 +11205,7 @@
         },
         {
           "id": "LEG-39b700e15b59",
-          "line": 1660,
+          "line": 1652,
           "kind": "Test",
           "name": "TestDeliver_ChipLeftTheBox_KeepsTheInterlock",
           "dynamic": false,
@@ -11213,7 +11213,7 @@
         },
         {
           "id": "LEG-a801f72ba89c",
-          "line": 1687,
+          "line": 1679,
           "kind": "Test",
           "name": "TestDeliver_AnsweringTheMenuStillGoesThrough",
           "dynamic": false,
@@ -11221,7 +11221,7 @@
         },
         {
           "id": "LEG-0555e7a31458",
-          "line": 1718,
+          "line": 1710,
           "kind": "Test",
           "name": "TestDeliver_QuestionWithPreviewIsNotADraft",
           "dynamic": false,
@@ -11237,7 +11237,7 @@
         },
         {
           "id": "LEG-41d45180c444",
-          "line": 1739,
+          "line": 1731,
           "kind": "Test",
           "name": "TestDeliver_QuotedMenuHintsAboveADraftAreNotAMenu",
           "dynamic": false,
@@ -11245,7 +11245,7 @@
         },
         {
           "id": "LEG-1c2bd69294e7",
-          "line": 1752,
+          "line": 1744,
           "kind": "Test",
           "name": "TestMenuHints",
           "dynamic": false,
@@ -11253,12 +11253,21 @@
         },
         {
           "id": "MAP-f672498c2691",
-          "line": 1767,
+          "line": 1759,
           "kind": "reviewed-selector",
           "name": "TestDeliverRefusesInlineSurveyAsWaitingNotDraft",
           "dynamic": false,
           "layer": "L1",
-          "design": "HTR-002"
+          "design": "HTR-002,GTS-001"
+        },
+        {
+          "id": "MAP-773aadbd6dd8",
+          "line": 1788,
+          "kind": "reviewed-selector",
+          "name": "TestGTS001SubmissionProof",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HTR-002,GTS-001"
         }
       ]
     },
@@ -12577,7 +12586,7 @@
       ]
     },
     "internal/driver/receipt_test.go": {
-      "sha256": "c31737eea1f6ad0c1eba7b2fa6ddac40c639285e8a1fd0048b43c51b1fd4383d",
+      "sha256": "4f158cb5fb78dd534de2eecd032d74c32204661482f8abf9cb69fca305fa4dad",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -12591,7 +12600,7 @@
         },
         {
           "id": "LEG-43a81c0097d5",
-          "line": 37,
+          "line": 34,
           "kind": "Test",
           "name": "TestFor_ReceiptReadsTheStream",
           "dynamic": false,
@@ -12604,6 +12613,15 @@
           "name": "TestEventsReady",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-1d897c188819",
+          "line": 74,
+          "kind": "reviewed-selector",
+          "name": "TestGTS003BoundReceipt",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "GTS-003"
         }
       ]
     },
@@ -17244,13 +17262,13 @@
       ]
     },
     "internal/hq/rotateguard_test.go": {
-      "sha256": "0cb7dae5be3286b5510e77207d0feb41490e57369eb31edf9631273746b7a7fe",
+      "sha256": "15fd1994d80b03f28b619646bc7569d352def2e1e00c2e760202dfd0906cc226",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-8bde7143a266",
-          "line": 65,
+          "line": 72,
           "kind": "Test",
           "name": "TestRotationWillNotTypeOverADraft",
           "dynamic": false,
@@ -17258,7 +17276,7 @@
         },
         {
           "id": "LEG-1b926805a62a",
-          "line": 84,
+          "line": 91,
           "kind": "Test",
           "name": "TestRotationHoldsWhenTheBoxCannotBeRead",
           "dynamic": false,
@@ -17266,7 +17284,7 @@
         },
         {
           "id": "LEG-6550dcaabc2a",
-          "line": 101,
+          "line": 108,
           "kind": "Test",
           "name": "TestRotationProceedsOnAnEmptyBox",
           "dynamic": false,
@@ -17274,7 +17292,7 @@
         },
         {
           "id": "LEG-4c8b7b8e26a6",
-          "line": 146,
+          "line": 153,
           "kind": "Test",
           "name": "TestRotationWaitsForTaskEndAndConfirmsSuccessor",
           "dynamic": false,
@@ -17282,7 +17300,7 @@
         },
         {
           "id": "LEG-ef340243f845",
-          "line": 188,
+          "line": 195,
           "kind": "Test",
           "name": "TestRotationDuplicateRequestDoesNotDuplicateKeysOrAudit",
           "dynamic": false,
@@ -17290,7 +17308,7 @@
         },
         {
           "id": "LEG-ac624c92422b",
-          "line": 201,
+          "line": 208,
           "kind": "Test",
           "name": "TestRotationFailureReceiptAndNoBlindRetry",
           "dynamic": false,
@@ -17298,7 +17316,7 @@
         },
         {
           "id": "LEG-9a1bbe42b10b",
-          "line": 216,
+          "line": 223,
           "kind": "Test",
           "name": "TestRotationPersistsAttemptBeforeTyping",
           "dynamic": false,
@@ -17306,7 +17324,7 @@
         },
         {
           "id": "LEG-1d0b91a2341c",
-          "line": 233,
+          "line": 240,
           "kind": "Test",
           "name": "TestRotationRejectedResetTimesOutWithoutSuccess",
           "dynamic": false,
@@ -17314,7 +17332,7 @@
         },
         {
           "id": "LEG-f20c1831eba3",
-          "line": 247,
+          "line": 254,
           "kind": "Test",
           "name": "TestRotationDraftExpiresWithoutSubmittingOrLosingFailureReceipt",
           "dynamic": false,
@@ -17322,7 +17340,7 @@
         },
         {
           "id": "LEG-db998607f792",
-          "line": 267,
+          "line": 274,
           "kind": "Test",
           "name": "TestRotationChangedSessionBeforeDeliveryDoesNotResetSuccessor",
           "dynamic": false,
@@ -17330,7 +17348,7 @@
         },
         {
           "id": "LEG-d4b834e4cf65",
-          "line": 321,
+          "line": 328,
           "kind": "Test",
           "name": "TestRotationNotSentIsNotConfirmedByEvents",
           "dynamic": false,
@@ -17338,12 +17356,21 @@
         },
         {
           "id": "MAP-8b86d8cef4d9",
-          "line": 282,
+          "line": 289,
           "kind": "reviewed-selector",
           "name": "TestSentRotationRequiresCurrentEvidenceInsteadOfJournal",
           "dynamic": false,
           "layer": "L2",
-          "design": "HRB-007"
+          "design": "HRB-007,GTS-005"
+        },
+        {
+          "id": "MAP-c983961e223a",
+          "line": 344,
+          "kind": "reviewed-selector",
+          "name": "TestGTS005EditedRotation",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HRB-007,GTS-005"
         }
       ]
     },
@@ -70255,28 +70282,28 @@
           "name": "TestSPL009CLIAndHTTPDispatchOutcomes",
           "dynamic": false,
           "layer": "L2",
-          "design": "SPL-009,SPL-014,SPL-015"
+          "design": "SPL-009,SPL-014,SPL-015,GTS-006"
         },
         {
           "id": "MAP-abf5a520d210",
-          "line": 200,
+          "line": 205,
           "kind": "reviewed-selector",
           "name": "TestSPL014UnavailableDSHDoesNotSettlePriorID",
           "dynamic": false,
           "layer": "L2",
-          "design": "SPL-009,SPL-014,SPL-015"
+          "design": "SPL-009,SPL-014,SPL-015,GTS-006"
         },
         {
           "id": "MAP-2e07d6cc9bdd",
-          "line": 230,
+          "line": 235,
           "kind": "reviewed-selector",
           "name": "TestSPL015UnverifiedSuccessAndCacheKeepTheirOriginalGrade",
           "dynamic": false,
           "layer": "L2",
-          "design": "SPL-009,SPL-014,SPL-015"
+          "design": "SPL-009,SPL-014,SPL-015,GTS-006"
         }
       ],
-      "sha256": "160ad792ecc8976aa93c611e5bf63d96be1a1ee92fa886a11a61301345d27a70"
+      "sha256": "c642a4cf4426d1a593a7aa9da3c693ce1ca3cc5abc51d9c22fa86b59f5569289"
     },
     "internal/app/spool_failure_test.go": {
       "layer": "L2",
@@ -70389,10 +70416,10 @@
           "name": "TestSPL019HTTPProtectsNativeIDAfterRouteLoss",
           "dynamic": false,
           "layer": "L2",
-          "design": "SPL-019"
+          "design": "SPL-019,GTS-006"
         }
       ],
-      "sha256": "ffc9e3027053e432ca0d90c99e13efe233cb517b5cf99a55083a99236c85d766"
+      "sha256": "656fc691586ad147946ce7291aa137a076b215de15b3cd3fcff423ba31496045"
     },
     "internal/agentclient/input_retirement_test.go": {
       "layer": "L2",
@@ -77403,19 +77430,19 @@
           "name": "TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression",
           "dynamic": false,
           "layer": "L1",
-          "design": "AHR-002,HQ-AD-002"
+          "design": "AHR-002,HQ-AD-002,GTS-005"
         },
         {
           "id": "MAP-47bacefb56f4",
-          "line": 202,
+          "line": 204,
           "kind": "reviewed-selector",
           "name": "TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness",
           "dynamic": false,
           "layer": "L2",
-          "design": "AHR-002,HQ-AD-002"
+          "design": "AHR-002,HQ-AD-002,GTS-005"
         }
       ],
-      "sha256": "6b1ef83c13ce1db271c2f9c91077d874055cc9029a2c04b6fc805d49dcaea042"
+      "sha256": "793517f7d6d0feff9b0203c3fbbc92d8adf8b5e8b41b9aff1dadcd34b4548cae"
     },
     "internal/hq/dsh_launch_test.go": {
       "layer": "L1",
@@ -79075,10 +79102,19 @@
           "name": "TestRunSlashCommandKeystrokesDraftGuardAndAutocompleteEnter",
           "dynamic": false,
           "layer": "L1",
-          "design": "PCS-004"
+          "design": "PCS-004,GTS-004"
+        },
+        {
+          "id": "MAP-a6f2a4cd593c",
+          "line": 72,
+          "kind": "reviewed-selector",
+          "name": "TestGTS004PhoneProof",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "PCS-004,GTS-004"
         }
       ],
-      "sha256": "cff493e8e052085e4310919fc56e9c28ca331b31163dcf394926019d1392d574"
+      "sha256": "d4050220d6a94147ea65cd2a7bf1b4763b8ff07fd89f42404dd2ca164db0bd37"
     },
     "internal/panecommands/panecommands_test.go": {
       "layer": "L1",
@@ -83639,10 +83675,10 @@
           "name": "TestR1H009_HQHardeningSuite",
           "dynamic": false,
           "layer": "L2",
-          "design": "R1H-009"
+          "design": "R1H-009,GTS-006"
         }
       ],
-      "sha256": "1b047a56dd712a6a42bfbaeb085feadf6f5e80db93321e187f583b013d92ad80"
+      "sha256": "a336e523950969d727e8c5eebf88b71f1abbd4cc78702005002243cafa475816"
     },
     "internal/hqnudge/r1_hardening_test.go": {
       "layer": "L2",
@@ -85353,6 +85389,79 @@
         }
       ],
       "sha256": "2317a757986ea9a440c58447345e94a2637b5d7007460340ef28c96acaf01181"
+    },
+    "internal/dispatch/codex_warning_footer_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-97894cffe05c",
+          "line": 5,
+          "kind": "reviewed-selector",
+          "name": "TestHWCP003CodexWarningFooter",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HWCP-003"
+        }
+      ],
+      "sha256": "2d9a217a5c0e03a3d4a43af04742e64300ee2179080e48ae192a87114f74aaa8"
+    },
+    "internal/hqnudge/wake_composer_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-3659e3a28081",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestHWCP001AmbiguousWakeEvidence",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HWCP-001,HWCP-002"
+        },
+        {
+          "id": "MAP-fc2612dddcbf",
+          "line": 23,
+          "kind": "reviewed-selector",
+          "name": "TestHWCP002CodexWakeRecovery",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "HWCP-001,HWCP-002"
+        }
+      ],
+      "sha256": "8a44cce200cdc0acc8f82381aea3f370c43461282f3bad2d354647d92975965e"
+    },
+    "internal/hqnudge/guard_terminal_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-966096843921",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestGTS002EditedWake",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "GTS-002"
+        }
+      ],
+      "sha256": "5747ea3c454d4595655690d0f0be3daf177e0484a533372563b7933ca739fe3e"
+    },
+    "internal/dispatch/codex_inline_status_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-224f829212b7",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestCIWS001CodexInlineStatus",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "CIWS-001"
+        }
+      ],
+      "sha256": "61e6de83fd356639ae0f28b8d1ee6aa560e68f2321b1330a3965a623c598fa59"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

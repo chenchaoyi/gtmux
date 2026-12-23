@@ -129,7 +129,7 @@ Guides: [Run agents, read status and restore sessions](docs/guides/watch-a-fleet
 
 [![The browser workspace with a radar sidebar and a session open on the board](docs/guides/img/web-workspace-en.png)](docs/guides/img/web-workspace-en.png)
 
-Guides: [Phone, iPad and browser guide](docs/guides/phone-and-web.md) · [Attach from any computer](docs/guides/attach-from-anywhere.md).
+Guides: [Phone, iPad and browser guide](docs/guides/phone-and-web.md) · [In-app previews](docs/guides/in-app-previews.md) · [Attach from any computer](docs/guides/attach-from-anywhere.md).
 
 ### 3. Inspect conversations, slash commands, Trace, diffs, and visual context
 
@@ -158,7 +158,7 @@ When several agents run in parallel, `gtmux digest` summarizes active panes with
 - **Cross-surface knowledge base (KMS):** browse, search, approve, and edit Markdown entries with conflict detection and revision history from the CLI, Mac menu bar, mobile app, or Web floating HQ Hub. Corrections, `gtmux capture`, and daily model-free log mining (`gtmux knowledge mine`) feed the ledger; `gtmux knowledge consult` and `gtmux spawn --inject-kb` inject scoped non-sensitive rules before work starts.
 - **Encrypted sensitive vault:** entries marked `--sensitive` (accounts, host IPs, SSH key paths) are encrypted at rest with cgo-free `age` X25519 (macOS Keychain, Linux Secret Service, or `0600` key file fallback), redacted in rendered files, excluded from shared prompts, and backed up via `gtmux knowledge vault backup`.
 
-Guides: [Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge base](docs/knowledge.md) · [Proactive HQ architecture](docs/design/PROACTIVE-HQ.md) · [Unified Decisions & Calibration](docs/design/UNIFIED-DECISIONS-AND-CALIBRATION.md).
+Guides: [Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge base](docs/knowledge.md) · [Review knowledge entries](docs/guides/knowledge-review.md) · [Proactive HQ architecture](docs/design/PROACTIVE-HQ.md) · [Unified Decisions & Calibration](docs/design/UNIFIED-DECISIONS-AND-CALIBRATION.md).
 
 ### 6. Agent integrations
 
