@@ -72,7 +72,7 @@ struct DesktopConversationView: View {
                     }.padding(.horizontal, 20).padding(.vertical, 10)
                     GeometryReader { viewport in
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 28) {
+                        LazyVStack(alignment: .leading, spacing: 16) {
                             if model.dropped > 0 {
                                 Text(l10n.tr("\(model.dropped) earlier turns omitted", "已省略 \(model.dropped) 轮较早对话"))
                                     .font(HQTypography.caption).foregroundStyle(p.fg2).frame(maxWidth: .infinity)
@@ -84,7 +84,7 @@ struct DesktopConversationView: View {
                             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                                 let id = entry.id
                                 let turn = entry.turn
-                                VStack(alignment: .leading, spacing: 28) {
+                                VStack(alignment: .leading, spacing: 16) {
                                     if let date = separators[index] { HQChatTimeSeparator(date: date, l10n: l10n) }
                                     DesktopConversationTurnView(turn: turn, agent: model.agent, l10n: l10n, expanded: !collapsed.contains(id)) {
                                         if collapsed.contains(id) { collapsed.remove(id) } else { collapsed.insert(id) }
@@ -97,7 +97,7 @@ struct DesktopConversationView: View {
                                         }
                                     })
                             }
-                        }.padding(.horizontal, 24).padding(.vertical, 14)
+                        }.padding(.horizontal, 20).padding(.vertical, 12)
                             .frame(maxWidth: 780).frame(maxWidth: .infinity)
                     }
                     .accessibilityIdentifier("desktop-conversation-scroll")
@@ -153,7 +153,7 @@ struct DesktopConversationTurnView: View {
     private var p: Theme.Palette { .of(scheme) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 12) {
             if !turn.prompt.isEmpty {
                 if turn.isSystemWake {
                     VStack(alignment: .leading, spacing: 6) {
@@ -176,7 +176,7 @@ struct DesktopConversationTurnView: View {
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(p.divider, lineWidth: 1))
                     .accessibilityIdentifier("desktop-system-wake")
                 } else {
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(alignment: .top, spacing: 8) {
                         if turn.isHuman { Spacer(minLength: 44) } else { senderAvatar }
                         VStack(alignment: turn.isHuman ? .trailing : .leading, spacing: 6) {
                             if !turn.isHuman {
@@ -193,9 +193,9 @@ struct DesktopConversationTurnView: View {
                 }
             }
             if !turn.fullReply.isEmpty || !(turn.segments ?? []).isEmpty {
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: 8) {
                     HQConversationIcon(agent: agent.agent, hint: agent.icon).frame(width: 28, height: 28).clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text(agent.agent).font(HQTypography.caption.weight(.medium)).foregroundStyle(p.fg2)
                         if expanded {
                             VStack(alignment: .leading, spacing: 12) {
@@ -226,7 +226,7 @@ struct DesktopConversationTurnView: View {
                                 .buttonStyle(.plain).foregroundStyle(Color.accentColor).accessibilityIdentifier("desktop-reply-fold")
                         }.font(HQTypography.caption).foregroundStyle(p.fg2).padding(.top, 2)
                     }.frame(maxWidth: .infinity, alignment: .leading)
-                }
+                }.padding(.trailing, 36)
             }
         }.onChange(of: turn.fullReply) { _, _ in copy.clear() }.onDisappear { copy.clear() }
     }

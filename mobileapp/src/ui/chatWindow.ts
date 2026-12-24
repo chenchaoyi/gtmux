@@ -62,7 +62,7 @@ export function earlierLabel(
   const total = hiddenHere + droppedByServer;
   if (hiddenHere > 0) {
     // Loadable: the turns are already in memory, tapping mounts more of them.
-    return zh ? `▴ 载入更早的对话（还有 ${total} 轮）` : `▴ Load earlier turns (${total} more)`;
+    return zh ? `载入更早的对话（还有 ${total} 轮）` : `Load earlier turns (${total} more)`;
   }
   if (droppedByServer > 0) {
     // Only server-dropped turns remain: there is nothing left to load, so say so plainly

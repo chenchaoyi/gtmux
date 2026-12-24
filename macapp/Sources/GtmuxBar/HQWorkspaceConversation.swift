@@ -115,7 +115,7 @@ struct HQWorkspaceConversationView: View {
             ScrollViewReader { proxy in
                 ZStack(alignment: .bottom) {
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 20) {
+                        LazyVStack(alignment: .leading, spacing: 16) {
                             if store.detail?.earlierAvailable == true {
                                 Button(l10n.tr("Earlier conversation", "更早的对话")) { store.loadEarlier() }
                                     .disabled(store.loading).frame(maxWidth: .infinity)
@@ -132,7 +132,7 @@ struct HQWorkspaceConversationView: View {
                                 }
                             }
                             ForEach(groups) { group in
-                                VStack(alignment: .leading, spacing: 20) {
+                                VStack(alignment: .leading, spacing: 16) {
                                     switch group {
                                     case .single(let row, let date):
                                         if let date { HQChatTimeSeparator(date: date, l10n: l10n) }
@@ -158,7 +158,8 @@ struct HQWorkspaceConversationView: View {
                                             key: HQTailPreference.self,
                                             value: geometry.frame(in: .named("workspaceScroll")).maxY)
                                     })
-                        }.padding(18)
+                        }.padding(.horizontal, 20).padding(.vertical, 12)
+                            .frame(maxWidth: 780).frame(maxWidth: .infinity)
                             .background(HQEnclosingScrollViewBinder { scrollIntent.bind(scrollView: $0) })
                     }.modifier(HQConversationInitialAnchor())
                         .coordinateSpace(name: "workspaceScroll")
@@ -434,7 +435,7 @@ struct HQChatResponse: View {
                                     }
                                 }.padding(.vertical, 6)
                             }
-                        }.font(HQTypography.caption).padding(.leading, 40)
+                        }.font(HQTypography.caption).padding(.horizontal, 36)
                     }
                 }
             } else if !turn.response.isEmpty {

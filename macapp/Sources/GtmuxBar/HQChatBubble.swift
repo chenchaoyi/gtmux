@@ -80,8 +80,8 @@ struct HQChatBubble: View {
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            if user { Spacer(minLength: 45) } else { avatar }
+        HStack(alignment: .top, spacing: 8) {
+            if user { Spacer(minLength: 45) } else { avatar.frame(width: 28) }
             VStack(alignment: user ? .trailing : .leading, spacing: 6) {
                 Text(label == "HQ" ? "gtmux HQ" : label).font(HQTypography.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -104,7 +104,7 @@ struct HQChatBubble: View {
                     Text(copyLabel).font(HQTypography.caption).foregroundStyle(Theme.Status.errored)
                 }
             }
-            if user { avatar } else { Spacer(minLength: 45) }
+            if user { avatar } else { Color.clear.frame(width: 28, height: 1) }
         }.onChange(of: bodyText) { _, _ in feedback.clear() }
             .onDisappear { feedback.clear() }
     }

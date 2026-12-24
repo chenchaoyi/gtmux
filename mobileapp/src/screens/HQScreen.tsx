@@ -1118,6 +1118,10 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
     [needHqLines, paneText, hqLineLimit],
   );
   const consoleTopPad = isRegular ? 0 : chromeH;
+  const consoleShift = useMemo(
+    () => consoleTopPad > 0 ? collapse.interpolate({inputRange: [0, 1], outputRange: [0, -consoleTopPad]}) : undefined,
+    [collapse, consoleTopPad],
+  );
   const consoleOnEdge = isRegular ? undefined : onLiveEdge;
   const chatAssociationFailed = chatRecord.identity === chatIdentity && chatRecord.associationFailed;
   const chatFailed = chatRecord.identity === chatIdentity && chatRecord.failed;
@@ -1163,10 +1167,12 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
                 // stays put.
                 onLiveEdge={consoleOnEdge}
                 topPad={consoleTopPad}
+                controlsTop={consoleTopPad}
+                controlsShift={consoleShift}
                 maxWidth={isRegular ? READING_WIDTH : undefined}
               />
     ),
-    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, fontPref, pal, lang, turns, chatJumpTarget, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, hq.pane_id, openTerminal, hqInputEnabled, command, zh, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, isRegular],
+    [paneReadIdentity, liveBindingPending, liveProblem, historyReadOnly, isGuest, client, live, hqPaneLines, hqHasLiveOutput, fontSize, fontPref, pal, lang, turns, chatJumpTarget, sessionReset, earlierAvailable, loadEarlier, consoleActs, actsSince, openAct, loaded, chatAssociationFailed, chatFailed, onRetryConsole, hq.pane_id, openTerminal, hqInputEnabled, command, zh, visiblePendingPrompt, pendingEchoSnapshot, retrying, retryFailed, pendingDelivered, pendingDelivery, consoleOnEdge, consoleTopPad, consoleShift, isRegular],
   );
   const consoleEl = (_topPad: number, _onEdge?: (gap: number) => void) => consoleNode;
   const composerEl = (
@@ -1185,15 +1191,17 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
               </TouchableOpacity>
             </View>
           )}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <ScrollView horizontal contentContainerStyle={styles.chipList} keyboardShouldPersistTaps="handled">
             {chips.map(c => (
               <TouchableOpacity
                 key={c.label}
                 testID={`hq-chip-${c.label}`}
                 accessibilityRole="button"
-                style={[styles.chip, {backgroundColor: pal.surface, borderColor: pal.divider}]}
+                style={styles.chip}
                 onPress={() => command(c.cmd)}>
-                <Text style={[styles.chipText, {color: pal.fg}]}>{c.label}</Text>
+                <View style={[styles.chipFace, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                  <Text style={[styles.chipText, {color: pal.fg}]}>{c.label}</Text>
+                </View>
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -1709,9 +1717,11 @@ const styles = StyleSheet.create({
   quietSince: {fontSize: 11.5},
   quietAsk: {minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, borderWidth: 1},
   quietAskText: {fontSize: 14, fontWeight: '600'},
-  chips: {paddingHorizontal: 10, paddingVertical: 6, gap: 6},
-  selPill: {flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, marginBottom: 6, gap: 8, maxWidth: '70%'},
+  chips: {paddingVertical: 4, gap: 4},
+  selPill: {marginHorizontal: 8, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, marginBottom: 6, gap: 8, maxWidth: '70%'},
   selText: {fontSize: 12},
-  chip: {paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, marginRight: 8},
+  chipList: {paddingHorizontal: 8, gap: 8},
+  chip: {justifyContent: 'center', minHeight: 44},
+  chipFace: {paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth},
   chipText: {fontSize: 13, fontWeight: '600'},
 });

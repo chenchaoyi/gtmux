@@ -1171,32 +1171,42 @@ export const Composer = React.memo(function Composer({
   // as hardcoded keys here. Snippets are a picker (not a flat list); attach/
   // compose/paste live in the input row + attach sheet; directional keypads were
   // removed.
+  // Measure the actual pane (including split view). Keep the interrupt key
+  // in the next scroll group on phones, with a full target for every key.
+  const [keyWidth, setKeyWidth] = useState(0);
+  const compactKeys = keyWidth > 0 && keyWidth < 600;
+  const firstGroup = keyWidth < 360 ? 4 : 5;
+  const controlKey = (k: typeof CONTROL_KEYS[number]) => (
+    <ComposerKey pal={pal} key={k.label} glyph={k.glyph} onPress={() => pressControlKey(k.key)}
+      spoken={k.spoken?.[lang === 'zh' ? 1 : 0]}
+      acknowledged={tappedKey === k.key} disabled={!enabled || !onSend || keyBlocked}
+      testID={`${TestIds.composer.controlKey}-${k.key}`}>
+      {k.label}
+    </ComposerKey>
+  );
   const renderKeys = () => (
     <ScrollView
       horizontal
-      showsHorizontalScrollIndicator={false}
+      style={styles.keyScroll}
+      onLayout={event => setKeyWidth(Math.floor(event.nativeEvent.layout.width))}
       keyboardShouldPersistTaps="always"
       contentContainerStyle={styles.keys}>
-      <ComposerKey pal={pal} onPress={() => setComposing(c => !c)} icon activeBg={composing} testID={TestIds.composer.keyboard}
-        spoken={composing ? (lang === 'zh' ? '收起键盘' : 'Hide keyboard') : (lang === 'zh' ? '打开键盘' : 'Open keyboard')}>
-        {composing ? (
-          <KeyboardDismissIcon size={28} color="#fff" />
-        ) : (
-          <KeyboardIcon size={28} color={pal.fg2} />
-        )}
-      </ComposerKey>
-      <View style={[styles.sep, {backgroundColor: pal.divider}]} />
-      <ComposerKey pal={pal} onPress={openKeys} testID="composer-terminal-keys" spoken={lang === 'zh' ? '打开终端按键' : 'Open terminal keys'}>
-        {lang === 'zh' ? '按键' : 'Keys'}
-      </ComposerKey>
-      {CONTROL_KEYS.map(k => (
-        <ComposerKey pal={pal} key={k.label} glyph={k.glyph} onPress={() => pressControlKey(k.key)}
-          spoken={k.spoken?.[lang === 'zh' ? 1 : 0]}
-          acknowledged={tappedKey === k.key} disabled={!enabled || !onSend || keyBlocked}
-          testID={`${TestIds.composer.controlKey}-${k.key}`}>
-          {k.label}
+      <View style={[styles.primaryKeys, compactKeys && styles.compactKeys, compactKeys && {minWidth: keyWidth - 16}]}>
+        <ComposerKey pal={pal} onPress={() => setComposing(c => !c)} icon activeBg={composing} testID={TestIds.composer.keyboard}
+          spoken={composing ? (lang === 'zh' ? '收起键盘' : 'Hide keyboard') : (lang === 'zh' ? '打开键盘' : 'Open keyboard')}>
+          {composing ? (
+            <KeyboardDismissIcon size={28} color="#fff" />
+          ) : (
+            <KeyboardIcon size={28} color={pal.fg2} />
+          )}
         </ComposerKey>
-      ))}
+        <View style={[styles.sep, {backgroundColor: pal.divider}]} />
+        <ComposerKey pal={pal} onPress={openKeys} testID="composer-terminal-keys" spoken={lang === 'zh' ? '打开终端按键' : 'Open terminal keys'}>
+          {lang === 'zh' ? '按键' : 'Keys'}
+        </ComposerKey>
+        {CONTROL_KEYS.slice(0, firstGroup).map(controlKey)}
+      </View>
+      {CONTROL_KEYS.slice(firstGroup).map(controlKey)}
       <View style={[styles.sep, {backgroundColor: pal.divider}]} />
       <ComposerKey
         pal={pal}
@@ -1934,17 +1944,19 @@ export const Composer = React.memo(function Composer({
 });
 
 const styles = StyleSheet.create({
-  wrap: {borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 10, paddingTop: 8},
+  wrap: {borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 8, paddingTop: 4},
   disabled: {opacity: 0.55},
-  keys: {flexDirection: 'row', alignItems: 'center', paddingRight: 8, paddingVertical: 2},
+  keyScroll: {marginHorizontal: -8},
+  compactKeys: {marginRight: 8},
+  primaryKeys: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4},
+  keys: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, gap: 4},
   // one unified pill: ≥44pt touch target, filled, pill-rounded (Moshi-like).
   key: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 11,
-    paddingHorizontal: 13,
+    paddingHorizontal: 8,
     height: 44,
     minWidth: 44,
-    marginRight: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1954,7 +1966,7 @@ const styles = StyleSheet.create({
   keyText: {fontSize: 14, fontWeight: '600'},
   keyGlyph: {fontSize: 24, lineHeight: 28, fontWeight: '600'},
   keyAck: {position: 'absolute', top: 1, right: 3, fontSize: 9, fontWeight: '700'},
-  sep: {width: StyleSheet.hairlineWidth, height: 24, marginHorizontal: 6},
+  sep: {width: StyleSheet.hairlineWidth, height: 24, marginHorizontal: 4},
   accessory: {height: 0}, // empty: only there to suppress iOS's default assistant bar
   inputRow: {flexDirection: 'row', alignItems: 'flex-end', marginTop: 8},
   attach: {width: 44, height: 44, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', marginRight: 8},

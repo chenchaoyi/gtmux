@@ -16,6 +16,7 @@ import type {Palette} from './theme';
 import React, {useMemo, useState} from 'react';
 import {Alert, Animated, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {AnsiLine} from './ansi';
+import {chatInset, participantSize, replyInsets} from './chatLayout';
 import {AgentAvatar} from './AgentAvatar';
 import {ReplyActions} from './ReplyActions';
 import {ParticipantProfileModal} from './ParticipantProfileModal';
@@ -255,7 +256,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   const highlightTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [liveRowHeight, setLiveRowHeight] = useState(COLLAPSED_LIVE_ROW_HEIGHT);
   const [profileTarget, setProfileTarget] = useState<ProfileTarget | null>(null);
-  const avatar = React.useCallback((content: React.ReactNode, target: ProfileTarget, placement?: 'incoming' | 'outgoing') => <TouchableOpacity testID="participant-avatar" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '查看参与者资料' : 'View participant profile'} style={[styles.avatarButton, placement === 'outgoing' && styles.messageAvatar, placement === 'incoming' && styles.incomingAvatar]} onPress={() => setProfileTarget(target)}>{content}</TouchableOpacity>, [lang, styles]);
+  const avatar = React.useCallback((content: React.ReactNode, target: ProfileTarget, placement?: 'incoming' | 'outgoing') => <TouchableOpacity testID="participant-avatar" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '查看参与者资料' : 'View participant profile'} style={[styles.avatarButton, placement === 'outgoing' && styles.messageAvatar]} onPress={() => setProfileTarget(target)}>{content}</TouchableOpacity>, [lang, styles]);
   const fontFamily = nativeFontFamily(fontPref, Platform.OS); // match the terminal font (shared resolver)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({}); // per step-group
   const stepToggles = React.useRef<{scope: string; map: Map<string, () => void>}>({scope: chatScope, map: new Map()});
@@ -539,8 +540,9 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         </TouchableOpacity>
       );
     }), [onOpenAct, foldOpen, styles, CHAT_FG_DIM]);
+  const canPage = !history.loading && (canLoadMore(hiddenHere) || history.available);
   const earlier = !hiddenHere && history.available
-    ? (history.loading ? (lang === 'zh' ? '正在载入更早的对话…' : 'Loading earlier turns…') : (lang === 'zh' ? `▴ 载入更早的对话${historyDropped ? `（还有 ${historyDropped} 轮）` : ''}` : `▴ Load earlier turns${historyDropped ? ` (${historyDropped} more)` : ''}`))
+    ? (history.loading ? (lang === 'zh' ? '正在载入更早的对话…' : 'Loading earlier turns…') : (lang === 'zh' ? `载入更早的对话${historyDropped ? `（还有 ${historyDropped} 轮）` : ''}` : `Load earlier turns${historyDropped ? ` (${historyDropped} more)` : ''}`))
     : earlierLabel(hiddenHere, historyDropped, lang === 'zh', sessionReset);
 
   const lineHeight = Math.round(fontSize * 1.4);
@@ -563,9 +565,13 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
 
   const inspectAvailable = !readOnly && !!agent.pane_id && agent.source !== 'native';
   const liveOverlay = inspectAvailable && liveOpen;
-  const foldInset = controlsTop !== undefined && turns.length > 0 ? 44 : 0;
+  // Share the first row with the floating fold button when the identity fits.
+  // Narrow panes retain a separate row. Keep the live panel height independent.
+  const floatingFold = controlsTop !== undefined && turns.length > 0;
+  const shareFoldRow = floatingFold && (viewportWidth ?? 0) >= 320;
+  const foldInset = floatingFold && !shareFoldRow ? 44 : 0;
   const liveHeightLimit = viewportHeight === undefined ? undefined
-    : Math.max(0, viewportHeight - Math.max(topPad, controlsTop ?? 0) - foldInset - LIVE_PANEL_INSET);
+    : Math.max(0, viewportHeight - Math.max(topPad, controlsTop ?? 0) - (floatingFold ? 44 : 0) - LIVE_PANEL_INSET);
   const toggleLiveOverlay = React.useCallback(() => {
     const nextOpen = !liveOpen;
     setLiveDisclosure({scope: liveScope, open: nextOpen});
@@ -992,7 +998,8 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           pointerEvents="box-none"
           style={[
             styles.collapseBar,
-            controlsTop !== undefined && [styles.collapseBarFloating, {top: controlsTop}],
+            controlsTop !== undefined && [styles.collapseBarFloating, {top: controlsTop},
+              maxWidth && viewportWidth && viewportWidth > maxWidth ? {right: (viewportWidth - maxWidth) / 2 + 14} : null],
             // Under the chrome (not in full screen) it rides the chrome's slide. It used to
             // stay in the flow at the top of the chat, under the chrome (%6, 2026-10-06).
             // Keep an identity transform when leaving the native animation. Fabric
@@ -1041,7 +1048,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       }}
       scrollEventThrottle={16}>
       {/* current-state row: avatar + agent + status dot */}
-      <View style={styles.stateRow}>
+      <View style={[styles.stateRow, shareFoldRow && styles.stateWithFold]}>
         {avatar(<AgentAvatar agent={agent} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent})}
         <View style={styles.stateText}>
           <Text style={[styles.agentName, {color: CHAT_FG}]} numberOfLines={1}>
@@ -1124,14 +1131,16 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           onPress={onLoadEarlier}
           activeOpacity={0.7}
           style={styles.earlierRow}>
-          <Text style={styles.earlierText}>{lang === 'zh' ? '▴ 载入上一段对话' : '▴ Load the earlier session'}</Text>
+          <View style={styles.earlierIcon}><Chevron size={16} color={pal.fg2} /></View>
+          <Text style={styles.earlierText}>{lang === 'zh' ? '载入上一段对话' : 'Load the earlier session'}</Text>
         </TouchableOpacity>
       )}
       {!!earlier && (
         <TouchableOpacity
           testID={TestIds.detail.chatEarlier}
+          accessibilityRole={canPage ? 'button' : 'text'}
           accessibilityLabel={earlier}
-          disabled={history.loading || (!canLoadMore(hiddenHere) && !history.available)}
+          disabled={!canPage}
           onPress={() => {
             stick.current = false;
             setAtBottom(false);
@@ -1142,6 +1151,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           }}
           activeOpacity={0.7}
           style={styles.earlierRow}>
+          {canPage && <View style={styles.earlierIcon}><Chevron size={16} color={pal.fg2} /></View>}
           <Text style={styles.earlierText}>{earlier}</Text>
         </TouchableOpacity>
       )}
@@ -1202,10 +1212,10 @@ const LIVE_PANEL_INSET = 10;
 
 const makeStyles = (pal: Palette) => StyleSheet.create({
   root: {flex: 1, backgroundColor: pal.bg},
-  avatarButton: {width: 44, height: 44, alignItems: 'center', justifyContent: 'center'},
+  avatarButton: {width: participantSize, height: participantSize, alignItems: 'center', justifyContent: 'center'},
   globalFold: {minWidth: 44, minHeight: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center'},
   body: {flex: 1, backgroundColor: pal.bg},
-  content: {padding: 10, gap: 8},
+  content: {paddingHorizontal: chatInset, paddingVertical: 8, gap: 4},
   liveRow: {marginTop: 6},
   queuedList: {gap: 8, marginTop: 4},
   bgCard: {
@@ -1232,7 +1242,7 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   bgItemLabel: {fontSize: 12, fontWeight: '500', lineHeight: 16, color: pal.fg},
   bgItemDetail: {fontSize: 11, lineHeight: 15, color: pal.fg3},
   errorCard: {
-    marginLeft: 48,
+    ...replyInsets,
     marginTop: 2,
     gap: 6,
     paddingHorizontal: 12,
@@ -1273,20 +1283,22 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   terminalLinkText: {color: readingColors(pal).link, fontSize: 14, fontWeight: '500'},
   center: {paddingVertical: 24, alignItems: 'center'},
   empty: {fontSize: 12.5, textAlign: 'center', lineHeight: 19, paddingHorizontal: 16, paddingVertical: 20},
-  stateRow: {flexDirection: 'row', alignItems: 'center', gap: 9},
+  stateRow: {flexDirection: 'row', alignItems: 'center', marginLeft: -chatInset},
+  stateWithFold: {paddingRight: 144},
   // fixed collapse/expand-all bar above the scroll — right-aligned, quiet.
-  earlierRow: {alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14},
+  earlierRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44, paddingHorizontal: 12, paddingVertical: 4},
+  earlierIcon: {transform: [{rotate: '-90deg'}]},
   // An act between the bubbles: small, dim, one line — the record, not the speech.
-  actRow: {flexDirection: 'row', alignItems: 'baseline', gap: 7, paddingLeft: 30, paddingRight: 8, paddingVertical: 1},
+  actRow: {flexDirection: 'row', alignItems: 'baseline', gap: 7, paddingHorizontal: participantSize, minHeight: 44, paddingVertical: 8},
   actTime: {fontSize: 10.5, color: pal.fg2, fontVariant: ['tabular-nums'], width: 36},
   actDot: {width: 5, height: 5, borderRadius: 1.5, position: 'relative', top: -1},
   actVerb: {fontSize: 12, fontWeight: '600', color: pal.fg},
   actDetail: {flex: 1, fontSize: 12, color: pal.fg2},
   actOutcome: {fontSize: 11, color: pal.fg2},
-  seamRow: {alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14},
+  seamRow: {alignItems: 'center', paddingVertical: 4, paddingHorizontal: 12},
   seamText: {fontSize: 11.5, color: pal.fg2, textAlign: 'center', fontVariant: ['tabular-nums']},
-  earlierText: {fontSize: 12, color: pal.fg2, textAlign: 'center'},
-  collapseBar: {flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4},
+  earlierText: {flexShrink: 1, fontSize: 12, color: pal.fg2, textAlign: 'center'},
+  collapseBar: {flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 14, paddingVertical: 4},
   collapseBarFloating: {position: 'absolute', right: 14, height: 44, zIndex: 2, backgroundColor: 'transparent', paddingHorizontal: 0, paddingVertical: 0},
   collapseBarPill: {
     backgroundColor: pal.surface,
@@ -1306,11 +1318,10 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   dot: {width: 6, height: 6, borderRadius: 3, marginRight: 5},
   statusText: {fontSize: 12, flexShrink: 1},
 
-  turn: {gap: 4},
+  turn: {gap: 4, marginHorizontal: -chatInset},
   turnHighlighted: {
     borderRadius: 12,
     backgroundColor: pal.rowSelected,
-    paddingHorizontal: 4,
     paddingVertical: 4,
   },
   // centered time separator above a turn (chat-app style), deliberately quiet.
@@ -1318,10 +1329,9 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   // user prompt — right-aligned accent bubble + the human avatar on the right.
   userIdentity: {width: 44, height: 44},
   messageAvatar: {justifyContent: 'flex-start'},
-  incomingAvatar: {alignItems: 'flex-end'},
-  userRow: {flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 4},
+  userRow: {flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 0},
   userBubble: {
-    maxWidth: '82%',
+    maxWidth: '82%', flexShrink: 1,
     backgroundColor: readingColors(pal).userBg,
     borderRadius: 13,
     borderTopRightRadius: 3,
@@ -1332,8 +1342,7 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   userText: {color: readingColors(pal).userMarkdown.text, fontSize: 14, lineHeight: 20},
   // gtmux system-injected wake/control signal — muted full-width notice, never a human bubble.
   systemWakeCard: {
-    marginLeft: 30,
-    marginRight: 8,
+    ...replyInsets,
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 10,
@@ -1372,16 +1381,16 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
     color: pal.fg2,
   },
   // expand/collapse toggle for an auto-collapsed long prompt — right-aligned under
-  // the bubble (marginRight = avatar target 44 + gap 4).
-  userToggle: {flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginRight: 48, marginTop: 3, paddingVertical: 2},
+  // the bubble (marginRight = avatar target).
+  userToggle: {flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end', marginRight: participantSize, marginTop: 3, paddingVertical: 2},
   userToggleText: {fontSize: 12.5, color: pal.fg2, fontWeight: '600'},
-  sender: {fontSize: 11.5, color: pal.fg2, textAlign: 'right', marginTop: 3, marginRight: 48},
+  sender: {fontSize: 11.5, color: pal.fg2, textAlign: 'right', marginTop: 3, marginRight: participantSize},
 
   // One reply segment groups its text, actions and trailing Activity target.
   segBlock: {gap: 0},
 
   // agent reply bubble — left, avatar on every bubble.
-  agentRow: {flexDirection: 'row', gap: 4, alignItems: 'flex-start'},
+  agentRow: {flexDirection: 'row', marginRight: participantSize, alignItems: 'flex-start'},
   agentBubble: {
     flex: 1,
     backgroundColor: pal.surface,

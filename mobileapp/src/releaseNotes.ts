@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.265',
+    en: [
+      '- Chat and HQ now center replies and align tool details with the text. The fold button shares the status row when space allows.',
+      '- The phone keyboard strip groups common keys together. Swipe left to reach Ctrl-C, Esc and quick replies.',
+    ],
+    zh: [
+      '- 会话和 HQ 的回复现在左右留白一致，工具详情与回复对齐。空间足够时，折叠按钮和状态同排显示。',
+      '- 手机快捷栏将常用按键放在一起，向左滑动即可找到 Ctrl-C、Esc 和常用语。',
+    ],
+  },
+  {
     version: '1.0.263',
     en: [
       '- Fixed a crash after entering Talk to HQ when the Situation Board contained prose-only handoff notes, hardened nullable board handling, and skipped background rendering for closed HQ sheets.',

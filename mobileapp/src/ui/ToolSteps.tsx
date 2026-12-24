@@ -1,3 +1,4 @@
+import {replyInsets} from './chatLayout';
 import {useReadingPalette, readingColors} from './ReadingPalette';
 import type {Palette} from './theme';
 import React, { useState } from 'react';
@@ -332,7 +333,7 @@ function ToolInput({
 
 const makeStyles = (pal: Palette) => StyleSheet.create({
   // Chat and its tool readers share the resolved App Appearance.
-  group: { marginLeft: 48 },
+  group: replyInsets,
   header: {
     minHeight: 44,
     paddingVertical: 6,

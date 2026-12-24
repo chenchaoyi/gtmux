@@ -494,3 +494,9 @@ Mobile `ParticipantProfileModal` SHALL pin the participant identity header and `
 #### Scenario: Inspecting an agent with one long model identifier and a launch process chain
 - **WHEN** the user opens `ParticipantProfileModal` for an agent reporting a single model fact (`gemini-4-neon-high`) and launch processes including a bare binary name (`agy`)
 - **THEN** the agent identity header remains pinned above `profile-content`, the model fact renders in a full-width grouped card row, and the `agy` process row renders its label once without duplicating `agy` while keeping copy functional
+
+### Requirement: Balanced reply column
+Session and HQ Chat SHALL center full agent reply bodies within the reading area, align Activity and actions to that column, and preserve 44pt participant targets. The HQ fold control SHALL clear the floating header.
+#### Scenario: Read a mixed-language HQ turn
+- **WHEN** a phone or tablet displays agent text, tools and a collapsed reply
+- **THEN** the reply column has matching outer gutters in both states and the history control uses a vector icon when actionable
