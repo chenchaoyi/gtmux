@@ -19,6 +19,7 @@ var (
 )
 
 type Database struct {
+	packed               bool
 	IntentAttempts       map[string]IntentAttempt     `json:"intent_attempts"`
 	GoalScanAfter        string                       `json:"goal_scan_after,omitempty"`
 	Reconciliations      map[string]Reconciliation    `json:"reconciliations"`

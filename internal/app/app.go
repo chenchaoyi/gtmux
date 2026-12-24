@@ -162,6 +162,19 @@ func Run(argv []string) int {
 		args = args[1:]
 	}
 
+	// Inspections must also work on a read-only home without creating a lease.
+	if sub == "storage" {
+		if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
+			commandHelp(sub)
+			return 0
+		}
+		if len(args) == 0 || args[0] == "status" || args[0] == "verify" || args[0] == "--json" || (args[0] == "cleanup" && slices.Contains(args, "--dry-run")) {
+			if err := state.CheckStorageLayout(); err != nil {
+				return guidedStorageFailure(err)
+			}
+			return cmdStorage(args)
+		}
+	}
 	if sub == "_storage-init" {
 		if len(args) != 0 {
 			return 2
@@ -325,6 +338,8 @@ func Run(argv []string) int {
 		return cmdSaveTabOrder(args)
 	case "hook":
 		return hook.Run(os.Stdin, args)
+	case "storage":
+		return cmdStorage(args)
 	case "doctor", "dr":
 		return cmdDoctorWithAdmission(args, lease == nil && readOnlyDoctor(sub, args))
 	case "update", "upgrade":

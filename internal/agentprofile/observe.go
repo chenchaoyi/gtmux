@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/chenchaoyi/gtmux/internal/agents"
@@ -205,6 +206,10 @@ func Observe(agent, session, home, event string, raw []byte, ancestry bool) {
 	}
 	name := f.Name()
 	defer os.Remove(name)
+	if syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil {
+		f.Close()
+		return
+	}
 	_ = f.Chmod(0600)
 	_, err = f.Write(b)
 	closeErr := f.Close()

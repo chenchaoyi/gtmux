@@ -469,7 +469,7 @@ act.attach                     attach, serve
 act.awake.off                  awake
 act.awake.on                   awake
 act.capture                    capture
-act.cleanup                    doctor, serve
+act.cleanup                    doctor, serve, storage
 act.codex.launch               codex
 act.opencode.launch            opencode
 act.config.set                 config, quiet
@@ -2300,6 +2300,14 @@ where each action is explained and confirmed. Opening or returning to the report
 window automatically runs a fresh read-only check, including immediately after
 repairs. The first menu opening after launching repairs also refreshes its summary.
 Concurrent checks are combined; opening the terminal alone never clears findings.
+
+## `gtmux storage`
+
+Run `gtmux storage status --json` for file counts, logical and allocated sizes, files at least 30 days old and archive bytes grouped by month. A month describes the records it contains, not when disk usage grew. `gtmux storage verify` checks the workspace snapshot, JSONL structure and gzip integrity and counts exact repeated rows per shard. Both commands are read-only.
+
+Preview `gtmux storage cleanup --dry-run` before running `gtmux storage cleanup`. This also runs during periodic housekeeping. Only old, unlocked, single-link private profile write temporaries at least seven days old qualify. Profiles, notes, uploads, duplicates and project files stay in place.
+
+Upgrade all readers and writers first and back up the data. `gtmux storage compact` compresses past UTC months in HQ and Relay. Late records remain in a plain tail alongside the gzip file. The manifest names the logical month. Add `--pack-history` to opt into workspace schema 4 with completed conversations older than 30 days compressed inside the snapshot. Active and unsettled messages stay hot. Reads still load the full history. Each shard is committed separately. If interrupted, verify and rerun with the same version. **Before downgrading**, run `gtmux storage expand` and verify again. Older releases cannot read the packed snapshot and may miss compressed Relay records.
 
 ## `gtmux doctor`
 

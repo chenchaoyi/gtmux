@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/coldstore"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -246,8 +247,22 @@ func syncDir(p string) error {
 }
 
 func existingArchiveIDs(archPath string) (map[string]bool, error) {
+	ids := map[string]bool{}
+	for _, path := range []string{archPath + ".gz", archPath} {
+		rows, err := archiveFileIDs(path)
+		if err != nil {
+			return nil, err
+		}
+		for id := range rows {
+			ids[id] = true
+		}
+	}
+	return ids, nil
+}
+
+func archiveFileIDs(archPath string) (map[string]bool, error) {
 	ids := make(map[string]bool)
-	f, err := os.Open(archPath)
+	f, err := state.OpenPrivateRead(archPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return ids, nil
@@ -255,7 +270,11 @@ func existingArchiveIDs(archPath string) (map[string]bool, error) {
 		return nil, err
 	}
 	defer f.Close()
-	scanner := newArchiveScanner(f)
+	reader, err := archiveReader(f)
+	if err != nil {
+		return nil, err
+	}
+	scanner := newArchiveScanner(reader)
 	for scanner.Scan() {
 		line := bytes.TrimSpace(scanner.Bytes())
 		if len(line) == 0 {
@@ -280,7 +299,7 @@ func newArchiveScanner(r io.Reader) *bufio.Scanner {
 func sortedArchiveNames(entries []os.DirEntry, newestFirst bool) []string {
 	var names []string
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".jsonl") {
+		if e.IsDir() || !strings.HasSuffix(strings.TrimSuffix(e.Name(), ".gz"), ".jsonl") {
 			continue
 		}
 		if e.Type()&os.ModeSymlink != 0 {
@@ -288,7 +307,14 @@ func sortedArchiveNames(entries []os.DirEntry, newestFirst bool) []string {
 		}
 		names = append(names, e.Name())
 	}
-	sort.Strings(names)
+	// Process a sealed base before its later uncompressed tail.
+	sort.Slice(names, func(i, j int) bool {
+		a, b := strings.TrimSuffix(names[i], ".gz"), strings.TrimSuffix(names[j], ".gz")
+		if a == b {
+			return len(names[i]) > len(names[j])
+		}
+		return a < b
+	})
 	if newestFirst {
 		for i, j := 0, len(names)-1; i < j; i, j = i+1, j-1 {
 			names[i], names[j] = names[j], names[i]
@@ -336,7 +362,12 @@ func readArchived(id string) (Request, error) {
 			}
 			return Request{}, openErr
 		}
-		req, found, scanErr := scanArchiveForID(f, id)
+		reader, decodeErr := archiveReader(f)
+		if decodeErr != nil {
+			f.Close()
+			return Request{}, decodeErr
+		}
+		req, found, scanErr := scanArchiveForID(reader, id)
 		_ = f.Close()
 		if scanErr != nil {
 			return Request{}, scanErr
@@ -369,7 +400,12 @@ func readArchivedFromRoot(root *os.Root, id string) (Request, error) {
 			}
 			return Request{}, openErr
 		}
-		req, found, scanErr := scanArchiveForID(f, id)
+		reader, decodeErr := archiveReader(f)
+		if decodeErr != nil {
+			f.Close()
+			return Request{}, decodeErr
+		}
+		req, found, scanErr := scanArchiveForID(reader, id)
 		_ = f.Close()
 		if scanErr != nil {
 			return Request{}, scanErr
@@ -396,7 +432,12 @@ func ListArchived() []Request {
 		if openErr != nil {
 			continue
 		}
-		scanner := newArchiveScanner(f)
+		reader, err := archiveReader(f)
+		if err != nil {
+			f.Close()
+			continue
+		}
+		scanner := newArchiveScanner(reader)
 		for scanner.Scan() {
 			line := bytes.TrimSpace(scanner.Bytes())
 			if len(line) == 0 {
@@ -420,4 +461,35 @@ func ListArchived() []Request {
 		return out[i].CreatedAt < out[j].CreatedAt
 	})
 	return out
+}
+
+// Consume gzip through EOF before returning any request, including on lookup.
+func archiveReader(f *os.File) (io.Reader, error) {
+	if !strings.HasSuffix(f.Name(), ".gz") {
+		return f, nil
+	}
+	b, err := coldstore.Decode(f, true)
+	if err != nil {
+		return nil, err
+	}
+	if err = coldstore.Validate(b); err != nil {
+		return nil, err
+	}
+	return bytes.NewReader(b), nil
+}
+
+// MaintainArchives uses the same lock as ArchiveStale when converting files.
+func MaintainArchives(mode string, now time.Time) (coldstore.Report, error) {
+	var r coldstore.Report
+	if err := state.CheckPrivateDirectory(dir()); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return r, nil
+		}
+		return r, err
+	}
+	if mode == "verify" {
+		return coldstore.Run(archiveDir(), mode, now)
+	}
+	err := transaction(func() error { var e error; r, e = coldstore.Run(archiveDir(), mode, now); return e })
+	return r, err
 }

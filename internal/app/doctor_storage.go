@@ -101,6 +101,7 @@ func (f storageFootprint) check() dcheck {
 		note += i18n.Tr(" · application directory: ", " · 应用目录：") + f.root
 	}
 	note += i18n.Tr(" · sources: hq-snapshots/; releases/, appstore/; reports/, reviews/, verification/ · backup policy: gtmux config snapshots", " · 来源：hq-snapshots/；releases/、appstore/；reports/、reviews/、verification/ · 备份规则：gtmux config snapshots")
+	note += i18n.Tr(" · inspect HQ and state with gtmux storage status", " · 查看 HQ 和运行数据明细用 gtmux storage status")
 	return dcheck{status, label, humanBytes(f.working + f.backups + f.releases + f.reports + f.unclassified), note}
 }
 

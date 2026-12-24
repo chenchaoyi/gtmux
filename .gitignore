@@ -57,3 +57,7 @@ NIGHT-SELFTEST-*.md
 
 # Local agent/developer git worktrees created under the repo root
 /.worktrees/
+
+# Local release archives and deployment caches must stay private.
+/gtmux-deliveries/
+/.cloudflare/

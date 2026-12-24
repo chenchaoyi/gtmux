@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/coldstore"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -150,15 +151,21 @@ func (s *Store) Compact(now int64, policy CompactionPolicy) (CompactionReport, e
 		return rep, nil
 	}
 
-	var manifestPath string
+	var manifestPath, pending string
 	var writtenShards []string
 	if len(plan.changes) > 0 || len(plan.reconciliations) > 0 || len(plan.assessments) > 0 {
 		archivesRoot := filepath.Join(s.dir, ArchivesDirName)
-		writtenShards, err = writeArchiveShards(archivesRoot, plan)
+		// Only a previous interrupted append needs to scan existing shards.
+		pending = filepath.Join(s.dir, ".compact-pending")
+		retry, markErr := markArchiveWrite(pending)
+		if markErr != nil {
+			return rep, markErr
+		}
+		writtenShards, err = writeArchiveShards(archivesRoot, plan, retry)
 		if err != nil {
 			return rep, err
 		}
-		manifestPath, err = updateArchiveManifest(archivesRoot, now, d.Revision, plan, writtenShards)
+		manifestPath, err = updateArchiveManifest(archivesRoot, now, d.Revision, plan, writtenShards, retry)
 		if err != nil {
 			return rep, err
 		}
@@ -188,6 +195,11 @@ func (s *Store) Compact(now int64, policy CompactionPolicy) (CompactionReport, e
 	changed(&d, now, "compact", "", ArchivesDirName, detail)
 	if err := s.write(d, os.Rename); err != nil {
 		return rep, err
+	}
+	if pending != "" {
+		if err = os.Remove(pending); err != nil {
+			return rep, err
+		}
 	}
 	afterBytes, _ := s.SnapshotBytes()
 	return CompactionReport{
@@ -394,7 +406,7 @@ func archiveMonthKey(ts int64) string {
 	return time.Unix(ts, 0).UTC().Format("2006-01")
 }
 
-func writeArchiveShards(archivesRoot string, plan compactionPlan) ([]string, error) {
+func writeArchiveShards(archivesRoot string, plan compactionPlan, retry bool) ([]string, error) {
 	byShard := map[string]*bytes.Buffer{}
 	appendLine := func(rel string, v any) error {
 		b, err := json.Marshal(v)
@@ -439,11 +451,22 @@ func writeArchiveShards(archivesRoot string, plan compactionPlan) ([]string, err
 		if err := state.MkdirAll(filepath.Dir(full), 0700); err != nil {
 			return nil, err
 		}
+		data := byShard[rel].Bytes()
+		if retry {
+			var e error
+			data, e = remainingArchiveRows(full, data)
+			if e != nil {
+				return nil, e
+			}
+			if len(data) == 0 {
+				continue
+			}
+		}
 		f, err := state.OpenFile(full, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 		if err != nil {
 			return nil, err
 		}
-		if _, err := f.Write(byShard[rel].Bytes()); err != nil {
+		if _, err := f.Write(data); err != nil {
 			_ = f.Close()
 			return nil, err
 		}
@@ -454,11 +477,14 @@ func writeArchiveShards(archivesRoot string, plan compactionPlan) ([]string, err
 		if err := f.Close(); err != nil {
 			return nil, err
 		}
+		if err := state.SyncPrivateDirectory(filepath.Dir(full)); err != nil {
+			return nil, err
+		}
 	}
 	return rels, nil
 }
 
-func updateArchiveManifest(archivesRoot string, now int64, rev uint64, plan compactionPlan, written []string) (string, error) {
+func updateArchiveManifest(archivesRoot string, now int64, rev uint64, plan compactionPlan, written []string, retry bool) (string, error) {
 	if err := state.MkdirAll(archivesRoot, 0700); err != nil {
 		return "", err
 	}
@@ -488,6 +514,25 @@ func updateArchiveManifest(archivesRoot string, now int64, rev uint64, plan comp
 		if !containsString(m.Shards[cat], rel) {
 			m.Shards[cat] = append(m.Shards[cat], rel)
 			sort.Strings(m.Shards[cat])
+		}
+	}
+	if retry {
+		// A failed attempt may already have published the manifest. Recount
+		// physical rows instead of incrementing either version a second time.
+		m.Totals = ArchiveTotals{}
+		for _, group := range []string{"changes", "reconciliations", "assessments"} {
+			counts, e := coldstore.Run(filepath.Join(archivesRoot, group), "verify", time.Unix(now, 0))
+			if e != nil {
+				return "", e
+			}
+			switch group {
+			case "changes":
+				m.Totals.Changes = counts.Rows
+			case "reconciliations":
+				m.Totals.Reconciliations = counts.Rows
+			case "assessments":
+				m.Totals.Assessments = counts.Rows
+			}
 		}
 	}
 	b, err := json.MarshalIndent(m, "", "  ")
@@ -539,4 +584,67 @@ func containsString(list []string, target string) bool {
 		}
 	}
 	return false
+}
+
+func markArchiveWrite(path string) (bool, error) {
+	f, err := state.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if errors.Is(err, os.ErrExist) {
+		fi, e := os.Lstat(path)
+		if e != nil {
+			return false, e
+		}
+		if !fi.Mode().IsRegular() {
+			return false, errors.New("invalid compaction marker")
+		}
+		return true, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if err = f.Sync(); err != nil {
+		f.Close()
+		return false, err
+	}
+	if err = f.Close(); err != nil {
+		return false, err
+	}
+	return false, state.SyncPrivateDirectory(filepath.Dir(path))
+}
+
+func remainingArchiveRows(path string, batch []byte) ([]byte, error) {
+	wanted := map[string]bool{}
+	for line := range bytes.SplitSeq(batch, []byte{'\n'}) {
+		if len(line) > 0 {
+			wanted[string(line)] = true
+		}
+	}
+	for _, name := range []string{path, path + ".gz"} {
+		f, err := state.OpenPrivateRead(name)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		b, err := coldstore.Decode(f, name != path)
+		f.Close()
+		if err != nil {
+			return nil, err
+		}
+		if err = coldstore.Validate(b); err != nil {
+			return nil, err
+		}
+		for line := range bytes.SplitSeq(b, []byte{'\n'}) {
+			delete(wanted, string(line))
+		}
+	}
+	var left bytes.Buffer
+	for line := range bytes.SplitSeq(batch, []byte{'\n'}) {
+		if wanted[string(line)] {
+			left.Write(line)
+			left.WriteByte('\n')
+			delete(wanted, string(line))
+		}
+	}
+	return left.Bytes(), nil
 }
