@@ -1,0 +1,90 @@
+{
+  "id": "storage-lifecycle",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, self-review before test implementation",
+    "date": "2026-12-24",
+    "decision": "Cover local storage, CLI boundaries and archive compatibility with synthetic data.",
+    "notes": "Byte comparisons and explicit protected records guard against silent loss. No production mutation or device claim."
+  },
+  "cases": [
+    {
+      "id": "STL-001",
+      "layer": "L2",
+      "description": "Lossless monthly archive",
+      "setup": "A completed month, current month, corrupt JSON and a symlink",
+      "action": "Verify, compress twice, expand and compare",
+      "expected": "Exact bytes round trip, refuse malformed or unsafe files, skip open month",
+      "planned_files": [
+        "internal/coldstore/storage_lifecycle_test.go"
+      ]
+    },
+    {
+      "id": "STL-002",
+      "layer": "L2",
+      "description": "Replay after interrupted compaction",
+      "setup": "Shard contains the same serialized record, plus a different revision",
+      "action": "Repeat the cold write",
+      "expected": "No extra identical rows. Preserve distinct rows and a readable manifest",
+      "planned_files": [
+        "internal/hqworkspace/storage_lifecycle_test.go"
+      ]
+    },
+    {
+      "id": "STL-003",
+      "layer": "L2",
+      "description": "Relay read after sealing",
+      "setup": "Private fixture with old relay JSONL and a late record",
+      "action": "Compress and read by ID and list",
+      "expected": "Both lookup paths and list retain every request and duplicate prevention",
+      "planned_files": [
+        "internal/relay/storage_lifecycle_test.go"
+      ]
+    },
+    {
+      "id": "STL-004",
+      "layer": "L2",
+      "description": "Completed conversation storage",
+      "setup": "Terminal and active matters, uncertain delivery, prior schema records",
+      "action": "Pack, reload, update, restore and unpack",
+      "expected": "History survives, pending or uncertain data stays hot, malformed packed data fails closed",
+      "planned_files": [
+        "internal/hqworkspace/storage_lifecycle_test.go"
+      ]
+    },
+    {
+      "id": "STL-005",
+      "layer": "L2",
+      "description": "Storage commands",
+      "setup": "Synthetic private HQ and state roots with old and new temp files and outside symlink",
+      "action": "Inspect status, verify, preview cleanup then apply",
+      "expected": "No transcript content or preview mutations, only stale owned temp files reclaimed, reject invalid options",
+      "planned_files": [
+        "internal/app/storage_lifecycle_test.go"
+      ]
+    },
+    {
+      "id": "STL-006",
+      "layer": "L2",
+      "description": "Profile maintenance",
+      "setup": "Temporary snapshots and persistent profiles with locks and links",
+      "action": "Scan and sweep with fixed clock",
+      "expected": "Preserve live, ambiguous, linked and permanent files, only old private scratch eligible",
+      "planned_files": [
+        "internal/agentprofile/storage_lifecycle_test.go"
+      ]
+    },
+    {
+      "id": "STL-007",
+      "layer": "L2",
+      "description": "Bound the lifecycle of CLI test I/O in tmux workers",
+      "setup": "Run synthetic CLI callback fixtures in an isolated temp tree.",
+      "action": "Capture stdin and stdout using anonymous open descriptors, run existing continuation flows, check temp tree after tmux teardown.",
+      "expected": "Command bytes still match without depending on Go test cleanup in abruptly terminated workers. No persistent named stdin or stdout files.",
+      "planned_files": [
+        "internal/app/hqworkspace_goal_runtime_test.go"
+      ]
+    }
+  ],
+  "seal": "316271b470673533053ff2ff44bad046c1aa65661f5785f759cddd612e55decd"
+}
