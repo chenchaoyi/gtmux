@@ -174,7 +174,7 @@ func cmdAgents(args []string) int {
 		return agentsJSON()
 	}
 	if !tmux.ServerUp() {
-		i18n.Say("No tmux server running", "没有运行中的 tmux server")
+		i18n.Say("No tmux server running. Start a session with gtmux new.", "tmux 尚未运行。可用 gtmux new 新建会话。")
 		return 1
 	}
 	if watch {
@@ -190,7 +190,7 @@ func cmdAgents(args []string) int {
 		if unreadOnly {
 			i18n.Say("No unread sessions.", "没有待回看的会话。")
 		} else {
-			i18n.Say("No coding-agent panes found.", "没有发现 coding-agent 的 pane。")
+			i18n.Say("No agents found. Start one in a tmux pane.", "暂无会话。在 tmux 窗格中启动一个 agent 即可。")
 		}
 		return 0
 	}

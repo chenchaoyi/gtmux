@@ -41,7 +41,10 @@ export function useKeyboardChrome(scrollCollapse: Animated.Value) {
         reducedMotion.current = value;
       },
     );
+    let shown = Keyboard.isVisible();
     const move = (visible: boolean, event: KeyboardEvent) => {
+      if (shown === visible) return;
+      shown = visible;
       setKeyboardVisible(visible);
       keyboardCollapse.stopAnimation();
       Animated.timing(keyboardCollapse, {

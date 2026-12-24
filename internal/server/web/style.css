@@ -326,7 +326,6 @@ section { flex: 1 1 auto; min-height: 0; overflow: auto; }
   color: var(--fg2); font-size: 12px; font-weight: 500; padding: 5px 10px; cursor: pointer;
 }
 .pb-foldall:hover { color: var(--fg); background: var(--hover); }
-.pb-failed .pb-hint { margin-top: 6px; font-size: 12px; }
 .pb-sname { font-size: 13.5px; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-smeta { font-size: 11.5px; font-weight: 600; color: var(--fg3); flex: 0 0 auto; margin-left: auto; font-variant-numeric: tabular-nums; }
 /* The window line is a tinted BAND, matching the menu bar and the phone: a header is
@@ -2733,11 +2732,21 @@ select:disabled { opacity: .55; cursor: not-allowed; }
 .diff-collapse{min-height:44px;padding:0 8px}.diff-summary{flex-wrap:wrap}
 
 /* Conversation read recovery, shared by full and tiled readers. */
-.chat-read-error {display:flex; flex-direction:column; align-items:center; gap:12px; padding:20px 12px; text-align:center;}
-.conversation-reload {min-height:44px; padding:10px 16px; border:1px solid var(--divider); border-radius:10px; background:var(--surface); color:var(--fg); font-weight:600; cursor:pointer;}
-.conversation-reload:hover {background:var(--hover);}
+.chat-read-error {
+  box-sizing:border-box; width:calc(100% - 24px); max-width:520px; margin:16px auto;
+  display:flex; flex-wrap:wrap; align-items:center; gap:12px 8px; text-align:start;
+  padding:16px; background:var(--surface); border:1px solid var(--divider); border-radius:16px;
+  color:var(--fg2); font-size:14px; line-height:1.5; overflow-wrap:anywhere;
+}
+.chat-read-error > :is(.read-heading, span, p) {flex:1 0 100%; min-width:0; margin:0;}
+.read-heading {display:flex; align-items:center; gap:12px; font-size:16px; line-height:1.4; color:var(--fg);}
+.read-symbol {display:grid; place-items:center; flex:0 0 36px; height:36px; border-radius:10px; color:var(--accent-ink); background:var(--hover);}
+.conversation-reload {min-height:44px; max-width:100%; padding:8px 16px; border:1px solid var(--divider); border-radius:10px; background:var(--surface); color:var(--fg); font-size:14px; font-weight:600; cursor:pointer; white-space:normal; overflow-wrap:anywhere;}
+.chat-read-error .conversation-reload:first-of-type {background:var(--fg); color:var(--bg);}
+.conversation-reload:enabled:hover {box-shadow:inset 0 0 0 2px var(--accent-ink);}
+.conversation-reload:enabled:active {opacity:.78;}
 .conversation-reload:focus-visible {outline:2px solid var(--accent-ink); outline-offset:3px;}
-.conversation-reload:disabled {cursor:wait;}
+.conversation-reload:disabled {cursor:wait; opacity:.65;}
 
 .tool-call-details .code-panel.compact {border:0; background:transparent;}
 .tool-call-details .code-panel.compact .code-panel-toolbar {padding-left:0;}

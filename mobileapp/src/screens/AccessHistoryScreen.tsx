@@ -1,3 +1,4 @@
+import {RecoveryPanel} from '../ui/RecoveryPanel';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FlatList, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -104,7 +105,11 @@ export function AccessHistoryScreen({navigation}: any) {
           {!!filter.group_by && !!next && <Text style={[styles.note, {color: pal.fg2}]}>{zh ? '部分结果' : 'Partial summary'}</Text>}
         </View>}
         {guest && <Text style={[styles.note, {color: pal.fg2}]}>{zh ? '访客链接不能查看访问历史。' : 'Guest links cannot read access history.'}</Text>}
-        {!guest && error !== null && <View style={styles.error}><Text style={{color: ERRORED_COLOR}}>{failure}</Text><TouchableOpacity onPress={() => load()} disabled={loading} accessibilityRole="button" style={styles.button}><Text style={{color: pal.fg}}>{zh ? '重试' : 'Retry'}</Text></TouchableOpacity></View>}
+        {!guest && error !== null && <View style={styles.error}>
+          <RecoveryPanel pal={pal} icon={error === 401 || error === 403 ? 'access' : 'time'}
+            title={zh ? '访问历史暂不可用' : 'Access history unavailable'} body={failure} busy={loading}
+            primary={{label: zh ? '重试' : 'Retry', retry: true, onPress: () => load()}} />
+        </View>}
       </ContentColumn>}
       ListEmptyComponent={!guest ? <ContentColumn>{loading ? <BrandLoader labelColor={pal.fg2} label={zh ? '正在载入访问历史…' : 'Loading access history…'} /> : error === null && <Text style={[styles.note, styles.emptyNote, {color: pal.fg2}]}>{next ? earlierEmpty : (filter.device_id || filter.actor || filter.operation || filter.outcome ? (zh ? '没有匹配记录，可清除筛选扩大范围。' : 'No matching records. Clear filters to broaden the search.') : (zh ? '暂无可识别的外部访问记录。' : 'No identified external access yet.'))}</Text>}</ContentColumn> : null}
       renderItem={({item, index}) => <ContentColumn>{'line' in item

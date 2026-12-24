@@ -1,3 +1,4 @@
+import {RecoveryPanel} from '../ui/RecoveryPanel';
 import React from 'react';
 import {Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View} from 'react-native';
 import type {KnowledgeEntry, KnowledgeReviseRequest, KnowledgeReviseResult, KnowledgeRevisionRow} from '../api/client';
@@ -102,12 +103,14 @@ export function KnowledgeEntryReader({entry, loading, error, pal, zh, scope, act
     onPress={onRetry} style={[styles.retry, {borderColor: pal.divider}]}>
     <Text style={{color: pal.fg, fontSize: 14, fontWeight: '600'}}>{loading ? t('Loading…', '加载中…') : t('Try again', '重新加载')}</Text>
   </TouchableOpacity>;
-  if (!entry) return <View style={styles.state}>
-    {loading ? <BrandLoader label={t('Loading entry…', '正在加载条目…')} neutral={pal.fg3} labelColor={pal.fg2} /> : <>
-      <Text style={[styles.stateText, {color: pal.fg}]}>{error === 'timeout' ? t('Loading timed out', '加载超时') : t('Could not load this entry', '暂时无法加载条目')}</Text>
-      {retry}
-    </>}
-  </View>;
+  if (!entry) return loading
+    ? <View style={styles.state}><BrandLoader label={t('Loading entry…', '正在加载条目…')} neutral={pal.fg3} labelColor={pal.fg2} /></View>
+    : <ScrollView contentContainerStyle={styles.notice}>
+      <RecoveryPanel pal={pal} icon={error === 'timeout' ? 'time' : 'document'}
+        title={error === 'timeout' ? t('Loading timed out', '加载超时') : t('Could not load this entry', '暂时无法加载条目')}
+        body={t('Retry or return to the knowledge base and select another entry.', '请重试，或返回知识库选择其他条目。')}
+        primary={{id: 'knowledge-entry-retry', label: t('Try again', '重新加载'), retry: true, onPress: onRetry}} />
+    </ScrollView>;
 
   const hasAlternate = !!(entry.alt_title || entry.alt_body);
   const baseResolved = resolveEntry(entry, zh);
@@ -626,5 +629,5 @@ const styles = StyleSheet.create({
   revRow: {borderLeftWidth: 2, paddingLeft: 10, gap: 2},
   revMono: {fontFamily: MONO_FONT, fontSize: 11.5},
   state: {flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 18},
-  stateText: {fontSize: 16, lineHeight: 24, textAlign: 'center'},
+  notice: {padding: 16},
 });

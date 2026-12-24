@@ -66,7 +66,7 @@ func cmdPanes(args []string) int {
 			fmt.Println("[]")
 			return 0
 		}
-		i18n.Say("No tmux server running.", "tmux server 未运行。")
+		i18n.Say("No tmux server running. Start a session with gtmux new.", "tmux 尚未运行。可用 gtmux new 新建会话。")
 		return 0
 	}
 	if asJSON {

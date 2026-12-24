@@ -1,2 +1,2 @@
-- Chat and HQ now center replies and align tool details with the text. The fold button shares the status row when space allows.
-- The phone keyboard strip groups common keys together. Swipe left to reach Ctrl-C, Esc and quick replies.
+- Chat and HQ follow keyboard height changes when switching input methods on iPhone and iPad.
+- Tables keep headings aligned with their columns. Session and usage errors offer clearer next steps.

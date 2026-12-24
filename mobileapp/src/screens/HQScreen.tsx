@@ -1,3 +1,4 @@
+import {KeyboardAvoidingView} from '../ui/KeyboardAvoidingView';
 import {useLivePaneSource} from './useLivePaneSource';
 import {NavigationContext} from '@react-navigation/native';
 import {ConversationReadError, paneReadProblem, type PaneReadProblem} from '../api/client';
@@ -11,7 +12,7 @@ import {ScreenErrorBoundary} from '../ui/ErrorBoundary';
 // also the complete fallback for older servers. No direct worker send is added.
 
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Alert, Animated, AppState, View, Text, ScrollView, TouchableOpacity, StyleSheet, Keyboard, KeyboardAvoidingView, Platform} from 'react-native';
+import {Alert, Animated, AppState, View, Text, ScrollView, TouchableOpacity, StyleSheet, Keyboard, Platform} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Clipboard from '@react-native-clipboard/clipboard';
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -1569,7 +1570,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
   // HQ composer opened with nothing to type into, on every zone.
   if (isRegular) {
     return (
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={styles.flex}>
       <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['left', 'right']}>
         {headerEl}
         {regular && !workspaceMode ? (
@@ -1603,7 +1604,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={styles.flex}>
     <SafeAreaView style={[styles.root, {backgroundColor: pal.bg}]} edges={['top', 'left', 'right']}>
       {/* The stack: the zone underneath, the floating chrome over it (drawn last, so it
           is on top). See the collapse driver above for why the chrome does not live in

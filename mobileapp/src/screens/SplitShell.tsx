@@ -5,7 +5,7 @@
 // This file must never grow a list, banner, or header of its own — `shellDrift.test.ts` guards it.
 
 import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {BackHandler, PanResponder, StyleSheet, View} from 'react-native';
+import {BackHandler, PanResponder, ScrollView, StyleSheet, View} from 'react-native';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -214,21 +214,23 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
     );
   } else {
     main = (
-      <RadarReadState
-        read={read ?? {hasValue: false, refreshing: false, error: null}}
-        conn={conn ?? 'connecting'}
-        isGuest={isGuest}
-        staleShare={shareStale}
-        filtered={false}
-        lang={lang}
-        pal={pal}
-        demo={!!demo}
-        hasSessions={agents.length > 0}
-        showQuote={false}
-        onRetry={() => {void refresh();}}
-        onConnections={navigation ? () => navigation.navigate('Servers') : undefined}
-        onShowAll={() => {}}
-      />
+      <ScrollView style={onShowSidebar && styles.belowSidebar} contentContainerStyle={styles.readerState}>
+        <RadarReadState
+          read={read ?? {hasValue: false, refreshing: false, error: null}}
+          conn={conn ?? 'connecting'}
+          isGuest={isGuest}
+          staleShare={shareStale}
+          filtered={false}
+          lang={lang}
+          pal={pal}
+          demo={!!demo}
+          hasSessions={agents.length > 0}
+          showQuote={false}
+          onRetry={() => {void refresh();}}
+          onConnections={navigation ? () => navigation.navigate('Servers') : undefined}
+          onShowAll={() => {}}
+        />
+      </ScrollView>
     );
   }
 
@@ -301,6 +303,8 @@ const styles = StyleSheet.create({
   creaseHairline: {width: StyleSheet.hairlineWidth, height: '100%'},
   main: {flex: 1},
   hidden: {display: 'none'},
+  readerState: {flexGrow: 1},
+  belowSidebar: {marginTop: 56},
   showSidebar: {
     position: 'absolute', left: 10, top: 10, width: 44, height: 44, borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center', zIndex: 20,

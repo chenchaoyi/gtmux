@@ -87,7 +87,7 @@ func cmdOverview(args []string) int {
 		}
 	}
 	if !tmux.ServerUp() {
-		i18n.Say("No tmux server running", "没有运行中的 tmux server")
+		i18n.Say("No tmux server running. Start a session with gtmux new.", "tmux 尚未运行。可用 gtmux new 新建会话。")
 		return 1
 	}
 	switch mode {

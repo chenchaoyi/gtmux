@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.266",
+    "en": [
+      "Chat tables keep headings aligned with long values.",
+      "Session and usage errors now offer clearer recovery actions."
+    ],
+    "zh": [
+      "聊天表格中的长内容自动换行，表头与各列保持对齐。",
+      "会话和用量加载失败时，提供更清晰的恢复操作。"
+    ]
+  },
+  {
     "version": "1.0.265",
     "en": [
       "Chat and HQ now center replies and align tool details with the text. The fold button shares the status row when space allows.",

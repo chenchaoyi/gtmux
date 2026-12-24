@@ -201,7 +201,7 @@ func (m watchModel) View() string {
 	b.WriteString(stDimW.Render(summary) + "\n")
 
 	if len(m.panes) == 0 {
-		b.WriteString("\n" + stDimW.Render(i18n.Tr("No coding-agent panes found.", "没有发现 coding-agent 的 pane。")) + "\n")
+		b.WriteString("\n" + stDimW.Render(i18n.Tr("No agents found. Start one in a tmux pane.", "暂无会话。在 tmux 窗格中启动一个 agent 即可。")) + "\n")
 		return b.String()
 	}
 

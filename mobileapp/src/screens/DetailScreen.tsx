@@ -1,3 +1,4 @@
+import {KeyboardAvoidingView} from '../ui/KeyboardAvoidingView';
 import {useLivePaneSource} from './useLivePaneSource';
 import {ConversationReadError, paneReadProblem, type PaneReadProblem} from '../api/client';
 import {newSendId} from '../api/sendId';
@@ -19,8 +20,6 @@ import {
   Animated,
   AppState,
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -1734,8 +1733,7 @@ function PaneDetailView({
   return (
     <KeyboardAvoidingView
       testID={TestIds.detail.screen}
-      style={[styles.safe, {backgroundColor: backdrop}]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      style={[styles.safe, {backgroundColor: backdrop}]}>
       <StatusBar hidden={fullscreen} />
       <SafeAreaView style={styles.safe} edges={safeAreaEdges(fullscreen, isWide)}>
       {duoTabletopActive ? (
