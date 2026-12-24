@@ -2720,7 +2720,9 @@
     var root = document.createElement('div'); root.className = 'composer' + (small ? ' composer-sm' : '');
     var keys = document.createElement('div'); keys.className = 'cx-keys'; keys.setAttribute('aria-label', T('Terminal keys and input tools', '终端按键与输入工具'));
     var terminalKeyboard = window.GtmuxTerminalKeys ? window.GtmuxTerminalKeys.create({zh: ZH, getId: getId, canInput: function () { return paneCanInput(getId()); }, request: api, send: postSend, echo: echo, onAction: onAction}) : null;
-    if (terminalKeyboard) { keys.appendChild(terminalKeyboard.button); root.appendChild(terminalKeyboard.notice); }
+    var primaryKeys = el('div', 'cx-primary-keys');
+    keys.appendChild(primaryKeys);
+    if (terminalKeyboard) { primaryKeys.appendChild(terminalKeyboard.button); root.appendChild(terminalKeyboard.notice); }
     var attachments = document.createElement('div'); attachments.className = 'cx-attachments'; attachments.hidden = true;
     var skillChips = document.createElement('div'); skillChips.className = 'cx-skill-chips'; skillChips.hidden = true;
     var slashHintBar = document.createElement('div'); slashHintBar.className = 'cx-slash-hint'; slashHintBar.hidden = true;
@@ -2731,7 +2733,7 @@
     var ta = document.createElement('textarea'); ta.className = 'cx-input'; ta.rows = 1; ta.placeholder = defaultPlaceholder; ta.setAttribute('aria-label', T('Message or command', '消息或命令')); ta.autocomplete = 'off'; ta.spellcheck = false;
     var expand = iconButton('expand', T('Expand editor', '展开编辑'), 'cx-expand');
     var send = iconButton('send', T('Send', '发送'), 'cx-send'); send.title = T('Send · ⌘/Ctrl+Enter', '发送 · ⌘/Ctrl+Enter');
-    var keyboard = iconButton('keyboard', T('Show input', '展开输入框'), 'cx-keyboard'); keys.appendChild(keyboard);
+    var keyboard = iconButton('keyboard', T('Show input', '展开输入框'), 'cx-keyboard'); primaryKeys.appendChild(keyboard);
     var commandsBtn = iconButton('slash', T('Commands & Skills', '命令与技能'), 'cx-commands'); commandsBtn.setAttribute('data-testid', 'cx-commands');
     var remoteKeys = [];
     [['Tab', 'Tab', 'Tab'], ['Up', null, T('Up arrow', '方向键上'), 'up'], ['Down', null, T('Down arrow', '方向键下'), 'down'], ['Enter', null, T('Return key', '回车键'), 'return'], ['BSpace', null, T('Backspace', '退格键'), 'backspace'], ['C-c', 'Ctrl C', 'Ctrl-C'], ['Escape', 'Esc', 'Esc']].forEach(function (k) {
@@ -2746,7 +2748,9 @@
           if (!r.ok) { failure(recipient, currentData, T('Key could not be sent.', '按键未能发送。')); return; }
           b.dataset.state = 'done'; clearTimeout(b.ackTimer); b.ackTimer = setTimeout(function () { delete b.dataset.state; }, 750);
         }, function () { if (valid(currentData, currentGeneration)) failure(recipient, currentData, T('Key could not be sent.', '按键未能发送。')); });
-      }; keys.appendChild(b); remoteKeys.push(b);
+      };
+      (k[0] === 'C-c' || k[0] === 'Escape' ? keys : primaryKeys).appendChild(b);
+      remoteKeys.push(b);
     });
     var snippets = iconButton('snippets', T('Quick replies', '常用语'), 'cx-snippets'); var snippetsLabel = document.createElement('span'); snippetsLabel.textContent = T('Quick replies', '常用语'); snippets.appendChild(snippetsLabel); keys.appendChild(snippets);
     var history = iconButton('history', T('Input history', '输入历史'), 'cx-history'); keys.appendChild(history);

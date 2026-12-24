@@ -1,0 +1,2 @@
+- Chat and HQ now center replies and align tool details with the text. The fold button shares the status row when space allows.
+- The phone keyboard strip groups common keys together. Swipe left to reach Ctrl-C, Esc and quick replies.

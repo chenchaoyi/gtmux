@@ -29,6 +29,7 @@
 
 - Standalone browser/list pages (`All panes`, Knowledge Base reader, etc.) **SHALL constrain content to a comfortable centered reading column on wide desktop screens** (e.g. `max-width: 960px; margin: 0 auto`) so left titles and right status metadata stay in one visual sweep instead of separating by 1,200px.
 - Grids and toolbars inside floating windows or dialogs (such as HQ Hub KPI cards and section headers) **SHALL use `minmax(min(Xpx, 100%), 1fr)`, `min-width: 0`, and `flex-wrap: wrap`** so cards and action buttons never clip at the right edge on resize or narrow viewports.
+- Center agent replies within the reading column. Count the avatar target in the leading gutter and any overview rail in the trailing gutter. Check expanded and folded replies, Activity and actions at the same width.
 
 ## 6. Explicit Interactive Affordances
 
