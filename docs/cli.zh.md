@@ -418,7 +418,7 @@ act.attach                     attach, serve
 act.awake.off                  awake
 act.awake.on                   awake
 act.capture                    capture
-act.cleanup                    doctor, serve
+act.cleanup                    doctor, serve, storage
 act.codex.launch               codex
 act.opencode.launch            opencode
 act.config.set                 config, quiet
@@ -1945,6 +1945,14 @@ CLI、App 是否安装，以及激活是否失败；已安装组件的更新说�
 点击「查看修复方案…」会在终端打开 `doctor --fix`，逐项说明并确认操作。
 重新打开检查页，或从终端切回这个窗口，都会自动读取最新结果，不用再点「重新检查」。
 打开修复终端后，首次展开菜单也会刷新摘要；同时触发的检查会合并，打开终端本身不会消除问题项。
+
+## `gtmux storage`
+
+用 `gtmux storage status --json` 查看文件数、内容大小、实际分配空间、至少 30 天未改的文件数和各月归档大小。月份按记录归属统计，不能用来推算当月磁盘增量。`gtmux storage verify` 检查工作台快照、JSONL 结构和 gzip 完整性，统计每个分片内逐字节相同的重复行。两条命令均只读。
+
+先用 `gtmux storage cleanup --dry-run` 预览，再用 `gtmux storage cleanup` 清理。定期维护也会执行同样的检查。仅回收至少 7 天未改、未被锁定、只有一个硬链接的私有资料写入临时文件。正式资料、笔记、上传文件、重复记录和项目文件均保留。
+
+先升级所有读写端并备份数据。`gtmux storage compact` 按 UTC 月份压缩 HQ 和 Relay 已结束月份的归档，迟到记录写在同名 gzip 文件旁的明文分片中，清单保留逻辑月份名。加 `--pack-history` 可启用工作台格式 4，在快照内压缩超过 30 天的已完成会话。活跃和投递未决的消息保留原样，读取时仍加载完整历史。各分片独立提交，中断后用同版程序校验并重试。**降级前**先执行 `gtmux storage expand` 并再次校验。旧版无法读取打包快照，也可能漏读已压缩的 Relay 记录。
 
 ## `gtmux doctor`
 

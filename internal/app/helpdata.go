@@ -441,6 +441,17 @@ var helpCommands = []command{
 	},
 
 	{
+		Name: "storage", Args: "[status | verify | cleanup | compact | expand]", Group: "setup", Writes: true,
+		EN: "inspect local storage or maintain private history", ZH: "查看本机存储并维护历史归档",
+		Flags: []cmdFlag{
+			{Name: "--json", EN: "print a structured summary", ZH: "输出结构化摘要"},
+			{Name: "--dry-run", EN: "preview cleanup without removing stale scratch", ZH: "预览 cleanup 可清理的临时文件"},
+			{Name: "--pack-history", EN: "compact only, after upgrading all HQ readers", ZH: "仅用于 compact，须先升级所有 HQ 读取端"},
+		},
+		DetailEN: "Status and verify are read-only. Cleanup removes only abandoned profile scratch. Compact seals past months. Expand before downgrading.",
+		DetailZH: "status 和 verify 只读。cleanup 仅回收遗留的资料临时文件。compact 压缩历史月份，降级前请先执行 expand。",
+	},
+	{
 		Name: "doctor", Args: "[--json | --fix | --bundle | --storage-layout]", Group: "setup", Writes: true,
 		EN: "check this host, then set up what is missing",
 		ZH: "检查本机环境和功能配置",

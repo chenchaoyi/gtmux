@@ -219,9 +219,13 @@ func decodeRecords(b []byte) (Database, error) {
 		return Database{}, errSnapshotTooLarge
 	}
 	perfDecodeCount.Add(1)
-	var d Database
-	if err := json.Unmarshal(b, &d); err != nil {
+	var record diskRecord
+	if err := json.Unmarshal(b, &record); err != nil {
 		return Database{}, fmt.Errorf("workspace records: %w", err)
+	}
+	d := record.Database
+	if err := unpackHistory(&d, record.History); err != nil {
+		return Database{}, err
 	}
 	if (d.Schema != 1 && d.Schema != 2 && d.Schema != Schema) || d.Matters == nil || d.Messages == nil {
 		return Database{}, errors.New("unsupported or incomplete workspace schema")
@@ -283,7 +287,7 @@ func (s *Store) transaction(fn func(*Database) error) error {
 }
 
 func (s *Store) write(d Database, publish func(string, string) error) error {
-	b, err := json.Marshal(d)
+	b, err := encodeRecords(d)
 	if err != nil {
 		return err
 	}
@@ -368,6 +372,9 @@ func validateRestoredSizeFast(d *Database, rawLen int) error {
 			pending++
 		}
 	}
+	if d.packed {
+		return validateRestoredSize(d)
+	}
 	if pending == 0 {
 		return nil
 	}
@@ -384,8 +391,18 @@ func validateRestoredSizeFast(d *Database, rawLen int) error {
 func validateRestoredSize(d *Database) error {
 	// The widest int64 timestamp accounts for future restore times. Run the
 	// real restore transformation, including its append-only audit changes.
-	if !markRestored(d, math.MinInt64) {
+	if !markRestored(d, math.MinInt64) && !d.packed {
 		return nil
+	}
+	if d.packed {
+		b, err := encodeRecords(*d)
+		if err != nil {
+			return err
+		}
+		if len(b) > MaxSnapshotBytes {
+			return errSnapshotTooLarge
+		}
+		// Expansion must still fit after a restore.
 	}
 	var size encodedSize
 	if err := json.NewEncoder(&size).Encode(d); err != nil {

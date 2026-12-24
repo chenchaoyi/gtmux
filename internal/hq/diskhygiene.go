@@ -21,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/agentprofile"
 	"github.com/chenchaoyi/gtmux/internal/relay"
 	"github.com/chenchaoyi/gtmux/internal/resume"
 	"github.com/chenchaoyi/gtmux/internal/state"
@@ -122,6 +123,7 @@ func diskHygieneSweep(now int64) {
 	// 4) dead Codex frontend socket dirs, retired frontend receipts, stale orphan
 	// per-session usage counter files whose backing native transcripts no longer exist,
 	// and lossless cold archival of stale relay records (>30d) into relay/archive/YYYY-MM.jsonl.
+	_, _, _ = agentprofile.ProfileScratch(nowT, true)
 	pruneCodexFrontendSockets(nowT)
 	resume.PruneCodexFrontends(nowT)
 	_ = usage.PruneStaleCounters(nowT, usage.DefaultStaleCounterMaxAge, nil)

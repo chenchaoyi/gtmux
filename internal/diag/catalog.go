@@ -20,7 +20,7 @@ var Catalog = []CatalogEntry{
 	{"act.awake.off", []string{"awake"}},
 	{"act.awake.on", []string{"awake"}},
 	{"act.capture", []string{"capture"}},
-	{"act.cleanup", []string{"doctor", "serve"}},
+	{"act.cleanup", []string{"doctor", "serve", "storage"}},
 	{"act.codex.launch", []string{"codex"}},
 	{"act.opencode.launch", []string{"opencode"}},
 	{"act.config.set", []string{"config", "quiet"}},

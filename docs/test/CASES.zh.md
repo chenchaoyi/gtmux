@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1907 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1912 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4640 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3175 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3181 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1364,6 +1364,13 @@
 | SDH-001 | Collapsed and expanded headings are byte-for-byte identical; single-action keeps its action name, two specific actions join cleanly by frequency, and 3+/generic-mixed renders Steps / 步骤 (never flipping to Tool calls on expand). |
 | SDH-002 | Generated activity.js matches activity.ts parity; 2 specific actions join by frequency, 3+/generic falls back to Steps/步骤, and Web toggle title stays identical when expanded. |
 | SDH-003 | macOS produces the exact same 1-action, 2-action, and Steps/步骤 headings as Mobile and Web, and never swaps Activity to Tool calls when expanded. |
+| STL-001 | Exact bytes round trip, refuse malformed or unsafe files, skip open month |
+| STL-002 | No extra identical rows. Preserve distinct rows and a readable manifest |
+| STL-003 | Both lookup paths and list retain every request and duplicate prevention |
+| STL-004 | History survives, pending or uncertain data stays hot, malformed packed data fails closed |
+| STL-005 | No transcript content or preview mutations, only stale owned temp files reclaimed, reject invalid options |
+| STL-006 | Preserve live, ambiguous, linked and permanent files, only old private scratch eligible |
+| STL-007 | Command bytes still match without depending on Go test cleanup in abruptly terminated workers. No persistent named stdin or stdout files. |
 | STM-001 | Simulated APFS st_dev renumbering passes CheckStorageLayout, ReadStorageLayout, ChangePurposeLayout, agentclient.InputDir, Paths.storageLayoutForRoot, and DSH inputStore without fencing or /dev/null fallback, while altered Inode, Mode, or mismatched child device continues to fail closed. |
 | STM-002 | GuardStatus marks Healthy=false when sleepguard.sh watches an outdated state/revoke path; Revoke writes stand-down markers to both active RevokePath and owned legacy watched paths inside state.Dir(); and purpose migration stands down legacy sleepguard before moving server-mode and offers re-enabling on the new path. |
 | STM-003 | Guidance instructs closing tmux rather than rebooting the OS; owned DSH bridge is refreshed automatically; doctorStorageEntry enters doctorPurposeFix instead of failing on missing live tmux options; Gtmux.app is quit after confirmation before moving stores and relaunched afterward. |

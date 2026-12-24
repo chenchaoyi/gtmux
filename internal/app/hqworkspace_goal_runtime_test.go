@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -17,20 +18,27 @@ import (
 
 func goalCLI(t *testing.T, body string, args ...string) (int, string) {
 	t.Helper()
-	in, e := os.CreateTemp(t.TempDir(), "stdin")
+	in, e := os.CreateTemp("", "gtmux-fixture-stdin-*")
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer in.Close()
+	// tmux can stop the fixture before t.Cleanup runs. Keep only the open descriptor.
+	if err := os.Remove(in.Name()); err != nil {
+		t.Fatal(err)
+	}
 	if _, e = in.WriteString(body); e != nil {
 		t.Fatal(e)
 	}
 	_, _ = in.Seek(0, 0)
-	out, e := os.CreateTemp(t.TempDir(), "stdout")
+	out, e := os.CreateTemp("", "gtmux-fixture-stdout-*")
 	if e != nil {
 		t.Fatal(e)
 	}
 	defer out.Close()
+	if err := os.Remove(out.Name()); err != nil {
+		t.Fatal(err)
+	}
 	priorIn, priorOut := os.Stdin, os.Stdout
 	os.Stdin, os.Stdout = in, out
 	defer func() { os.Stdin, os.Stdout = priorIn, priorOut }()
@@ -38,7 +46,7 @@ func goalCLI(t *testing.T, body string, args ...string) (int, string) {
 	if _, e = out.Seek(0, 0); e != nil {
 		t.Fatal(e)
 	}
-	b, e := os.ReadFile(out.Name())
+	b, e := io.ReadAll(out)
 	if e != nil {
 		t.Fatal(e)
 	}

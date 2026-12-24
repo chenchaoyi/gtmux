@@ -1085,7 +1085,8 @@
   },
   "internal/app/hqworkspace_goal_runtime_test.go": {
     "cases": [
-      "HGD-009"
+      "HGD-009",
+      "STL-007"
     ],
     "selectors": [
       "TestGoalRuntimeCLIStopServeCallbackAndGuardedDispatch"
@@ -12083,6 +12084,48 @@
     ],
     "selectors": [
       "TestCIWS001CodexInlineStatus"
+    ]
+  },
+  "internal/agentprofile/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-006"
+    ],
+    "selectors": [
+      "TestStorageScratch"
+    ]
+  },
+  "internal/app/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-005"
+    ],
+    "selectors": [
+      "TestStorageCommands"
+    ]
+  },
+  "internal/coldstore/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-001"
+    ],
+    "selectors": [
+      "TestStorageMonth"
+    ]
+  },
+  "internal/hqworkspace/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-002",
+      "STL-004"
+    ],
+    "selectors": [
+      "TestStorageRetry",
+      "TestStoragePack"
+    ]
+  },
+  "internal/relay/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-003"
+    ],
+    "selectors": [
+      "TestStorageRelay"
     ]
   }
 }
