@@ -1,0 +1,2 @@
+- Chat and HQ follow keyboard height changes when switching input methods on iPhone and iPad.
+- Tables keep headings aligned with their columns. Session and usage errors offer clearer next steps.

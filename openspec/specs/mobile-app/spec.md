@@ -3455,3 +3455,21 @@ On iPhone, iPad, and Android, `RadarPanel` SHALL keep flagged sessions inside `W
 - **WHEN** an owner opens the mobile app with flagged idle panes
 - **THEN** flagged panes appear at the top of **Idle** (with no separate `needs_review` section) with inline unread/bookmark badges and a **Clear all** control on the **Idle** header
 - **AND** guest connections never display unread badges or review-flag controls
+
+### Requirement: Mobile composer follows docked keyboard changes
+The conversation and HQ input SHALL follow changes in docked iOS keyboard overlap without restarting chrome animations on repeated visible frames.
+
+#### Scenario: Input method changes height
+- **WHEN** the keyboard shrinks while editing
+- **THEN** the input follows the updated overlap and retains its compact bottom spacing
+
+#### Scenario: Floating or hidden keyboard
+- **WHEN** the keyboard no longer occupies the bottom edge
+- **THEN** the reader reclaims the unused space and preserves safe-area clearance
+
+### Requirement: Transcript table alignment
+Mobile transcript tables SHALL use the same bounded widths across header and data rows.
+
+#### Scenario: Short header and long values
+- **WHEN** row text exceeds the width of its heading
+- **THEN** the cell wraps within its column and the table remains horizontally scrollable

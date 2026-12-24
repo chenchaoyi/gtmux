@@ -1,3 +1,4 @@
+import {KeyboardAvoidingView, KeyboardDocked} from './KeyboardAvoidingView';
 import {darkCodeBackground} from './codeReading';
 // Composer — the Detail input area (MOBILE §4), Moshi-style. Types into the pane
 // via POST /api/send (a WRITE, gated by the bearer token).
@@ -7,7 +8,7 @@ import {darkCodeBackground} from './codeReading';
 //     (agent-aware context shortcuts + control keys + arrows + snippets), sitting
 //     ABOVE the home-indicator safe area so the edge pills stay tappable.
 //   • Typing (keyboard up): tap ⌨ to reveal a compact input field; on iOS the key
-//     row docks directly above the keyboard via an InputAccessoryView (replacing
+//     row stays above the field with an empty InputAccessoryView (replacing
 //     iOS's sparse prev/next/done assistant bar), exactly like Moshi.
 //
 // Color is never used for status here.
@@ -18,7 +19,6 @@ import {
   Image,
   InputAccessoryView,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -409,6 +409,8 @@ export const Composer = React.memo(function Composer({
     clearPendingSelection();
   }, [clearPendingSelection]);
   useEffect(() => () => cancelFocusTimers(), [cancelFocusTimers]);
+  const docked = React.useContext(KeyboardDocked);
+  const managed = docked !== undefined;
   const [keyboardVisible, setKeyboardVisible] = useState(() =>
     typeof Keyboard.isVisible === 'function' ? Keyboard.isVisible() : false,
   );
@@ -422,17 +424,17 @@ export const Composer = React.memo(function Composer({
       setKeyboardVisible(typeof h === 'number' ? h > 0 : true);
     };
     const onHide = () => {
-      setKeyboardVisible(false);
+      if (!managed) setKeyboardVisible(false);
       cancelFocusTimers();
     };
     const subs = [
-      ...showEvents.map(ev => Keyboard.addListener(ev, onShow)),
+      ...(managed ? [] : showEvents.map(ev => Keyboard.addListener(ev, onShow))),
       ...hideEvents.map(ev => Keyboard.addListener(ev, onHide)),
     ];
     return () => {
       subs.forEach(s => s.remove());
     };
-  }, [cancelFocusTimers]);
+  }, [cancelFocusTimers, managed]);
   // Restoring a draft must never race the typing it is restoring: if the load
   // lands after the first keystroke it would wipe it, so it only applies while
   // the box is still untouched.
@@ -1224,7 +1226,7 @@ export const Composer = React.memo(function Composer({
 
   // attach + free input + send — shown while composing (tap ⌨ to reveal). The
   // TextInput auto-focuses on mount so the keyboard rises exactly then; on iOS the
-  // key row rides up docked to the keyboard (inputAccessoryViewID). Staged
+  // reader follows the keyboard frame. Staged
   // attachments show as a thumbnail strip ABOVE the input (the field wraps below),
   // with upload feedback on each thumbnail and a × to remove before sending.
   const canSend =
@@ -1649,7 +1651,7 @@ export const Composer = React.memo(function Composer({
           backgroundColor: pal.bg,
           // Sit above the home indicator whenever the soft keyboard is down;
           // collapse bottom safe-area inset only while the keyboard is shown.
-          paddingBottom: !keyboardVisible ? Math.max(8, insets.bottom) : 8,
+          paddingBottom: !(docked ?? keyboardVisible) ? Math.max(8, insets.bottom) : 8,
         },
         !enabled && styles.disabled,
       ]}>
@@ -1774,7 +1776,6 @@ export const Composer = React.memo(function Composer({
         <SafeAreaProvider>
           <SafeAreaView style={[styles.fcWrap, {backgroundColor: pal.bg}]}>
             <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
               style={[styles.fcWrap, styles.fcColumn]}>
               <View style={[styles.fcBar, {borderBottomColor: pal.divider}]}>
                 <TouchableOpacity

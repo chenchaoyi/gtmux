@@ -299,7 +299,26 @@ const HEADING_SIZE_CALM: Record<number, number> = {
   6: 0,
 };
 
+function tableWidths(header: Inline[][], rows: Inline[][][], fs: number) {
+  const widths = header.map(() => 92);
+  const include = (row: Inline[][]) => row.forEach((cell, i) => {
+    let width = 20;
+    for (const span of cell) {
+      for (const char of span.s) {
+        width += char.charCodeAt(0) < 128 ? fs * 0.6 : fs;
+        if (width >= 240) break;
+      }
+      if (width >= 240) break;
+    }
+    widths[i] = Math.max(widths[i] ?? 92, Math.min(240, Math.ceil(width)));
+  });
+  include(header);
+  rows.forEach(include);
+  return widths;
+}
+
 function TableRow({
+  widths,
   cells,
   align,
   c,
@@ -313,6 +332,7 @@ function TableRow({
   openFile,
   openPreview,
 }: {
+  widths: number[];
   cells: Inline[][];
   align: import('./markdown').Align[];
   c: MdColors;
@@ -334,6 +354,7 @@ function TableRow({
           style={[
             styles.td,
             {
+              width: widths[i],
               borderColor: c.border,
               backgroundColor: header ? c.codeBg : 'transparent',
             },
@@ -909,7 +930,7 @@ function BlockView({
           </CopyableText>
         </View>
       );
-    case 'table':
+    case 'table': {
       // Wide tables stack on a phone (see stackRows). A table narrow enough to fit still
       // renders as a table — a two-column key/value grid reads better as one.
       if (calm && b.header.length > 3) {
@@ -931,14 +952,16 @@ function BlockView({
           />
         );
       }
+      const widths = tableWidths(b.header, b.rows, fs);
       return (
         <ScrollView
           horizontal
-          showsHorizontalScrollIndicator={false}
+          showsHorizontalScrollIndicator
           style={styles.block}
         >
           <View>
             <TableRow
+              widths={widths}
               cells={b.header}
               align={b.align}
               c={c}
@@ -955,6 +978,7 @@ function BlockView({
             {b.rows.map((row, i) => (
               <TableRow
                 key={i}
+                widths={widths}
                 cells={row}
                 align={b.align}
                 c={c}
@@ -971,6 +995,7 @@ function BlockView({
           </View>
         </ScrollView>
       );
+    }
     case 'hr':
       return <View style={[styles.hr, { backgroundColor: c.border }]} />;
     default:

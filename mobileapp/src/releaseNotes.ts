@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.266',
+    en: [
+      '- Chat and HQ follow keyboard height changes when switching input methods on iPhone and iPad.',
+      '- Tables keep headings aligned with their columns. Session and usage errors offer clearer next steps.',
+    ],
+    zh: [
+      '- iPhone 和 iPad 切换输入法时，会话和 HQ 输入框随键盘高度调整，减少多余空隙和跳动。',
+      '- 表格标题与内容对齐。会话和用量加载失败时，提供更清晰的操作指引。',
+    ],
+  },
+  {
     version: '1.0.265',
     en: [
       '- Chat and HQ now center replies and align tool details with the text. The fold button shares the status row when space allows.',
