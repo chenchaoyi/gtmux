@@ -49,14 +49,13 @@ struct DesktopConversationView: View {
             }.padding(.horizontal, 20).padding(.vertical, 12)
             Divider()
             if model.failed {
-                HStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.circle")
-                    Text(model.turns.isEmpty
-                        ? l10n.tr("Could not load the conversation.", "暂时无法加载对话。")
-                        : l10n.tr("Could not refresh. Loaded messages are kept.", "暂时无法刷新，已加载的对话仍可阅读。"))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button(l10n.tr("Retry", "重试")) { model.refresh() }.buttonStyle(.borderless)
-                }.font(HQTypography.caption).foregroundStyle(p.fg2).padding(14)
+                HQPageFailureBanner(
+                    title: model.turns.isEmpty ? l10n.tr("Could not load the conversation.", "暂时无法加载对话。") : l10n.tr("Refresh interrupted", "刷新中断"),
+                    message: model.turns.isEmpty
+                        ? l10n.tr("Check the server connection, then reload the conversation.", "请检查服务器连接，然后重新加载对话。")
+                        : l10n.tr("Could not refresh. Loaded messages are kept.", "暂时无法刷新，已加载的对话仍可阅读。"),
+                    retryLabel: l10n.tr("Retry", "重试"), busy: model.loading, onRetry: { model.refresh() }
+                )
             }
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {

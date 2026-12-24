@@ -20,13 +20,12 @@ struct HQWorkspaceView: View {
                 .toolbar(removing: .sidebarToggle)
         } detail: {
             VStack(spacing: 0) {
-                if let error = store.error, store.selection.resourcePage == nil {
-                    HStack(alignment: .top) {
-                        Image(systemName: "exclamationmark.triangle").foregroundStyle(Theme.Status.errored)
-                        Text(error).font(HQTypography.body).textSelection(.enabled)
-                        Spacer()
-                        Button(l10n.tr("Reload", "重新读取")) { store.refresh() }
-                    }.padding(12).background(Theme.Status.errored.opacity(0.06))
+                if let error = store.error, store.selection.resourcePage == nil, store.readPhase == .content {
+                    HQPageFailureBanner(
+                        title: l10n.tr("HQ update interrupted", "HQ 更新中断"),
+                        message: error, retryLabel: l10n.tr("Reload", "重新读取"), busy: store.loading,
+                        onRetry: { store.refresh() }
+                    )
                 }
                 if let page = store.selection.resourcePage {
                     HQResourcesView(
@@ -43,9 +42,13 @@ struct HQWorkspaceView: View {
                     HQBrandLoading(label: l10n.tr("Loading HQ…", "正在载入 HQ…"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if store.readPhase == .failed {
-                    ContentUnavailableView(
-                        l10n.tr("Unable to load HQ", "无法载入 HQ"), systemImage: "exclamationmark.triangle",
-                        description: Text(l10n.tr("Use Reload to try again.", "请重新读取。")))
+                    ScrollView {
+                        HQPageFailureBanner(
+                            title: l10n.tr("Unable to load HQ", "无法载入 HQ"),
+                            message: store.error ?? l10n.tr("Check the server connection and retry.", "请检查服务器连接，然后重试。"),
+                            retryLabel: l10n.tr("Reload", "重新读取"), onRetry: { store.refresh() }
+                        )
+                    }
                 } else if store.selection == .overview {
                     HQWorkspaceOverview(l10n: l10n, store: store)
                 } else if store.selection == .activity {

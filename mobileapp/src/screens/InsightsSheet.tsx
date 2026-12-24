@@ -1,6 +1,7 @@
 // InsightsSheet — adaptive Session Insights modal for iPhone/Android (compact)
 // and iPad (wide 2-column), obeying docs/design/UI-CRAFT.md.
 
+import {RecoveryPanel} from '../ui/RecoveryPanel';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Modal,
@@ -1218,6 +1219,7 @@ export function InsightsSheet({
   const [fetching, setFetching] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
   const [loadUnsupported, setLoadUnsupported] = useState(false);
 
   const [generatedReview, setGeneratedReview] = useState<InsightsReviewReport | null>(null);
@@ -1282,6 +1284,7 @@ export function InsightsSheet({
       const seq = ++requestSeq.current;
       if (isRefresh) setRefreshing(true);
       else setFetching(true);
+      setAccessDenied(false);
       setLoadError(null);
       setLoadUnsupported(false);
       try {
@@ -1307,12 +1310,14 @@ export function InsightsSheet({
           setLoadUnsupported(true);
           setLoadedReport(null);
         } else if (err instanceof ApiError && err.status === 403) {
+          setAccessDenied(true);
           setLoadError(
             zh
               ? '会话洞察仅对所有者设备开放。'
               : 'Session Insights requires an owner connection.',
           );
         } else if (err instanceof ApiError && err.status === 401) {
+          setAccessDenied(true);
           setLoadError(
             zh
               ? '配对凭据已失效，请重新配对。'
@@ -1415,6 +1420,7 @@ export function InsightsSheet({
 
   const isLoading = controlledLoading ?? fetching;
   const errorText = controlledError ?? loadError;
+  const restricted = controlledError == null && accessDenied;
   const isUnsupported = controlledUnsupported || loadUnsupported;
 
   const handleSelectDays = (nextDays: number) => {
@@ -1867,51 +1873,20 @@ export function InsightsSheet({
               </Text>
             </View>
           ) : !effectiveReport && isUnsupported ? (
-            <View testID="insights-unsupported" style={styles.centerState}>
-              <View style={[styles.stateCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-                <Text style={[styles.stateTitle, {color: pal.fg}]}>
-                  {t('Session Insights unavailable', '当前服务器暂不支持会话洞察')}
-                </Text>
-                <Text style={[styles.stateBody, {color: pal.fg2}]}>
-                  {t(
-                    'Upgrade gtmux on the connected host to enable multi-agent session insights.',
-                    '请升级所连接主机上的 gtmux 以启用多 Agent 会话洞察。',
-                  )}
-                </Text>
-              </View>
-            </View>
+            <ScrollView testID="insights-unsupported" contentContainerStyle={styles.notice}>
+              <RecoveryPanel pal={pal} icon="report" title={t('Session Insights unavailable', '当前服务器暂不支持会话洞察')}
+                body={t('Upgrade gtmux on the connected host to enable multi-agent session insights.', '请升级所连接主机上的 gtmux 以启用多 Agent 会话洞察。')} />
+            </ScrollView>
           ) : !effectiveReport && errorText ? (
-            <View testID="insights-error" style={styles.centerState}>
-              <View style={[styles.stateCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-                <Text accessibilityRole="alert" style={[styles.stateTitle, {color: pal.fg}]}>
-                  {t('Could not load insights', '无法加载会话洞察')}
-                </Text>
-                <Text style={[styles.stateBody, {color: pal.fg2}]}>{errorText}</Text>
-                {loader && (
-                  <TouchableOpacity
-                    testID="insights-retry"
-                    accessibilityRole="button"
-                    onPress={handleRefresh}
-                    style={[styles.retryBtn, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
-                    <Text style={[styles.retryText, {color: pal.fg}]}>{t('Try again', '重试')}</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
+            <ScrollView testID="insights-error" contentContainerStyle={styles.notice}>
+              <RecoveryPanel pal={pal} icon={restricted ? 'access' : 'report'} title={t('Could not load insights', '无法加载会话洞察')} body={errorText}
+                busy={refreshing || fetching} primary={loader && !restricted ? {id: 'insights-retry', label: t('Try again', '重试'), onPress: handleRefresh, retry: true} : undefined} />
+            </ScrollView>
           ) : isEmpty || !effectiveReport ? (
-            <View testID="insights-empty" style={styles.centerState}>
-              <View style={[styles.stateCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-                <Text style={[styles.stateTitle, {color: pal.fg}]}>
-                  {t('No session activity yet', '当前时间范围内暂无会话记录')}
-                </Text>
-                <Text style={[styles.stateBody, {color: pal.fg2}]}>
-                  {t(
-                    'Try switching to a wider timeframe or start an agent session to collect insights.',
-                    '可以尝试切换更长的时间范围，或在启动 Agent 会话后再查看。',
-                  )}
-                </Text>
-              </View>
-            </View>
+            <ScrollView testID="insights-empty" contentContainerStyle={styles.notice}>
+              <RecoveryPanel pal={pal} icon="report" alert={false} title={t('No session activity yet', '当前时间范围内暂无会话记录')}
+                body={t('Try switching to a wider timeframe or start an agent session to collect insights.', '可以尝试切换更长的时间范围，或在启动 Agent 会话后再查看。')} />
+            </ScrollView>
           ) : (
             <ScrollView
               contentContainerStyle={styles.scrollContent}
@@ -2438,27 +2413,9 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 12,
   },
-  stateCard: {
-    width: '100%',
-    maxWidth: 480,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 20,
-    gap: 10,
-    alignItems: 'center',
-  },
+  notice: {padding: 16},
   stateTitle: {fontSize: 16, fontWeight: '700', textAlign: 'center'},
   stateBody: {fontSize: 13.5, lineHeight: 20, textAlign: 'center'},
-  retryBtn: {
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  retryText: {fontSize: 14, fontWeight: '600'},
   inlineWarn: {
     borderRadius: 10,
     borderWidth: 1,

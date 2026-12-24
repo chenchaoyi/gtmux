@@ -3,6 +3,7 @@
 // Provider capacity, recorded output and session detail use distinct units.
 // Amber remains the core's verdict; this view does not infer billing or freshness.
 
+import {RecoveryPanel} from '../ui/RecoveryPanel';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
@@ -228,12 +229,11 @@ export function UsageSheet({
     procView.idleShellRows.length > 0 ||
     orphanRows.length > 0;
   const [restOpen, setRestOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+
 
   useEffect(() => {
     if (!visible) {
       setPickerOpen(false);
-      setDetailsOpen(false);
       setRestOpen(false);
       setPicked('');
       setShowAllProcs(false);
@@ -246,7 +246,7 @@ export function UsageSheet({
   const problemText = (() => {
     switch (problem?.kind) {
       case 'timeout': return [t('Usage is taking too long', '读取用量耗时过长'), t('The server did not finish this read in time. Try again; your usage has not been reset.', '服务器未能及时完成读取。可以重试；用量数据并未重置。')];
-      case 'network': return [t('Could not reach the Mac', '无法连接到 Mac'), t('Check this device’s connection to the server, then try again.', '检查当前设备与服务器的连接后重试。')];
+      case 'network': return [t('Could not reach the Mac', '无法连接到 Mac'), t('Check your network and make sure the Mac is awake and online.', '请检查网络，并确认 Mac 已唤醒且在线。')];
       case 'auth': return [t('Pairing is no longer accepted', '配对已失效'), t('Open connection settings and pair this device with the server again.', '请在连接设置中重新配对当前设备与服务器。')];
       case 'owner': return [t('Usage needs an owner connection', '用量需要所有者连接'), t('Open Usage from a device paired as an owner.', '请通过以所有者身份配对的设备查看用量。')];
       case 'server': return [t('The Mac could not read usage', '服务器无法读取用量'), t('Try again. If this keeps happening, run gtmux usage on the server to check its source.', '请重试。如果持续失败，可在服务器上运行 gtmux usage 检查数据源。')];
@@ -255,30 +255,21 @@ export function UsageSheet({
       default: return [t('Could not read usage', '无法读取用量'), t('Try again. If this keeps happening, check the connection to the server.', '请重试。如果持续失败，请检查与服务器的连接。')];
     }
   })();
-  const notice = (previous: boolean) => (
-    <View testID="usage-load-state" style={[styles.loadCard, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-      <View style={styles.loadHead}>
-        <Text style={[styles.loadGlyph, {color: ERRORED_COLOR}]}>!</Text>
-        <Text accessibilityRole="alert" style={[styles.loadTitle, {color: pal.fg}]}>{problemText[0]}</Text>
-      </View>
-      <Text style={[styles.loadBody, {color: pal.fg2}]}>{problemText[1]}</Text>
-      {previous && <Text style={[styles.loadPrevious, {color: pal.fg3}]}>
-        {t('Showing the last successful reading', '正在显示上次成功读取的结果')}
-        {lastReadAt ? ` · ${new Date(lastReadAt).toLocaleTimeString(zh ? 'zh-CN' : 'en-US', {hour: 'numeric', minute: '2-digit'})}` : ''}
-      </Text>}
-      {onRetry && problem?.kind !== 'auth' && problem?.kind !== 'owner' && problem?.kind !== 'unsupported' &&
-        <TouchableOpacity testID="usage-retry" accessibilityRole="button" accessibilityLabel={t('Retry reading usage', '重试读取用量')}
-          onPress={onRetry} style={[styles.loadAction, {borderColor: pal.divider, backgroundColor: pal.raised}]}>
-          <Text style={[styles.loadActionText, {color: pal.fg}]}>{t('Try again', '重试')}</Text>
-        </TouchableOpacity>}
-      <TouchableOpacity testID="usage-error-details" accessibilityRole="button" accessibilityState={{expanded: detailsOpen}}
-        onPress={() => setDetailsOpen(x => !x)} style={styles.loadDetailsButton}>
-        <Text style={[styles.loadDetailsText, {color: pal.fg3}]}>{t('Technical details', '技术详情')}</Text>
-        <DisclosureChevron open={detailsOpen} color={pal.fg3} />
-      </TouchableOpacity>
-      {detailsOpen && <Text selectable style={[styles.loadDetail, {color: pal.fg3}]}>{problem?.detail}</Text>}
-    </View>
-  );
+  const notice = (previous: boolean) => {
+    const kind = problem?.kind;
+    const restricted = kind === 'auth' || kind === 'owner';
+    const canRetry = onRetry && !restricted && kind !== 'unsupported';
+    const stamp = lastReadAt ? ' · ' + new Date(lastReadAt).toLocaleTimeString(zh ? 'zh-CN' : 'en-US', {hour: 'numeric', minute: '2-digit'}) : '';
+    return <View style={styles.notice}>
+      <RecoveryPanel key={kind} id="usage-load-state" pal={pal} busy={loading}
+        icon={restricted ? 'access' : kind === 'timeout' ? 'time' : kind === 'network' ? 'connection' : 'report'}
+        title={problemText[0]} body={problemText[1]}
+        note={previous ? t('Showing the last successful reading', '正在显示上次成功读取的结果') + stamp : undefined}
+        primary={canRetry && onRetry ? {id: 'usage-retry', label: loading ? t('Reading usage', '正在读取用量') : t('Try again', '重试'),
+          accessibleName: t('Retry reading usage', '重试读取用量'), onPress: onRetry, retry: true} : undefined}
+        diagnostics={problem?.detail ? {id: 'usage-error-details', label: t('Technical details', '技术详情'), text: problem.detail} : undefined} />
+    </View>;
+  };
 
   const agentOf = (paneId: string, label: string): Agent =>
     (paneId ? byPane.get(paneId) : undefined) ?? ({agent: label, icon: label} as Agent);
@@ -340,7 +331,7 @@ export function UsageSheet({
           <LoadingMark color={pal.fg2} />
           <Text style={[styles.loadTitle, {color: pal.fg}]}>{t('Reading usage', '正在读取用量')}</Text>
           <Text style={[styles.loadBody, {color: pal.fg2, textAlign: 'center'}]}>{t('Collecting usage from the server can take a while when many sessions are open.', '打开的会话较多时，从服务器收集用量可能需要一些时间。')}</Text>
-        </View> : !usage && problem ? <View style={styles.loadState}>{notice(false)}</View> : <ScrollView contentContainerStyle={styles.pad}>
+        </View> : !usage && problem ? <ScrollView>{notice(false)}</ScrollView> : <ScrollView contentContainerStyle={styles.pad}>
           {problem ? notice(true) : loading ? <Text style={[styles.refreshNote, {color: pal.fg3}]}>{t('Refreshing usage…', '正在更新用量…')}</Text> : null}
 
           {/* Agent scope selector: quick multi-select filter chips + persistent visibility tray. */}
@@ -1045,17 +1036,9 @@ const styles = StyleSheet.create({
   pickerName: {flex: 1, minWidth: 0, fontSize: 13, fontWeight: '600'},
   pickerStat: {fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums']},
   loadState: {flex: 1, paddingHorizontal: 14, paddingTop: 24, alignItems: 'center', gap: 12},
-  loadCard: {width: '100%', maxWidth: 520, alignSelf: 'center', marginTop: 12, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, gap: 9},
-  loadHead: {flexDirection: 'row', alignItems: 'center', gap: 9},
-  loadGlyph: {fontSize: 15, fontWeight: '800', width: 18, textAlign: 'center'},
+  notice: {paddingHorizontal: 16, paddingTop: 16},
   loadTitle: {fontSize: 16, fontWeight: '700', flexShrink: 1},
   loadBody: {fontSize: 13, lineHeight: 19},
-  loadPrevious: {fontSize: 11.5, lineHeight: 16},
-  loadAction: {minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 16, marginTop: 4},
-  loadActionText: {fontSize: 13, fontWeight: '600'},
-  loadDetailsButton: {minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', justifyContent: 'center', marginTop: 2},
-  loadDetailsText: {fontSize: 11.5},
-  loadDetail: {fontSize: 11, lineHeight: 15},
   refreshNote: {fontSize: 11.5, marginHorizontal: 14, marginTop: 12},
   root: {flex: 1},
   lead: {

@@ -1413,6 +1413,34 @@
     });
   }
 
+  // An unreadable roster must never suggest that an owner start a new session.
+  // Keep cached rows usable while the existing polling lane reconnects.
+  function rosterFailure(tree) {
+    if (tree) setWbConn(false); else setConn(false);
+    var root = $(tree ? 'tree' : 'radar');
+    if (!root || (tree ? WB.agents : lastAgents).length) return;
+    if (tree) lastTreeSig = ''; else lastSig = '';
+    var existing = root.querySelector('.conversation-reload');
+    if (existing) {
+      existing.disabled = false;
+      existing.textContent = T('Retry', '重试');
+      return;
+    }
+    root.replaceChildren(reconnectPanel(T('Could not load sessions', '暂时无法加载会话'), tree ? pollWB : pollRadar));
+  }
+  function reconnectPanel(title, retry) {
+    var box = recoveryPanel(title, 'monitor');
+    box.appendChild(el('span', '', T('Reconnecting automatically…', '正在自动重试…')));
+    var button = el('button', 'conversation-reload', T('Retry', '重试'));
+    button.type = 'button';
+    button.onclick = function () {
+      button.disabled = true;
+      button.textContent = T('Loading…', '加载中…');
+      retry();
+    };
+    box.appendChild(button);
+    return box;
+  }
   function pollRadar() {
     if (isDocHidden()) return;
     runRead('radar', function (signal) {
@@ -1422,7 +1450,8 @@
         if (r.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
         if (!r.ok) throw new Error('agents'); rememberServerClock(r); return r.json();
       }).then(function (agents) {
-        if (!agents || !current(true)) return;
+        if (!current(true)) return;
+        if (!Array.isArray(agents)) throw new Error('agents');
         setConn(true); lastAgents = agents; renderRadar(agents); fetchShare();
         if (PENDING_REMOTE_PANE) {
           var targetPane = PENDING_REMOTE_PANE; PENDING_REMOTE_PANE = '';
@@ -1430,8 +1459,8 @@
           openAgent(matched || {pane_id: targetPane, name: targetPane});
         }
       })
-        .catch(function () { if (current()) setConn(false); });
-    }, 15000, function () { setConn(false); });
+        .catch(function () { if (current()) rosterFailure(false); });
+    }, 15000, function () { rosterFailure(false); });
   }
 
   function startRadar() {
@@ -1442,6 +1471,7 @@
     curPane = null; curAgent = null; chatLoaded = false; lastSig = '';
     clearInterval(paneTimer); paneTimer = null; clearInterval(chatTimer); chatTimer = null;
     clearInterval(panesTimer); panesTimer = null;
+    if (!$('radar').children.length) $('radar').appendChild(brandLoaderEl(T('Loading sessions…', '正在加载会话…')));
     pollRadar(); clearInterval(radarTimer); radarTimer = setInterval(pollRadar, 2000);
   }
 
@@ -1520,7 +1550,9 @@
         setConn(true); panesRows = rows; panesFailed = false; renderPanes(); fetchShare();
       }).catch(function () { if (current()) { setConn(false); panesFailed = true; renderPanes(); } })
       ]);
-    }, 15000, function () { setConn(false); panesFailed = true; renderPanes(); });
+    }, 15000, function () { setConn(false); panesFailed = true; renderPanes(); }, function () {
+      if (panesRows === null && panesFailed) renderPanes();
+    });
   }
   // The live radar status of an agent-tier row ('' when the radar has not listed it).
 
@@ -1536,17 +1568,23 @@
       // Nothing has landed yet: say so, never "no panes" or a zero. A failed first read
       // is not an empty Mac either (the same rule as the phone's browser).
       var pending = 'pending|' + panesFailed;
-      if (panesSig === pending) return;
+      if (panesSig === pending) {
+        var retry = root.querySelector('.conversation-reload');
+        if (retry && retry.disabled && !readLanes.has('panes')) {
+          retry.disabled = false;
+          retry.textContent = T('Retry', '重试');
+        }
+        return;
+      }
       panesSig = pending;
       $('panes-count').textContent = panesFailed ? T('Unable to load', '加载失败') : T('reading…', '正在读取…');
       $('panes-fold-all').hidden = true;
       if ($('panes-filters')) $('panes-filters').hidden = true;
       root.innerHTML = '';
       if (panesFailed) {
-        var f = document.createElement('div'); f.className = 'pb-empty pb-failed';
-        var f1 = document.createElement('div'); f1.textContent = T('Unable to load panes', '无法加载窗格列表');
-        var f2 = document.createElement('div'); f2.className = 'pb-hint'; f2.textContent = T('Reconnecting automatically…', '正在自动重试…');
-        f.appendChild(f1); f.appendChild(f2); root.appendChild(f);
+        root.appendChild(reconnectPanel(T('Unable to load panes', '无法加载窗格列表'), function () {
+          pollPanes();
+        }));
       } else {
         root.appendChild(brandLoaderEl(T('Reading the panes on this server…', '正在读取这台服务器上的窗格…')));
       }
@@ -4031,11 +4069,23 @@
     });
   }
   function lastKnownBanner() { return el('p', 'chat-history', T('Last-known conversation · Read only', '上次关联的对话 · 只读')); }
+  function recoveryPanel(title, icon) {
+    var box = el('div', 'chat-read-error');
+    box.setAttribute('role', 'status');
+    var head = el('strong', 'read-heading');
+    var mark = el('span', 'read-symbol');
+    mark.innerHTML = uiIcon(icon);
+    head.appendChild(mark);
+    head.appendChild(el('span', '', title));
+    box.appendChild(head);
+    return box;
+  }
   function chatReadBanner(reason, retry, state, opts) {
     opts = opts || {};
     var busy = state && state.busy;
     var unlinkedFresh = reason === 'association' && !opts.hasTurns;
-    var box = el('div', 'chat-history chat-read-error'); box.setAttribute('role', 'status');
+    var box = recoveryPanel(unlinkedFresh ? T('New conversation', '新对话')
+      : opts.hasTurns ? T('Refresh interrupted', '刷新中断') : T('Conversation unavailable', '暂时无法查看对话'), 'monitor');
     if (unlinkedFresh && opts.hasPending) {
       box.appendChild(el('span', '', T('Waiting for the first conversation record…', '正在等待生成首条对话记录…')));
       return box;
@@ -4054,7 +4104,8 @@
     } else if (state && state.attempted && !busy) {
       msg = T('Still unable to load. Check the connection and try again.', '仍无法加载，请检查连接后重试。');
     } else {
-      msg = T('Could not load the conversation. Existing messages are kept.', '对话暂时无法载入，当前内容已保留。');
+      msg = opts.hasTurns ? T('Could not load the conversation. Existing messages are kept.', '对话暂时无法载入，当前内容已保留。')
+        : T('Check the server connection, then reload the conversation.', '请检查服务器连接，然后重新加载对话。');
     }
     box.appendChild(el('span', '', msg));
     var buttonLabel = busy ? T('Reloading…', '正在重新加载…') : (unlinkedFresh ? T('Refresh', '刷新') : T('Reload conversation', '重新加载对话'));
@@ -7580,8 +7631,8 @@
       } else renderDiff(sheet.body, value.diff || '', state.diffState);
     }
     function renderToolError() {
-      var box = el('div', 'chat-empty');
-      box.appendChild(el('p', '', T('Could not load records.', '暂时无法读取。')));
+      var box = recoveryPanel(T('Could not load records.', '暂时无法读取。'), 'trace');
+      box.appendChild(el('span', '', T('Check the server connection and retry.', '请检查服务器连接，然后重试。')));
       var retry = el('button', 'conversation-reload', T('Retry', '重试'));
       retry.type = 'button'; retry.onclick = function () { signature = ''; lastValue = null; state.traceEtag = ''; sheet.body.replaceChildren(brandLoaderEl(null)); poll(); };
       box.appendChild(retry);
@@ -8262,6 +8313,7 @@
     WB.tiles.forEach(tileInputSync);
     updateEmpty();
     // restore saved tiles once agents arrive (need their status/agent); poll now.
+    if (!$('tree').children.length) $('tree').appendChild(brandLoaderEl(T('Loading sessions…', '正在加载会话…')));
     pollWB(); clearInterval(radarTimer); radarTimer = setInterval(pollWB, 2000);
   }
   function setToggle(btn, on) { btn.classList.toggle('on', !!on); btn.setAttribute('aria-pressed', String(!!on)); }
@@ -8276,7 +8328,9 @@
         if (r.status === 401) { token = null; safeStorageRemove(TOKEN_KEY); gate('expired'); return null; }
         if (!r.ok) throw new Error('agents'); rememberServerClock(r); return r.json();
       }).then(function (agents) {
-        if (!agents || !current(true)) return; setWbConn(true); WB.agents = agents; lastAgents = agents;
+        if (!current(true)) return;
+        if (!Array.isArray(agents)) throw new Error('agents');
+        setWbConn(true); WB.agents = agents; lastAgents = agents;
         if (WB.saved) { restoreTiles(agents); WB.saved = null; }
         if (PENDING_REMOTE_PANE) {
           var targetPane = PENDING_REMOTE_PANE; PENDING_REMOTE_PANE = '';
@@ -8301,8 +8355,8 @@
           else return;
           updateTileHead(t);
         });
-      }).catch(function () { if (current()) setWbConn(false); });
-    }, 15000, function () { setWbConn(false); });
+      }).catch(function () { if (current()) rosterFailure(true); });
+    }, 15000, function () { rosterFailure(true); });
   }
   function flashTile(t) {
     if (!t || !t.el) return;

@@ -2342,7 +2342,9 @@
       if (state.loadingList) {
         listResults.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Loading…', '正在加载…')));
       } else if (state.listError) {
-        var errBox = makeEl(doc, 'div', 'kb-ws-empty');
+        var errBox = makeEl(doc, 'div', 'chat-read-error');
+        errBox.setAttribute('role', 'status');
+        errBox.appendChild(makeEl(doc, 'strong', 'read-heading', t(zh, 'Knowledge base unavailable', '知识库暂不可用')));
         var listErrText = state.listError === 'forbidden'
           ? t(zh, 'Permission denied (403). This connection cannot view the knowledge base.', '没有查看权限（403），当前连接无法访问知识库。')
           : state.listError === 'not_found'
@@ -2351,7 +2353,7 @@
               ? state.listError
               : t(zh, 'Unable to load knowledge base.', '暂时无法读取知识库。');
         errBox.appendChild(makeEl(doc, 'p', '', listErrText));
-        var retry = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Retry', '重试'));
+        var retry = makeEl(doc, 'button', 'conversation-reload', t(zh, 'Retry', '重试'));
         retry.type = 'button';
         retry.onclick = function () { if (typeof opts.onRefresh === 'function') opts.onRefresh(); };
         errBox.appendChild(retry);
@@ -2526,7 +2528,9 @@
       if (state.loadingEntry) {
         readerPane.appendChild(makeEl(doc, 'p', 'kb-ws-empty', t(zh, 'Loading entry…', '正在加载条目…')));
       } else if (state.entryError) {
-        var eErr = makeEl(doc, 'div', 'kb-ws-empty');
+        var eErr = makeEl(doc, 'div', 'chat-read-error');
+        eErr.setAttribute('role', 'status');
+        eErr.appendChild(makeEl(doc, 'strong', 'read-heading', t(zh, 'Entry unavailable', '条目暂不可用')));
         var entryErrText = state.entryError === 'forbidden'
           ? t(zh, 'Permission denied (403). You do not have access to this entry.', '没有查看权限（403），无法访问该条目。')
           : state.entryError === 'not_found'
@@ -2536,7 +2540,7 @@
               : t(zh, 'Unable to load this entry.', '暂时无法读取该条目。');
         eErr.appendChild(makeEl(doc, 'p', '', entryErrText));
         if (selectedID) {
-          var er = makeEl(doc, 'button', 'kb-ws-btn', t(zh, 'Retry', '重试'));
+          var er = makeEl(doc, 'button', 'conversation-reload', t(zh, 'Retry', '重试'));
           er.type = 'button';
           er.onclick = function () { if (typeof opts.onSelect === 'function') opts.onSelect(selectedID); };
           eErr.appendChild(er);

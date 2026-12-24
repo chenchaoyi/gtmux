@@ -1,37 +1,30 @@
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
-import {ConversationReload} from './ConversationReload';
-import {InfoIcon} from './Icons';
-import {readingColors, useReadingPalette} from './ReadingPalette';
+import {StyleSheet, View} from 'react-native';
+import {RecoveryPanel} from './RecoveryPanel';
+import {useReadingPalette} from './ReadingPalette';
 
 /** Presentation only. The parent retains request identity and retry ownership. */
-export function ReadFeedback({label, zh, onRetry, busy = false, retryFailed = false, retryLabel, retryFailedLabel, secondary, compact = false,
+export function ReadFeedback({title, label, zh, onRetry, busy = false, retryFailed = false, retryLabel, retryFailedLabel, secondary, compact = false,
   testID = 'read-feedback', retryTestID = 'chat-read-retry', retryAccessibilityLabel}: {
-  label: string; zh: boolean; onRetry?: () => void; busy?: boolean; retryFailed?: boolean; retryLabel?: string; retryFailedLabel?: string; compact?: boolean;
+  title?: string; label: string; zh: boolean; onRetry?: () => void; busy?: boolean; retryFailed?: boolean; retryLabel?: string; retryFailedLabel?: string; compact?: boolean;
   secondary?: {label: string; onPress: () => void; testID?: string}; testID?: string; retryTestID?: string; retryAccessibilityLabel?: string;
 }) {
   const pal = useReadingPalette();
-  return <View testID={testID} style={[styles.card, compact && styles.compact, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-    <View style={styles.message}>
-      <View accessible={false}><InfoIcon color={pal.fg3} /></View>
-      <Text accessibilityLiveRegion={retryFailed ? 'polite' : undefined} style={[styles.label, {color: pal.fg}]}>
-        {retryFailed && !busy ? (retryFailedLabel ?? (zh ? '仍无法加载，请稍后重试。' : 'Still unable to load. Try again shortly.')) : label}
-      </Text>
-    </View>
-    {(onRetry || secondary) && <View style={styles.actions}>
-      {onRetry && <ConversationReload onRetry={onRetry} busy={busy} zh={zh} testID={retryTestID} accessibilityLabel={retryAccessibilityLabel} actionLabel={retryLabel} />}
-      {secondary && <TouchableOpacity testID={secondary.testID} accessibilityRole="button" onPress={secondary.onPress} style={styles.secondary}>
-        <Text style={[styles.secondaryText, {color: readingColors(pal).link}]}>{secondary.label}</Text>
-      </TouchableOpacity>}
-    </View>}
+  const message = retryFailed && !busy
+    ? retryFailedLabel ?? (zh ? '仍无法加载，请稍后重试。' : 'Still unable to load. Try again shortly.')
+    : label;
+  return <View testID={testID} style={compact ? styles.compact : styles.card} accessibilityLiveRegion={retryFailed ? 'polite' : undefined}>
+    <RecoveryPanel inline pal={pal} busy={busy} icon={compact ? 'document' : 'sessions'} alert={!retryFailedLabel}
+      title={title ?? (compact ? (zh ? '进程信息' : 'Process details') : (zh ? '对话' : 'Conversation'))} body={message}
+      primary={onRetry ? {
+        id: retryTestID, retry: true, onPress: onRetry,
+        accessibleName: retryAccessibilityLabel ?? (zh ? '重新加载对话' : 'Reload conversation'),
+        label: busy ? (zh ? '正在重新加载…' : 'Reloading…') : retryLabel ?? (zh ? '重试' : 'Retry'),
+      } : undefined}
+      secondary={secondary && {...secondary, id: secondary.testID}} />
   </View>;
 }
 const styles = StyleSheet.create({
-  card: {alignSelf: 'center', width: '92%', maxWidth: 520, marginVertical: 16, padding: 16, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14},
-  compact: {width: '100%', marginVertical: 8, padding: 12},
-  message: {flexDirection: 'row', alignItems: 'flex-start', gap: 10},
-  label: {flex: 1, minWidth: 0, fontSize: 14, lineHeight: 21},
-  actions: {marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8},
-  secondary: {minHeight: 44, minWidth: 44, paddingHorizontal: 8, justifyContent: 'center'},
-  secondaryText: {fontSize: 13, fontWeight: '500'},
+  card: {width: '100%', padding: 16},
+  compact: {width: '100%', paddingVertical: 8},
 });

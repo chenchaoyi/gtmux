@@ -1077,6 +1077,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         </Text>
       ) : associationFailed && !history.denied && turns.length === 0 ? (
         <ReadFeedback testID="chat-read-error" zh={lang === 'zh'}
+          title={lang === 'zh' ? '新对话' : 'New conversation'}
           label={lang === 'zh'
             ? (conversationReadOnly
               ? '尚未读取到对话记录。如果会话刚启动，待产生首条消息后刷新即可查看。'
@@ -1092,6 +1093,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           secondary={onOpenTerminal && !readOnly ? {label: lang === 'zh' ? '查看终端' : 'View Terminal', onPress: onOpenTerminal, testID: 'chat-open-terminal'} : undefined} />
       ) : (failed || associationFailed || history.denied) ? (
         <ReadFeedback testID="chat-read-error" zh={lang === 'zh'}
+          title={turns.length ? (lang === 'zh' ? '刷新中断' : 'Refresh interrupted') : (lang === 'zh' ? '对话暂不可用' : 'Conversation unavailable')}
           label={lang === 'zh' ? (turns.length ? '暂时无法更新对话。' : '暂时无法载入对话。') : (turns.length ? 'Could not update conversation.' : 'Could not load conversation.')}
           onRetry={onRetry} busy={retrying} retryFailed={retryFailed}
           secondary={onOpenTerminal && !readOnly ? {label: lang === 'zh' ? '查看终端' : 'View Terminal', onPress: onOpenTerminal, testID: 'chat-open-terminal'} : undefined} />

@@ -34,8 +34,9 @@ struct HQResourcesView: View {
                 }
             }.padding(16)
             Divider()
-            if let failureText = store.failureMessage(for: page, l10n: l10n) {
+            if let failureText = store.failureMessage(for: page, l10n: l10n), !store.refreshingPages.contains(page) {
                 HQPageFailureBanner(
+                    title: store.loadedPages.contains(page) ? l10n.tr("Refresh interrupted", "刷新中断") : l10n.tr("Data unavailable", "数据暂不可用"),
                     message: failureText,
                     retryLabel: l10n.tr("Retry", "重试"),
                     onRetry: { store.refresh() }
@@ -45,7 +46,7 @@ struct HQResourcesView: View {
                 HQBrandLoading(label: l10n.tr("Loading \(page.title(l10n))…", "正在载入\(page.title(l10n))…"))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if store.failedPages.contains(page), !store.loadedPages.contains(page) {
-                HQResourceEmpty(l10n.tr("Data unavailable", "暂无可读取的数据"), Theme.Palette.of(scheme))
+                Spacer(minLength: 0)
             } else {
                 switch page {
                 case .board: HQBoardView(l10n: l10n, store: store, onAskHQ: onAskHQ)
@@ -145,8 +146,9 @@ private struct HQKnowledgeCalibrationContainer: View {
                     HQCalibrationFallbackHost(l10n: l10n, resources: store)
                 }
             } else {
-                if let failureText = store.failureMessage(for: .knowledge, l10n: l10n) {
+                if let failureText = store.failureMessage(for: .knowledge, l10n: l10n), !store.refreshingPages.contains(.knowledge) {
                     HQPageFailureBanner(
+                        title: store.loadedPages.contains(.knowledge) ? l10n.tr("Refresh interrupted", "刷新中断") : l10n.tr("Data unavailable", "数据暂不可用"),
                         message: failureText,
                         retryLabel: l10n.tr("Retry", "重试"),
                         onRetry: { store.refresh() }
@@ -161,7 +163,7 @@ private struct HQKnowledgeCalibrationContainer: View {
                     ))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if store.failedPages.contains(.knowledge), !store.loadedPages.contains(.knowledge) {
-                    HQResourceEmpty(l10n.tr("Data unavailable", "暂无可读取的数据"), Theme.Palette.of(scheme))
+                    Spacer(minLength: 0)
                 } else {
                     HQKnowledgeView(l10n: l10n, store: store, navigation: navigation, onAskHQ: onAskHQ)
                 }
@@ -173,33 +175,40 @@ private struct HQKnowledgeCalibrationContainer: View {
 
 /// Bounded, actionable refresh-failure banner aligned with the 960pt reading column.
 struct HQPageFailureBanner: View {
+    var title: String? = nil
     let message: String
     let retryLabel: String
+    var busy = false
     let onRetry: () -> Void
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-        HStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.Status.errored)
-            Text(message)
-                .font(HQTypography.body)
-                .foregroundStyle(Theme.Palette.of(scheme).fg)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.circle")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 36, height: 36)
+                    .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let title { Text(title).font(.headline) }
+                    Text(message).font(.body).foregroundStyle(.secondary).textSelection(.enabled)
+                }
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(retryLabel, action: onRetry)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+            }
+            Button(action: onRetry) {
+                Label(retryLabel, systemImage: "arrow.clockwise")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.regular)
+            .disabled(busy)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(shape.fill(Theme.Status.errored.opacity(scheme == .dark ? 0.14 : 0.08)))
-        .overlay(shape.strokeBorder(Theme.Status.errored.opacity(0.32), lineWidth: 1))
-        .padding(.horizontal, 14)
-        .padding(.top, 10)
-        .frame(maxWidth: 960, alignment: .leading)
+        .padding(16)
+        .background(.background, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.quaternary))
+        .frame(maxWidth: 520, alignment: .leading)
+        .padding(16)
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier("hq-page-failure-banner")
     }
