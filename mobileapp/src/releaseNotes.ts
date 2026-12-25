@@ -14,11 +14,13 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '1.0.269',
     en: [
+      '- Copy or share one chat bubble at a time, even when tool steps split a reply.',
       '- The Usage widget retries opening Usage if another sheet is in the way.',
       '- Working stays above the keyboard controls as you scroll through chat.',
       '- Key confirmations disappear automatically. Unconfirmed sends stay visible.',
     ],
     zh: [
+      '- 每个聊天气泡都能单独复制或分享，不会带上相邻消息。',
       '- 点击用量小组件后，如果已有弹窗，关闭弹窗后会重试打开用量页。',
       '- 滚动聊天记录时，工作状态固定在按键栏上方。',
       '- 按键发送成功后提示自动收起，结果未确认时保留提示。',

@@ -18,7 +18,7 @@ import {Alert, Animated, Platform, ScrollView, StyleSheet, Text, TouchableOpacit
 import {AnsiLine} from './ansi';
 import {chatInset, participantSize, replyInsets} from './chatLayout';
 import {AgentAvatar} from './AgentAvatar';
-import {ReplyActions} from './ReplyActions';
+import {MessageActions, ReplyActions} from './ReplyActions';
 import {ParticipantProfileModal} from './ParticipantProfileModal';
 import {ProfileTarget, turnIdentity} from './participantProfile';
 import {isSystemWakePrompt, type GtmuxClient, type PaneReadProblem} from '../api/client';
@@ -603,7 +603,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         const turnKey = isPending ? pendingKey! : alias?.key ?? sourceKey;
         const displayedPrompt = alias?.prompt ?? t.prompt;
         const open = turnOpen[turnKey] ?? !collapsedAll; // collapsed turns hide the reply
-        const replyActions = hasReply ? <ReplyActions text={segs.map(seg => seg.text || '').filter(Boolean).join('\n\n')} lang={lang} open={open} onToggle={() => toggleTurn(turnKey, open)} /> : null;
+        const toggleReply = () => toggleTurn(turnKey, open);
         // one-line reply preview, shown next to the toggle while collapsed so a
         // promptless turn is still locatable.
         const preview = !open && hasReply ? (segs[firstText].text || '').replace(/\s*\n+\s*/g, ' ').trim().slice(0, 140) : '';
@@ -730,6 +730,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                         : lang === 'zh' ? `${t.from.label} 派来的` : `from ${t.from.label}`}
                     </Text>
                   )}
+                  <MessageActions text={displayedPrompt} lang={lang} outgoing />
                   {long && (
                     <TouchableOpacity onPress={() => togglePrompt(turnKey)} activeOpacity={0.7} style={styles.userToggle}>
                       <DisclosureChevron open={!!promptOpen[turnKey]} prose color={pal.fg2} />
@@ -773,7 +774,8 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                       </View>
                     </View>
                   )}
-                  {k === lastText && replyActions}
+                  {!!seg.text && <ReplyActions text={seg.text} lang={lang}
+                    onToggle={k === lastText ? toggleReply : undefined} />}
                   {!!seg.steps?.length && (() => {
                     const stepsShown = stepsOpen(expanded[key]);
                     return (
@@ -785,7 +787,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
               );
             })}
 
-            {!open && replyActions}
+            {!open && hasReply && <ReplyActions text={segs[firstText].text!} lang={lang} open={false} onToggle={toggleReply} />}
             </>
             )}
 
@@ -972,6 +974,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
               <MessageReceipt delivery="queued" delivered zh={lang === 'zh'} />
             </View>
           </View>
+          <MessageActions text={promptText} lang={lang} outgoing />
         </View>
       ))}
     </View>

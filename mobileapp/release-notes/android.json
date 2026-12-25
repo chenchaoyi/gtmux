@@ -2,10 +2,12 @@
   {
     "version": "1.0.269",
     "en": [
+      "Copy and share just the message you choose in chat.",
       "Check progress above the keyboard controls even while reading earlier messages.",
       "Successful key sends now clear automatically. Failed or uncertain sends remain visible."
     ],
     "zh": [
+      "聊天中可单独复制和分享每条消息。",
       "翻看之前的消息时，也能在按键栏上方查看工作进度。",
       "按键发送成功后提示自动收起，失败或结果未确认时仍会显示。"
     ]
