@@ -1,0 +1,46 @@
+{
+  "id": "align-keyboard-and-delivery",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Cover package handoff integrity and mobile keyboard transitions before implementation.",
+    "notes": "Exercise the real verifier shape and the original receipt retry, including invalid or missing hashes before device access. Synthetic events cannot prove actual keyboard timing or real installations."
+  },
+  "cases": [
+    {
+      "id": "KDH-001",
+      "layer": "G",
+      "description": "Android delivery rejects mismatched nested verifier evidence before device operations.",
+      "setup": "Private synthetic APK, verifier with apk.sha256 and apk.bytes, and a runner that fails if called.",
+      "action": "Supply incorrect size, absent or wrong digest, and malformed verifier objects.",
+      "expected": "Fail with a delivery error without attempting installation or an upload. Legacy flat evidence remains covered.",
+      "planned_files": [
+        "mobileapp/scripts/deliver_mobile_package_test.py"
+      ]
+    },
+    {
+      "id": "KDH-002",
+      "layer": "G",
+      "description": "Android upload retry and iOS link renewal preserve recovery records.",
+      "setup": "Synthetic receipt with nested metadata and an expired publication, injected publisher writing candidate metadata.",
+      "action": "Retry publish with an existing receipt and valid APK evidence. Renew an expired iOS link with malformed or mismatching candidate evidence.",
+      "expected": "Pass the original receipt path, check new package evidence and leave the original publication intact after failure.",
+      "planned_files": [
+        "mobileapp/scripts/deliver_mobile_package_test.py"
+      ]
+    },
+    {
+      "id": "KDH-003",
+      "layer": "L2",
+      "description": "Mobile conversation and HQ header follows iOS keyboard docking.",
+      "setup": "Mount the keyboard chrome hook with synthetic keyboard notifications at the live edge.",
+      "action": "Show, change height, repeat, float, redock and hide the keyboard.",
+      "expected": "Fold only while docked. Repeated visibility does not trigger extra animations. Existing scroll and reduced-motion checks remain in force.",
+      "planned_files": [
+        "mobileapp/src/ui/useKeyboardChrome.test.tsx"
+      ]
+    }
+  ],
+  "seal": "63ad42f22122aaf782d1fb4ffb6dbb73d3daa23637e12c391dc3d9378569c21f"
+}
