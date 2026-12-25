@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.268',
+    en: [
+      '- Chat bubbles point toward the speaker. Adding an attachment dismisses the keyboard and keeps your draft.',
+      '- Expand Insights rows to inspect tool failures, copy a task or prepare a draft in HQ.',
+      '- Codex profiles show reasoning effort when the conversation provides it.',
+    ],
+    zh: [
+      '- 聊天气泡指向发言人。添加附件时自动收起键盘，保留输入草稿。',
+      '- 展开洞察中的工具和高摩擦会话，即可查看失败详情、复制待办或在 HQ 起草消息。',
+      '- Codex 会话资料会显示该轮提供的推理强度。',
+    ],
+  },
+  {
     version: '1.0.267',
     en: [
       '- Chat and HQ restore the header when the iPad keyboard floats away from the bottom edge. Repeated keyboard updates no longer restart the header animation.',
