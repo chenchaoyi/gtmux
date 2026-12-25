@@ -771,3 +771,38 @@ func splitCodexPrompt(lines []string, mark, end, last, footer int) (string, stri
 	}
 	return strings.Join(lines[:mark], "\n"), stripBoxChrome(lines[mark:last]), true
 }
+
+// The selected completion below agy's input box starts with the same "> "
+// as the composer. Never treat a menu selection alone as a typed command.
+func agyResetDraft(raw string) (string, bool) {
+	plain := strings.TrimRight(ansi.Strip(raw), "\n")
+	rows := strings.Split(plain, "\n")
+	n := len(rows)
+	if n < 2 || strings.TrimSpace(rows[n-2]) != "↑/↓ Navigate · enter Select · tab Complete" {
+		return DraftOfColored(raw)
+	}
+	if !strings.HasPrefix(rows[n-1], "esc to cancel") {
+		return "", false
+	}
+	for i := n - 3; i >= 2; i-- {
+		if !isBoxBorder(rows[i]) {
+			continue
+		}
+		if i+1 >= n-2 || rows[i-2] != rows[i] || rows[i-1] != "> /clear" ||
+			strings.Join(strings.Fields(rows[i+1]), " ") != "> /clear Clear conversation and start a new one" {
+			return "", false
+		}
+		for _, row := range rows[i+2 : n-2] {
+			if row != "" && !strings.HasPrefix(row, "  /") && !strings.HasPrefix(row, "   ↓ ") {
+				return "", false
+			}
+		}
+		// Run the same draft parser on the actual composer, excluding the menu.
+		colored := strings.Split(raw, "\n")
+		if len(colored) <= i {
+			return "", false
+		}
+		return DraftOfColored(strings.Join(colored[i-2:i+1], "\n"))
+	}
+	return "", false
+}

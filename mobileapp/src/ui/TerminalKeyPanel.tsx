@@ -38,14 +38,14 @@ export function TerminalKeyFeedback({
   const zh = lang === 'zh';
   const words: Record<string, string> = zh
     ? {
-        sent: '已发送到终端',
+        sent: '按键已发送',
         uncertain: '结果未确认，请先核对当前画面',
         stale: '目标或提示已变化，请核对后重新选择',
         forbidden: '此窗格不允许输入',
         failed: '按键未能发送',
       }
     : {
-        sent: 'Sent to terminal',
+        sent: 'Key sent',
         uncertain: 'Result unconfirmed. Check the current screen first',
         stale: 'Target or prompt changed. Inspect it and select again',
         forbidden: 'Input is not allowed in this pane',
@@ -57,9 +57,8 @@ export function TerminalKeyFeedback({
         accessibilityLiveRegion="polite"
         style={{color: pal.fg2, fontSize: 13}}
       >
-        {control.lastKey}
-        {control.lastKey ? ' · ' : ''}
-        {control.busy ? (zh ? '发送中…' : 'Sending…') : words[control.message]}
+        {control.busy ? (zh ? '正在发送按键' : 'Sending key') : words[control.message]}
+        {control.lastKey ? ` · ${control.lastKey}` : ''}
       </Text>
       {control.uncertain && (
         <View style={styles.row}>

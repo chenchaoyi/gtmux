@@ -71,7 +71,7 @@ function sameChunkRows(a: AnsiLine[], b: AnsiLine[]): boolean {
 
 function liveElapsedText(since: number | undefined, nowSec: number): string | undefined {
   if (!since || since <= 0 || nowSec < since) return undefined;
-  const s = nowSec - since;
+  const s = Math.floor(nowSec - since);
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m${s % 60}s` : `${Math.floor(s / 3600)}h${Math.floor((s % 3600) / 60)}m`;
 }
 
@@ -86,8 +86,8 @@ function workingStatusLabel(since: number | undefined, nowSec: number, hasOutput
 }
 
 /** The conversation owns disclosure state; this row can disappear between observations. */
-export function LiveProgress({avatar, label, workingSince, hasLiveOutput, lines, problem, fontSize, fontFamily, lang, open, onToggle, working = true, inspectAvailable = true, sourceLabel, heightLimit, savedHeight, onResize}: {
-  avatar: React.ReactNode;
+export function LiveProgress({label, workingSince, hasLiveOutput, lines, problem, fontSize, fontFamily, lang, open, onToggle, working = true, inspectAvailable = true, sourceLabel, heightLimit, savedHeight, onResize}: {
+  avatar?: null;
   label?: string;
   workingSince?: number;
   hasLiveOutput?: boolean;
@@ -159,7 +159,7 @@ export function LiveProgress({avatar, label, workingSince, hasLiveOutput, lines,
   </>;
   const actionContent = (title: string) => <View style={[styles.action, !open && styles.disclosureAction]}>
     <ChromeText style={styles.actionText} numberOfLines={open ? 1 : undefined}>{title}</ChromeText>
-    <Chevron open={open} size={13} color={readingColors(pal).link} />
+    <Chevron open={open} size={14} color={readingColors(pal).link} />
   </View>;
   const toggleProps = {
     testID: TestIds.detail.chatLiveToggle,
@@ -171,8 +171,7 @@ export function LiveProgress({avatar, label, workingSince, hasLiveOutput, lines,
   };
   if (!open || !inspectAvailable) {
     return <View testID={TestIds.detail.chatThinking} style={styles.row}>
-      {avatar}
-      {inspectAvailable ? <TouchableOpacity {...toggleProps} style={[styles.disclosure, styles.closedDisclosure]}>
+      {inspectAvailable ? <TouchableOpacity {...toggleProps} style={styles.disclosure}>
         {marker}
         {actionContent(action)}
       </TouchableOpacity> : <View style={styles.disclosure}>{marker}</View>}
@@ -181,7 +180,7 @@ export function LiveProgress({avatar, label, workingSince, hasLiveOutput, lines,
   return <View testID={TestIds.detail.chatThinking} style={[styles.expanded, {maxHeight: heightLimit}]}>
     <View onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}>
       <View testID="chat-live-header" style={styles.row}>
-        <View style={styles.headerStatus}>{avatar}{marker}</View>
+        <View style={styles.headerStatus}>{marker}</View>
         {canResize && <View testID="chat-live-resize-grip" accessible
           {...grip.panHandlers} style={styles.grip} accessibilityRole="adjustable"
           accessibilityLabel={lang === 'zh' ? '实时终端高度' : 'Live terminal height'}
@@ -337,11 +336,12 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   headerStatus: {flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 4},
   headerEnd: {flex: 1, minWidth: 0, alignItems: 'flex-end'},
   close: {minHeight: HEADER_HEIGHT, minWidth: 44, maxWidth: '100%', justifyContent: 'center'},
-  disclosure: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: pal.surface},
-  closedDisclosure: {minHeight: COLLAPSED_LIVE_ROW_HEIGHT, borderWidth: 1, borderColor: readingColors(pal).dark ? '#24606B' : '#88C3CD'},
+  disclosure: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: COLLAPSED_LIVE_ROW_HEIGHT,
+    paddingHorizontal: 12, paddingVertical: 8, backgroundColor: pal.surface,
+    borderWidth: StyleSheet.hairlineWidth, borderColor: pal.divider},
   label: {flex: 1, fontSize: 13, fontWeight: '500', color: pal.fg2, fontVariant: ['tabular-nums']},
   action: {flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1, minHeight: 32, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: pal.raised},
-  disclosureAction: {maxWidth: '62%'},
+  disclosureAction: {maxWidth: '62%', backgroundColor: 'transparent', paddingHorizontal: 0},
   actionText: {fontSize: 13, fontWeight: '600', color: readingColors(pal).link, flexShrink: 1},
   preview: {flexShrink: 1, overflow: 'hidden', borderRadius: 6},
   source: {color: pal.fg2, fontSize: 12, lineHeight: 18, marginBottom: 4, paddingHorizontal: 6},

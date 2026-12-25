@@ -1,3 +1,3 @@
-- Chat bubbles point toward the speaker. Adding an attachment dismisses the keyboard and keeps your draft.
-- Expand Insights rows to inspect tool failures, copy a task or prepare a draft in HQ.
-- Codex profiles show reasoning effort when the conversation provides it.
+- The Usage widget retries opening Usage if another sheet is in the way.
+- Working stays above the keyboard controls as you scroll through chat.
+- Key confirmations disappear automatically. Unconfirmed sends stay visible.

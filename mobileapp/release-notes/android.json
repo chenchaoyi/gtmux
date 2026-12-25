@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.269",
+    "en": [
+      "Check progress above the keyboard controls even while reading earlier messages.",
+      "Successful key sends now clear automatically. Failed or uncertain sends remain visible."
+    ],
+    "zh": [
+      "翻看之前的消息时，也能在按键栏上方查看工作进度。",
+      "按键发送成功后提示自动收起，失败或结果未确认时仍会显示。"
+    ]
+  },
+  {
     "version": "1.0.268",
     "en": [
       "Chat bubbles point toward the speaker. Adding an attachment dismisses the keyboard and keeps your draft.",

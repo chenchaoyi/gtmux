@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/i18n"
 	"github.com/chenchaoyi/gtmux/internal/state"
 )
 
@@ -129,7 +130,7 @@ func runPrivilegedSudo(script, prompt string) (string, error) {
 	shellCmd := fmt.Sprintf(
 		`/bin/echo %s; echo %s | /usr/bin/base64 -d | /bin/sh`,
 		sudoAuthSentinel, enc)
-	sudoPrompt := fmt.Sprintf("[gtmux] %s\nPassword: ", strings.ReplaceAll(prompt, "\n", " "))
+	sudoPrompt := fmt.Sprintf("[gtmux] %s\n%s", strings.ReplaceAll(prompt, "\n", " "), i18n.Tr("Password: ", "密码："))
 	cmd := exec.Command(sudoExecutable, "-p", sudoPrompt, "/bin/sh", "-c", shellCmd)
 	cmd.Stdin = os.Stdin
 	var outBuf, errBuf bytes.Buffer
@@ -191,6 +192,15 @@ func runPrivilegedOsascript(script, prompt string) (string, error) {
 	return string(out), fmt.Errorf("%w: %s", ErrPrivilegedFailed, firstLine(string(out)))
 }
 
+// LowBatteryError carries the reading that caused the refusal, even if power changes later.
+type LowBatteryError struct{ Percent int }
+
+func (e *LowBatteryError) Error() string {
+	return fmt.Sprintf("%s: %d%% left, floor is %d%%", ErrLowBattery, e.Percent, EnableThresholdPct)
+}
+
+func (e *LowBatteryError) Unwrap() error { return ErrLowBattery }
+
 // Enable turns on the clamshell tier: it disables sleep AND installs the guard in
 // one authorization, then VERIFIES the effect before claiming success.
 //
@@ -204,7 +214,7 @@ func Enable() error {
 		return fmt.Errorf("%w (%s)", ErrUnsupported, sup.Reason)
 	}
 	if src, pct, hasBattery := Power(); hasBattery && src == PowerBattery && pct < EnableThresholdPct {
-		return fmt.Errorf("%w: %d%% left, floor is %d%%", ErrLowBattery, pct, EnableThresholdPct)
+		return &LowBatteryError{Percent: pct}
 	}
 
 	// A stale stand-down marker would make the guard undo this a moment after it
@@ -216,7 +226,7 @@ func Enable() error {
 
 	install := installScript(GuardScript(StatePath(), RevokePath()), GuardPlist(StateDir()))
 	if _, err := runPrivileged(install,
-		"gtmux needs your administrator password to keep this Mac awake with the lid closed."); err != nil {
+		i18n.Tr("Authorize gtmux to keep this Mac awake with the lid closed.", "请授权 gtmux 让 Mac 在合盖后继续运行。")); err != nil {
 		return err
 	}
 
@@ -309,7 +319,7 @@ func Disable() error {
 	// pmset exits 0 when it refuses. This used to return the nil error of a write the
 	// kernel never confirmed, and the CLI reported it as done (%12, 2026-10-06).
 	script := `/usr/bin/pmset -a disablesleep 0`
-	out, err := runPrivileged(script, "gtmux needs your administrator password to let this Mac sleep again.")
+	out, err := runPrivileged(script, i18n.Tr("Authorize gtmux to restore sleep.", "请授权 gtmux 恢复正常睡眠。"))
 	if err != nil {
 		return err
 	}
@@ -347,7 +357,7 @@ func disablesleepOffBestEffort() error {
 	_ = Revoke()
 	_, err := runPrivileged(`/usr/bin/pmset -a disablesleep 0
 /bin/launchctl bootout system/`+GuardLabel+` 2>/dev/null || true`,
-		"gtmux is undoing an incomplete change and needs your administrator password.")
+		i18n.Tr("Authorize gtmux to undo an incomplete change.", "请授权 gtmux 撤销未完成的更改。"))
 	return err
 }
 

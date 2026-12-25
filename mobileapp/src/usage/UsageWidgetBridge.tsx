@@ -61,7 +61,38 @@ export function UsageWidgetBridge() {
   const {client, agents, isGuest, demo} = useAgents();
   const layout = useSizeClass();
   const [openedFor, setOpenedFor] = useState<typeof client | null>(null);
-  const visible = openedFor === client;
+  const visible = openedFor === client && !isGuest && !demo;
+  const [presentation, setPresentation] = useState(0);
+  const shown = useRef(false);
+  // Fabric considers a presentation attempted even when UIKit rejects it
+  // because another sheet is still up. Keep the request until onShow, and
+  // remount only the sheet, never the connection or its usage request.
+  useEffect(() => {
+    if (!visible) {
+      shown.current = false;
+      setOpenedFor(null);
+      return;
+    }
+    if (Platform.OS !== 'ios') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+    const schedule = () => {
+      if (timer) clearTimeout(timer);
+      if (shown.current || AppState.currentState !== 'active') return;
+      timer = setTimeout(() => {
+        if (shown.current || AppState.currentState !== 'active') return;
+        if (++attempts > 6) {
+          setOpenedFor(null);
+          return;
+        }
+        setPresentation(n => n + 1);
+        schedule();
+      }, Math.min(1000 * 2 ** attempts, 4000));
+    };
+    const sub = AppState.addEventListener('change', schedule);
+    schedule();
+    return () => { if (timer) clearTimeout(timer); sub.remove(); };
+  }, [visible]);
   const [result, setResult] = useState<{client: typeof client; usage: UsageReport | null} | null>(null);
   const usage = result?.client === client ? result.usage : null;
   const [loading, setLoading] = useState(false);
@@ -138,7 +169,7 @@ export function UsageWidgetBridge() {
     return () => { live = false; clearTimeout(deadline); abort.abort(); };
   }, [visible, client, isGuest, demo, retryTick]);
   const unsupported = result?.client === client && result.usage === null && !failed && !loading;
-  return <UsageSheet visible={visible && !isGuest && !demo} usage={usage} agents={agents}
+  return <UsageSheet key={presentation} visible={visible} onShow={() => {shown.current = true;}} usage={usage} agents={agents}
     pal={pal} lang={lang} layout={layout} loading={loading && !usage} loadError={failed && !usage}
     failure={failed ? failure : undefined} unsupported={unsupported}
     onRetry={() => setRetryTick(n => n + 1)}

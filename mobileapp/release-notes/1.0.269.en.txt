@@ -1,0 +1,3 @@
+- The Usage widget retries opening Usage if another sheet is in the way.
+- Working stays above the keyboard controls as you scroll through chat.
+- Key confirmations disappear automatically. Unconfirmed sends stay visible.

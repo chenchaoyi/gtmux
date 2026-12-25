@@ -54,6 +54,7 @@ export function UsageSheet({
   lang,
   onClose,
   onDismiss,
+  onShow,
   onOpenPane,
   layout = 'compact',
   loading = false,
@@ -80,6 +81,7 @@ export function UsageSheet({
   lang: Lang;
   onClose: () => void;
   onDismiss?: () => void;
+  onShow?: () => void;
   onOpenPane?: (paneId: string) => void;
 }) {
   const zh = lang === 'zh';
@@ -298,6 +300,7 @@ export function UsageSheet({
     <Modal
       supportedOrientations={MODAL_ORIENTATIONS}
       visible={visible}
+      onShow={onShow}
       animationType="slide"
       presentationStyle="pageSheet"
       onDismiss={onDismiss}

@@ -981,7 +981,6 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
     open={liveOverlay} onToggle={toggleLiveOverlay}
     heightLimit={liveHeightLimit} savedHeight={liveSize.current.height}
     onResize={height => {if (liveSize.current.scope === liveScope) liveSize.current.height = height;}}
-    avatar={avatar(<AgentAvatar agent={agent} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent})}
     label={status !== 'working' ? (agent.bg ? bgTitle : statusLabel(status, lang)) : undefined}
     workingSince={workingSince}
     hasLiveOutput={hasLiveOutput ?? liveShown.length > 0}
@@ -1017,6 +1016,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
           </TouchableOpacity>
         </Animated.View>
       )}
+    <View style={styles.body}>
     <ScrollView
       ref={scrollRef}
       testID={TestIds.detail.chat}
@@ -1176,12 +1176,6 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
       {/* In-flight background task indicator (amber modifier, tappable to inspect live output). */}
       {bgBanner}
 
-      {/* Keep the compact row's measured space while Live covers the conversation. */}
-      {liveProgress && <View testID="chat-live-anchor" style={[styles.liveRow, liveOverlay && {height: liveRowHeight}]}
-        onLayout={liveOverlay ? undefined : event => setLiveRowHeight(event.nativeEvent.layout.height)}>
-        {!liveOverlay && liveProgress}
-      </View>}
-
       {/* Queued user messages observed inside Antigravity's TUI while a turn is active. */}
       {queuedBanner}
     </ScrollView>
@@ -1198,6 +1192,13 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         pal={pal}
         rightOffset={maxWidth && viewportWidth && viewportWidth > maxWidth ? Math.floor((viewportWidth - maxWidth) / 2) + 16 : undefined}
       />
+    </View>
+      {/* Reserve the same footer height while the expanded panel covers the chat. */}
+      {liveProgress && <View testID="chat-live-anchor" style={[styles.liveRow, liveOverlay && {height: liveRowHeight}]}
+        onLayout={liveOverlay ? undefined : event => setLiveRowHeight(event.nativeEvent.layout.height)}>
+        {!liveOverlay && liveProgress}
+      </View>}
+
       {liveOverlay && <View testID="chat-live-overlay" pointerEvents={liveBindingPending ? 'none' : 'box-none'}
         accessibilityElementsHidden={liveBindingPending}
         importantForAccessibility={liveBindingPending ? 'no-hide-descendants' : 'auto'}

@@ -27,6 +27,12 @@ export function useTerminalKeys(
   const [uncertain, setUncertain] = useState(false);
   const [message, setMessage] = useState('');
   const [lastKey, setLastKey] = useState('');
+  // Only a confirmed key gets a transient receipt. Keep uncertain sends actionable.
+  useEffect(() => {
+    if (message !== 'sent' || busy) return;
+    const timeout = setTimeout(() => setMessage(previous => previous === 'sent' ? '' : previous), 1800);
+    return () => clearTimeout(timeout);
+  }, [message, busy, lastKey, target]);
   const cache = useRef<InputCapabilities | null>(null);
   const active = useRef(0);
   const flight = useRef(false);

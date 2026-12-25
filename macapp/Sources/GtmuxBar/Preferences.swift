@@ -574,8 +574,8 @@ struct PreferencesView: View {
     // its own emphasized row with a prominent button.
     private var serverModeHelp: String {
         l10n.tr(
-            "Keeps tasks running and your phone connected with the lid closed. Stays on until you turn it off; on battery, sleep resumes below 20%.",
-            "合盖后任务继续运行，手机也能连接。关闭前持续生效；使用电池时，电量低于 20% 会恢复睡眠。")
+            "Keep working with the lid closed. On battery, sleep resumes at 20%. This does not enable remote access.",
+            "合盖后任务继续运行。用电池时，电量降至 20% 自动恢复睡眠。此模式不会开启远程访问。")
     }
 
     @ViewBuilder private var serverModeRow: some View {
@@ -614,12 +614,12 @@ struct PreferencesView: View {
                         }
                     }
                     Text(on ? l10n.tr("On - this Mac can keep working with the lid closed",
-                                      "启用 - 当前 Mac 可以合盖继续工作")
+                                      "已开启 · 合盖后继续运行")
                             : st?.isUnknown == true
                             ? l10n.tr("Unknown - this Mac's sleep setting can't be read right now",
-                                      "未知 - 现在读不到当前 Mac 的睡眠设置")
+                                      "状态未知 · 无法读取睡眠设置")
                             : l10n.tr("Off - this Mac sleeps when the lid closes",
-                                      "未启用 - 合盖后当前 Mac 会睡眠"))
+                                      "已关闭 · 合盖后正常睡眠"))
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                     if let sub = serverModeDetail(st) {
                         Text(sub).font(.system(size: 11)).foregroundStyle(.secondary)
@@ -786,11 +786,11 @@ struct PreferencesView: View {
 
     private func serverModePlatformNote(_ p: ServerModeStatus.Platform) -> String {
         if !p.ok {
-            return l10n.tr("Not supported on this system. gtmux will not manage a sleep setting it cannot verify.",
-                           "此系统不支持。gtmux 不会去管理一个它无法验证的睡眠设置。")
+            return l10n.tr("This Mac can’t verify the sleep setting. Server mode is unavailable.",
+                           "无法确认这台 Mac 的睡眠设置，服务器模式不可用。")
         }
-        return l10n.tr("Unverified on macOS \(p.osVersion ?? "?"). It relies on an undocumented setting. Verify once: turn it on, shut the lid for two minutes, check it stayed reachable.",
-                       "macOS \(p.osVersion ?? "?") 未经验证。它依赖一项未公开文档的系统设置。请验证一次：开启后合盖两分钟，再看是否仍然连得上。")
+        return l10n.tr("Server mode hasn’t been tested on macOS \(p.osVersion ?? "?").",
+                       "尚未在 macOS \(p.osVersion ?? "?") 上验证服务器模式。")
     }
 
     /// Presenting the explainer. The dialog itself is ServerModeConfirmView — a sheet
