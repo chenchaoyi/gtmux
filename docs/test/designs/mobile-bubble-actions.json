@@ -1,0 +1,24 @@
+{
+  "id": "mobile-bubble-actions",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-25",
+    "decision": "Approve MBA-001 before editing mobile chat checks.",
+    "notes": "Test the actual clipboard and share payloads rather than just counting controls. Folded previews must not include hidden neighbors."
+  },
+  "cases": [
+    {
+      "id": "MBA-001",
+      "layer": "L2",
+      "description": "Each mobile bubble owns its copy and share payload.",
+      "setup": "A prompt, two assistant Markdown segments separated by a tool, and a stale fallback response.",
+      "action": "Copy the prompt and first segment, share the second and collapse the turn, then copy its preview.",
+      "expected": "Each action emits only its own complete Markdown. One fold control remains and no hidden neighbor or tool leaks.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatView.markdown.test.tsx"
+      ]
+    }
+  ],
+  "seal": "8c36a83b3ae6b7effb923ee1a85355a18dcdb4a860563b962e64123fedd97d31"
+}
