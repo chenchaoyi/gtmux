@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.269',
+    en: [
+      '- The Usage widget retries opening Usage if another sheet is in the way.',
+      '- Working stays above the keyboard controls as you scroll through chat.',
+      '- Key confirmations disappear automatically. Unconfirmed sends stay visible.',
+    ],
+    zh: [
+      '- 点击用量小组件后，如果已有弹窗，关闭弹窗后会重试打开用量页。',
+      '- 滚动聊天记录时，工作状态固定在按键栏上方。',
+      '- 按键发送成功后提示自动收起，结果未确认时保留提示。',
+    ],
+  },
+  {
     version: '1.0.268',
     en: [
       '- Chat bubbles point toward the speaker. Adding an attachment dismisses the keyboard and keeps your draft.',

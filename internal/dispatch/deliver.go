@@ -1313,6 +1313,16 @@ func freshHistory(history, before, text string, composer bool) bool {
 
 // StableCommand checks both frames immediately before an automated Enter.
 func StableCommand(io IO, text string) bool {
+	return stableCommand(io, text, DraftOfColored)
+}
+
+// StableAgyReset recognizes only the HQ reset, keeping the full frame for
+// approval detection and all ordinary pre-Enter checks.
+func StableAgyReset(io IO) bool {
+	return stableCommand(io, "/clear", agyResetDraft)
+}
+
+func stableCommand(io IO, text string, readDraft func(string) (string, bool)) bool {
 	if io.CaptureColor == nil {
 		return false
 	}
@@ -1321,7 +1331,7 @@ func StableCommand(io IO, text string) bool {
 			io.Sleep()
 		}
 		raw := io.CaptureColor()
-		d, ok := DraftOfColored(raw)
+		d, ok := readDraft(raw)
 		matches := strings.TrimSpace(d) == strings.TrimSpace(text)
 		if !strings.HasPrefix(text, "/") {
 			matches = SubmissionDraftMatches(d, text)

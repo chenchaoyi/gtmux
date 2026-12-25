@@ -598,7 +598,7 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 				return
 			}
 			brief := hqBriefingPrompt()
-			if err := io.Paste(brief); err != nil || !rotationDraftReady(io, brief) || io.Enter() != nil {
+			if err := io.Paste(brief); err != nil || !rotationDraftReady(io, brief, targetAgent) || io.Enter() != nil {
 				failRotation(r, "could not submit startup briefing; inspect HQ input box", now.Unix())
 			}
 			return
@@ -662,7 +662,11 @@ func advanceHQRotationWithClock(r rotationRequest, pane, agent, sid string, io d
 		failRotation(r, "could not paste reset command; inspect HQ input box", now.Unix())
 		return
 	}
-	if !rotationDraftReady(io, r.Input) || io.Enter() != nil {
+	if !rotationDraftReady(io, r.Input, r.Agent) {
+		failRotation(r, "reset draft or target could not be verified; Enter not sent", now.Unix())
+		return
+	}
+	if io.Enter() != nil {
 		failRotation(r, "could not submit reset command; inspect HQ input box", now.Unix())
 		return
 	}
@@ -822,10 +826,13 @@ func holdRotationIdentity(r rotationRequest, reason string, now time.Time) {
 	}
 }
 
-func rotationDraftReady(io dispatch.IO, text string) bool {
+func rotationDraftReady(io dispatch.IO, text, agent string) bool {
 	settleRotationPaste(io)
 	if io.Sleep == nil {
 		io.Sleep = func() { settleRotationPaste(dispatch.IO{}) }
+	}
+	if agent == "agy" && text == "/clear" {
+		return dispatch.StableAgyReset(io)
 	}
 	return dispatch.StableCommand(io, text)
 }
