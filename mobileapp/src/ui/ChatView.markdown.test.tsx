@@ -33,13 +33,24 @@ test('long prompt switches from bounded preview to complete markdown', () => {
   act(() => toggle.props.onPress());
   expect(tree.root.findAllByType(MarkdownView).some(n => n.props.source === long)).toBe(true);
 });
-test('copy from a collapsed reply includes all segments without prompt or tools', () => {
-  mount('Do not copy this', {response: 'stale fallback', segments: [{text: '**First**', steps: [{kind: 'tool', title: 'tool', detail: 'secret output'}]}, {text: 'Last'}]});
-  const actions = tree.root.findByType(ReplyActions);
-  expect(actions.props.text).toBe('**First**\n\nLast');
-  act(() => actions.findAllByType(TouchableOpacity)[0].props.onPress());
-  expect(Clipboard.setString).toHaveBeenLastCalledWith('**First**\n\nLast');
-  expect(actions.findAllByType(TouchableOpacity)[0].props.accessibilityLabel).toBe('Copied');
+test('copy and share use only the selected bubble before and after folding', async () => {
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({action: Share.dismissedAction});
+  mount('My message', {response: 'stale fallback', segments: [{text: '**First**', steps: [{kind: 'tool', title: 'tool', detail: 'secret output'}]}, {text: 'Last'}]});
+  const buttons = () => tree.root.findAllByType(TouchableOpacity);
+  act(() => buttons().find(n => n.props.accessibilityLabel === 'Copy message')!.props.onPress());
+  expect(Clipboard.setString).toHaveBeenLastCalledWith('My message');
+  const replies = () => tree.root.findAllByType(ReplyActions);
+  expect(replies().map(n => n.props.text)).toEqual(['**First**', 'Last']);
+  act(() => replies()[0].findAllByType(TouchableOpacity)[0].props.onPress());
+  expect(Clipboard.setString).toHaveBeenLastCalledWith('**First**');
+  expect(replies()[0].findAllByType(TouchableOpacity)[0].props.accessibilityLabel).toBe('Copied');
+  await act(async () => { replies()[1].findAllByType(TouchableOpacity)[1].props.onPress(); });
+  expect(share).toHaveBeenCalledWith({message: 'Last'});
+  const folds = buttons().filter(n => n.props.testID === 'reply-fold');
+  expect(folds).toHaveLength(1);
+  act(() => folds[0].props.onPress());
+  act(() => tree.root.findByType(ReplyActions).findAllByType(TouchableOpacity)[0].props.onPress());
+  expect(Clipboard.setString).toHaveBeenLastCalledWith('**First**');
 });
 test('share opens the system sheet with full reply; tool-only turns have no actions', async () => {
   const share = jest.spyOn(Share, 'share').mockResolvedValue({action: Share.dismissedAction});

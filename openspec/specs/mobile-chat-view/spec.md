@@ -195,12 +195,12 @@ view SHALL omit it rather than present a fabricated duration.
 
 ### Requirement: Full reply actions
 
-Phone and iPad Chat SHALL provide icon-only Copy reply and Share beneath each text-bearing turn, including when folded. Actions SHALL use every textual segment in order as Markdown, falling back to response for older transcripts, and exclude the prompt and tool output. In-progress replies SHALL use only text received so far. Copy SHALL show a temporary checkmark confirmation, and Share SHALL open the system share sheet without selecting a recipient. Actions SHALL retain localized accessibility labels and touch targets at least 44 by 44 points, without visible text labels. Tool-only turns SHALL not show these actions. The unboxed action row SHALL follow the final text segment before any trailing tool calls.
+Phone and iPad Chat SHALL provide localized icon-only Copy and Share controls beneath each message bubble before any trailing tool calls. Each action uses only that bubble's current Markdown, including for prompts and older single-response transcripts. Tool output and neighboring messages are excluded. Copy briefly confirms with a checkmark. Share opens the system chooser. Touch targets are at least 44 by 44 points. Only the last reply bubble carries the turn fold control.
 
 #### Scenario: Copy a folded segmented reply
 
 - **WHEN** the reader copies a reply with hidden text segments
-- **THEN** the clipboard contains all of that turn's textual segments in order, not its truncated preview
+- **THEN** the clipboard contains the full Markdown of the previewed bubble alone
 - **AND** the copy control confirms completion
 
 #### Scenario: Share a reply

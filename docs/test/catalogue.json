@@ -56500,7 +56500,7 @@
       ]
     },
     "mobileapp/src/ui/ChatView.markdown.test.tsx": {
-      "sha256": "cfe98de5a6c32e08716ba2804758ff3a596798fb2a33edd25baf46804c8223ec",
+      "sha256": "2832880123ac124a68e1df0f7662b759d22771ebf141c7a2ca0b950811e50fec",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -56530,7 +56530,7 @@
         },
         {
           "id": "LEG-acfa5e4f58f6",
-          "line": 44,
+          "line": 55,
           "kind": "test",
           "name": "share opens the system sheet with full reply; tool-only turns have no actions",
           "dynamic": false,
@@ -56538,11 +56538,20 @@
         },
         {
           "id": "LEG-a9597d6f59dc",
-          "line": 53,
+          "line": 64,
           "kind": "test",
           "name": "local references use the preview adapter, never an OS file URL or script",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-4c566771b034",
+          "line": 36,
+          "kind": "reviewed-selector",
+          "name": "copy and share use only the selected bubble before and after folding",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MBA-001"
         }
       ]
     },

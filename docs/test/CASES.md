@@ -7,7 +7,7 @@ The catalogue covers 1912 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4648 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3189 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3190 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -978,6 +978,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | BLP-003 | BrandLoader delegates to the same engine; existing color/label/size/style use remains compatible. Clear stable progress role/busy label with decorative panes hidden. Receipt remains in its14pt slot and never changes queue, expiry, success or send behavior. Inverse buttons retain legible contrast. Determinate upload progress and agent working-ring state keep their own meaning. |
 | BLP-004 | No App-owned direct ActivityIndicator is left after migration; BrandLoader and prior LoadingMark callers share one implementation. The guard is for the architectural requirement, not a native visual pass or a claim that OS-provided launch/picker/refresh gesture animation was rewritten. |
 | BLP-005 | Original4.5text contrast, wordmark/launch artwork proportions, larger-footer clearance and immediate readiness semantics remain; no artificial minimum launch duration. Existing Reduce Motion and stale-query assertions stay meaningful and are not relaxed to obtain green. |
+| MBA-001 | Each action emits only its own complete Markdown. One fold control remains and no hidden neighbor or tool leaks. |
 | MSD-001 | Active uses one exact expectedTurnId steer; loaded idle uses one start with original stable message ID and input; legacy returns honest queue receipt; notLoaded never resume; permissions/cwd/model unchanged; flags, state change and ambiguous writes never queue/replay; no real server input. |
 | MSD-002 | Only phone explicit submitted text opts into direct user semantics. Receipt keeps queued vs active/start accepted; persistent retries preserve known outcome. Native failure never types fallback; draft/menu/hold/identity/idempotency unchanged. |
 | MSD-003 | Preferred receipt returned as additive JSON while legacy clients retain status ok; no mutation when unauthorized, guest out of scope or key invalid; queue acceptance not claimed read/completed; no message body or secrets in diagnostics. |

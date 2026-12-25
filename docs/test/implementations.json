@@ -12200,5 +12200,13 @@
     "selectors": [
       "adding during focus releases the keyboard without dropping a draft"
     ]
+  },
+  "mobileapp/src/ui/ChatView.markdown.test.tsx": {
+    "cases": [
+      "MBA-001"
+    ],
+    "selectors": [
+      "copy and share use only the selected bubble before and after folding"
+    ]
   }
 }
