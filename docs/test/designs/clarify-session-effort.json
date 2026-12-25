@@ -1,0 +1,25 @@
+{
+  "id": "clarify-session-effort",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Use only turn-specific reasoning effort, keep provenance separate, and simplify current conversation subtitles on mobile and Web.",
+    "notes": "Mobile Codex profiles with a model SHALL show the reported effort or an explicit unavailable value. Global defaults and other models MUST NOT supply missing effort."
+  },
+  "cases": [
+    {
+      "id": "PEFX-001",
+      "layer": "L2",
+      "description": "Conversation effort",
+      "setup": "Synthetic Codex turns with explicit, nested, missing and mismatched effort.",
+      "action": "Open profiles for successive turns.",
+      "expected": "Mobile Codex profiles with a model SHALL show the reported effort or an explicit unavailable value. Global defaults and other models MUST NOT supply missing effort.",
+      "planned_files": [
+        "internal/agentprofile/profile_test.go",
+        "mobileapp/src/ui/ParticipantProfileModal.test.tsx"
+      ]
+    }
+  ],
+  "seal": "52d66cf70922a14d8dd21d779107ffd3069633633c5530cfe7f78abca30a925e"
+}
