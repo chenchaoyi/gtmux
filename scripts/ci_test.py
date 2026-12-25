@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 import ci
+import ci_recovery
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -304,9 +305,11 @@ class ScopeTests(unittest.TestCase):
     def test_unsigned_ios_preserves_arm64_target_and_verifies_products(self):
         text = (ROOT / ".github/workflows/ci.yml").read_text()
         block = text.split("  ios-native:\n", 1)[1].split("  relay-worker:\n", 1)[0]
-        self.assertIn("runs-on: macos-15\n", block)
+        self.assertIn("github.run_attempt == 2 && 'macos-15-intel' || 'macos-15'", block)
         self.assertIn("DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer", block)
-        self.assertIn('test "$(uname -m)" = arm64', block)
+        self.assertIn('expected=arm64', block)
+        self.assertIn('if [ "$GITHUB_RUN_ATTEMPT" = 2 ]; then expected=x86_64; fi', block)
+        self.assertIn('test "$(uname -m)" = "$expected"', block)
         self.assertIn("Verify actual ARM64 app and extension products", block)
         self.assertIn("ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO", block)
         self.assertNotIn("ARCHS=\"$(uname -m)\"", block)
@@ -420,9 +423,9 @@ class MacHostContractTests(unittest.TestCase):
         self.assertIn("swift test --package-path shared/UsageWidgets", block)
         self.assertIn("swift test --parallel --num-workers 1", block)
         self.assertIn("./scripts/check-design.sh", block)
-        # The pinned standard iOS image remains ARM, never the Intel Mac host.
+        # Only the unsigned simulator build can switch host.
         ios = workflow.split("  ios-native:\n", 1)[1].split("\n  relay-worker:", 1)[0]
-        self.assertIn("runs-on: macos-15\n", ios)
+        self.assertIn("github.run_attempt == 2 && 'macos-15-intel' || 'macos-15'", ios)
 
     def test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions(self):
         root = Path(__file__).resolve().parents[1]
@@ -604,6 +607,101 @@ class MacHostContractTests(unittest.TestCase):
             body = (root / wf_name).read_text(encoding="utf-8")
             with self.subTest(workflow=wf_name):
                 self.assertIn(needle, body)
+
+
+class CapacityTests(unittest.TestCase):
+    def setUp(self):
+        self.run_data = dict(id=8, workflow_id=9, event="push", head_branch="main", head_sha="a" * 40,
+                             path=".github/workflows/ci.yml", head_repository={"full_name": "org/project"},
+                             status="completed", conclusion="failure", run_attempt=1)
+        self.job = dict(id=12, run_id=8, run_attempt=1, status="completed", conclusion="cancelled",
+                        name="iOS app and extensions compile (unsigned)", runner_id=0, steps=[], labels=["macos-15"])
+        self.summary = dict(self.job, id=13, name="ci-required", conclusion="failure", labels=["ubuntu-latest"])
+        self.notes = [dict(annotation_level="failure", message=ci_recovery.CAPACITY)]
+        self.jobs = [self.job, self.summary]
+        self.writes = []
+
+    def simulate(self, *, sha=None, live=None, latest=8, total=None):
+        self.writes.clear()
+        tip = sha or self.run_data["head_sha"]
+
+        def api(path, method="GET"):
+            if method == "POST":
+                self.writes.append(path)
+            elif path == "actions/runs/8/jobs?filter=latest&per_page=100":
+                return dict(jobs=self.jobs, total_count=total or len(self.jobs))
+            elif path.startswith("check-runs/"):
+                return self.notes
+            elif path == "git/ref/heads/main":
+                return {"object": {"sha": tip}}
+            elif path.startswith("pulls?"):
+                return [{"head": dict(repo={"full_name": "org/project"}, sha=tip, ref="topic")}]
+            elif path.startswith("actions/workflows/ci.yml/runs?"):
+                return {"workflow_runs": [{"id": latest}]}
+            elif path == "actions/runs/8":
+                return live or self.run_data
+            else:
+                self.fail(path)
+
+        ci_recovery.recover(self.run_data, "org/project", api)
+        return list(self.writes)
+
+    def test_CIRX_001_retry_only_current_unallocated_jobs(self):
+        expected = ["actions/runs/8/rerun-failed-jobs"]
+        self.assertEqual(self.simulate(), expected)
+        self.jobs.append(dict(self.job, id=14, name="menu-bar app build (macOS)", labels=["macos-26"]))
+        self.assertEqual(self.simulate(), expected)
+        self.assertFalse(self.simulate(sha="b" * 40))
+        self.assertFalse(self.simulate(total=101))
+        self.assertFalse(self.simulate(latest=10))
+        self.assertFalse(self.simulate(live=dict(self.run_data, run_attempt=2)))
+        self.run_data.update(event="pull_request", head_branch="topic")
+        self.assertEqual(self.simulate(), expected)
+        self.assertFalse(self.simulate(sha="b" * 40))
+        self.run_data["head_repository"] = {"full_name": "other/project"}
+        self.assertFalse(self.simulate())
+
+    def test_CIRX_001_no_operator_or_code_retries(self):
+        for change in [dict(runner_id=1), dict(steps=[{}]), dict(status="in_progress"),
+                       dict(labels=["ubuntu-latest"]), dict(conclusion="failure"), dict(run_attempt=2)]:
+            with self.subTest(change=change):
+                self.jobs = [self.summary, dict(self.job, **change)]
+                self.assertFalse(self.simulate())
+        self.jobs = [self.summary, self.job, dict(self.summary, name="test")]
+        self.assertFalse(self.simulate())
+        self.jobs.pop()
+        for reason in ("billing", "superseded", "cancelled by user"):
+            self.notes[0]["message"] = reason
+            self.assertFalse(self.simulate())
+        self.notes[0]["message"] = ci_recovery.CAPACITY
+        self.job["labels"] = ["macos-15-intel"]
+        for attempt in (2, 3):
+            self.job["run_attempt"] = self.summary["run_attempt"] = self.run_data["run_attempt"] = attempt
+            self.assertEqual(bool(self.simulate()), attempt == 2)
+
+    def test_CIRX_002_native_impact(self):
+        android = ci.ANDROID_JOBS | {"mobile"}
+        apple = "mobileapp/ios/GtmuxWidget/Info.plist"
+        self.assertEqual(set(ci.classify([apple])["selected"]), {"ios-native", "mobile"})
+        for path in ("mobileapp/android/app/src/main/java/com/app/Main.kt",
+                     "mobileapp/android/app/src/test/java/Test.java", "mobileapp/e2e/android/run.cjs"):
+            self.assertEqual(set(ci.classify([path])["selected"]), android)
+            self.assertEqual(set(ci.classify([path, apple])["selected"]), android | {"ios-native"})
+            for other in ("mobileapp/android/build.gradle", "mobileapp/ios/Podfile", "unknown"):
+                self.assertTrue(ci.classify([path, other])["full"])
+
+    def test_CIRX_003_recovery_and_cache_boundaries(self):
+        listener = (ROOT / ".github/workflows/ci-recovery.yml").read_text()
+        self.assertIn("ref: ${{ github.sha }}", listener)
+        self.assertIn("python3 -I scripts/ci_recovery.py", listener)
+        for unsafe in ("workflow_run.head_sha", "secrets.", "download-artifact", "pull_request_target"):
+            self.assertNotIn(unsafe, listener)
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        self.assertIn("go.mod\n            go.sum", workflow)
+        self.assertIn("--build-cache", workflow)
+        self.assertIn("hashFiles('tests/web/package-lock.json')", workflow)
+        self.assertIn("npx playwright install --with-deps chromium", workflow)
+        self.assertNotIn("actions: write", workflow)
 
 
 if __name__ == "__main__":

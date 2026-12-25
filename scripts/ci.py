@@ -305,6 +305,13 @@ def classify(paths, force_reason=None, unit_test_isolation=False, release_metada
               re.fullmatch(r"mobileapp/src/(?:[\w-]+/)*[\w.-]+\.test\.tsx?", path)):
             selected.add("mobile")
             reasons.append("Jest-only source excluded by pinned Metro resolver: " + json.dumps(path))
+        elif (re.fullmatch(r"mobileapp/android/app/src/(?:main|test)/(?:[\w.-]+/)+[\w.-]+\.(?:kt|java|xml)", path)
+              or re.fullmatch(r"mobileapp/e2e/android/[\w.-]+\.(?:ts|js|cjs)", path)):
+            selected.update(ANDROID_JOBS | {"mobile"})
+            reasons.append("Android native sources and device automation: " + json.dumps(path))
+        elif re.fullmatch(r"mobileapp/ios/(?:GtmuxMobile|GtmuxWidget|GtmuxNotificationService)/(?:Info\.plist|Gtmux(?:Mobile|Widget)\.entitlements)", path):
+            selected.update(("mobile", "ios-native"))
+            reasons.append("Apple target metadata: " + json.dumps(path))
         elif path.startswith("mobileapp/src/api/"):
             full = True
             reasons.append("Shared HTTP contract consumer: " + json.dumps(path))

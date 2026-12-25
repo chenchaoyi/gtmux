@@ -296,6 +296,13 @@ func (sm *workspacePerfSM) ScanGoals(rt *rapid.T) {
 	// matters' stale goal-followups, a follow-up ScanGoals MUST trigger 0
 	// records.json writes (only runtime/scan-cursor.json may advance).
 	if len(sm.openMatters) == 0 && len(sm.matters) > 0 {
+		// A batch stops at the end of the sorted IDs, even with spare capacity.
+		// Finish a partial page before settling all (at most twelve) matters.
+		if cursor, ok := readScanCursor(sm.store.dir); ok && cursor != "" {
+			if err := sm.store.ScanGoals(sm.now, 64); err != nil {
+				rt.Fatalf("finish partial ScanGoals: %v", err)
+			}
+		}
 		if err := sm.store.ScanGoals(sm.now, 64); err != nil {
 			rt.Fatalf("settle ScanGoals: %v", err)
 		}

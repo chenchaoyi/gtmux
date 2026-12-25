@@ -9,12 +9,24 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/chenchaoyi/gtmux/internal/agents"
 	"github.com/chenchaoyi/gtmux/internal/knowledge"
 )
 
 func TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	for _, m := range agents.All() {
+		if m.InstructionsEnv != "" {
+			t.Setenv(m.InstructionsEnv, "")
+		}
+	}
+	for _, carrier := range knowledge.Carriers() {
+		rel, err := filepath.Rel(home, carrier.Path)
+		if err != nil || !filepath.IsLocal(rel) {
+			t.Fatalf("instruction carrier outside fixture home: %s", carrier.Agent)
+		}
+	}
 	if err := os.MkdirAll(filepath.Join(home, ".config", "gtmux", "hq"), 0o755); err != nil {
 		t.Fatal(err)
 	}

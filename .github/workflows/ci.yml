@@ -197,6 +197,10 @@ jobs:
           go-version: '1.27'
           check-latest: true
           cache: true
+          # Separate the cross-target compiler cache from Linux race-test objects.
+          cache-dependency-path: |
+            go.mod
+            go.sum
 
       # The CLI must stay cgo-free (only the menu-bar app uses cgo). Build both
       # macOS arches with CGO off to enforce that and catch arch-specific breaks.
@@ -283,7 +287,7 @@ jobs:
           npm ci
       - name: Build bundled QA and test native policies
         working-directory: mobileapp/android
-        run: ./gradlew :app:assembleQa :app:testQaUnitTest :app:lintQa -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon --max-workers=2
+        run: ./gradlew :app:assembleQa :app:testQaUnitTest :app:lintQa -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon --max-workers=2 --build-cache
       - name: Missing release credentials must fail closed
         working-directory: mobileapp/android
         run: |
@@ -499,6 +503,11 @@ jobs:
           cache-dependency-path: tests/web/package-lock.json
       - name: Web logic regressions
         run: node --test internal/server/web/*.test.cjs
+      - name: Reuse the exact Playwright browser revision
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-ubuntu24-${{ runner.arch }}-${{ hashFiles('tests/web/package-lock.json') }}
       - name: Browser dependencies
         working-directory: tests/web
         run: npm ci && npx playwright install --with-deps chromium
@@ -526,7 +535,8 @@ jobs:
     name: iOS app and extensions compile (unsigned)
     needs: scope
     if: needs.scope.outputs.ios == 'true'
-    runs-on: macos-15
+    # First retry uses a different standard host. Always cross-compile for ARM64.
+    runs-on: ${{ github.run_attempt == 2 && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -536,7 +546,9 @@ jobs:
           persist-credentials: false
       - name: Runner space and SDK preflight
         run: |
-          test "$(uname -m)" = arm64
+          expected=arm64
+          if [ "$GITHUB_RUN_ATTEMPT" = 2 ]; then expected=x86_64; fi
+          test "$(uname -m)" = "$expected"
           source scripts/resolve-xcode.sh
           python3 -c 'import shutil; n=shutil.disk_usage(".").free; print(f"Available: {n/1024**3:.1f} GiB"); assert n >= 25*1024**3, "Insufficient space for native CI build"'
           xcodebuild -version
@@ -551,10 +563,10 @@ jobs:
           working-directory: mobileapp
           bundler-cache: true
       - name: Cache CocoaPods downloads (read-only lockfile key)
-        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/CocoaPods
-          key: cocoapods-${{ runner.os }}-${{ hashFiles('mobileapp/ios/Podfile.lock') }}
+          key: cocoapods-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mobileapp/ios/Podfile.lock') }}
       - name: Dependencies (no signing setup)
         working-directory: mobileapp
         run: npm ci && (cd ios && bundle exec pod install)

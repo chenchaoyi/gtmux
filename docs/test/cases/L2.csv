@@ -567,7 +567,7 @@ MAP-85ae92e4dd88,L2,reviewed implementation,internal/hqworkspace/goal_lease_test
 MAP-b14cdbc43529,L2,go:internal,internal/hqworkspace/hold_trigger_pbt_test.go,9,reviewed-selector,TestPBT026_ConditionalGoalHoldZeroIdleWritesAndMonotonicWake,False,PBT-026
 MAP-9d7d15a295e2,L2,go:internal,internal/hqworkspace/hold_trigger_test.go,5,reviewed-selector,TestPHP3004_ConditionalGoalHoldValidationZeroIdleWritesAndImmediateWake,False,"PHP3-004,C2HQ-006"
 MAP-97c6e56cb517,L2,go:internal,internal/hqworkspace/hold_trigger_test.go,75,reviewed-selector,TestC2HQ006_EvaluateHoldTriggersRevisionIntegrityAndSyncGoal,False,"PHP3-004,C2HQ-006"
-MAP-1b87e15be9e2,L2,go:internal,internal/hqworkspace/pbt_test.go,406,reviewed-selector,TestPBT015_HQWorkspaceCompactionCacheAndTombstoneStateMachine,False,PBT-015
+MAP-1b87e15be9e2,L2,go:internal,internal/hqworkspace/pbt_test.go,413,reviewed-selector,TestPBT015_HQWorkspaceCompactionCacheAndTombstoneStateMachine,False,"PBT-015,SCANIDLE-001"
 MAP-a750a05c257c,L2,go:internal,internal/hqworkspace/perf_guard_test.go,12,reviewed-selector,TestPerfGuardReadCacheZeroDecodeOnUnchangedFile,False,"WSP-001,WSP-002,WSP-003,WST-001"
 MAP-486644df8fb3,L2,go:internal,internal/hqworkspace/perf_guard_test.go,61,reviewed-selector,TestPerfGuardScanGoalsZeroRewriteWhenIdle,False,"WSP-001,WSP-002,WSP-003,WST-001"
 MAP-1a059ed32051,L2,go:internal,internal/hqworkspace/perf_guard_test.go,115,reviewed-selector,TestPerfGuardCompactionBoundsSnapshotAndPreservesArchives,False,"WSP-001,WSP-002,WSP-003,WST-001"

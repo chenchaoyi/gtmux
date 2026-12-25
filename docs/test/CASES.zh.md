@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4644 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4648 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3189 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
@@ -745,6 +745,9 @@
 | HSW-001 | The v1.0.193 tail proves the short capture and loses proof after growth. A single contiguous prefix after the verified metadata proves exact original times. The original receipt key gains one independent delivery audit and no extra input attempts, Paste or Enter. |
 | HSW-002 | Ineligible or ambiguous evidence cannot add a delivery audit. Active unverified and unknown input remain protected, expired evidence stays archived as its original receipt, and neither observation nor later drain resubmits it. The regular tail remains available for existing positive probes. |
 | HPC-006 | No early repeat. At the next eligible tick, the exact evidence remains pending and its second wake is enqueued without waiting for another full interval. |
+| CIRX-001 | Only fresh confirmed capacity failures issue one retry request. |
+| CIRX-002 | Platform-local selections retain consumers and unknown or cross-cutting changes broaden. |
+| CIRX-003 | Only unsigned builds may change host. Cache hits still run verification. No untrusted checkout or signing in recovery. |
 | LWP-001 | Guest receives 403; invalid/SSRF/self-port targets receive 400; closed loopback port receives 502 with code=unreachable; live backend returns 200 with session id, target, normalized path, single-use entry_url, and expires_at. |
 | LWP-002 | First entry sets HttpOnly gtmux_preview cookie and returns 302 to initial path; second entry returns 410; upstream receives rewritten Host/Origin and app cookie without gtmux_preview; loopback Location redirects become relative; WebSocket frames round-trip; Bearer API calls still reach gtmux mux; deleted/revoked session returns 410 and clears cookie without serving Web UI. |
 | LWP-003 | Valid explicit-port loopback HTTP URLs parse into normalized target objects and split cleanly out of surrounding English/Chinese prose; all non-loopback or malformed candidates return null / stay plain text. |
@@ -1362,6 +1365,8 @@
 | REV-004 | CLI marks manual flags, filters unread rows, clears individual and all flags, renders unread markers in agentsTable, and auto-clears only auto flags on focus/send while preserving manual flags. |
 | REV-005 | Needs review renders between Waiting and Working only when non-empty, lifts flagged idle panes sorted by review_at desc with zero duplicates in Idle, keeps waiting/working in place with badges, distinguishes auto dot vs manual bookmark, fires auto_clear on opening auto panes, and hides all review UI for Web guests. |
 | REV-006 | Needs review appears between Waiting and Working only when non-empty in owner mode with zero duplicates in Idle; Clear all posts clear_all; RowSheet and DetailScreen toggle mark/clear; DetailScreen fires auto_clear only for auto unread panes; legacy 404/405 returns false cleanly without throwing; guest hides all review UI. |
+| SCANIDLE-001 | The idle scan writes no workspace snapshot. The cursor can advance. |
+| CARRIERISO-001 | No carrier path leaves the temporary home. |
 | WHS-008 | Normal height retains the direct controls and hides the compact entry. Visible controls keep their bounds and target sizes. Switching to radar retires the old modal, and no input is sent. |
 | SBP-001 | Structured payload extracts decisions with suggestion flags, live-correlated panes sorted by priority, untracked/gone drift counts, stable handoff IDs, standing cards, freshness/oversize metrics; HTTP GET sets Cache-Control: no-store and preserves exists/updated_at/text; POST returns 405. |
 | SBP-002 | KPI strip displays fleet/decision/health metrics; decisions lift above fleet with working composer prefill callbacks; live pane cards trigger onFocusPane; Shell/Reaped drawer starts collapsed; search filters panes and handoffs; Raw toggle renders full Markdown including _underscore_ italics; fold toggles use SVG icons >= 14px. |

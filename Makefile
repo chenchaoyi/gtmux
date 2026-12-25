@@ -1,6 +1,9 @@
 # Developer shortcuts. `make check` runs the core gate; CI adds scoped platform gates.
 .PHONY: build app app-release install test test-pbt test-pbt-deep cover fmt vet lint check clean docs-fix publisher-test ci-test test-design design-check
 
+# Tests redirect HOME. Inherited agent overrides would still reach real profiles.
+GO_TEST_ENV := env -u CODEX_HOME -u KIMI_CODE_HOME -u DSH_HOME -u AGY_CONFIG_DIR
+
 BIN      ?= gtmux
 PKG       = ./cmd/gtmux
 VERSION  ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
@@ -21,27 +24,27 @@ install: ## Install gtmux into $GOBIN / $GOPATH/bin
 	go install -ldflags "$(LDFLAGS)" $(PKG)
 
 test: ## Run tests with the race detector
-	go test -race ./...
+	$(GO_TEST_ENV) go test -race ./...
 
 test-pbt: ## Run Go, Mobile, and Worker Property-Based Testing suites (standard PR budget)
-	go test -race ./internal/advice ./internal/ansi ./internal/app ./internal/codexrpc ./internal/connect ./internal/diag ./internal/dispatch ./internal/events ./internal/hq ./internal/hqnudge ./internal/hqsurface ./internal/hqwake ./internal/hqworkspace ./internal/insights ./internal/knowledge ./internal/mine ./internal/prompt ./internal/resource ./internal/routing ./internal/server ./internal/state ./internal/transcript ./internal/usage -run 'TestPBT|Fuzz'
+	$(GO_TEST_ENV) go test -race ./internal/advice ./internal/ansi ./internal/app ./internal/codexrpc ./internal/connect ./internal/diag ./internal/dispatch ./internal/events ./internal/hq ./internal/hqnudge ./internal/hqsurface ./internal/hqwake ./internal/hqworkspace ./internal/insights ./internal/knowledge ./internal/mine ./internal/prompt ./internal/resource ./internal/routing ./internal/server ./internal/state ./internal/transcript ./internal/usage -run 'TestPBT|Fuzz'
 	cd mobileapp && npx jest --ci src/diag/pbt.test.ts src/screens/pendingChatEcho.pbt.test.ts src/ui/ansi.pbt.test.ts src/ui/markdown_security.pbt.test.ts src/ui/term.pbt.test.ts src/trace/mergeHistory.pbt.test.ts
 	cd relay-worker && node --experimental-strip-types --test test/pbt.spec.ts
 	cd tunnel-worker && npm run test:runtime -- test/pbt.spec.ts
 	cd download-worker && npm test
 
 test-pbt-deep: ## Run PBT suites with extended check and fuzz budgets
-	go test -race ./internal/advice ./internal/ansi ./internal/app ./internal/codexrpc ./internal/connect ./internal/diag ./internal/dispatch ./internal/events ./internal/hq ./internal/hqnudge ./internal/hqsurface ./internal/hqwake ./internal/hqworkspace ./internal/insights ./internal/knowledge ./internal/mine ./internal/prompt ./internal/resource ./internal/routing ./internal/server ./internal/state ./internal/transcript ./internal/usage -run 'TestPBT' -rapid.checks=2000
-	go test ./internal/prompt -run '^$$' -fuzz=FuzzParseOptions -fuzztime=15s
-	go test ./internal/prompt -run '^$$' -fuzz=FuzzIsStartupGate -fuzztime=15s
-	go test ./internal/ansi -run '^$$' -fuzz=FuzzStripDroppingFaint -fuzztime=15s
+	$(GO_TEST_ENV) go test -race ./internal/advice ./internal/ansi ./internal/app ./internal/codexrpc ./internal/connect ./internal/diag ./internal/dispatch ./internal/events ./internal/hq ./internal/hqnudge ./internal/hqsurface ./internal/hqwake ./internal/hqworkspace ./internal/insights ./internal/knowledge ./internal/mine ./internal/prompt ./internal/resource ./internal/routing ./internal/server ./internal/state ./internal/transcript ./internal/usage -run 'TestPBT' -rapid.checks=2000
+	$(GO_TEST_ENV) go test ./internal/prompt -run '^$$' -fuzz=FuzzParseOptions -fuzztime=15s
+	$(GO_TEST_ENV) go test ./internal/prompt -run '^$$' -fuzz=FuzzIsStartupGate -fuzztime=15s
+	$(GO_TEST_ENV) go test ./internal/ansi -run '^$$' -fuzz=FuzzStripDroppingFaint -fuzztime=15s
 	cd mobileapp && FAST_CHECK_NUM_RUNS=500 npx jest --ci src/diag/pbt.test.ts src/screens/pendingChatEcho.pbt.test.ts src/ui/ansi.pbt.test.ts src/ui/markdown_security.pbt.test.ts src/ui/term.pbt.test.ts src/trace/mergeHistory.pbt.test.ts
 	cd relay-worker && node --experimental-strip-types --test test/pbt.spec.ts
 	cd tunnel-worker && npm run test:runtime -- test/pbt.spec.ts
 	cd download-worker && npm test
 
 cover: ## Run tests and print a coverage summary
-	go test -race -coverprofile=coverage.out ./...
+	$(GO_TEST_ENV) go test -race -coverprofile=coverage.out ./...
 	go tool cover -func=coverage.out | tail -1
 
 fmt: ## Check formatting (fails if anything needs gofmt)
@@ -65,7 +68,7 @@ vulncheck: ## Reachable known vulnerabilities with a fix available (needs networ
 	./scripts/vulncheck.sh
 
 docs-fix: ## Rewrite the docs' rendered examples from the code (CI only reports)
-	go test ./internal/docs -run TestDocExamples -update
+	$(GO_TEST_ENV) go test ./internal/docs -run TestDocExamples -update
 
 publisher-test: ## Test the maintainer publisher adapter with synthetic credentials
 	python3 -m unittest discover -s mobileapp/scripts -p '*_test.py'
