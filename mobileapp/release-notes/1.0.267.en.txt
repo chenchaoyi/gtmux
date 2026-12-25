@@ -1,0 +1,3 @@
+- Chat and HQ restore the header when the iPad keyboard floats away from the bottom edge. Repeated keyboard updates no longer restart the header animation.
+- Installation links are checked against the package before replacing a previous link.
+- Usage comparisons now sort small percentages accurately and leave zero values empty.

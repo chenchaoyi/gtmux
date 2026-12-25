@@ -3265,10 +3265,10 @@ MAP-792eb96bb888,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentatio
 MAP-34e2feb9e586,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,171,reviewed-selector,testHMQ004OrphanLocalizationAndCommandExtraction,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
 MAP-ab152af4aa47,L1,macapp:swift,macapp/Tests/GtmuxBarTests/HQMachinePresentationTests.swift,207,reviewed-selector,testMDX003SubprocessDrilldownAndTrendSparklines,False,"HMQ-001,HMQ-002,HMQ-003,HMQ-004,MDX-003"
 MAP-f4f30cc95607,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQOnHoldGroupingTests.swift,10,reviewed-selector,testHCS003_HeldOpenMattersRouteToCollapsedOnHoldGroupWithDistinctLabels,False,HCS-003
-LEG-aa6ce457a2ff,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,67,XCTest,testQuestionSummaryKeepsDistinctContentWithSharedFixtures,False,legacy-not-retrospectively-reviewed
-LEG-9e0d5a7bc26c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,77,XCTest,testExplicitProjectionAndIdentityDoNotInferTaskCompletionOrPaneOwnership,False,legacy-not-retrospectively-reviewed
-LEG-f3daf6b0f9aa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,99,XCTest,testNativeBriefRendersBoundedRowsAndOpensSourceWithoutSending,False,legacy-not-retrospectively-reviewed
-LEG-c8119394a687,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,159,XCTest,testClientRequestsTheBoundedCoreProjection,False,legacy-not-retrospectively-reviewed
+LEG-aa6ce457a2ff,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,68,XCTest,testQuestionSummaryKeepsDistinctContentWithSharedFixtures,False,legacy-not-retrospectively-reviewed
+LEG-9e0d5a7bc26c,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,79,XCTest,testExplicitProjectionAndIdentityDoNotInferTaskCompletionOrPaneOwnership,False,legacy-not-retrospectively-reviewed
+LEG-f3daf6b0f9aa,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,101,XCTest,testNativeBriefRendersBoundedRowsAndOpensSourceWithoutSending,False,legacy-not-retrospectively-reviewed
+LEG-c8119394a687,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQOverviewTests.swift,161,XCTest,testClientRequestsTheBoundedCoreProjection,False,legacy-not-retrospectively-reviewed
 LEG-7d05af01dde2,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQParticipantManagementTests.swift,87,XCTest,testNativeAddAndRangeEditsDispatchOnlyScopedMetadata,False,legacy-not-retrospectively-reviewed
 LEG-c104438d70f5,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQParticipantManagementTests.swift,120,XCTest,testHistoryForcesBoundedReferenceAndFailureKeepsDraft,False,legacy-not-retrospectively-reviewed
 LEG-05d1be3257b0,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQParticipantManagementTests.swift,144,XCTest,testNarrowBilingualAndDarkLayouts,False,legacy-not-retrospectively-reviewed
@@ -3303,7 +3303,7 @@ MAP-d6efda6030d2,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageCo
 LEG-16e1e2fef9a6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,17,XCTest,testMixedFreshnessKeepsCurrentCapacitySeparateWithoutLosingHistory,False,legacy-not-retrospectively-reviewed
 LEG-bbee510e54de,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,34,XCTest,testEpochOnlyResetRemainsReadableWithoutParsingProviderText,False,legacy-not-retrospectively-reviewed
 LEG-bd1e3626611f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,43,XCTest,testHistoricalDetailsAreAvailableWithoutDominatingTheDefaultView,False,legacy-not-retrospectively-reviewed
-LEG-910c3e95e5d6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,79,XCTest,testCLIUsesLiteralStdinAndImmutableIdentity,False,legacy-not-retrospectively-reviewed
+LEG-910c3e95e5d6,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,80,XCTest,testCLIUsesLiteralStdinAndImmutableIdentity,False,legacy-not-retrospectively-reviewed
 LEG-166097fb7988,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,101,XCTest,testOldCoreAndUnknownSchemaAreExplicitErrors,False,legacy-not-retrospectively-reviewed
 LEG-23b8a21f24ed,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,110,XCTest,testEmptyWorkspacePreparesReviewWithoutSendingAndShowsRegisteredWork,False,legacy-not-retrospectively-reviewed
 LEG-8dec11eadd44,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,137,XCTest,testReviewRequestCannotReplaceGlobalOrScopedDrafts,False,legacy-not-retrospectively-reviewed
@@ -3338,8 +3338,8 @@ LEG-5b0dd115039f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspace
 LEG-9478db2c2659,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1133,XCTest,testToolbarGeometrySurvivesSidebarAndRefreshChanges,False,legacy-not-retrospectively-reviewed
 LEG-f5da34290e14,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1220,XCTest,testSidebarChildrenAreIndentedAndStillSelectAndCollapse,False,legacy-not-retrospectively-reviewed
 LEG-0d184e37cc21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1253,XCTest,testHumanChoiceUsesTheNativeButtonAndPreservesUserDraftsWithoutSending,False,legacy-not-retrospectively-reviewed
-MAP-768dc3043a1a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,951,reviewed-selector,testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader,False,"SBP-004,HPX-001,SUH-003"
-MAP-3526a8bcfd4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1021,reviewed-selector,testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner,False,"SBP-004,HPX-001,SUH-003"
+MAP-768dc3043a1a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,951,reviewed-selector,testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader,False,"SBP-004,HPX-001,SUH-003,KDH-005"
+MAP-3526a8bcfd4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1021,reviewed-selector,testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner,False,"SBP-004,HPX-001,SUH-003,KDH-005"
 LEG-3fc6f99f64d1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,28,XCTest,testLongMultilineLeadStaysInsideACompactSidebarRow,False,legacy-not-retrospectively-reviewed
 LEG-074206f10cd3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,38,XCTest,testFullLeadGrowsTheDetailDocumentRatherThanClippingIt,False,legacy-not-retrospectively-reviewed
 LEG-d8ad9d6693f9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,48,XCTest,testTheLastLineIsActuallyDrawnInTheDetail,False,legacy-not-retrospectively-reviewed
@@ -3861,7 +3861,10 @@ ND-001,L1,iOS Swift,mobileapp/ios/tests/DocumentHTMLChecks.swift,2,native-proced
 MAP-3a202730b407,L1,iOS Swift,mobileapp/ios/tests/DocumentHTMLChecks.swift,2,reviewed-selector,@main struct DocumentHTMLChecks,False,ND-001
 ND-002,L1,iOS Swift,mobileapp/ios/tests/DocumentMarkdownChecks.swift,3,native-procedural-oracle,DocumentMarkdown production Foundation checks,False,ND-002
 MAP-21d8f7a46a84,L1,iOS Swift,mobileapp/ios/tests/DocumentMarkdownChecks.swift,3,reviewed-selector,@main struct DocumentMarkdownChecks,False,ND-002
-MAP-e330244fc4b6,L1,reviewed implementation,mobileapp/scripts/deliver_mobile_package_test.py,234,reviewed-selector,test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match,False,"MDH-001,C2MWK-008"
+MAP-e330244fc4b6,L1,reviewed implementation,mobileapp/scripts/deliver_mobile_package_test.py,290,reviewed-selector,test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match,False,"MDH-001,C2MWK-008,KDH-001,KDH-002"
+MAP-2f04da794f58,L1,reviewed implementation,mobileapp/scripts/deliver_mobile_package_test.py,56,reviewed-selector,test_KDH_001_nested_evidence_precedes_install,False,"MDH-001,C2MWK-008,KDH-001,KDH-002"
+MAP-c180df75169e,L1,reviewed implementation,mobileapp/scripts/deliver_mobile_package_test.py,69,reviewed-selector,test_KDH_002_publish_retry_preserves_receipt,False,"MDH-001,C2MWK-008,KDH-001,KDH-002"
+MAP-af1a2fdd6586,L1,reviewed implementation,mobileapp/scripts/deliver_mobile_package_test.py,92,reviewed-selector,test_KDH_002_bad_replacement_keeps_publication,False,"MDH-001,C2MWK-008,KDH-001,KDH-002"
 MAP-2e589e8069df,L1,RN / mobile harness,mobileapp/scripts/hosted_delivery_test.py,131,reviewed-selector,test_ARP_003_hosted_ios_delivery_caches_read_only_downloads_not_derived_data,False,ARP-003
 LEG-917bba954652,L1,RN / mobile harness,mobileapp/src/api/backgroundTasks.test.ts,13,it,"counts waiting as running, not as finished",False,legacy-not-retrospectively-reviewed
 LEG-c7d9f4d079ae,L1,RN / mobile harness,mobileapp/src/api/backgroundTasks.test.ts,20,it,tallies the three buckets,False,legacy-not-retrospectively-reviewed
@@ -4319,8 +4322,8 @@ MAP-005a85b50cbd,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase3.t
 MAP-bfc94e70c6af,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.topicVisuals.test.tsx,30,reviewed-selector,"KBTV-003 Mobile/iPad KnowledgeSheet shows topic icons, per-row topic pills in mixed views, hides pills in single-topic views, renames Standing rules, and renders explanation banner",False,KBTV-003
 MAP-885a4dc607a2,L1,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.ux.test.tsx,30,reviewed-selector,KBU-002 Mobile KnowledgeSheet separates language badge from title,False,"KBU-002,KBU-003"
 MAP-23f3e495e9cb,L1,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.ux.test.tsx,149,reviewed-selector,KBU-003 Mobile KnowledgeSheet expands pending candidates to ask HQ,False,"KBU-002,KBU-003"
-MAP-8ba6e369b276,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,23,reviewed-selector,MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type,False,"MOB-AUD-001,MOB-AUD-002"
-MAP-d988dabc293f,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,60,reviewed-selector,MOB-AUD-002 UsageSheet empty weekBars,False,"MOB-AUD-001,MOB-AUD-002"
+MAP-8ba6e369b276,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,23,reviewed-selector,MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type,False,"MOB-AUD-001,MOB-AUD-002,KDH-004"
+MAP-d988dabc293f,L1,mobile:jest,mobileapp/src/screens/MobileAudit.test.tsx,60,reviewed-selector,MOB-AUD-002 UsageSheet empty weekBars,False,"MOB-AUD-001,MOB-AUD-002,KDH-004"
 MAP-d412b3027d93,L1,mobile:jest,mobileapp/src/screens/PaneBrowserScreen.search.test.tsx,24,reviewed-selector,WMU-004 PaneBrowserView reveals matching panes inside collapsed sessions while searching and restores fold on clear,False,WMU-004
 MAP-d6b726cd8ab6,L1,mobile:jest,mobileapp/src/screens/SendReconcile.test.tsx,73,reviewed-selector,USU-002 paneEchoConfirmed distinguishes submitted prompts from unsubmitted drafts,False,USU-002
 MAP-d9cc117f6ea0,L1,mobile:jest,mobileapp/src/screens/SendReconcile.test.tsx,90,reviewed-selector,USU-002 %s silently confirms when sendStatus reports confirmed after in_flight,False,USU-002

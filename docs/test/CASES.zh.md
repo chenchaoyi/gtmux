@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4640 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3181 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4643 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3183 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -85,6 +85,9 @@
 | AGY-UX-004 | Root PreInvocation/PostToolUse pass canonical UserPromptSubmit/Resumed lifecycle events to profile/launch observation; subagent hook emits '{}' on stdout and leaves parent resume/state/profile untouched. |
 | AGY-UX-005 | Hook modelName 'auto' does not clobber 'gemini-4-carbon-medium'; concrete hook modelName is recorded; distinct AGY_HOME directories do not share profile snapshots. |
 | AGY-UX-006 | Standalone <SYSTEM_MESSAGE> opens no turn; user prompt strips trailing system blocks; search_web sets Operation='web', Action='web_search', and query Detail. |
+| KDH-001 | Fail with a delivery error without attempting installation or an upload. Legacy flat evidence remains covered. |
+| KDH-002 | Pass the original receipt path, check new package evidence and leave the original publication intact after failure. |
+| KDH-003 | Fold only while docked. Repeated visibility does not trigger extra animations. Existing scroll and reduced-motion checks remain in force. |
 | ACP-001 | Fresh enabled Deny elements only; ignored first click can use one further explicit click in the same camera dialog, maximum two; no click starts after 10s; no unrelated permission acted upon; original command error preserved; no permission grant or settings mutation. |
 | ACP-002 | New case survives a single lost OS denial touch; old frozen callback fails. Missing alert, grant=true, wrong/stuck system dialog still fail. Original App alert 30s remains; read-only QA CAMERA granted=false is required. Other 30 journeys and case orchestration unchanged. |
 | ACP-003 | Both sizes retain complete suite and existing expectations; no denied permission granted, hidden blocked results or inflated timing budget. Failed driver evidence remains separate from product assertions. |
@@ -513,6 +516,7 @@
 | HPC-004 | The draft stays intact. Revalidation drops the settled urgent wake and still delivers the standing wake. Neither path spends the other's scheduling interval. |
 | HPC-005 | Claim-only issues no work and leaves debt. Current owner and generation control the assessment. The authorized live worker receives and performs the exact action once and an independently produced exact progress receipt covers the step. A wrong target and external wait yield zero input. Unknown submission keeps its intent reserved without duplicate work. |
 | HCR-001 | The preview remains a successful parseable read. Stderr explains why the watermark did not advance and gives the exact safe retry command. Retrying reads the skipped records and advances through the retained tail. |
+| KDH-005 | Existing exact argv, stdin, fallback count and stale selection assertions pass without concurrent capture warnings. |
 | HGD-001 | One material goal debt remains, no dispatch, no duplicate debt; stale generation cannot commit. |
 | HGD-002 | Only one send per action ID; queued is not work started; exact receipt covers the step; stale SID, ambiguous interval, native/background coverage and unavailable evidence never cause duplicate delivery. |
 | HGD-003 | User pause/refusal never expire; external due time requests verification; only a real unanswered question is human debt; verified answer withdraws question and leaves next-step duty. |
@@ -1462,6 +1466,7 @@
 | USG-POL-002 | Timeout reports >15s timeout with cached-data hint when loaded (and omits cached-data hint before first load); output-limit, launch-failure, stderr exit, and decode errors each emit distinct actionable EN/ZH copy; cached usage remains intact and retry clears the failure. |
 | USG-POL-003 | AgentIcons resolves canonical aliases (agy/Antigravity, codex, claude/Claude Code, dsh/DeepSeek Harness, kimi/Kimi Code, gemini, cursor, opencode) and returns nil for unknown agents; hqWindowPace preserves elapsedPct while omitting elapsed-window filler text; streamlined macOS Usage and failure banner render cleanly in EN/ZH and Light/Dark. |
 | USG-POL-004 | No redundant highest-quota lead card (machine warning banner still surfaces when active); no decorative provider/chooser/comparison subtitles, grey type pills (Quota/Multi-window/Balance/Context), chooser capability tags, duplicate remaining percentages, or elapsed-window pace filler; AbortError maps to timeout failure while preserving cached usage. |
+| KDH-004 | The positive row precedes the zero row regardless of name, the zero row has no fill and the small value is not inflated. |
 | UR-001 | The 34-second HTTP-200-equivalent report is shown; the stalled read is classified as timeout, the next valid report is shown, and the late old report cannot overwrite it. |
 | UR-002 | Valid empty reports remain data, 404 is unsupported, other failures throw typed causes; no failure becomes zero usage or a fabricated report. |
 | UR-003 | Loading and empty are distinct; retry is available only where it can help; prior usage remains visibly labelled; technical details begin folded; actions and alerts have accessible roles/labels. |

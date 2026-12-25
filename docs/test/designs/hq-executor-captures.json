@@ -1,0 +1,27 @@
+{
+  "id": "hq-executor-captures",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Keep argument and ordering assertions intact under Sendable enforcement.",
+    "notes": "Exercise the existing CLI fixtures under the stricter executor contract. Use synchronized snapshots and avoid blocking the main actor while awaiting history."
+  },
+  "cases": [
+    {
+      "id": "KDH-005",
+      "layer": "L2",
+      "description": "HQ test clients safely record arguments across execution contexts.",
+      "setup": "Synthetic HQ clients recording literal arguments and body data through locked state.",
+      "action": "Request overview, choices, proposal and calibration actions, then exercise workspace history switching.",
+      "expected": "Existing exact argv, stdin, fallback count and stale selection assertions pass without concurrent capture warnings.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQChoiceResponseTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQOverviewTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQProposalsTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift"
+      ]
+    }
+  ],
+  "seal": "b7d8b81cb41e6ad3ca7834b581629c24449ef522579a1f32deb12739529a6194"
+}

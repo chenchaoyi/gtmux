@@ -4623,15 +4623,6 @@
     }
     return out.join('\n');
   }
-  function countWebConversationalTurns(id, explicitTurns) {
-    var tile = WB.tiles.find(function (t) { return t.id === id; });
-    var turnsForPane = Array.isArray(explicitTurns) ? explicitTurns : (isFocusPaneActive(id) ? lastTurns : (tile && tile.lastTurns) || []);
-    var count = 0;
-    for (var i = 0; i < turnsForPane.length; i++) {
-      if (turnsForPane[i] && turnsForPane[i].kind !== 'command') count++;
-    }
-    return count;
-  }
   function webTailConversationalTurnKey(turns) {
     if (!Array.isArray(turns)) return '';
     for (var i = turns.length - 1; i >= 0; i--) {

@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 import XCTest
 
@@ -202,9 +203,10 @@ final class HQProposalsTests: XCTestCase {
     }
 
     func testClientActOnProposalCLIArgs() async throws {
-        var captured: [[String]] = []
+        let capturedLock = OSAllocatedUnfairLock(initialState: [[String]]())
+        var captured: [[String]] { capturedLock.withLock { $0 } }
         let client = HQWorkspaceClient(execute: { args, _ in
-            captured.append(args)
+            capturedLock.withLock { $0.append(args) }
             return (0, #"{"proposal":{"id":"prop-1","status":"approved"}}"#, "")
         })
 
@@ -485,9 +487,10 @@ final class HQProposalsTests: XCTestCase {
         XCTAssertEqual(wrapped.id, "adv-om-1")
         XCTAssertEqual(wrapped.snapshot, snapSnake)
 
-        var capturedArgs: [[String]] = []
+        let capturedArgsLock = OSAllocatedUnfairLock(initialState: [[String]]())
+        var capturedArgs: [[String]] { capturedArgsLock.withLock { $0 } }
         let client = HQWorkspaceClient(execute: { args, _ in
-            capturedArgs.append(args)
+            capturedArgsLock.withLock { $0.append(args) }
             if args.contains("omission") {
                 return (0, omissionWrapperJSON, "")
             }

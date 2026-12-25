@@ -7424,7 +7424,8 @@
     "cases": [
       "MC-HQ-CHOICE",
       "MC-HQ-READ",
-      "HPX-001"
+      "HPX-001",
+      "KDH-005"
     ],
     "selectors": [
       "testChoicePreparesFocusWithoutSendingAndPreservesEditedDraft",
@@ -7606,7 +7607,8 @@
       "PHP5-004",
       "UDC-006",
       "SUH-004",
-      "R2H-001"
+      "R2H-001",
+      "KDH-005"
     ],
     "selectors": [
       "testProposalDecodingWithAndWithoutProposalsField",
@@ -7660,13 +7662,16 @@
     "cases": [
       "SBP-004",
       "HPX-001",
-      "SUH-003"
+      "SUH-003",
+      "KDH-005"
     ],
     "selectors": [
       "testAllResourceEntrancesReuseWindowAndPreserveAllDraftScopes",
       "testResourceDestinationsFitCompactAndWideWorkspaceInBothAppearances",
       "testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader",
-      "testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner"
+      "testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner",
+      "testCLIUsesLiteralStdinAndImmutableIdentity",
+      "testSwitchingDuringEarlierReadImmediatelyLoadsTheNewMatter"
     ]
   },
   "macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift": {
@@ -8627,7 +8632,9 @@
   "mobileapp/scripts/deliver_mobile_package_test.py": {
     "cases": [
       "MDH-001",
-      "C2MWK-008"
+      "C2MWK-008",
+      "KDH-001",
+      "KDH-002"
     ],
     "selectors": [
       "test_MDH_001_ios_wireless_install_succeeds_on_paired_device_and_prunes",
@@ -8635,7 +8642,10 @@
       "test_MDH_001_android_ignores_emulators_and_uploads_remote_link_when_no_phone_attached",
       "test_MDH_001_android_installs_directly_on_physical_serial_and_rejects_emulator_target",
       "test_MDH_001_expired_publication_relinks_existing_build_and_rejects_wide_dir_or_bad_sha",
-      "test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match"
+      "test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match",
+      "test_KDH_001_nested_evidence_precedes_install",
+      "test_KDH_002_publish_retry_preserves_receipt",
+      "test_KDH_002_bad_replacement_keeps_publication"
     ]
   },
   "mobileapp/scripts/delivery_source_test.py": {
@@ -9614,11 +9624,13 @@
   "mobileapp/src/screens/MobileAudit.test.tsx": {
     "cases": [
       "MOB-AUD-001",
-      "MOB-AUD-002"
+      "MOB-AUD-002",
+      "KDH-004"
     ],
     "selectors": [
       "MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type",
-      "MOB-AUD-002 UsageSheet empty weekBars"
+      "MOB-AUD-002 UsageSheet empty weekBars",
+      "KDH-004 capacity sorts and displays small values without inventing usage"
     ]
   },
   "mobileapp/src/screens/OnboardingFlow.test.tsx": {
@@ -12126,6 +12138,22 @@
     ],
     "selectors": [
       "TestStorageRelay"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQOverviewTests.swift": {
+    "cases": [
+      "KDH-005"
+    ],
+    "selectors": [
+      "testClientRequestsTheBoundedCoreProjection"
+    ]
+  },
+  "mobileapp/src/ui/useKeyboardChrome.test.tsx": {
+    "cases": [
+      "KDH-003"
+    ],
+    "selectors": [
+      "KDH-003 floating keyboards restore chrome without repeating visibility animations"
     ]
   }
 }

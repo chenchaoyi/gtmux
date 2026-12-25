@@ -1,2 +1,3 @@
-- Chat and HQ follow keyboard height changes when switching input methods on iPhone and iPad.
-- Tables keep headings aligned with their columns. Session and usage errors offer clearer next steps.
+- Chat and HQ restore the header when the iPad keyboard floats away from the bottom edge. Repeated keyboard updates no longer restart the header animation.
+- Installation links are checked against the package before replacing a previous link.
+- Usage comparisons now sort small percentages accurately and leave zero values empty.

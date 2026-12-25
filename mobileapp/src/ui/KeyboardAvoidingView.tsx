@@ -9,21 +9,7 @@ import {
   type ViewProps,
 } from 'react-native';
 
-type Frame = KeyboardEvent['endCoordinates'];
-
-// A floating keyboard must not lift the entire reader. Sheet bounds and the
-// keyboard are both measured in window coordinates, not relative to a parent.
-export function keyboardOverlap(frame: Frame | undefined, bottom: number) {
-  if (
-    !frame ||
-    frame.height <= 0 ||
-    frame.screenY <= 0 ||
-    frame.screenY + frame.height < Dimensions.get('window').height - 1
-  ) {
-    return 0;
-  }
-  return Math.max(0, Math.min(frame.height, bottom - frame.screenY));
-}
+import {keyboardOverlap, type Frame} from './keyboardFrame';
 
 export const KeyboardDocked = React.createContext<boolean | undefined>(
   undefined,

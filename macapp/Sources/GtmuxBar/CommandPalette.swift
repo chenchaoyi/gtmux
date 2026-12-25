@@ -1919,7 +1919,6 @@ struct CommandPaletteView: View {
     // MARK: - Left panorama list
 
     private var resultsList: some View {
-        let all = model.entries
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {

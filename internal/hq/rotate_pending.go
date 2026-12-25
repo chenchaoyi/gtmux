@@ -192,12 +192,6 @@ func writeRotationFile(r rotationRequest, create bool) error {
 	return os.Rename(f.Name(), path)
 }
 
-// RequestHQRotation queues a single session-bound request. A second request for
-// that session is the same pending request; it never types a second /new.
-func RequestHQRotation() (rotationRequest, bool, string) {
-	return RequestHQRotationWithOptions(RotationOptions{})
-}
-
 // RequestHQRotationWithOptions queues either a fast context-only rotation
 // (/new or /clear) or a safe process-level gear-shift relaunch rotation when
 // gear flags are passed, --reset-default is set, or a previous --temporary

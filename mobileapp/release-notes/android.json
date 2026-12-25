@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.267",
+    "en": [
+      "Usage comparisons now sort small percentages accurately and leave zero values empty.",
+      "Android delivery checks the signed APK against its verification record before installation. Interrupted uploads reuse the original receipt."
+    ],
+    "zh": [
+      "用量对比按实际百分比排序，零用量不再显示色条。",
+      "安装前核对已签名 APK 的大小与摘要，上传中断后复用原回执继续交付。"
+    ]
+  },
+  {
     "version": "1.0.266",
     "en": [
       "Chat tables keep headings aligned with long values.",

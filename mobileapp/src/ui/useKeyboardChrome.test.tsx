@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AccessibilityInfo,
   Animated,
+  Dimensions,
   Keyboard,
   type KeyboardEvent,
 } from 'react-native';
@@ -87,4 +88,27 @@ test('Reduce Motion folds and restores without animation', async () => {
   );
   act(() => listeners.get('keyboardWillHide')!(event));
   expect(amount()).toBe(0);
+});
+
+test('KDH-003 floating keyboards restore chrome without repeating visibility animations', async () => {
+  await mount(new Animated.Value(0));
+  const height = Dimensions.get('window').height;
+  const dock = (h: number) =>
+    ({...event, endCoordinates: {height: h, screenY: height - h}} as KeyboardEvent);
+  const change = (e: KeyboardEvent) =>
+    act(() => listeners.get('keyboardWillChangeFrame')!(e));
+  act(() => listeners.get('keyboardWillShow')!(dock(300)));
+  change(dock(240));
+  change(dock(240));
+  expect(Animated.timing).toHaveBeenCalledTimes(1);
+  change({...event, endCoordinates: {height: 120, screenY: 20}} as KeyboardEvent);
+  expect(result.keyboardVisible).toBe(false);
+  expect(amount()).toBe(0);
+  change(dock(240));
+  expect(result.keyboardVisible).toBe(true);
+  act(() => listeners.get('keyboardWillHide')!(event));
+  expect(amount()).toBe(0);
+  change({...event, endCoordinates: {height: 240, screenY: height}} as KeyboardEvent);
+  expect(result.keyboardVisible).toBe(false);
+  expect(Animated.timing).toHaveBeenCalledTimes(4);
 });

@@ -1,0 +1,24 @@
+{
+  "id": "usage-proportions",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Verify actual comparison identity and zero usage behavior.",
+    "notes": "The existing mobile audit supplies the wrong row key. Use a typed row and test actual ordering and bar fill. React rendering does not verify Swift pixels."
+  },
+  "cases": [
+    {
+      "id": "KDH-004",
+      "layer": "L2",
+      "description": "Phone and tablet comparison uses stable identity and honest capacity values.",
+      "setup": "Typed synthetic comparison with zero quota usage and small nonzero context values. Correct the existing audit fixture.",
+      "action": "Switch to capacity, inspect agent order and bar widths.",
+      "expected": "The positive row precedes the zero row regardless of name, the zero row has no fill and the small value is not inflated.",
+      "planned_files": [
+        "mobileapp/src/screens/MobileAudit.test.tsx"
+      ]
+    }
+  ],
+  "seal": "2d122c4df0d105cafc8595e0b5f1ec88a8fc3d346a83e7ff5c812921be60090d"
+}

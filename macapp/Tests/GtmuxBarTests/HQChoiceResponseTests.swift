@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 import XCTest
 
@@ -82,9 +83,10 @@ import XCTest
         XCTAssertTrue(fake.actions.isEmpty)
     }
     func testStoredClientUsesReadOnlyFlagAndOnlyLegacyUsageFallsBack() throws {
-        var calls: [[String]] = []
+        let callsLock = OSAllocatedUnfairLock(initialState: [[String]]())
+        var calls: [[String]] { callsLock.withLock { $0 } }
         let client = HQWorkspaceClient(execute: { args, _ in
-            calls.append(args)
+            callsLock.withLock { $0.append(args) }
             return (
                 0,
                 #"{"schema":1,"revision":1,"matters":[],"conversations":[],"sources_included":false}"#,
@@ -94,9 +96,9 @@ import XCTest
         XCTAssertEqual(try client.summary().sourcesIncluded, false)
         XCTAssertEqual(calls.count, 1)
         XCTAssertTrue(calls[0].contains("--stored"))
-        calls = []
+        callsLock.withLock { $0.removeAll() }
         let legacy = HQWorkspaceClient(execute: { args, _ in
-            calls.append(args)
+            callsLock.withLock { $0.append(args) }
             return args.contains("--stored")
                 ? (2, "", "")
                 : (0, #"{"schema":1,"revision":1,"matters":[],"conversations":[]}"#, "")
@@ -104,16 +106,16 @@ import XCTest
         _ = try legacy.summary()
         XCTAssertEqual(calls.count, 2)
         XCTAssertFalse(calls[1].contains("--stored"))
-        calls = []
+        callsLock.withLock { $0.removeAll() }
         let timeout = HQWorkspaceClient(execute: { args, _ in
-            calls.append(args)
+            callsLock.withLock { $0.append(args) }
             return (-2, "", "timeout")
         })
         XCTAssertThrowsError(try timeout.summary())
         XCTAssertEqual(calls.count, 1)
-        calls = []
+        callsLock.withLock { $0.removeAll() }
         let denied = HQWorkspaceClient(execute: { args, _ in
-            calls.append(args)
+            callsLock.withLock { $0.append(args) }
             return (2, "", "permission denied")
         })
         XCTAssertThrowsError(try denied.summary())

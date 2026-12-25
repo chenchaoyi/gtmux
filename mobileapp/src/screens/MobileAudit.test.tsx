@@ -181,7 +181,8 @@ test('MOB-AUD-002 UsageSheet empty weekBars, BoardSheet empty/separator, HQHuman
         comparison={{
           rows: [
             {
-              key: 'claude',
+              agent: 'claude',
+              colorIndex: 0,
               name: 'Claude Code',
               todayOut: 20000,
               weekOut: 70000,
@@ -193,12 +194,15 @@ test('MOB-AUD-002 UsageSheet empty weekBars, BoardSheet empty/separator, HQHuman
               peakCtxPct: 40,
               liveRate: 0,
               sessions: 2,
-              sharePct: 100,
+              share7dPct: 100,
+              shareTodayPct: 100,
             },
           ],
-          leader: 'claude',
+          totalTodayOut: 20000,
+          total7dOut: 70000,
+          total7dIn: 20000,
           insights: [],
-        } as any}
+        }}
         pal={darkPal}
         zh
         dark
@@ -210,4 +214,38 @@ test('MOB-AUD-002 UsageSheet empty weekBars, BoardSheet empty/separator, HQHuman
   expect(cmpText).not.toContain('/天');
   expect(cmpText).not.toContain('高于日均');
   act(() => cmpTree.unmount());
+});
+
+test('KDH-004 capacity sorts and displays small values without inventing usage', () => {
+  const common = {
+    todayOut: 0, weekOut: 0, todayIn: 0, weekIn: 0, dailyAvgOut: 0,
+    todayVsAvgRatio: 0, ioRatio: 0, share7dPct: 0, shareTodayPct: 0,
+    sessions: 1, liveRate: 0,
+  };
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <UsageComparison
+        comparison={{
+          rows: [
+            {...common, agent: 'a', name: 'Alpha', colorIndex: 0, peakCtxPct: 30,
+              tightestQuotaPct: 0, tightestQuotaLeftPct: 100},
+            {...common, agent: 'z', name: 'Zulu', colorIndex: 1, peakCtxPct: 1},
+          ],
+          total7dOut: 0, totalTodayOut: 0, total7dIn: 0, insights: [],
+        }}
+        pal={paletteFor('light')} zh={false} dark={false}
+        avatarFor={name => ({agent: name} as Agent)}
+      />,
+    );
+  });
+  act(() => tree.root.findByProps({testID: 'usage-compare-metric-capacity'}).props.onPress());
+  const rows = tree.root.findAllByType(View).filter(v => /^usage-tokens-/.test(v.props.testID));
+  expect(rows.map(v => v.props.testID)).toEqual(['usage-tokens-z', 'usage-tokens-a']);
+  const fills = rows.map(row => row.findAllByType(View)
+    .map(v => StyleSheet.flatten(v.props.style))
+    .filter(style => style?.height === '100%' && typeof style.width === 'string')
+    .map(style => style.width));
+  expect(fills).toEqual([['1%'], []]);
+  act(() => tree.unmount());
 });

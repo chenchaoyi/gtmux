@@ -193,6 +193,7 @@ final class HQExportFlow: ObservableObject {
         }
         step = .exporting
         let pass = passphrase
+        let fallback = l10n.tr("export failed", "导出失败")
         DispatchQueue.global(qos: .userInitiated).async {
             let r = GtmuxCLI.captureBounded(
                 ["hq", "--export", url.path, "--passphrase-stdin"],
@@ -209,7 +210,7 @@ final class HQExportFlow: ObservableObject {
                     self.step = .done(path: written, size: size)
                 } else {
                     let msg = r.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-                    self.step = .failed(msg.isEmpty ? l10n.tr("export failed", "导出失败") : msg)
+                    self.step = .failed(msg.isEmpty ? fallback : msg)
                 }
             }
         }

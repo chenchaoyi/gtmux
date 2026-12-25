@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.267',
+    en: [
+      '- Chat and HQ restore the header when the iPad keyboard floats away from the bottom edge. Repeated keyboard updates no longer restart the header animation.',
+      '- Installation links are checked against the package before replacing a previous link.',
+      '- Usage comparisons now sort small percentages accurately and leave zero values empty.',
+    ],
+    zh: [
+      '- iPad 键盘切换到浮动模式时，会话和 HQ 顶部操作栏随之恢复。重复的键盘通知不再重启动画。',
+      '- 更新安装链接前核对安装包，校验失败时保留原有记录。',
+      '- 用量对比按实际百分比排序，零用量不再显示色条。',
+    ],
+  },
+  {
     version: '1.0.266',
     en: [
       '- Chat and HQ follow keyboard height changes when switching input methods on iPhone and iPad.',
