@@ -1,5 +1,5 @@
 import React from 'react';
-import {Modal, Text, TouchableOpacity} from 'react-native';
+import {Modal, ScrollView, Text, TouchableOpacity} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
 import {AttachSheet} from './AttachSheet';
 import {paletteFor} from './theme';
@@ -81,4 +81,18 @@ describe('AttachSheet', () => {
     act(() => t.root.findByType(Modal).props.onDismiss());
     expect(t.root.findByType(Modal).props.animationType).toBe('slide');
   });
+});
+
+test('scrollable attachment choices hand off only the first tap', () => {
+  const photo = jest.fn(), camera = jest.fn();
+  const tree = render({onPhoto: photo, onCamera: camera});
+  const list = tree.root.findByType(ScrollView);
+  act(() => {
+    list.findByProps({testID: 'attach-0'}).props.onPress();
+    list.findByProps({testID: 'attach-1'}).props.onPress();
+  });
+  expect(photo).not.toHaveBeenCalled();
+  act(() => tree.root.findByType(Modal).props.onDismiss());
+  expect(photo).toHaveBeenCalledTimes(1);
+  expect(camera).not.toHaveBeenCalled();
 });

@@ -721,7 +721,7 @@
       ]
     },
     "internal/agentprofile/profile_test.go": {
-      "sha256": "9ac14064a10ce8fdc97eb8d43f5f055d5287d4e9b7fd21854a9cff7b4f088e47",
+      "sha256": "d81d344ed66f0df6165b83425509fc89aa55df81a6332450cbc93ef54480b8bc",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -812,6 +812,15 @@
           "name": "TestCursorUnknownOptionalParametersPreserveIdentityFacts",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-f2e05ed4d6e1",
+          "line": 285,
+          "kind": "reviewed-selector",
+          "name": "TestCodexTurnEffortSources",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PEFX-001"
         }
       ]
     },
@@ -46272,13 +46281,13 @@
       "sha256": "52a1c79abe21fb094d3ae9f517c1d5342b23103c77f1c6548c17046a8088e4b1"
     },
     "mobileapp/src/api/events.test.ts": {
-      "sha256": "c30d14015f0b8f1cf4dffb9772c888e6e04f077b76a897d4933a954eb35dde95",
+      "sha256": "241aaf5c4a6c5894d9a1fc3ceda800cba322b4943241239a1d2f0db81c52ad72",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-e4ccbe92b909",
-          "line": 23,
+          "line": 28,
           "kind": "test",
           "name": "a refused stream reports the status the Mac answered with, and only that",
           "dynamic": false,
@@ -46286,7 +46295,7 @@
         },
         {
           "id": "LEG-fb700444ec3e",
-          "line": 38,
+          "line": 43,
           "kind": "test",
           "name": "an awake event asks for a server-mode re-read, and is harmless unhandled",
           "dynamic": false,
@@ -46294,7 +46303,7 @@
         },
         {
           "id": "LEG-e0457d0d24da",
-          "line": 47,
+          "line": 52,
           "kind": "test",
           "name": "intentional unsubscribe ignores late stream errors, data and open callbacks",
           "dynamic": false,
@@ -46302,12 +46311,12 @@
         },
         {
           "id": "MAP-e25322eff310",
-          "line": 59,
+          "line": 64,
           "kind": "reviewed-selector",
           "name": "SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors",
           "dynamic": false,
           "layer": "L1",
-          "design": "SPC-002"
+          "design": "SPC-002,SSEC-001"
         }
       ]
     },
@@ -56124,7 +56133,7 @@
       ]
     },
     "mobileapp/src/ui/AttachSheet.test.tsx": {
-      "sha256": "3f3956e6f4e8ad9dc6220cfa09bd7d4566906371eb2317f4f70c1324b50f89a9",
+      "sha256": "f9b1fc7de1c65e8914587a0fa2cb660279dc6b4ec70ac5b93d047d254a033ae1",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -56175,6 +56184,15 @@
           "name": "slides again the next time it opens",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-08ffbed7a9aa",
+          "line": 86,
+          "kind": "reviewed-selector",
+          "name": "scrollable attachment choices hand off only the first tap",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ATCHK-001"
         }
       ]
     },
@@ -56780,7 +56798,7 @@
       "sha256": "b43432176610aec219c2dae775d0502f10335e1b0a074ae13af2562d9fee22dc"
     },
     "mobileapp/src/ui/Composer.attach.test.tsx": {
-      "sha256": "ac6fe2f85903a986d38177258c93a4c118695166e57cfc2a81366d3b3d14f723",
+      "sha256": "28df7637d931d0796709bcedb816118fd42680b90bdf287d221ec35d69795255",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -56855,6 +56873,15 @@
           "name": "focuses an already-mounted caption field only after markup dismissal",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-3a8c4ad717ac",
+          "line": 196,
+          "kind": "reviewed-selector",
+          "name": "adding during focus releases the keyboard without dropping a draft",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ATCHK-001"
         }
       ]
     },
@@ -58410,7 +58437,7 @@
       ]
     },
     "mobileapp/src/ui/ParticipantProfileModal.test.tsx": {
-      "sha256": "df6ad76b5c04adb7ea266da1e49417dcda4516a9a06a69fc7ba1a1f8b65c4191",
+      "sha256": "bd597f946a63aeef813d4d9db86fc473661d602063d9d4838b326d2e1250c7c0",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -58565,7 +58592,16 @@
           "name": "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands",
           "dynamic": false,
           "layer": "L2",
-          "design": "CRX-005,RFD-002,PMU-001"
+          "design": "CRX-005,RFD-002,PMU-001,PEFX-001"
+        },
+        {
+          "id": "MAP-dbf46ab78957",
+          "line": 346,
+          "kind": "reviewed-selector",
+          "name": "Codex identifies missing turn effort without inventing a default",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CRX-005,RFD-002,PMU-001,PEFX-001"
         }
       ]
     },
@@ -67697,10 +67733,19 @@
           "name": "CAR-001",
           "dynamic": false,
           "layer": "L2",
-          "design": "CAR-001"
+          "design": "CAR-001,SPKR-001"
+        },
+        {
+          "id": "MAP-1f10c526a0a9",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "CAR-001 %s mounted conversation and tools follow light and dark without losing state",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CAR-001,SPKR-001"
         }
       ],
-      "sha256": "b955f661d14e5e7ab050404776e2c49a5a2b18c5d36b5323de599ebbe4d6992a"
+      "sha256": "31b25e4bd173df289d2e91140269a0f7bb377f067967728ef1518c0e37f33dc2"
     },
     "mobileapp/src/ui/ChatReceiptPresentation.test.tsx": {
       "layer": "L2",
@@ -82487,7 +82532,7 @@
           "name": "TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
         },
         {
           "id": "MAP-ad53fe8b4a1e",
@@ -82496,7 +82541,7 @@
           "name": "TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
         },
         {
           "id": "MAP-183114ae8dcd",
@@ -82505,7 +82550,7 @@
           "name": "TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
         },
         {
           "id": "MAP-bf3bdf34fbab",
@@ -82514,7 +82559,7 @@
           "name": "TestR3H001_CodexInjectedMessagesFiltered",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
         },
         {
           "id": "MAP-54831c5dc40a",
@@ -82523,7 +82568,7 @@
           "name": "TestR3H001_DroppedWakeClearsBucketAndWakeOnlySessionExcluded",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
         },
         {
           "id": "MAP-a7388e14d026",
@@ -82532,7 +82577,7 @@
           "name": "TestR3H001_OversizedJSONLLineStreamedAndSkipped",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
         },
         {
           "id": "MAP-4ced026a31ac",
@@ -82541,10 +82586,19 @@
           "name": "TestR3H001_LargeDaysWindowClampedWithoutOverflow",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+        },
+        {
+          "id": "MAP-935cf33ae6b2",
+          "line": 526,
+          "kind": "reviewed-selector",
+          "name": "TestBoundedFrictionEvidence",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
         }
       ],
-      "sha256": "851612e6ea072aea67236f62cd1b2d64ac7a2611a38f96c5c53fdb0f8e6b829c"
+      "sha256": "a896e9137ea7122a6d319ef0078f9df719011791b09b3bf7960c3fcc5f37050c"
     },
     "internal/insights/pbt_test.go": {
       "layer": "L1",
@@ -82736,7 +82790,7 @@
           "name": "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
         },
         {
           "id": "MAP-683fab9dda8e",
@@ -82745,7 +82799,7 @@
           "name": "iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
         },
         {
           "id": "MAP-33a28609bb92",
@@ -82754,7 +82808,7 @@
           "name": "renders clean empty state, unsupported state, and handles timeframe switch and refresh",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
         },
         {
           "id": "MAP-b8274e499a84",
@@ -82763,7 +82817,7 @@
           "name": "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
         },
         {
           "id": "MAP-14a910e98b52",
@@ -82772,7 +82826,7 @@
           "name": "INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
         },
         {
           "id": "MAP-3647bba21d56",
@@ -82781,7 +82835,7 @@
           "name": "SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
         },
         {
           "id": "MAP-0fff09a4adc6",
@@ -82790,10 +82844,19 @@
           "name": "R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH",
           "dynamic": false,
           "layer": "L2",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+        },
+        {
+          "id": "MAP-cadf0c446183",
+          "line": 759,
+          "kind": "reviewed-selector",
+          "name": "friction rows expand into evidence and scoped tasks without copying error text to HQ",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
         }
       ],
-      "sha256": "a7e66487eb16c961f72b0ebbaa9e39d4579a7bfb638c0db33685e8930243faad"
+      "sha256": "7c38e856e027f3c0aa3335b8a96254dc8f89bb7e1c412fe2b6c5498534cabfd1"
     },
     "internal/server/web/web-ui-craft-hardening.test.cjs": {
       "layer": "L1",

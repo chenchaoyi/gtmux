@@ -54,6 +54,7 @@ MAP-f8fc1aa4a521,L2,reviewed implementation,internal/agentprofile/mixed_effort_r
 MAP-992a1aa7b6f9,L2,reviewed implementation,internal/agentprofile/model_return_test.go,12,reviewed-selector,TestMixedProfileModelReturnDoesNotRestoreEffort,False,STOR-010
 MAP-f477967708d8,L2,reviewed implementation,internal/agentprofile/observation_storage_test.go,15,reviewed-selector,TestProfileObservationLeaseShardsAreBounded,False,STOR-004
 MAP-fab36ee0bfb3,L2,reviewed implementation,internal/agentprofile/observation_storage_test.go,40,reviewed-selector,TestProfileObservationIsolatesMixedWriters,False,STOR-004
+MAP-f2e05ed4d6e1,L2,Go core / CLI / server,internal/agentprofile/profile_test.go,285,reviewed-selector,TestCodexTurnEffortSources,False,PEFX-001
 MAP-91043d01f5a3,L2,go:internal,internal/agentprofile/storage_lifecycle_test.go,13,reviewed-selector,TestStorageScratch,False,STL-006
 MAP-f6200d4fe8c9,L2,reviewed implementation,internal/agents/codex_presentation_config_test.go,9,reviewed-selector,TestSID001PresentationConfigKeepsManagedIdentity,False,SID-001
 MAP-410b581f2c06,L2,reviewed implementation,internal/agents/codex_presentation_config_test.go,35,reviewed-selector,TestSID001HelpStillRecognizesCommandsAfterDisplayConfig,False,SID-001
@@ -1618,7 +1619,8 @@ MAP-f38035a7c2fe,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWor
 MAP-f119dbaabb64,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,161,reviewed-selector,late HQ overview and matter responses,False,"CT-DRAFT,CT-HQ,MSD-010,HPX-003"
 MAP-acb5ed213eb0,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,208,reviewed-selector,a prepared HQ question stays scoped,False,"CT-DRAFT,CT-HQ,MSD-010,HPX-003"
 MAP-f74e6b218e01,L2,reviewed implementation,mobileapp/src/screens/HistoryEchoHandoff.test.tsx,41,reviewed-selector,CRR-001,False,"CAR-003,CRR-001"
-MAP-0fff09a4adc6,L2,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,357,reviewed-selector,R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH,False,"INS-004,INS2-004,SUH-006,R3H-002"
+MAP-0fff09a4adc6,L2,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,357,reviewed-selector,R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH,False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+MAP-cadf0c446183,L2,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,759,reviewed-selector,friction rows expand into evidence and scoped tasks without copying error text to HQ,False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
 MAP-fe09993bb816,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,52,reviewed-selector,reading hierarchy keeps original guidance first in ${layout} ${theme},False,"KRD-002,KRD-003,KRD-005"
 MAP-d496770965aa,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,66,reviewed-selector,another entry resets disclosures and resolves its actual language before reading,False,"KRD-002,KRD-003,KRD-005"
 MAP-703b51bdb072,L2,reviewed implementation,mobileapp/src/screens/KnowledgeSheet.reading.test.tsx,76,reviewed-selector,feedback opens only its existing draft while secondary landing retains the viewed revision,False,"KRD-002,KRD-003,KRD-005"
@@ -2194,11 +2196,13 @@ LEG-e6e7b244f26a,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,43
 LEG-a2ee828f06f8,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,56,it,still slides when you dismiss it by the backdrop — there the motion IS the answer,False,legacy-not-retrospectively-reviewed
 LEG-9ebc3d2fb720,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,63,it,runs the chosen action only after the sheet has actually gone,False,legacy-not-retrospectively-reviewed
 LEG-8b9b6cbb1dad,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,76,it,slides again the next time it opens,False,legacy-not-retrospectively-reviewed
+MAP-08ffbed7a9aa,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,86,reviewed-selector,scrollable attachment choices hand off only the first tap,False,ATCHK-001
 MAP-a80d799158ea,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,41,reviewed-selector,Reduce Motion presents measured values without starting progress animation,False,"MEX-004,MPU-004"
 MAP-0539f7a138fa,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,50,reviewed-selector,progress animation only targets the latest measured byte fraction,False,"MEX-004,MPU-004"
 MAP-424b86d74eaa,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,21,reviewed-selector,thumbnail status names its file and keeps queued preparation and saving indeterminate,False,"MEX-004,MPU-004"
 MAP-b67f20be93e4,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,60,reviewed-selector,a failed thumbnail retries only on explicit action and respects send availability,False,"MEX-004,MPU-004"
-MAP-ca6228d2bf6a,L2,reviewed implementation,mobileapp/src/ui/ChatAppearance.test.tsx,15,reviewed-selector,CAR-001,False,CAR-001
+MAP-ca6228d2bf6a,L2,reviewed implementation,mobileapp/src/ui/ChatAppearance.test.tsx,15,reviewed-selector,CAR-001,False,"CAR-001,SPKR-001"
+MAP-1f10c526a0a9,L2,reviewed implementation,mobileapp/src/ui/ChatAppearance.test.tsx,15,reviewed-selector,CAR-001 %s mounted conversation and tools follow light and dark without losing state,False,"CAR-001,SPKR-001"
 MAP-bc8cc6baa2e3,L2,reviewed implementation,mobileapp/src/ui/ChatEchoHandoff.test.tsx,9,reviewed-selector,CRX-004 %s confirmed echo keeps the same mounted bubble,False,CRX-004
 MAP-2641a502533a,L2,reviewed implementation,mobileapp/src/ui/ChatReceiptPresentation.test.tsx,20,reviewed-selector,CAR-003,False,CAR-003
 LEG-10b2f4580849,L2,RN / mobile harness,mobileapp/src/ui/ChatView.follow.test.tsx,45,test,"a new turn does not drag a reader out of history, nor tell the host it did",False,legacy-not-retrospectively-reviewed
@@ -2267,6 +2271,7 @@ LEG-053d8ffd861e,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.ts
 LEG-39ff02fa392e,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.tsx,164,it,REPLACES a re-edited photo rather than staging a second copy of it,False,legacy-not-retrospectively-reviewed
 LEG-e270c860e33a,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.tsx,173,it,leaves a staged photo alone if you back out of re-editing it,False,legacy-not-retrospectively-reviewed
 LEG-2a894179070e,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.tsx,183,it,focuses an already-mounted caption field only after markup dismissal,False,legacy-not-retrospectively-reviewed
+MAP-3a8c4ad717ac,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.tsx,196,reviewed-selector,adding during focus releases the keyboard without dropping a draft,False,ATCHK-001
 LEG-7475b8a7bbfe,L2,RN / mobile harness,mobileapp/src/ui/Composer.draft.test.tsx,48,test,a stored draft comes back in the pane it was written for,False,legacy-not-retrospectively-reviewed
 LEG-bd54f6e50e3f,L2,RN / mobile harness,mobileapp/src/ui/Composer.draft.test.tsx,58,test,"another pane gets its own box, not this one",False,legacy-not-retrospectively-reviewed
 LEG-a41bbb6f71f0,L2,RN / mobile harness,mobileapp/src/ui/Composer.draft.test.tsx,68,test,typing before the load lands is not overwritten by it,False,legacy-not-retrospectively-reviewed
@@ -2481,7 +2486,8 @@ LEG-07142e23cf74,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal
 LEG-d4129fc04f33,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,261,test,recorded HQ delivery identity stays separate from an expanded current supervisor,False,legacy-not-retrospectively-reviewed
 LEG-65aca660783f,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,274,test,provider presentation preserves recorded facts and custom identifiers,False,legacy-not-retrospectively-reviewed
 LEG-90d44d8e728a,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,288,test.each(),recorded subscription facts do not claim a current %s subscription,True,legacy-not-retrospectively-reviewed
-MAP-337b99dd8250,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,301,reviewed-selector,"PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands",False,"CRX-005,RFD-002,PMU-001"
+MAP-337b99dd8250,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,301,reviewed-selector,"PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands",False,"CRX-005,RFD-002,PMU-001,PEFX-001"
+MAP-dbf46ab78957,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,346,reviewed-selector,Codex identifies missing turn effort without inventing a default,False,"CRX-005,RFD-002,PMU-001,PEFX-001"
 MAP-562b44261928,L2,reviewed implementation,mobileapp/src/ui/ParticipantProfileReadRecovery.test.tsx,23,reviewed-selector,PCP-001 missing timestamp keeps message facts absent but reads exact source processes,False,"PCP-001,RFD-002"
 MAP-50967dc9cb48,L2,reviewed implementation,mobileapp/src/ui/ParticipantProfileReadRecovery.test.tsx,37,reviewed-selector,PCP-001 missing timestamp never accepts a different process source,False,"PCP-001,RFD-002"
 MAP-733317a650cd,L2,reviewed implementation,mobileapp/src/ui/ParticipantProfileReadRecovery.test.tsx,46,reviewed-selector,PCP-001 unknown message agent cannot borrow the current radar identity or offer a futile read,False,"PCP-001,RFD-002"

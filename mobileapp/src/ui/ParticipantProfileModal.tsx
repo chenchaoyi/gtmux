@@ -42,8 +42,10 @@ export function ParticipantProfileModal({target, client, lang, onClose}: {target
       ? (zh ? 'gtmux 协调 Agent' : 'gtmux coordinating agent')
       : target.kind === 'sender' || target.turn
         ? (zh ? '这条消息的记录' : 'Recorded for this message')
-        : (zh ? '当前会话 · 已记录资料' : 'Current conversation · recorded facts');
+        : (zh ? '当前会话' : 'Current conversation');
   const facts = displayFacts(profile);
+  const missingEffort = target.kind === 'agent' && hqAgent?.toLowerCase() === 'codex'
+    && facts.some(f => f.key === 'model') && !facts.some(f => f.key === 'effort');
   const closeButton = (
     <TouchableOpacity
       testID="profile-close"
@@ -91,10 +93,15 @@ export function ParticipantProfileModal({target, client, lang, onClose}: {target
               {facts.map((f, i) => {
                 const value = factValue(f, zh);
                 const stacked = fontScale > 1.3 || value.length > 28;
-                return <View style={[styles.factRow, stacked && styles.factRowStacked, i > 0 && styles.rowDivider]} key={f.key}>
+                return <React.Fragment key={f.key}><View style={[styles.factRow, stacked && styles.factRowStacked, i > 0 && styles.rowDivider]}>
                   <Text style={styles.label}>{factLabel(f.key, zh)}</Text>
                   <Text selectable style={[styles.value, !stacked && styles.valueRight]}>{value}</Text>
-                </View>;
+                </View>
+                {missingEffort && f.key === 'model' && <View style={[styles.factRow, fontScale > 1.3 && styles.factRowStacked, styles.rowDivider]}>
+                  <Text style={styles.label}>{factLabel('effort', zh)}</Text>
+                  <Text style={[styles.value, fontScale <= 1.3 && styles.valueRight]}>{zh ? '未提供' : 'Not reported'}</Text>
+                </View>}
+                </React.Fragment>;
               })}
             </View> : null}
             {read.status !== 'loading' && facts.length === 0 && !(hq && target.kind === 'sender') && <Text testID="profile-unrecorded" style={styles.notice}>{messageDetailsUnavailable ? (zh ? '暂无这条回复的资料。' : 'No details available for this reply.') : read.timedOut ? (zh ? '读取超时，请重试。' : 'The request timed out. Try again.') : read.status === 'failed' || profile?.unavailable ? (zh ? '暂时无法读取资料。' : 'Could not load profile.') : (zh ? '暂无更多资料。' : 'No additional details available.')}</Text>}

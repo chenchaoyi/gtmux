@@ -1,0 +1,35 @@
+{
+  "id": "actionable-friction",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Cover report attribution and explicit user actions.",
+    "notes": "Keep private samples out of follow-ups. Exercise old report data and both layouts."
+  },
+  "cases": [
+    {
+      "id": "FRIX-001",
+      "layer": "L1",
+      "description": "Session evidence is scoped and bounded.",
+      "setup": "Filtered summaries with repeated failures, tied counts and a private sample.",
+      "action": "Build the report and coaching pack.",
+      "expected": "Return stable counters and at most three tools per reported session, redact sensitive samples and omit nested evidence from coaching.",
+      "planned_files": [
+        "internal/insights/insights_test.go"
+      ]
+    },
+    {
+      "id": "FRIX-002",
+      "layer": "L2",
+      "description": "Tool and session disclosures produce actionable follow-ups.",
+      "setup": "Compact and wide reports including errors, loops, missing project and legacy counters.",
+      "action": "Expand, inspect counts, copy and request an HQ draft.",
+      "expected": "No implicit send, full identity and sample on demand, explicit next step and verification without sample leakage.",
+      "planned_files": [
+        "mobileapp/src/screens/InsightsSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "744f80018be4f4f4849a13eef7c9fb17ea3e306cb93b5b20c25857b7a4eaf211"
+}

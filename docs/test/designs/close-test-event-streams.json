@@ -1,0 +1,24 @@
+{
+  "id": "close-test-event-streams",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Dispose test subscriptions through the existing unsubscribe API.",
+    "notes": "Three event stream fixtures left recycling timers active. Preserve live recycling and existing assertions."
+  },
+  "cases": [
+    {
+      "id": "SSEC-001",
+      "layer": "L2",
+      "description": "Event fixtures release timers",
+      "setup": "Subscribe with mock sources in refusal and wake tests.",
+      "action": "Finish each test and inspect pending open handles.",
+      "expected": "All subscriptions close and Jest exits without live recycle timers.",
+      "planned_files": [
+        "mobileapp/src/api/events.test.ts"
+      ]
+    }
+  ],
+  "seal": "ba24327eadad8a186853909907ad4b888c49740a072179ec557a7d2f33559296"
+}

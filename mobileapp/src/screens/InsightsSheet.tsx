@@ -1,6 +1,7 @@
 // InsightsSheet — adaptive Session Insights modal for iPhone/Android (compact)
 // and iPad (wide 2-column), obeying docs/design/UI-CRAFT.md.
 
+import {FrictionDetails, type FrictionScope} from './FrictionDetails';
 import {RecoveryPanel} from '../ui/RecoveryPanel';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
@@ -528,17 +529,21 @@ function SkillsSection({
 
 function ToolsSection({
   tools,
+  scope,
   compact,
   pal,
   zh,
 }: {
   tools: InsightsToolStat[];
+  scope: FrictionScope;
   compact: boolean;
   pal: Palette;
   zh: boolean;
 }) {
   const t = (en: string, cn: string) => (zh ? cn : en);
-  const shown = compact ? tools.slice(0, 5) : tools.slice(0, 10);
+  const [all, setAll] = useState(false);
+  const limit = compact ? 5 : 10;
+  const shown = all ? tools : tools.slice(0, limit);
 
   return (
     <View
@@ -561,47 +566,52 @@ function ToolsSection({
           </View>
           {shown.map(tl => (
             <View key={tl.tool} style={[styles.tableRow, {borderBottomColor: pal.divider}]}>
-              <View style={styles.tableRowTop}>
-                <View style={styles.tdTool}>
+              <FrictionDetails item={tl} pal={pal} zh={zh} scope={scope}>
+                <View style={styles.tableRowTop}>
+                  <View style={styles.tdTool}>
+                    <Text
+                      style={[styles.monoPill, {color: pal.fg, backgroundColor: pal.raised, borderColor: pal.divider}]}
+                      numberOfLines={1}>
+                      {tl.tool}
+                    </Text>
+                  </View>
+                  <Text style={[styles.tdNum, {color: pal.fg2}]}>{compactNumber(tl.calls)}</Text>
                   <Text
-                    style={[styles.monoPill, {color: pal.fg, backgroundColor: pal.raised, borderColor: pal.divider}]}
-                    numberOfLines={1}>
-                    {tl.tool}
+                    style={[
+                      styles.tdNum,
+                      {
+                        color:
+                          tl.failure_rate >= 0.2
+                            ? StatusColor.waiting
+                            : tl.failure_rate >= 0.08
+                            ? ERRORED_COLOR
+                            : pal.fg2,
+                      },
+                    ]}>
+                    {formatPct(tl.failure_rate, tl.failure_rate === 1 ? 0 : 1)}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.tdNum,
+                      tl.loops > 0 ? styles.fontBold : styles.fontRegular,
+                      {
+                        color: tl.loops > 0 ? StatusColor.waiting : pal.fg3,
+                      },
+                    ]}>
+                    {tl.loops}
                   </Text>
                 </View>
-                <Text style={[styles.tdNum, {color: pal.fg2}]}>{compactNumber(tl.calls)}</Text>
-                <Text
-                  style={[
-                    styles.tdNum,
-                    {
-                      color:
-                        tl.failure_rate >= 0.2
-                          ? StatusColor.waiting
-                          : tl.failure_rate >= 0.08
-                          ? ERRORED_COLOR
-                          : pal.fg2,
-                    },
-                  ]}>
-                  {formatPct(tl.failure_rate, 1)}
-                </Text>
-                <Text
-                  style={[
-                    styles.tdNum,
-                    tl.loops > 0 ? styles.fontBold : styles.fontRegular,
-                    {
-                      color: tl.loops > 0 ? StatusColor.waiting : pal.fg3,
-                    },
-                  ]}>
-                  {tl.loops}
-                </Text>
-              </View>
-              {!!tl.top_error && (
-                <Text style={[styles.errorSample, {color: pal.fg3}]} numberOfLines={1}>
-                  {tl.top_error}
-                </Text>
-              )}
+                {!!tl.top_error && (
+                  <Text style={[styles.errorSample, {color: pal.fg3}]} numberOfLines={1}>
+                    {tl.top_error}
+                  </Text>
+                )}
+              </FrictionDetails>
             </View>
           ))}
+          {tools.length > limit && <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: all}} onPress={() => setAll(v => !v)} style={styles.moreRows}>
+            <Text style={[styles.rowTitle, {color: pal.fg}]}>{all ? t('Show less', '收起') : t('Show all', '显示全部')}</Text>
+          </TouchableOpacity>}
         </View>
       )}
     </View>
@@ -610,19 +620,23 @@ function ToolsSection({
 
 function FrictionSessionsSection({
   sessions,
+  scope,
   compact,
   pal,
   dark,
   zh,
 }: {
   sessions: InsightsFrictionSession[];
+  scope: FrictionScope;
   compact: boolean;
   pal: Palette;
   dark: boolean;
   zh: boolean;
 }) {
   const t = (en: string, cn: string) => (zh ? cn : en);
-  const shown = compact ? sessions.slice(0, 5) : sessions.slice(0, 10);
+  const [all, setAll] = useState(false);
+  const limit = compact ? 5 : 10;
+  const shown = all ? sessions : sessions.slice(0, limit);
 
   return (
     <View
@@ -639,68 +653,73 @@ function FrictionSessionsSection({
         <View style={styles.listGap}>
           {shown.map(fs => (
             <View
-              key={fs.session_id}
+              key={JSON.stringify([fs.agent, fs.session_id, fs.last_at])}
               testID={`insights-friction-${fs.session_id}`}
               style={[styles.frictionRow, {borderColor: pal.divider, backgroundColor: pal.raised}]}>
-              <View style={styles.frictionHead}>
-                <View
-                  style={[
-                    styles.scoreBadge,
-                    {
-                      backgroundColor:
-                        fs.friction_score >= 50
-                          ? dark
-                            ? 'rgba(239,68,68,0.22)'
-                            : '#FEE2E2'
-                          : dark
-                          ? 'rgba(245,158,11,0.22)'
-                          : '#FEF3C7',
-                    },
-                  ]}>
-                  <Text
+              <FrictionDetails item={fs} pal={pal} zh={zh} scope={scope}>
+                <View style={styles.frictionHead}>
+                  <View
                     style={[
-                      styles.scoreText,
-                      {color: fs.friction_score >= 50 ? StatusColor.waiting : ERRORED_COLOR},
+                      styles.scoreBadge,
+                      {
+                        backgroundColor:
+                          fs.friction_score >= 50
+                            ? dark
+                              ? 'rgba(239,68,68,0.22)'
+                              : '#FEE2E2'
+                            : dark
+                            ? 'rgba(245,158,11,0.22)'
+                            : '#FEF3C7',
+                      },
                     ]}>
-                    {fs.friction_score}
-                  </Text>
-                </View>
-                <View style={styles.frictionIdentity}>
-                  <Text style={[styles.rowTitle, {color: pal.fg}]} numberOfLines={1}>
-                    {fs.project || fs.session_id}
-                  </Text>
-                  <Text style={[styles.rowSub, {color: pal.fg3}]} numberOfLines={1}>
-                    {fs.agent}
-                    {fs.last_at ? ` · ${formatSessionAge(fs.last_at, zh)}` : ''}
-                  </Text>
-                </View>
-              </View>
-              <Text style={[styles.rowSub, {color: pal.fg2}]}>
-                {t(
-                  `${fs.prompts} prompts · ${formatPct(fs.correction_rate)} rework · ${fs.tool_errors} errs · ${fs.tool_loops} loops`,
-                  `${fs.prompts} Prompt · ${formatPct(fs.correction_rate)} 纠偏 · ${fs.tool_errors} 报错 · ${fs.tool_loops} 循环`,
-                )}
-              </Text>
-              {fs.friction_reasons.length > 0 && (
-                <View style={styles.pillWrap}>
-                  {fs.friction_reasons.map(reason => (
                     <Text
-                      key={reason}
                       style={[
-                        styles.reasonPill,
-                        {
-                          color: pal.fg2,
-                          backgroundColor: pal.surface,
-                          borderColor: pal.divider,
-                        },
+                        styles.scoreText,
+                        {color: fs.friction_score >= 50 ? StatusColor.waiting : ERRORED_COLOR},
                       ]}>
-                      {frictionReasonLabel(reason, zh)}
+                      {fs.friction_score}
                     </Text>
-                  ))}
+                  </View>
+                  <View style={styles.frictionIdentity}>
+                    <Text style={[styles.rowTitle, {color: pal.fg}]} numberOfLines={1}>
+                      {fs.project || fs.failing_tools?.[0]?.tool || (fs.tool_errors ? t('Tool failures', '工具失败') : t('Session review', '会话复盘'))}
+                    </Text>
+                    <Text style={[styles.rowSub, {color: pal.fg3}]} numberOfLines={1}>
+                      {fs.agent}
+                      {fs.last_at ? ` · ${formatSessionAge(fs.last_at, zh)}` : ''}
+                    </Text>
+                  </View>
                 </View>
-              )}
+                <Text style={[styles.rowSub, {color: pal.fg2}]}>
+                  {t(
+                    `${fs.prompts} prompts · ${formatPct(fs.correction_rate)} rework · ${fs.tool_errors} errs · ${fs.tool_loops} loops`,
+                    `${fs.prompts} Prompt · ${formatPct(fs.correction_rate)} 纠偏 · ${fs.tool_errors} 报错 · ${fs.tool_loops} 循环`,
+                  )}
+                </Text>
+                {fs.friction_reasons.length > 0 && (
+                  <View style={styles.pillWrap}>
+                    {fs.friction_reasons.map(reason => (
+                      <Text
+                        key={reason}
+                        style={[
+                          styles.reasonPill,
+                          {
+                            color: pal.fg2,
+                            backgroundColor: pal.surface,
+                            borderColor: pal.divider,
+                          },
+                        ]}>
+                        {frictionReasonLabel(reason, zh)}
+                      </Text>
+                    ))}
+                  </View>
+                )}
+              </FrictionDetails>
             </View>
           ))}
+          {sessions.length > limit && <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: all}} onPress={() => setAll(v => !v)} style={styles.moreRows}>
+            <Text style={[styles.rowTitle, {color: pal.fg}]}>{all ? t('Show less', '收起') : t('Show all', '显示全部')}</Text>
+          </TouchableOpacity>}
         </View>
       )}
     </View>
@@ -1965,6 +1984,7 @@ export function InsightsSheet({
                     <View style={styles.twoColRow}>
                       <View style={styles.colHalf}>
                         <ToolsSection
+                          scope={{days: effectiveReport.days, agent: effectiveReport.filter_agent, draft: onDiscussWithHQ}}
                           tools={effectiveReport.tools}
                           compact={false}
                           pal={pal}
@@ -1973,6 +1993,7 @@ export function InsightsSheet({
                       </View>
                       <View style={styles.colHalf}>
                         <FrictionSessionsSection
+                          scope={{days: effectiveReport.days, agent: effectiveReport.filter_agent, draft: onDiscussWithHQ}}
                           sessions={effectiveReport.friction_sessions}
                           compact={false}
                           pal={pal}
@@ -2001,12 +2022,14 @@ export function InsightsSheet({
                       zh={zh}
                     />
                     <ToolsSection
+                      scope={{days: effectiveReport.days, agent: effectiveReport.filter_agent, draft: onDiscussWithHQ}}
                       tools={effectiveReport.tools}
                       compact={true}
                       pal={pal}
                       zh={zh}
                     />
                     <FrictionSessionsSection
+                      scope={{days: effectiveReport.days, agent: effectiveReport.filter_agent, draft: onDiscussWithHQ}}
                       sessions={effectiveReport.friction_sessions}
                       compact={true}
                       pal={pal}
@@ -2362,12 +2385,14 @@ const styles = StyleSheet.create({
 
   tableWrap: {gap: 0},
   tableHead: {
+    paddingRight: 20,
     flexDirection: 'row',
     alignItems: 'center',
     paddingBottom: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   thTool: {flex: 1, fontSize: 11.5, fontWeight: '600'},
+  moreRows: {minHeight: 44, justifyContent: 'center', alignItems: 'center'},
   thNum: {width: 54, textAlign: 'right', fontSize: 11.5, fontWeight: '600'},
   tableRow: {
     paddingVertical: 10,

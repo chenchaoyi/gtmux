@@ -57,13 +57,18 @@ func decode(agent string, raw []byte) point {
 		x.End = e.Message.Stop == "end_turn"
 	case "codex":
 		var v struct {
-			Type     string `json:"type"`
-			Version  string `json:"cli_version"`
-			Provider string `json:"model_provider"`
-			Model    string `json:"model"`
-			Effort   string `json:"effort"`
-			Mode     *struct {
-				Mode string `json:"mode"`
+			Type      string `json:"type"`
+			Version   string `json:"cli_version"`
+			Provider  string `json:"model_provider"`
+			Model     string `json:"model"`
+			Reasoning string `json:"reasoning_effort"`
+			Effort    string `json:"effort"`
+			Mode      *struct {
+				Mode     string `json:"mode"`
+				Settings struct {
+					Model  string `json:"model"`
+					Effort string `json:"reasoning_effort"`
+				} `json:"settings"`
 			} `json:"collaboration_mode"`
 			Approval json.RawMessage `json:"approval_policy"`
 			Sandbox  *struct {
@@ -82,6 +87,12 @@ func decode(agent string, raw []byte) point {
 			add("provider", v.Provider)
 		case "turn_context":
 			add("model", v.Model)
+			if v.Effort == "" {
+				v.Effort = v.Reasoning
+			}
+			if v.Effort == "" && v.Mode != nil && v.Model != "" && v.Mode.Settings.Model == v.Model {
+				v.Effort = v.Mode.Settings.Effort
+			}
 			add("effort", v.Effort)
 			mode := ""
 			if v.Mode != nil {

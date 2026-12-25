@@ -1,0 +1,25 @@
+{
+  "id": "keep-attachments-visible",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Preserve draft and native handoff while closing the keyboard.",
+    "notes": "Test presentation during focus and competing taps. Check modal geometry separately."
+  },
+  "cases": [
+    {
+      "id": "ATCHK-001",
+      "layer": "L2",
+      "description": "Attachment menu dismisses keyboard and serializes choices.",
+      "setup": "Focused composer with draft and mock attachment handlers.",
+      "action": "Tap add during focus, then choose two options before dismiss.",
+      "expected": "Keyboard released, draft retained, choices scrollable, first action runs once after dismissal.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.attach.test.tsx",
+        "mobileapp/src/ui/AttachSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "e02933b74ce1cc17c5523b9f9ddaa59ed913073ead478654c88e7d9234a6d8f9"
+}

@@ -4439,7 +4439,8 @@
       "INS-001",
       "INS-002",
       "SWK-002",
-      "R3H-001"
+      "R3H-001",
+      "FRIX-001"
     ],
     "selectors": [
       "TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning",
@@ -4448,7 +4449,8 @@
       "TestR3H001_CodexInjectedMessagesFiltered",
       "TestR3H001_DroppedWakeClearsBucketAndWakeOnlySessionExcluded",
       "TestR3H001_OversizedJSONLLineStreamedAndSkipped",
-      "TestR3H001_LargeDaysWindowClampedWithoutOverflow"
+      "TestR3H001_LargeDaysWindowClampedWithoutOverflow",
+      "TestBoundedFrictionEvidence"
     ]
   },
   "internal/insights/pbt_test.go": {
@@ -8760,10 +8762,13 @@
   },
   "mobileapp/src/api/events.test.ts": {
     "cases": [
-      "SPC-002"
+      "SPC-002",
+      "SSEC-001"
     ],
     "selectors": [
-      "SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors"
+      "SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors",
+      "a refused stream reports the status the Mac answered with, and only that",
+      "an awake event asks for a server-mode re-read, and is harmless unhandled"
     ]
   },
   "mobileapp/src/api/observed-client-contract.test.ts": {
@@ -9445,7 +9450,8 @@
       "INS-004",
       "INS2-004",
       "SUH-006",
-      "R3H-002"
+      "R3H-002",
+      "FRIX-002"
     ],
     "selectors": [
       "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
@@ -9454,7 +9460,8 @@
       "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",
       "INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)",
       "SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ",
-      "R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH"
+      "R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH",
+      "friction rows expand into evidence and scoped tasks without copying error text to HQ"
     ]
   },
   "mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx": {
@@ -10296,10 +10303,12 @@
   },
   "mobileapp/src/ui/ChatAppearance.test.tsx": {
     "cases": [
-      "CAR-001"
+      "CAR-001",
+      "SPKR-001"
     ],
     "selectors": [
-      "CAR-001"
+      "CAR-001",
+      "CAR-001 %s mounted conversation and tools follow light and dark without losing state"
     ]
   },
   "mobileapp/src/ui/ChatEchoHandoff.test.tsx": {
@@ -10800,7 +10809,8 @@
     "cases": [
       "CRX-005",
       "RFD-002",
-      "PMU-001"
+      "PMU-001",
+      "PEFX-001"
     ],
     "selectors": [
       "message facts stay historical while a same-session launch chain loads on demand",
@@ -10808,7 +10818,8 @@
       "a current header shows recorded ancestry without implying a historical message",
       "a stitched older session never requests the pane’s different current runtime",
       "a current profile reuses its already-read chain and distinguishes an empty record",
-      "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands"
+      "PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands",
+      "Codex identifies missing turn effort without inventing a default"
     ]
   },
   "mobileapp/src/ui/ParticipantProfileReadRecovery.test.tsx": {
@@ -12164,6 +12175,30 @@
     ],
     "selectors": [
       "KDH-003 floating keyboards restore chrome without repeating visibility animations"
+    ]
+  },
+  "internal/agentprofile/profile_test.go": {
+    "cases": [
+      "PEFX-001"
+    ],
+    "selectors": [
+      "TestCodexTurnEffortSources"
+    ]
+  },
+  "mobileapp/src/ui/AttachSheet.test.tsx": {
+    "cases": [
+      "ATCHK-001"
+    ],
+    "selectors": [
+      "scrollable attachment choices hand off only the first tap"
+    ]
+  },
+  "mobileapp/src/ui/Composer.attach.test.tsx": {
+    "cases": [
+      "ATCHK-001"
+    ],
+    "selectors": [
+      "adding during focus releases the keyboard without dropping a draft"
     ]
   }
 }
