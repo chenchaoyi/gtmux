@@ -1,0 +1,47 @@
+{
+  "id": "improve-ci-resilience",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Review provider evidence and fail-closed controls before implementation.",
+    "notes": "Simulate API races without starting real retries. Exercise the Intel path on hosted CI before enabling it for retries."
+  },
+  "cases": [
+    {
+      "id": "CIRX-001",
+      "layer": "G",
+      "description": "Automatic recovery is restricted to unassigned Apple jobs.",
+      "setup": "Synthetic run, jobs, provider annotations and live ref responses.",
+      "action": "Exercise single and multiple failures, stale PR/main, mixed failures, manual cancellation, billing, reruns and cap.",
+      "expected": "Only fresh confirmed capacity failures issue one retry request.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "CIRX-002",
+      "layer": "G",
+      "description": "Native scopes preserve downstream gates.",
+      "setup": "Platform-specific Android, Apple and shared file names.",
+      "action": "Classify single, mixed and unknown inputs.",
+      "expected": "Platform-local selections retain consumers and unknown or cross-cutting changes broaden.",
+      "planned_files": [
+        "scripts/ci_test.py",
+        "scripts/ci.py"
+      ]
+    },
+    {
+      "id": "CIRX-003",
+      "layer": "G",
+      "description": "Host and cache contracts preserve verification.",
+      "setup": "CI and recovery workflows.",
+      "action": "Inspect runner selection, product and signature boundaries, cache keys and workflow permissions.",
+      "expected": "Only unsigned builds may change host. Cache hits still run verification. No untrusted checkout or signing in recovery.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    }
+  ],
+  "seal": "efeb565eb9c7f558aeb48ae19f085d66e2942d4b662e7a58c8903ebc902f199d"
+}
