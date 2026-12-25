@@ -256,7 +256,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
   const highlightTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const [liveRowHeight, setLiveRowHeight] = useState(COLLAPSED_LIVE_ROW_HEIGHT);
   const [profileTarget, setProfileTarget] = useState<ProfileTarget | null>(null);
-  const avatar = React.useCallback((content: React.ReactNode, target: ProfileTarget, placement?: 'incoming' | 'outgoing') => <TouchableOpacity testID="participant-avatar" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '查看参与者资料' : 'View participant profile'} style={[styles.avatarButton, placement === 'outgoing' && styles.messageAvatar]} onPress={() => setProfileTarget(target)}>{content}</TouchableOpacity>, [lang, styles]);
+  const avatar = React.useCallback((content: React.ReactNode, target: ProfileTarget, placement?: 'incoming' | 'outgoing') => <TouchableOpacity testID="participant-avatar" accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '查看参与者资料' : 'View participant profile'} style={[styles.avatarButton, !!placement && styles.messageAvatar]} onPress={() => setProfileTarget(target)}>{content}</TouchableOpacity>, [lang, styles]);
   const fontFamily = nativeFontFamily(fontPref, Platform.OS); // match the terminal font (shared resolver)
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({}); // per step-group
   const stepToggles = React.useRef<{scope: string; map: Map<string, () => void>}>({scope: chatScope, map: new Map()});
@@ -705,6 +705,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                 <>
                   <View testID="chat-user-row" style={styles.userRow}>
                     <View testID="chat-user-bubble" style={[styles.userBubble, !collapsed && styles.markdownBubble, isPending && !pendingDelivered && styles.userBubblePending]}>
+                      <View pointerEvents="none" testID="chat-outgoing-pointer" style={[styles.pointer, styles.outgoing]} />
                       {collapsed ? (
                         <CopyableText lang={lang} selectable selectionColor={SEL_COLOR} numberOfLines={8}
                           style={[styles.userText, {fontFamily, fontSize, lineHeight}]}>
@@ -749,6 +750,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
               <View style={styles.agentRow}>
                 {avatar(<AgentAvatar agent={agentForTurn(t, agent)} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent: agentForTurn(t, agent), turn: t}, 'incoming')}
                 <TouchableOpacity style={[styles.agentBubble, styles.collapsedBubble]} testID={TestIds.detail.collapsedReply} onPress={() => toggleTurn(turnKey, open)} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={lang === 'zh' ? '展开本轮' : 'Expand this reply'}>
+                  <View pointerEvents="none" testID="chat-incoming-pointer" style={[styles.pointer, styles.incoming, styles.collapsedPointer]} />
                   <Text style={[styles.collapsedPreview, {fontFamily, fontSize: fontSize - 0.5}]} numberOfLines={2}>{preview}</Text>
                 </TouchableOpacity>
               </View>
@@ -766,6 +768,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
                           follow-ups looking orphaned. */}
                       {avatar(<AgentAvatar agent={agentForTurn(t, agent)} size={26} radius={7} bg={pal.surface} fg={pal.fg2} />, {kind: 'agent', agent: agentForTurn(t, agent), turn: t}, 'incoming')}
                       <View style={[styles.agentBubble, styles.markdownBubble]}>
+                        <View pointerEvents="none" testID="chat-incoming-pointer" style={[styles.pointer, styles.incoming]} />
                         <MarkdownView openFile={ref => openFile(ref, t.session_id || agent.session_id || '')} openPreview={client ? openPreview : undefined} source={seg.text} colors={MD_COLORS} fontSize={fontSize} fontFamily={fontFamily} lang={lang} selectable selectionColor={SEL_COLOR} />
                       </View>
                     </View>
@@ -951,6 +954,7 @@ export function ChatView({client, readOnly = false, agent, lines, status, fontSi
         <View key={`queued:${idx}:${promptText.slice(0, 24)}`} testID="chat-queued-prompt" style={styles.turn}>
           <View testID="chat-user-row" style={styles.userRow}>
             <View testID="chat-user-bubble" style={[styles.userBubble, styles.markdownBubble, styles.userBubblePending]}>
+              <View pointerEvents="none" testID="chat-outgoing-pointer" style={[styles.pointer, styles.outgoing]} />
               <MarkdownView
                 openFile={ref => openFile(ref, agent.session_id || '')}
                 openPreview={client ? openPreview : undefined}
@@ -1330,16 +1334,20 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
   timeLabel: {fontSize: 10.5, color: pal.fg2, textAlign: 'center', alignSelf: 'center', letterSpacing: 0.3, marginTop: 2},
   // user prompt — right-aligned accent bubble + the human avatar on the right.
   userIdentity: {width: 44, height: 44},
-  messageAvatar: {justifyContent: 'flex-start'},
-  userRow: {flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 0},
+  messageAvatar: {paddingTop: 4, justifyContent: 'flex-start'},
+  userRow: {marginBottom: 8, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 0},
   userBubble: {
     maxWidth: '82%', flexShrink: 1,
     backgroundColor: readingColors(pal).userBg,
     borderRadius: 13,
-    borderTopRightRadius: 3,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
+  // The pointer stays inside the avatar gutter and never takes touch focus.
+  pointer: {position: 'absolute', width: 10, height: 10, top: 12, transform: [{rotate: '45deg'}]},
+  outgoing: {right: -4, backgroundColor: readingColors(pal).userBg},
+  incoming: {left: -4, backgroundColor: pal.surface},
+  collapsedPointer: {backgroundColor: pal.raised},
   userBubblePending: {opacity: 0.55},
   userText: {color: readingColors(pal).userMarkdown.text, fontSize: 14, lineHeight: 20},
   // gtmux system-injected wake/control signal — muted full-width notice, never a human bubble.
@@ -1397,7 +1405,6 @@ const makeStyles = (pal: Palette) => StyleSheet.create({
     flex: 1,
     backgroundColor: pal.surface,
     borderRadius: 13,
-    borderTopLeftRadius: 3,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },

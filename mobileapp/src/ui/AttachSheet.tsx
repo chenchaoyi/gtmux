@@ -4,7 +4,8 @@
 // one-line description.
 
 import React from 'react';
-import {Modal, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {KeyboardAvoidingView} from './KeyboardAvoidingView';
+import {Keyboard, ScrollView, Modal, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {Lang} from '../i18n';
 import {TestIds} from '../constants/testIds';
 import {Palette} from './theme';
@@ -66,6 +67,7 @@ export function AttachSheet({
     void fn?.();
   });
   const choose = (fn: () => void | Promise<void>) => {
+    if (pendingRef.current) return;
     pendingRef.current = fn;
     setInstant(true);
     onClose();
@@ -87,43 +89,50 @@ export function AttachSheet({
       transparent
       animationType={instant ? 'none' : 'slide'}
       onRequestClose={onClose}
+      onShow={() => {if (visible && !pendingRef.current) Keyboard.dismiss();}}
       onDismiss={dismissed}>
-      <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        <View
-          testID={TestIds.composer.attachSheet}
-          onStartShouldSetResponder={() => true}
-          style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
-          <View style={[styles.grabber, {backgroundColor: pal.divider}]} />
-          <Text style={[styles.title, {color: pal.fg}]}>{zh ? '添加附件' : 'Add attachment'}</Text>
-          {rows.map((r, i) => (
-            <TouchableOpacity
-              key={r.title}
-              testID={`attach-${i}`}
-              accessibilityRole="button"
-              accessibilityLabel={r.title}
-              activeOpacity={0.6}
-              onPress={() => choose(r.onPress)} // runs after dismissal (iOS present-race)
-              style={[styles.card, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
-              <View style={[styles.tile, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
-                <r.icon size={22} color={pal.fg2} />
-              </View>
-              <View style={styles.textCol}>
-                <Text style={[styles.cardTitle, {color: pal.fg}]}>{r.title}</Text>
-                <Text style={[styles.cardSub, {color: pal.fg3}]} numberOfLines={1}>
-                  {r.sub}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </TouchableOpacity>
+      <KeyboardAvoidingView style={styles.avoider}>
+        <TouchableOpacity accessible={false} style={styles.backdrop} activeOpacity={1} onPress={onClose}>
+          <View
+            testID={TestIds.composer.attachSheet}
+            onStartShouldSetResponder={() => true}
+            style={[styles.sheet, {backgroundColor: pal.surface, borderColor: pal.divLoud}]}>
+            <View style={[styles.grabber, {backgroundColor: pal.divider}]} />
+            <Text style={[styles.title, {color: pal.fg}]}>{zh ? '添加附件' : 'Add attachment'}</Text>
+            <ScrollView keyboardShouldPersistTaps="always" style={styles.options}>
+              {rows.map((r, i) => (
+                <TouchableOpacity
+                  key={r.title}
+                  testID={`attach-${i}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={r.title}
+                  activeOpacity={0.6}
+                  onPress={() => choose(r.onPress)} // runs after dismissal (iOS present-race)
+                  style={[styles.card, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
+                  <View style={[styles.tile, {backgroundColor: pal.bg, borderColor: pal.divider}]}>
+                    <r.icon size={22} color={pal.fg2} />
+                  </View>
+                  <View style={styles.textCol}>
+                    <Text style={[styles.cardTitle, {color: pal.fg}]}>{r.title}</Text>
+                    <Text style={[styles.cardSub, {color: pal.fg3}]} numberOfLines={1}>
+                      {r.sub}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end', alignItems: 'center'},
-  sheet: {width: '100%', maxWidth: 520, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30},
+  avoider: {flex: 1, backgroundColor: 'rgba(0,0,0,0.55)'},
+  backdrop: {flex: 1, justifyContent: 'flex-end', alignItems: 'center'},
+  options: {flexGrow: 0, flexShrink: 1},
+  sheet: {maxHeight: '95%', width: '100%', maxWidth: 520, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30},
   grabber: {width: 38, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 14, opacity: 0.9},
   title: {fontSize: 22, fontWeight: '700', marginBottom: 14, marginLeft: 2},
   card: {flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, marginBottom: 10},

@@ -133,6 +133,7 @@ LEG-78ba1d22724b,L1,Go core / CLI / server,internal/agentprofile/profile_test.go
 LEG-cd411f4d0016,L1,Go core / CLI / server,internal/agentprofile/profile_test.go,225,Test,TestDSHCompressedProfileAppendsAndResets,False,legacy-not-retrospectively-reviewed
 LEG-dd0c29b375f7,L1,Go core / CLI / server,internal/agentprofile/profile_test.go,263,Test,TestCurrentHookCannotOverrideNewerNativeRequest,False,legacy-not-retrospectively-reviewed
 LEG-63991dece2bd,L1,Go core / CLI / server,internal/agentprofile/profile_test.go,275,Test,TestCursorUnknownOptionalParametersPreserveIdentityFacts,False,legacy-not-retrospectively-reviewed
+MAP-f2e05ed4d6e1,L2,Go core / CLI / server,internal/agentprofile/profile_test.go,285,reviewed-selector,TestCodexTurnEffortSources,False,PEFX-001
 MAP-91043d01f5a3,L2,go:internal,internal/agentprofile/storage_lifecycle_test.go,13,reviewed-selector,TestStorageScratch,False,STL-006
 MAP-f6200d4fe8c9,L2,reviewed implementation,internal/agents/codex_presentation_config_test.go,9,reviewed-selector,TestSID001PresentationConfigKeepsManagedIdentity,False,SID-001
 MAP-410b581f2c06,L2,reviewed implementation,internal/agents/codex_presentation_config_test.go,35,reviewed-selector,TestSID001HelpStillRecognizesCommandsAfterDisplayConfig,False,SID-001
@@ -2649,13 +2650,14 @@ LEG-ded423a41797,L1,Go core / CLI / server,internal/i18n/nearest_test.go,8,Test,
 LEG-839d33052fcd,L1,Go core / CLI / server,internal/i18n/nearest_test.go,28,Test,TestNearestStaysQuietWhenNothingIsClose,False,legacy-not-retrospectively-reviewed
 LEG-fdfd27a7a71c,L1,Go core / CLI / server,internal/i18n/nearest_test.go,37,Test,TestNearestReturnsAtMostWhatYouAskedFor,False,legacy-not-retrospectively-reviewed
 MAP-d2ba118c7bf2,L2,go:internal,internal/insights/atomic_write_test.go,9,reviewed-selector,TestC2GC008InsightsSaveIndexAndReviewPublishAtomically,False,C2GC-008
-MAP-5fbb5d32319a,L1,go:internal,internal/insights/insights_test.go,42,reviewed-selector,TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning,False,"INS-001,INS-002,SWK-002,R3H-001"
-MAP-ad53fe8b4a1e,L1,go:internal,internal/insights/insights_test.go,156,reviewed-selector,TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction,False,"INS-001,INS-002,SWK-002,R3H-001"
-MAP-183114ae8dcd,L1,go:internal,internal/insights/insights_test.go,274,reviewed-selector,TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages,False,"INS-001,INS-002,SWK-002,R3H-001"
-MAP-bf3bdf34fbab,L1,go:internal,internal/insights/insights_test.go,325,reviewed-selector,TestR3H001_CodexInjectedMessagesFiltered,False,"INS-001,INS-002,SWK-002,R3H-001"
-MAP-54831c5dc40a,L1,go:internal,internal/insights/insights_test.go,369,reviewed-selector,TestR3H001_DroppedWakeClearsBucketAndWakeOnlySessionExcluded,False,"INS-001,INS-002,SWK-002,R3H-001"
-MAP-a7388e14d026,L1,go:internal,internal/insights/insights_test.go,442,reviewed-selector,TestR3H001_OversizedJSONLLineStreamedAndSkipped,False,"INS-001,INS-002,SWK-002,R3H-001"
-MAP-4ced026a31ac,L1,go:internal,internal/insights/insights_test.go,485,reviewed-selector,TestR3H001_LargeDaysWindowClampedWithoutOverflow,False,"INS-001,INS-002,SWK-002,R3H-001"
+MAP-5fbb5d32319a,L1,go:internal,internal/insights/insights_test.go,42,reviewed-selector,TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning,False,"INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+MAP-ad53fe8b4a1e,L1,go:internal,internal/insights/insights_test.go,156,reviewed-selector,TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction,False,"INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+MAP-183114ae8dcd,L1,go:internal,internal/insights/insights_test.go,274,reviewed-selector,TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages,False,"INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+MAP-bf3bdf34fbab,L1,go:internal,internal/insights/insights_test.go,325,reviewed-selector,TestR3H001_CodexInjectedMessagesFiltered,False,"INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+MAP-54831c5dc40a,L1,go:internal,internal/insights/insights_test.go,369,reviewed-selector,TestR3H001_DroppedWakeClearsBucketAndWakeOnlySessionExcluded,False,"INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+MAP-a7388e14d026,L1,go:internal,internal/insights/insights_test.go,442,reviewed-selector,TestR3H001_OversizedJSONLLineStreamedAndSkipped,False,"INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+MAP-4ced026a31ac,L1,go:internal,internal/insights/insights_test.go,485,reviewed-selector,TestR3H001_LargeDaysWindowClampedWithoutOverflow,False,"INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+MAP-935cf33ae6b2,L1,go:internal,internal/insights/insights_test.go,526,reviewed-selector,TestBoundedFrictionEvidence,False,"INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
 MAP-a4e6214ca1f1,L1,go:internal,internal/insights/pbt_test.go,12,reviewed-selector,TestPBT031_IncrementalSplitEquivalenceAndBoundedRates,False,PBT-031
 MAP-d77d9b2de605,L1,go:internal,internal/insights/phase2_test.go,12,reviewed-selector,TestINS2_001_RedactionMasksSecretsPreservesTechnicalIDs,False,"INS2-001,INS2-002,INS2-003"
 MAP-ecb6bcc54530,L1,go:internal,internal/insights/phase2_test.go,96,reviewed-selector,TestINS2_002_OptInReviewPersistenceFallbackAndKBSavedMarker,False,"INS2-001,INS2-002,INS2-003"
@@ -5922,10 +5924,10 @@ LEG-9389674970ae,L1,RN / mobile harness,mobileapp/src/api/clock.test.ts,42,test,
 LEG-9f5914205aba,L1,RN / mobile harness,mobileapp/src/api/clock.test.ts,50,test,an unreadable or absent header leaves the estimate alone,False,legacy-not-retrospectively-reviewed
 LEG-8ffc5536b2a3,L1,RN / mobile harness,mobileapp/src/api/clock.test.ts,58,test,"the latest reading wins, so a corrected phone clock is followed at once",False,legacy-not-retrospectively-reviewed
 MAP-f0ea1c518382,L3,reviewed implementation,mobileapp/src/api/conversation.test.ts,5,reviewed-selector,CAS005 transcript rejects association and source failures instead of returning empty history,False,CAS-005
-LEG-e4ccbe92b909,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,23,test,"a refused stream reports the status the Mac answered with, and only that",False,legacy-not-retrospectively-reviewed
-LEG-fb700444ec3e,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,38,test,"an awake event asks for a server-mode re-read, and is harmless unhandled",False,legacy-not-retrospectively-reviewed
-LEG-e0457d0d24da,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,47,test,"intentional unsubscribe ignores late stream errors, data and open callbacks",False,legacy-not-retrospectively-reviewed
-MAP-e25322eff310,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,59,reviewed-selector,SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors,False,SPC-002
+LEG-e4ccbe92b909,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,28,test,"a refused stream reports the status the Mac answered with, and only that",False,legacy-not-retrospectively-reviewed
+LEG-fb700444ec3e,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,43,test,"an awake event asks for a server-mode re-read, and is harmless unhandled",False,legacy-not-retrospectively-reviewed
+LEG-e0457d0d24da,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,52,test,"intentional unsubscribe ignores late stream errors, data and open callbacks",False,legacy-not-retrospectively-reviewed
+MAP-e25322eff310,L1,RN / mobile harness,mobileapp/src/api/events.test.ts,64,reviewed-selector,SPC-002 recycles EventSource after bounded event count without emitting spurious disconnect errors,False,"SPC-002,SSEC-001"
 MAP-2c624a8ebee0,L3,reviewed implementation,mobileapp/src/api/observed-client-contract.test.ts,3,reviewed-selector,SID009 ordinary reads stay compatible while UI history explicitly opts in,False,SID-009
 MAP-51014f850982,L3,reviewed implementation,mobileapp/src/api/observed-history.test.ts,4,reviewed-selector,SID006 observed history stays separate from current session authority and survives 304,False,SID-006
 LEG-5e72fc2ccb19,L1,RN / mobile harness,mobileapp/src/api/requestAbort.test.ts,3,test,only an observed signal abort is cancellation; marked deadlines remain timeouts,False,legacy-not-retrospectively-reviewed
@@ -6473,13 +6475,14 @@ MAP-f38035a7c2fe,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWor
 MAP-f119dbaabb64,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,161,reviewed-selector,late HQ overview and matter responses,False,"CT-DRAFT,CT-HQ,MSD-010,HPX-003"
 MAP-acb5ed213eb0,L2,reviewed implementation,mobileapp/src/screens/HQWorkspaceWorkflow.test.tsx,208,reviewed-selector,a prepared HQ question stays scoped,False,"CT-DRAFT,CT-HQ,MSD-010,HPX-003"
 MAP-f74e6b218e01,L2,reviewed implementation,mobileapp/src/screens/HistoryEchoHandoff.test.tsx,41,reviewed-selector,CRR-001,False,"CAR-003,CRR-001"
-MAP-7aef45d086ac,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,151,reviewed-selector,"Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",False,"INS-004,INS2-004,SUH-006,R3H-002"
-MAP-683fab9dda8e,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,194,reviewed-selector,iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization,False,"INS-004,INS2-004,SUH-006,R3H-002"
-MAP-33a28609bb92,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,227,reviewed-selector,"renders clean empty state, unsupported state, and handles timeframe switch and refresh",False,"INS-004,INS2-004,SUH-006,R3H-002"
-MAP-b8274e499a84,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,291,reviewed-selector,"HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",False,"INS-004,INS2-004,SUH-006,R3H-002"
-MAP-14a910e98b52,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,466,reviewed-selector,INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad),False,"INS-004,INS2-004,SUH-006,R3H-002"
-MAP-3647bba21d56,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,670,reviewed-selector,"SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ",False,"INS-004,INS2-004,SUH-006,R3H-002"
-MAP-0fff09a4adc6,L2,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,357,reviewed-selector,R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH,False,"INS-004,INS2-004,SUH-006,R3H-002"
+MAP-7aef45d086ac,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,151,reviewed-selector,"Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+MAP-683fab9dda8e,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,194,reviewed-selector,iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization,False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+MAP-33a28609bb92,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,227,reviewed-selector,"renders clean empty state, unsupported state, and handles timeframe switch and refresh",False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+MAP-b8274e499a84,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,291,reviewed-selector,"HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+MAP-14a910e98b52,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,466,reviewed-selector,INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad),False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+MAP-3647bba21d56,L1,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,670,reviewed-selector,"SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ",False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+MAP-0fff09a4adc6,L2,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,357,reviewed-selector,R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH,False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+MAP-cadf0c446183,L2,mobile:jest,mobileapp/src/screens/InsightsSheet.test.tsx,759,reviewed-selector,friction rows expand into evidence and scoped tasks without copying error text to HQ,False,"INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
 MAP-d884138987a2,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx,164,reviewed-selector,"KBHF-003 compact: Takeaways card, collapsed evidence, 3-card standing-rule picker with optional notes, and separate product feedback",False,KBHF-003
 MAP-20a9e227fb2e,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.humanFriendly.test.tsx,168,reviewed-selector,"KBHF-003 regular: Takeaways card, collapsed evidence, 3-card standing-rule picker with optional notes, and separate product feedback",False,KBHF-003
 MAP-9aa90ce489ab,L1,mobile:jest,mobileapp/src/screens/KnowledgeSheet.kmsPhase1.test.tsx,31,reviewed-selector,"KBP1-006 Mobile KnowledgeSheet supports Active Rules, Inbox, Vault reveal=0 to reveal=1, backlinks, tags, Entry info, and 680pt iPad split",False,KBP1-006
@@ -7270,11 +7273,13 @@ LEG-e6e7b244f26a,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,43
 LEG-a2ee828f06f8,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,56,it,still slides when you dismiss it by the backdrop — there the motion IS the answer,False,legacy-not-retrospectively-reviewed
 LEG-9ebc3d2fb720,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,63,it,runs the chosen action only after the sheet has actually gone,False,legacy-not-retrospectively-reviewed
 LEG-8b9b6cbb1dad,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,76,it,slides again the next time it opens,False,legacy-not-retrospectively-reviewed
+MAP-08ffbed7a9aa,L2,RN / mobile harness,mobileapp/src/ui/AttachSheet.test.tsx,86,reviewed-selector,scrollable attachment choices hand off only the first tap,False,ATCHK-001
 MAP-a80d799158ea,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,41,reviewed-selector,Reduce Motion presents measured values without starting progress animation,False,"MEX-004,MPU-004"
 MAP-0539f7a138fa,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,50,reviewed-selector,progress animation only targets the latest measured byte fraction,False,"MEX-004,MPU-004"
 MAP-424b86d74eaa,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,21,reviewed-selector,thumbnail status names its file and keeps queued preparation and saving indeterminate,False,"MEX-004,MPU-004"
 MAP-b67f20be93e4,L2,reviewed implementation,mobileapp/src/ui/AttachmentUploadStatus.test.tsx,60,reviewed-selector,a failed thumbnail retries only on explicit action and respects send availability,False,"MEX-004,MPU-004"
-MAP-ca6228d2bf6a,L2,reviewed implementation,mobileapp/src/ui/ChatAppearance.test.tsx,15,reviewed-selector,CAR-001,False,CAR-001
+MAP-ca6228d2bf6a,L2,reviewed implementation,mobileapp/src/ui/ChatAppearance.test.tsx,15,reviewed-selector,CAR-001,False,"CAR-001,SPKR-001"
+MAP-1f10c526a0a9,L2,reviewed implementation,mobileapp/src/ui/ChatAppearance.test.tsx,15,reviewed-selector,CAR-001 %s mounted conversation and tools follow light and dark without losing state,False,"CAR-001,SPKR-001"
 MAP-bc8cc6baa2e3,L2,reviewed implementation,mobileapp/src/ui/ChatEchoHandoff.test.tsx,9,reviewed-selector,CRX-004 %s confirmed echo keeps the same mounted bubble,False,CRX-004
 MAP-2641a502533a,L2,reviewed implementation,mobileapp/src/ui/ChatReceiptPresentation.test.tsx,20,reviewed-selector,CAR-003,False,CAR-003
 MAP-23737a6180b1,L3,reviewed implementation,mobileapp/src/ui/ChatView.association.test.tsx,8,reviewed-selector,CAS005 association banner preserves messages and retries without claiming empty history,False,CAS-005
@@ -7362,6 +7367,7 @@ LEG-053d8ffd861e,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.ts
 LEG-39ff02fa392e,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.tsx,164,it,REPLACES a re-edited photo rather than staging a second copy of it,False,legacy-not-retrospectively-reviewed
 LEG-e270c860e33a,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.tsx,173,it,leaves a staged photo alone if you back out of re-editing it,False,legacy-not-retrospectively-reviewed
 LEG-2a894179070e,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.tsx,183,it,focuses an already-mounted caption field only after markup dismissal,False,legacy-not-retrospectively-reviewed
+MAP-3a8c4ad717ac,L2,RN / mobile harness,mobileapp/src/ui/Composer.attach.test.tsx,196,reviewed-selector,adding during focus releases the keyboard without dropping a draft,False,ATCHK-001
 MAP-4fc5d17464d9,L1,mobile:jest,mobileapp/src/ui/Composer.commands.test.tsx,90,reviewed-selector,"PCS-006 Composer CommandPaletteSheet confirms /exit, supports removable multi-skill chips, and propagates terminal mode",False,"PCS-006,SDF-002,CSI-001,PHH-001,CSP-002,ISP-001,ISP-003"
 MAP-44fe8709270e,L1,mobile:jest,mobileapp/src/ui/Composer.commands.test.tsx,206,reviewed-selector,SDF-002 CommandPaletteSheet expands and collapses long skill descriptions in place without selecting or closing,False,"PCS-006,SDF-002,CSI-001,PHH-001,CSP-002,ISP-001,ISP-003"
 MAP-5524ad6dc50b,L1,mobile:jest,mobileapp/src/ui/Composer.commands.test.tsx,292,reviewed-selector,CSI-001 Composer keeps keyboard bar free of / Cmd and mounts circular / icon beside + in input row,False,"PCS-006,SDF-002,CSI-001,PHH-001,CSP-002,ISP-001,ISP-003"
@@ -7598,7 +7604,8 @@ LEG-07142e23cf74,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal
 LEG-d4129fc04f33,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,261,test,recorded HQ delivery identity stays separate from an expanded current supervisor,False,legacy-not-retrospectively-reviewed
 LEG-65aca660783f,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,274,test,provider presentation preserves recorded facts and custom identifiers,False,legacy-not-retrospectively-reviewed
 LEG-90d44d8e728a,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,288,test.each(),recorded subscription facts do not claim a current %s subscription,True,legacy-not-retrospectively-reviewed
-MAP-337b99dd8250,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,301,reviewed-selector,"PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands",False,"CRX-005,RFD-002,PMU-001"
+MAP-337b99dd8250,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,301,reviewed-selector,"PMU-001 profile modal pins identity header above ScrollView, renders full-width facts card, and deduplicates identical process commands",False,"CRX-005,RFD-002,PMU-001,PEFX-001"
+MAP-dbf46ab78957,L2,RN / mobile harness,mobileapp/src/ui/ParticipantProfileModal.test.tsx,346,reviewed-selector,Codex identifies missing turn effort without inventing a default,False,"CRX-005,RFD-002,PMU-001,PEFX-001"
 MAP-562b44261928,L2,reviewed implementation,mobileapp/src/ui/ParticipantProfileReadRecovery.test.tsx,23,reviewed-selector,PCP-001 missing timestamp keeps message facts absent but reads exact source processes,False,"PCP-001,RFD-002"
 MAP-50967dc9cb48,L2,reviewed implementation,mobileapp/src/ui/ParticipantProfileReadRecovery.test.tsx,37,reviewed-selector,PCP-001 missing timestamp never accepts a different process source,False,"PCP-001,RFD-002"
 MAP-733317a650cd,L2,reviewed implementation,mobileapp/src/ui/ParticipantProfileReadRecovery.test.tsx,46,reviewed-selector,PCP-001 unknown message agent cannot borrow the current radar identity or offer a futile read,False,"PCP-001,RFD-002"

@@ -522,3 +522,23 @@ func TestR3H001_LargeDaysWindowClampedWithoutOverflow(t *testing.T) {
 		t.Fatalf("BuildRedactedSamplePack huge days samples = %d, want 1", len(pack.Samples))
 	}
 }
+
+func TestBoundedFrictionEvidence(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	idx := Index{Files: map[string]fileEntry{"a": {Summary: SessionSummary{Agent: "codex", SessionID: "s", PromptCount: 5, FrictionScore: 100, LastAt: time.Now().Unix(), Tools: map[string]ToolAccum{
+		"exec": {Calls: 7, Errors: 4, Loops: 1, MaxStreak: 4, TopError: "bad alice@example.com"},
+		"b":    {Calls: 1, Errors: 1}, "c": {Calls: 1, Errors: 1}, "d": {Calls: 1, Errors: 1},
+	}}}}}
+	rep := BuildReport(idx, 0, QueryOptions{Days: 0, InstalledSkills: []string{}})
+	if len(rep.Friction) != 1 || len(rep.Friction[0].FailingTools) != 3 || rep.Tools[0].AffectedSessions != 1 || rep.Tools[0].MaxStreak != 4 {
+		t.Fatal(rep)
+	}
+	ts := rep.Friction[0].FailingTools
+	if ts[0].Tool != "exec" || strings.Contains(ts[0].TopError, "alice@") || ts[2].Tool != "c" {
+		t.Fatal(ts)
+	}
+	pack := BuildRedactedSamplePack(idx, ReviewOptions{Days: 30})
+	if len(pack.Report.Friction) != 1 || len(pack.Report.Friction[0].FailingTools) > 0 {
+		t.Fatal(pack.Report.Friction)
+	}
+}

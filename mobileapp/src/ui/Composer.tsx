@@ -1536,7 +1536,14 @@ export const Composer = React.memo(function Composer({
         <TouchableOpacity
           testID={TestIds.composer.attach}
           accessibilityLabel={lang === 'zh' ? '添加附件' : 'Add attachment'}
-          onPress={() => {if (!photoReadInFlight.current && !sendInFlight.current) {cancelFocusTimers(); setAttachOpen(true);}}}
+          onPress={() => {
+            if (blockingPanelOpenRef.current || photoReadInFlight.current || sendInFlight.current) return;
+            blockingPanelOpenRef.current = true;
+            cancelFocusTimers();
+            Keyboard.dismiss();
+            inputRef.current?.blur?.();
+            setAttachOpen(true);
+          }}
           disabled={!enabled || sending || readingPhotos || !onUpload}
           style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
           <Text allowFontScaling={false} style={[styles.attachText, {color: pal.fg2}]}>+</Text>

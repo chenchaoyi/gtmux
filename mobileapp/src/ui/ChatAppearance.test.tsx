@@ -21,6 +21,11 @@ test.each(['Codex','Claude Code','OpenCode'])('CAR-001 %s mounted conversation a
  for(const scheme of ['light','dark'] as const){
   const pal=paletteFor(scheme);
   act(()=>tree.update(<ChatView {...props} pal={pal}/>));
+  for(const [id,edge] of [["chat-incoming-pointer","left"],["chat-outgoing-pointer","right"]]){
+   const pointer=tree.root.findAllByType(View).find(n=>n.props.testID===id)!;
+   expect(pointer.props.pointerEvents).toBe("none");
+   expect(StyleSheet.flatten(pointer.props.style)[edge]).toBeLessThan(0);
+  }
   const canvas=tree.root.findAllByType(ScrollView).find(n=>n.props.testID===TestIds.detail.chat)!;
   expect(StyleSheet.flatten(canvas.props.style).backgroundColor).toBe(pal.bg);
   const title=tree.root.findAllByType(Text).find(n=>n.props.children===agent)!;

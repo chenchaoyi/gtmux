@@ -104,8 +104,9 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 		sessions    map[string]bool
 	}
 	type toolAgg struct {
-		calls, errors, loops int
-		topError             string
+		calls, errors, loops, affected, streak int
+		sampleAt                               int64
+		topError                               string
 	}
 
 	byAgent := map[string]*agentAgg{}
@@ -117,7 +118,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 	var totalHeatPrompts, lateNightPrompts, weekendPrompts int
 	var frictionList []FrictionSession
 
-	for _, s := range filtered {
+	for si, s := range filtered {
 		rep.Summary.Sessions++
 		rep.Summary.Prompts += s.PromptCount
 		rep.Summary.Turns += s.TurnCount
@@ -199,7 +200,12 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 			agg.calls += ta.Calls
 			agg.errors += ta.Errors
 			agg.loops += ta.Loops
-			if agg.topError == "" && ta.TopError != "" {
+			if ta.Errors > 0 {
+				agg.affected++
+			}
+			agg.streak = max(agg.streak, ta.MaxStreak)
+			if ta.TopError != "" && (agg.topError == "" || s.LastAt > agg.sampleAt || s.LastAt == agg.sampleAt && ta.TopError < agg.topError) {
+				agg.sampleAt = s.LastAt
 				agg.topError = ta.TopError
 			}
 		}
@@ -213,6 +219,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 				corrRate = clamp01(float64(s.CorrectionCount) / float64(s.PromptCount))
 			}
 			frictionList = append(frictionList, FrictionSession{
+				summaryIndex:    si,
 				SessionID:       s.SessionID,
 				Agent:           s.Agent,
 				Project:         s.Project,
@@ -382,7 +389,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 			Errors:      ta.errors,
 			FailureRate: fr,
 			Loops:       ta.loops,
-			TopError:    ta.topError,
+			TopError:    ta.topError, MaxStreak: ta.streak, AffectedSessions: ta.affected,
 		})
 	}
 	sort.Slice(rep.Tools, func(i, j int) bool {
@@ -411,6 +418,33 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 	sortFriction(onlyFriction)
 	if len(onlyFriction) > 10 {
 		onlyFriction = onlyFriction[:10]
+	}
+	// Resolve evidence after ranking, without re-reading transcripts or joining by ambiguous IDs.
+	for i := range onlyFriction {
+		fs := &onlyFriction[i]
+		var failures []ToolStat
+		for name, t := range filtered[fs.summaryIndex].Tools {
+			if t.Errors == 0 {
+				continue
+			}
+			failures = append(failures, ToolStat{Tool: name, Calls: t.Calls, Errors: t.Errors, FailureRate: clamp01(float64(t.Errors) / float64(max(1, t.Calls))), Loops: t.Loops, MaxStreak: t.MaxStreak, TopError: t.TopError})
+		}
+		sort.Slice(failures, func(i, j int) bool {
+			a, b := failures[i], failures[j]
+			if a.Errors != b.Errors {
+				return a.Errors > b.Errors
+			}
+			if a.Loops != b.Loops {
+				return a.Loops > b.Loops
+			}
+			return a.Tool < b.Tool
+		})
+		fs.FailingTools = append([]ToolStat(nil), failures[:min(3, len(failures))]...)
+		for j := range fs.FailingTools {
+			tool := &fs.FailingTools[j]
+			tool.TopError, _ = RedactText(tool.TopError)
+		}
+		fs.summaryIndex = 0
 	}
 	rep.Friction = onlyFriction
 	return rep

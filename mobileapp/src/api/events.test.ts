@@ -20,9 +20,14 @@ jest.mock('react-native-sse', () =>
 jest.mock('./client', () => ({clientTag: () => 'test'}));
 jest.mock('../diag', () => ({Diag: {info: jest.fn(), warn: jest.fn()}}));
 
+const subscriptions: Array<() => void> = [];
+afterEach(() => {
+  for (const stop of subscriptions.splice(0)) stop();
+});
+
 test('a refused stream reports the status the Mac answered with, and only that', () => {
   const onError = jest.fn();
-  subscribe('https://mac.example', 't', {onAgents: jest.fn(), onAlert: jest.fn(), onError});
+  subscriptions.push(subscribe('https://mac.example', 't', {onAgents: jest.fn(), onAlert: jest.fn(), onError}));
   const error = mockSources[mockSources.length - 1].listeners.error;
   error({type: 'error', xhrStatus: 401, message: '{"error":"unauthorized"}'});
   expect(onError).toHaveBeenLastCalledWith(401);
@@ -37,10 +42,10 @@ test('a refused stream reports the status the Mac answered with, and only that',
 // with `awake`, which carries no state; the handler re-reads GET /api/awake.
 test('an awake event asks for a server-mode re-read, and is harmless unhandled', () => {
   const onServerMode = jest.fn();
-  subscribe('https://mac.example', 't', {onAgents: jest.fn(), onAlert: jest.fn(), onServerMode});
+  subscriptions.push(subscribe('https://mac.example', 't', {onAgents: jest.fn(), onAlert: jest.fn(), onServerMode}));
   mockSources[mockSources.length - 1].listeners.awake({data: '{}'});
   expect(onServerMode).toHaveBeenCalledTimes(1);
-  subscribe('https://mac.example', 't', {onAgents: jest.fn(), onAlert: jest.fn()});
+  subscriptions.push(subscribe('https://mac.example', 't', {onAgents: jest.fn(), onAlert: jest.fn()}));
   expect(() => mockSources[mockSources.length - 1].listeners.awake({data: '{}'})).not.toThrow();
 });
 

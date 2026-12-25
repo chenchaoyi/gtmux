@@ -342,3 +342,11 @@ test('PMU-001 profile modal pins identity header above ScrollView, renders full-
   act(() => buttons('profile-sources-toggle')[0].props.onPress());
   expect(tree.root.findByProps({testID: 'profile-sources-card'})).toBeDefined();
 });
+
+test('Codex identifies missing turn effort without inventing a default', async () => {
+  const read = jest.fn().mockResolvedValue({agent: 'codex', name: 'Codex', session_id: 's', historical: false, facts: [{key: 'model', value: 'example', source: 'session_log'}]});
+  const client = {participantProfile: read} as unknown as GtmuxClient;
+  await act(async () => {tree = renderer.create(<ParticipantProfileModal target={{kind: 'agent', agent: {...agent, session_id: 's'}}} client={client} lang="en" onClose={() => {}} />);});
+  expect(text()).toContain('Not reported');
+  expect(text()).not.toContain('recorded facts');
+});

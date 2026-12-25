@@ -7324,7 +7324,7 @@
     hero.appendChild(kind === 'user' ? userAvatarEl(56) : avatarEl(Object.assign({}, agent, hq ? {role: 'supervisor'} : {}), 40, false));
     var identity = el('div', 'profile-identity'); hero.appendChild(identity);
     var heading = document.createElement('h3'); heading.textContent = name; identity.appendChild(heading);
-    var role = el('p', '', human ? copy.human.subtitle[ZH ? 1 : 0] : hq ? T('gtmux coordinating agent', 'gtmux 协调 Agent') : source.profileTurn || source.kind ? T('Recorded for this message', '这条消息的记录') : T('Current conversation · recorded facts', '当前会话 · 已记录资料'));
+    var role = el('p', '', human ? copy.human.subtitle[ZH ? 1 : 0] : hq ? T('gtmux coordinating agent', 'gtmux 协调 Agent') : source.profileTurn || source.kind ? T('Recorded for this message', '这条消息的记录') : T('Current conversation', '当前会话'));
     identity.appendChild(role); sheet.body.appendChild(hero);
     var facts = document.createElement('dl'); facts.className = 'profile-facts';
     function fact(label, value) { if (!value) return; var dt = document.createElement('dt'); dt.textContent = label; var dd = document.createElement('dd'); dd.textContent = value; facts.appendChild(dt); facts.appendChild(dd); }
@@ -7384,7 +7384,7 @@
         heading.textContent = isHQPane(source) ? 'gtmux HQ' : profile.name || source.agent;
         var values = profile.facts.slice(0, 32).filter(function (value) { return value && typeof value.key === 'string' && Object.prototype.hasOwnProperty.call(labels,value.key) && typeof value.value === 'string' && value.value && typeof value.source === 'string'; });
         values.sort(function (a,b) { return Object.keys(labels).indexOf(a.key) - Object.keys(labels).indexOf(b.key); });
-        note.textContent = profile.historical ? T('Recorded for this message', '这条消息的记录') : T('Current conversation · recorded facts', '当前会话 · 已记录资料');
+        note.textContent = profile.historical ? T('Recorded for this message', '这条消息的记录') : T('Current conversation', '当前会话');
         if (!values.length) { note.textContent = T('Version, model and other details were not recorded for this participant.', '这位参与者的版本、模型等细节未记录。'); renderProfileChain(sheet, source, profile); return; }
         var facts = el('div','profile-grid profile-recorded'), provenance = el('details','profile-provenance');
         provenance.appendChild(makeDisclosureSummary(T('Sources and observation times','来源与记录时间')));

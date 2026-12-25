@@ -71,6 +71,8 @@ export interface InsightsDormantSkill {
 }
 
 export interface InsightsToolStat {
+  max_streak?: number;
+  affected_sessions?: number;
   tool: string;
   calls: number;
   errors: number;
@@ -80,6 +82,7 @@ export interface InsightsToolStat {
 }
 
 export interface InsightsFrictionSession {
+  failing_tools?: InsightsToolStat[];
   session_id: string;
   agent: string;
   project?: string;

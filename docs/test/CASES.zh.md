@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4643 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3183 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4644 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3189 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -24,6 +24,8 @@
 | ARP-001 | Pure release-prep diffs return confirmed_release_metadata_only=True and select ['mobile'] only (without ios-native or ANDROID_JOBS); any tampered blob, non-version pbxproj change, missing git ref, or product file returns False and fails closed to full native/emulator checks. |
 | ARP-002 | Returns go_gate='fast' only when an ancestor passed main CI test and ci.classify proves neither full nor test/cross-build is affected; all other cases fail closed to go_gate='full'. |
 | ARP-003 | release.yml wires needs.source.outputs.go_gate to full static/security/design/script gates under fast and full make check otherwise; ios-test-delivery.yml and ci.yml pin actions/cache by SHA for ~/Library/Caches/CocoaPods only (no DerivedData cache or prefix restore-keys), enable npm/bundler caches, and bound xcodebuild -jobs to <=4. |
+| FRIX-001 | Return stable counters and at most three tools per reported session, redact sensitive samples and omit nested evidence from coaching. |
+| FRIX-002 | No implicit send, full identity and sample on demand, explicit next step and verification without sample leakage. |
 | ASA-001 | Only explicit skill methods or recorded read targets under a skills directory supply skill identity; no filesystem reads, frontmatter execution, shell-text guessing or claim of skill application. Mixed ordinary/skill reads remain file reads. Raw input/ref/name/status/order/count remain. |
 | ASA-002 | Specific web labels require a known method or complete recognized action structure. Search queries are not called page navigation; find patterns are not called web searches. Mixed/unknown remain a neutral web action. No result/body/credential scanning or additional arbitrary parameter retention. |
 | ASA-003 | Recorded target count and bounded names are visible; count describes targets, not extra calls. Exact-ID merge enriches metadata without changing original input/ref or inventing records, parentage or execution success; unknown/mixed commands remain command. |
@@ -209,6 +211,7 @@
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |
 | CIS-004 | Shared/uncertain paths select all CI jobs and any non-success required job fails ci.verdict. |
+| PEFX-001 | Mobile Codex profiles with a model SHALL show the reported effort or an explicit unavailable value. Global defaults and other models MUST NOT supply missing effort. |
 | CLI-AUD-001 | No prose on stdout for server-mode --json; agents hint omits empty PaneID; doctor distinguishes app > cli from app < cli and describes vault/charter rows; ZH month ruler stays within grid columns; limits age formats with humanize.Age; tasks uses canonical glyphs and help marks tasks/events as Writes; vault --help prints vault usage. |
 | MAC-AUD-001 | hqPlanLabel returns 'claude 5h' instead of leaking 'current session' in ZH; statusItemTooltip produces non-empty localized hover summaries. |
 | CPH-001 | Valid local file URIs and local paths resolve to decoded fragment-free paths even under the broken RN URL polyfill; remote authorities, file queries, non-file schemes, and fragmented gtmux-file IDs return null or remain literal in displayWorkdir. |
@@ -218,6 +221,7 @@
 | CPH-005 | LiveProgress updates elapsed seconds while historical MarkdownView and ToolSteps skip re-rendering; Composer keeps typed text and attachments without remounting when session_id resolves, migrates stored drafts, flushes dirty drafts on unmount, and deletes stored drafts immediately on send. |
 | CPH-006 | Hidden or inactive-workbench polls issue zero network requests, returning to visible immediately refreshes the active surface, and second chat polls send If-None-Match and skip JSON parsing and DOM redraws on 304. |
 | CPH-007 | Closing PaneBrowserController turns off only its own SurfaceVisibility without mutating MenuVisibility.shared, and NotificationManager calls options(pane) off the main thread before registering the reply category and adding the notification on the main thread. |
+| SSEC-001 | All subscriptions close and Jest exits without live recycle timers. |
 | HXF-001 | Only the exact original backend observation tied to a positively gone verified frontend matches; every incomplete/changed/unknown case returns false; later generation wins even within one second; no observation, history or binding is removed or rewritten |
 | HXF-002 | Only completed exact closed-backend observations become idle/history; unfollowed history is absent, explicit follow remains idle and status-only without new input/read/knowledge authority. New starts/submits/waits, different turns/homes, changed generations and uncertain evidence remain visible with their existing states. Observation/history/consent bytes persist unchanged; backend role is evaluated once per process in a gather. The exact old radar code fails the new historical-worker visibility assertion while preservation controls pass |
 | HXF-003 | ESRCH or a positively later nonfuture process birth proves only the old frontend is gone; every unknown/original/overlapping/future case remains conservative, and a newly written observation wins; no native state is deleted or rewritten. The previous ESRCH-only implementation fails the replacement-incarnation case |
@@ -314,6 +318,7 @@
 | CKD-003 | Pending and same verified conversation keep one draftKey; a different observed conversation has a different key. Observed ID does not populate send authority; existing no-send assertions remain. |
 | CSI-001 | Top keyboard bar contains no / Cmd button; expanding the input row on Mobile renders composer-commands beside composer-attach with Message or /… placeholder and opens the Commands & Skills palette; Web places .cx-commands inside .cx-row beside .cx-attach (not inside .cx-keys). |
 | CSI-002 | bgCard has no left avatar gutter marginLeft (undefined or 0), giving background command/subagent labels symmetric full width. |
+| SPKR-001 | Phone and iPad SHALL distinguish incoming and outgoing messages by shape and position independent of color, preserving participant controls. |
 | CT-HTTP | Real Go handler responses agree with independent RN/Web fake servers for transcript history/context, HQ overview/detail/cursor, document metadata/download, null/empty and permission errors. |
 | CT-DRAFT | Actual Detail and HQ composers isolate text across servers and reused panes/session identities, ignore delayed old draft loads, and persist/send to the current target only. |
 | CT-HQ | A current human question opens its original matter, prepares but does not auto-send a reply; an authoritative answer removes it from pending without completing the matter. Old client responses cannot replace current data. |
@@ -880,6 +885,7 @@
 | KVB-001 | Bundle is 0600 armored age ciphertext with zero plaintext secret key; host A status records last_backup_at and method=file; short passphrase on backup and wrong passphrase on restore both fail cleanly; right passphrase restores the key and unlocks the encrypted entry on host B. |
 | KVB-002 | Stdout and stderr contain no AGE-SECRET-KEY-1 prefix; clipboard holds the key; scheduled clear receives only the SHA-256 hash and 45s delay; hash-checked clear wipes matching clipboard content and preserves replaced clipboard content. |
 | KVB-003 | Neither 1password nor pass argv contains AGE-SECRET-KEY-1 while stdin receives the recovery key; `.vault-meta.json` records each method; host B imports the key from clipboard, unlocks the encrypted entry, and clears the clipboard immediately. |
+| ATCHK-001 | Keyboard released, draft retained, choices scrollable, first action runs once after dismissal. |
 | KGC-001 | Explanations concretely name LOCAL.md, global agent instruction files (~/.claude/CLAUDE.md / ~/.codex/AGENTS.md), repo AGENTS.md, and GitHub Issue draft while preserving truthfulness boundaries (no auto-commit, running sessions may need reload, product feedback does not confirm a release). |
 | LAN-M01 | Headline matches items[0] (newest waiter); statusOnlyDesktop rows are excluded; errored/bg/running counts and paneId/agent are populated; stop() calls native end() even when started==false; listeners subscribe and forward native events. |
 | LAN-M02 | serverId resolves duplicate-named Macs uniquely; gtmux-test tap is ignored; native session taps dispatch with sessionId/homeId; inline REPLY sends userText with enter=true and promptId; Android initial() still runs when token() fails and aborted signal prevents callbacks. |
