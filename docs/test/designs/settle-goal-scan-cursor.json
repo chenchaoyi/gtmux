@@ -1,0 +1,35 @@
+{
+  "id": "settle-goal-scan-cursor",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Verify a complete scan before measuring idle writes.",
+    "notes": "The scan stops at the end of the sorted list. A large limit does not wrap a nonempty cursor. Keep the zero-write invariant and production cursor semantics. Agent-specific path overrides must be isolated before any writes."
+  },
+  "cases": [
+    {
+      "id": "SCANIDLE-001",
+      "layer": "L1",
+      "description": "Measure idle writes after a complete goal scan",
+      "setup": "Closed matters with stale follow-ups before a nonempty scan cursor.",
+      "action": "Finish the partial sweep and scan from the start, then measure idle writes.",
+      "expected": "The idle scan writes no workspace snapshot. The cursor can advance.",
+      "planned_files": [
+        "internal/hqworkspace/pbt_test.go"
+      ]
+    },
+    {
+      "id": "CARRIERISO-001",
+      "layer": "L2",
+      "description": "Knowledge governance fixtures stay inside the temporary home",
+      "setup": "Runtime can provide agent-specific home overrides.",
+      "action": "Isolate overrides before capturing and distributing knowledge and check every resolved carrier.",
+      "expected": "No carrier path leaves the temporary home.",
+      "planned_files": [
+        "internal/server/hq_knowledge_phase2_test.go"
+      ]
+    }
+  ],
+  "seal": "4d13d5daceb91d72d5149ed92d8c0b25438bdcb9c4957d1af2b670b203dbc286"
+}
