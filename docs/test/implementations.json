@@ -4294,7 +4294,8 @@
   },
   "internal/hqworkspace/pbt_test.go": {
     "cases": [
-      "PBT-015"
+      "PBT-015",
+      "SCANIDLE-001"
     ],
     "selectors": [
       "TestPBT015_HQWorkspaceCompactionCacheAndTombstoneStateMachine"
@@ -5939,7 +5940,8 @@
   },
   "internal/server/hq_knowledge_phase2_test.go": {
     "cases": [
-      "KBP2-002"
+      "KBP2-002",
+      "CARRIERISO-001"
     ],
     "selectors": [
       "TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting"

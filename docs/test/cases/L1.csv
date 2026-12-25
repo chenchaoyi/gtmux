@@ -2525,7 +2525,7 @@ MAP-e9a28907cb3b,L1,Go core / CLI / server,internal/server/events_test.go,646,re
 MAP-692daf92d7e3,L1,go:internal,internal/server/hq_board_test.go,10,reviewed-selector,TestSBP001_HandleHQBoardStructuredNoStoreAndMethodGuard,False,SBP-001
 MAP-bfbaf0b53d5f,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,10,reviewed-selector,TestKBP1002KnowledgeEntryRevealParamAndScopeRanking,False,"KBP1-002,KBP1-003"
 MAP-d01cbc08d9c0,L1,go:internal,internal/server/hq_knowledge_phase1_test.go,113,reviewed-selector,TestKBP1003KnowledgeHealthIsOwnerOnlyAndReportsSummary,False,"KBP1-002,KBP1-003"
-MAP-7528d9c10277,L1,go:internal,internal/server/hq_knowledge_phase2_test.go,15,reviewed-selector,TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting,False,KBP2-002
+MAP-7528d9c10277,L1,go:internal,internal/server/hq_knowledge_phase2_test.go,16,reviewed-selector,TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting,False,"KBP2-002,CARRIERISO-001"
 MAP-9e4f8b119cf2,L1,go:internal,internal/server/hq_knowledge_phase3_test.go,12,reviewed-selector,TestKBP3002ReviseAndHistoryOwnerOnlyAndConflictStatus,False,"KBP3-002,KBMH-002"
 MAP-d3367af8a59e,L1,go:internal,internal/server/hq_knowledge_phase3_test.go,101,reviewed-selector,TestKBMH002EntryAndHistorySetNoStoreAndPropagateVaultLocked,False,"KBP3-002,KBMH-002"
 MAP-34fff5d257d6,L1,go:internal,internal/server/hq_proactive_harm_test.go,14,reviewed-selector,TestPHP5002_HQNotifyFinalSlotReservedAgainstLowHarm,False,"PHP5-002,PBT-030,PHRW-002"

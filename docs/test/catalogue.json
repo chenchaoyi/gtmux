@@ -79989,15 +79989,15 @@
       "cases": [
         {
           "id": "MAP-7528d9c10277",
-          "line": 15,
+          "line": 16,
           "kind": "reviewed-selector",
           "name": "TestKBP2002CaptureAndGovernanceActOwnerOnlyAndRouting",
           "dynamic": false,
           "layer": "L1",
-          "design": "KBP2-002"
+          "design": "KBP2-002,CARRIERISO-001"
         }
       ],
-      "sha256": "0409ee03c0908cca482e4dcb44a7b3899a0d30b7b17f16324829434fc0007246"
+      "sha256": "68b25195ff2185b15ffc884299a173f1411124c487a4684bdea65e60980f7470"
     },
     "macapp/Tests/GtmuxBarTests/HQKnowledgeKMSPhase2Tests.swift": {
       "layer": "L1",
@@ -80394,15 +80394,15 @@
       "cases": [
         {
           "id": "MAP-1b87e15be9e2",
-          "line": 406,
+          "line": 413,
           "kind": "reviewed-selector",
           "name": "TestPBT015_HQWorkspaceCompactionCacheAndTombstoneStateMachine",
           "dynamic": false,
           "layer": "L2",
-          "design": "PBT-015"
+          "design": "PBT-015,SCANIDLE-001"
         }
       ],
-      "sha256": "caf0a0ca086b9c7cd5288d0cdadf696636cb3954200863e30854c153caafb305"
+      "sha256": "88bcbf3bb21bdc8624caeb7d0a600d1d65c5e8c90a9587d4005b7ba4385cc566"
     },
     "internal/transcript/pbt_test.go": {
       "layer": "L1",
