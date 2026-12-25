@@ -1,0 +1,3 @@
+- Chat bubbles point toward the speaker. Adding an attachment dismisses the keyboard and keeps your draft.
+- Expand Insights rows to inspect tool failures, copy a task or prepare a draft in HQ.
+- Codex profiles show reasoning effort when the conversation provides it.
