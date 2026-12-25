@@ -345,7 +345,7 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 	}
 	if smState.standDown {
 		if err := purposeDisableServerMode(); err != nil {
-			return guidedStorageFailure(fmt.Errorf(i18n.Tr("could not stand down server mode before moving storage: %w", "迁移前无法暂停保持唤醒（server-mode）：%w"), err))
+			return guidedStorageFailure(fmt.Errorf(i18n.Tr("could not turn off server mode before migration: %s", "迁移前无法关闭服务器模式：%s"), serverModeFailure(err, false)))
 		}
 	}
 	if menuBarWasRunning {
@@ -425,8 +425,9 @@ func doctorPurposeFix(status state.StorageLayoutStatus, manager userservice.Stor
 	}
 	if smState.wasActive && purposeConfirmReenable(i18n.Tr("Re-enable awake (lid-closed server mode) on the migrated storage path now? [Y/n] ", "现在在新目录上重新开启保持唤醒（合盖不休眠）吗？[Y/n] ")) {
 		if err := purposeEnableServerMode(); err != nil {
-			i18n.Sae("Could not re-enable awake automatically: "+err.Error()+" (run `gtmux awake on` when ready).",
-				"未能自动重新开启保持唤醒："+err.Error()+"（稍后可手动运行 `gtmux awake on`）。")
+			reason := serverModeFailure(err, true)
+			i18n.Sae("Could not restart server mode. "+reason+" Retry with gtmux awake on.",
+				"未能重新开启服务器模式。"+reason+" 可运行 gtmux awake on 重试。")
 		} else {
 			markServerModeExitsSeen()
 			i18n.Say("✓ awake is back on with the updated storage path.", "✓ 已在新目录上重新开启保持唤醒。")

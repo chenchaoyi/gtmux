@@ -125,8 +125,8 @@ func serverModeTick() {
 				Kind:  "input",
 				Title: i18n.Tr("Server mode: battery low", "服务器模式：电量偏低"),
 				Message: i18n.Tr(
-					fmt.Sprintf("%d%% left on battery. Sleep is restored automatically at 20%%.", st.BatteryPct),
-					fmt.Sprintf("电池还剩 %d%%。掉到 20%% 会自动恢复睡眠。", st.BatteryPct)),
+					fmt.Sprintf("%d%% left on battery. Sleep resumes at 20%%. Connect power to keep working.", st.BatteryPct),
+					fmt.Sprintf("当前电量 %d%%，降至 20%% 将恢复睡眠。请接通电源。", st.BatteryPct)),
 			})
 		}
 	} else if st.Power == servermode.PowerAC {
@@ -261,15 +261,18 @@ func exitNotice(e *servermode.Exit, cursor int64, haveCursor bool, localOffAt in
 	case servermode.ReasonBatteryLow:
 		msg = i18n.Tr("The battery reached 20%, so sleep was restored", "电量降到 20%，已恢复睡眠")
 	case servermode.ReasonStaleHeartbeat:
-		msg = i18n.Tr("gtmux stopped checking in, so sleep was restored", "gtmux 没有按时报到，已恢复睡眠")
+		msg = i18n.Tr("gtmux stopped checking in, so sleep was restored", "gtmux 响应超时，已恢复睡眠")
 	case servermode.ReasonBootReconcile:
 		// The guard's evidence: after a restart and its grace, no server-mode record.
 		msg = i18n.Tr("After a restart there was no server-mode record, so sleep was restored",
 			"重启后找不到服务器模式的记录，已恢复睡眠")
 	case servermode.ReasonRevoked:
-		msg = i18n.Tr("A request to turn it off arrived, so sleep was restored", "收到了关闭请求，已恢复睡眠")
+		msg = i18n.Tr("A request to turn it off arrived, so sleep was restored", "已按请求恢复睡眠")
 	default:
-		msg = fmt.Sprintf(i18n.Tr("Sleep was restored (%s)", "已恢复睡眠（%s）"), e.Reason)
+		msg = i18n.Tr(fmt.Sprintf("Sleep was restored (%s)", e.Reason), "已恢复睡眠")
+		if label := serverModeExitReasonLabel(e.Reason); label != e.Reason {
+			msg = label
+		}
 	}
 	// Seen late (gtmux was down, which is how a heartbeat goes stale): say when.
 	if now.Unix()-e.At > 5*60 {

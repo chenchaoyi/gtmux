@@ -28,15 +28,12 @@ struct ServerModeConfirmView: View {
 
     private var points: [String] {
         [
-            l10n.tr("The Mac keeps working and stops sleeping until this is turned off. The menu bar icon gains a red dot:",
-                    "开启后，Mac 合盖时仍会运行，直到你关闭服务器模式。菜单栏图标会显示红点："),
-            l10n.tr("On battery, it warns you at 30% and turns itself off at 20%.",
-                    "用电池时，电量到 30% 会提醒，到 20% 自动关闭。"),
-            l10n.tr("Expect it to warm up with the lid closed.",
-                    "合盖后会有一定发热。"),
-            l10n.tr("If remote access is set up, it can stay available while you are away from this Mac.",
-                    "如果设置了远程访问，你不在 Mac 旁边时，它也可能一直可用。"),
-            l10n.tr("Your screen lock is unchanged.", "锁屏不受影响。"),
+            l10n.tr("A red dot in the menu bar means it’s on.", "菜单栏红点表示已开启。"),
+            l10n.tr("On battery, you’ll get a warning at 30%. Sleep resumes at 20%.",
+                    "用电池时，电量降至 30% 会提醒，降至 20% 自动恢复睡眠。"),
+            l10n.tr("A closed Mac can get hot. Keep it out of bags.", "合盖后散热较慢，请勿放入包内。"),
+            l10n.tr("The screen still locks. Devices with remote access may still connect.",
+                    "锁屏不受影响。已授权的设备仍可尝试远程连接。"),
         ]
     }
 
@@ -59,7 +56,7 @@ struct ServerModeConfirmView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 // The laptop, not a red power symbol: red is "waiting for you" in the
                 // status language, and a 20pt red mark at the top of a dialog reads as
                 // an alarm. It also matches the row in Preferences this came from.
@@ -71,16 +68,16 @@ struct ServerModeConfirmView: View {
             }
             .padding(.bottom, 8)
 
-            Text(l10n.tr("The Mac keeps running with the lid closed: an agent finishes what it started, and your phone still reaches it.",
-                         "合盖后任务继续运行，手机也能连接这台 Mac。"))
+            Text(l10n.tr("Your Mac keeps working with the lid closed until you turn off server mode.",
+                         "Mac 合盖后仍会运行，直到你关闭服务器模式。"))
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 13)
+                .padding(.bottom, 12)
 
             // Hanging indent: the wrapped line of a bullet lines up with its text,
             // not with the bullet. The NSAlert version wrapped back to the margin.
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(points.enumerated()), id: \.offset) { i, line in
                     HStack(alignment: .firstTextBaseline, spacing: 7) {
                         Circle().frame(width: 3, height: 3).foregroundStyle(.tertiary)
@@ -102,45 +99,40 @@ struct ServerModeConfirmView: View {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 12))
                         .foregroundStyle(cautionInk)
-                    Text(l10n.tr("gtmux has not tested macOS \(os), and the setting it uses is undocumented. Check it once: turn it on, shut the lid for two minutes, then see whether your phone still gets through.",
-                                 "尚未在 macOS \(os) 上验证此功能，所用系统设置也没有公开文档。开启后请合盖两分钟，检查手机能否继续连接。"))
+                    Text(l10n.tr("Not tested on macOS \(os). After turning it on, close the lid for 2 minutes and check the connection from your phone.",
+                                 "尚未在 macOS \(os) 上验证。开启后合盖 2 分钟，再用手机连接这台 Mac。"))
                         .font(.system(size: 11))
                         .foregroundStyle(cautionInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(11)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 8)
                     .fill(Theme.Status.errored.opacity(scheme == .dark ? 0.16 : 0.10)))
                 .overlay(RoundedRectangle(cornerRadius: 8)
                     .stroke(Theme.Status.errored.opacity(0.34)))
-                .padding(.top, 14)
+                .padding(.top, 12)
             }
 
             Divider().padding(.vertical, 12)
 
-            // Explain what the upcoming system dialog actually looks like: macOS wraps
-            // osascript elevation in a generic script password prompt and disables
-            // Touch ID there. Telling the user up front removes the "is this sketchy?"
-            // surprise and points to the Terminal `sudo` path when Touch ID is preferred.
-            VStack(alignment: .leading, spacing: 4) {
-                Text(l10n.tr(
-                    "macOS will show its system script administrator password dialog once (Touch ID is unavailable there; turning off later needs no password).",
-                    "接下来 macOS 会弹出一次系统脚本管理员密码框（苹果在该弹窗中禁用了指纹；后续关闭无需密码）。"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                (Text(l10n.tr("Prefer Touch ID? Run ", "想用指纹授权？可在终端运行 "))
-                    + Text("gtmux awake on").font(.system(size: 11, design: .monospaced))
-                    + Text(l10n.tr(" in Terminal (uses sudo; supports Touch ID when pam_tid is enabled).",
-                                   "（走 sudo，开启 pam_tid 后支持指纹）。")))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(l10n.tr("Enter your administrator password when macOS asks. Turning off normally needs no password.",
+                             "开启需要管理员密码，关闭通常不需要。"))
+                DisclosureGroup(l10n.tr("Use Touch ID in Terminal", "在终端使用触控 ID")) {
+                    Text(l10n.tr("If sudo supports Touch ID on this Mac, run gtmux awake on in Terminal.",
+                                 "如果这台 Mac 的 sudo 已支持触控 ID，可在终端运行 gtmux awake on。"))
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
+                }
             }
+            .font(.system(size: 12))
+            .foregroundStyle(.primary)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Spacer()
                 Button(l10n.tr("Cancel", "取消"), action: onCancel)
                     .keyboardShortcut(.cancelAction)
@@ -152,7 +144,7 @@ struct ServerModeConfirmView: View {
             }
             .padding(.top, 12)
         }
-        .padding(18)
+        .padding(20)
         .frame(width: 420)
     }
 }

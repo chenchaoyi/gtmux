@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -99,28 +100,22 @@ func serverModeStatus(jsonOut bool) int {
 	switch st.State {
 	case servermode.StateOn:
 		i18n.Say("  The lid may close; this Mac will not sleep.",
-			"  合上盖子也不会睡，这台 Mac 现在不休眠。")
+			"  合盖后 Mac 继续运行。")
 		if !st.OwnedByGtmux {
 			i18n.Say("  ⚠ gtmux did not set this. Reporting only; it will not be changed for you.",
-				"  ⚠ 这不是 gtmux 开的。只报告、不会替你改动。")
+				"  ⚠ 此设置由其他程序或用户管理，gtmux 不会更改。")
 			i18n.Say("    To undo it yourself: sudo pmset -a disablesleep 0",
-				"    想自己关掉：sudo pmset -a disablesleep 0")
+				"    手动恢复睡眠：sudo pmset -a disablesleep 0")
 		}
 	case servermode.StateLapsed:
-		i18n.Say("  ⚠ gtmux's record says server mode is on, but the kernel says sleep is enabled.",
-			"  ⚠ gtmux 的记录说服务器模式开着，但内核说睡眠是允许的。")
-		i18n.Say("    Something turned it off underneath us. Treat the closed-lid session as over.",
-			"    有别的东西在底下把它关掉了，请认为合盖会话已经结束。")
+		i18n.Say("  ⚠ Server mode is no longer active. Closing the lid may put this Mac to sleep.",
+			"  ⚠ 服务器模式已失效，合盖后 Mac 可能进入睡眠。")
 	case servermode.StateUnknown:
-		i18n.Say("  ⚠ The kernel's sleep setting cannot be read right now, so whether this Mac sleeps is unknown.",
-			"  ⚠ 现在读不到内核的睡眠设置，不知道这台 Mac 会不会睡。")
-		if st.OwnedByGtmux {
-			i18n.Say("    gtmux's record says server mode is on; it is kept until a reading settles it.",
-				"    gtmux 的记录是服务器模式开着；在读到确定结果之前保留这条记录。")
-		}
+		i18n.Say("  ⚠ Cannot read the sleep setting. Keep the lid open until you can confirm the status.",
+			"  ⚠ 无法读取睡眠设置。确认状态前，请勿合盖。")
 	default:
 		i18n.Say("  This Mac sleeps normally (closing the lid sleeps it).",
-			"  这台 Mac 会正常睡眠（合盖即睡）。")
+			"  Mac 合盖后正常睡眠。")
 	}
 
 	// The two readings disagree only transiently (the plist lags a write), so say
@@ -128,13 +123,10 @@ func serverModeStatus(jsonOut bool) int {
 	// reading there is nothing to compare the stored one against.
 	if st.State != servermode.StateUnknown {
 		if st.PersistedDisableSleep != st.SystemDisableSleep {
-			i18n.Say(fmt.Sprintf("  note: live=%v, persisted=%v. The live reading wins; the stored one lags a write.",
-				st.SystemDisableSleep, st.PersistedDisableSleep),
-				fmt.Sprintf("  注意：活状态=%v、落盘=%v。以活状态为准，落盘值会滞后。",
-					st.SystemDisableSleep, st.PersistedDisableSleep))
+			i18n.Say("  The saved setting differs from the current status shown above.", "  已保存的设置与当前状态不同，请以上方显示的状态为准。")
 		} else if st.PersistedDisableSleep {
 			i18n.Say("  This survives a reboot; it is stored in the system's power settings.",
-				"  这项设置会跨重启保留，它写在系统电源设置里。")
+				"  重启后此设置仍会保留。")
 		}
 	}
 
@@ -182,11 +174,11 @@ func serverModeExitReasonLabel(reason string) string {
 	case servermode.ReasonBootReconcile:
 		return i18n.Tr("boot-reconcile", "开机自检恢复睡眠")
 	case servermode.ReasonThermal:
-		return i18n.Tr("thermal", "过热保护恢复睡眠")
+		return i18n.Tr("thermal", "温度过高，已恢复睡眠")
 	case servermode.ReasonUninstalled:
-		return i18n.Tr("uninstalled", "卸载时恢复睡眠")
+		return i18n.Tr("uninstalled", "卸载时已恢复睡眠")
 	case servermode.ReasonLapsed:
-		return i18n.Tr("lapsed", "设置意外失效")
+		return i18n.Tr("lapsed", "设置已失效，已恢复睡眠")
 	default:
 		return reason
 	}
@@ -233,11 +225,10 @@ func serverModePlatformLine(p servermode.Support) string {
 		return i18n.Tr("✕ not supported: this macOS no longer accepts the sleep setting gtmux relies on ("+p.OSVersion+").",
 			"✕ 不支持：这个 macOS 已不接受 gtmux 依赖的睡眠设置（"+p.OSVersion+"）。")
 	case servermode.ReasonNoReadback:
-		return i18n.Tr("✕ not supported: the kernel power state is unreadable here, and gtmux will not manage a state it cannot see.",
-			"✕ 不支持：这里读不到内核电源状态，gtmux 不会去管理一个它看不见的状态。")
+		return i18n.Tr("Cannot read the sleep setting. Server mode is unavailable.", "无法读取睡眠设置，服务器模式不可用。")
 	case servermode.ReasonUnverifiedOS:
-		return i18n.Tr("⚠ unverified on macOS "+p.OSVersion+" (tested on 26.x). It relies on an undocumented setting, so verify it once: enable, close the lid 2 min, check it kept serving.",
-			"⚠ macOS "+p.OSVersion+" 未经验证（我们只测过 26.x）。它依赖一项未公开文档的设置，请验证一次：开启后合盖 2 分钟，再看是否一直在服务。")
+		return i18n.Tr("Not tested on macOS "+p.OSVersion+". After enabling, close the lid for 2 minutes and check the connection.",
+			"尚未在 macOS "+p.OSVersion+" 上验证。开启后请合盖 2 分钟，再检查连接。")
 	}
 	return ""
 }
@@ -249,20 +240,17 @@ func serverModeHelp(toStderr bool) {
 	}
 	out("usage: gtmux awake [status|on|off] [--json] [--yes]",
 		"用法：gtmux awake [status|on|off] [--json] [--yes]")
-	out("  Keep this Mac working with the lid closed; configured serve/tunnel services can keep answering.\n"+
-		"  This does not start remote access. With no subcommand, report status only.",
-		"  让这台 Mac 合盖也继续工作，已经配好的 serve/隧道才能继续应答。\n  不会替你开启远程访问；不给子命令时只报告状态。")
-	out("  status  the real state: sleep setting, who owns it, power, guard health, platform.",
-		"  status  真实状态：睡眠设置、归属、电源、守护健康度、平台支持情况。")
-	out("  on      asks for administrator authorization once (uses sudo in a local terminal,\n"+
-		"          supporting Touch ID when pam_tid is enabled), then verifies it took effect.",
-		"  on      请求一次管理员授权（本地终端优先走 sudo，开启 pam_tid 后支持指纹），之后确认确实生效。")
-	out("  off     restores sleep. With the guard installed, no password: an unprivileged marker wakes it.\n"+
-		"          With no guard installed, it asks for an administrator authorization instead.",
-		"  off     恢复睡眠。装了守护时不需要密码，一个免特权的标记就能唤醒它；没有守护时会请求一次管理员授权。")
-	out("  No expiry timer. You can turn it off; the guard also restores sleep if its safety checks fail.\n"+
-		"  On battery it restores sleep at 20%, warning at 30%.",
-		"  不设到期计时器。你可以关闭；安全检查不通过时，守卫也会恢复睡眠。\n  用电池时在 20% 恢复睡眠，30% 时提醒。")
+	out("  Keep this Mac running with the lid closed. This does not start remote access.",
+		"  让 Mac 合盖后继续运行，不会开启远程访问。")
+	out("  status  Show sleep, power and safety status (default).", "  status  查看睡眠、电源和保护状态（默认）。")
+	out("  on      Requires administrator approval. Touch ID works if configured for sudo.",
+		"  on      开启并验证。需要管理员授权，已配置 sudo 指纹验证时可用触控 ID。")
+	out("  off     Restore sleep. Requires approval only if the guard is missing.",
+		"  off     恢复睡眠。仅在未安装睡眠保护时需要管理员授权。")
+	out("  No time limit. Safety checks can restore sleep automatically.",
+		"  无时间限制。安全检查未通过时会自动恢复睡眠。")
+	out(fmt.Sprintf("  On battery, start at %[1]d%% or higher. Warning at %[1]d%%, sleep at 20%%.", servermode.EnableThresholdPct),
+		fmt.Sprintf("  使用电池时，至少需 %[1]d%% 电量才能开启。降至 %[1]d%% 时提醒，降至 20%% 时恢复睡眠。", servermode.EnableThresholdPct))
 }
 
 func serverModeUsage() int {
@@ -277,37 +265,28 @@ func serverModeOn(yes bool) int {
 	st := servermode.Current()
 	if st.SystemDisableSleep {
 		if st.OwnedByGtmux {
-			i18n.Say("awake is already on; the lid may close.", "已经开着了，合盖不会睡。")
+			i18n.Say("awake is already on; the lid may close.", "服务器模式已开启。")
 			return 0
 		}
 		i18n.Sae("sleep is already disabled on this Mac, and gtmux did not do it, so gtmux will not take it over.",
-			"这台 Mac 的睡眠已经被禁用，而且不是 gtmux 干的，所以 gtmux 不接管它。")
+			"其他设置已阻止这台 Mac 睡眠，gtmux 不会覆盖该设置。")
 		i18n.Say("  Undo it yourself first if you want gtmux to manage it: sudo pmset -a disablesleep 0",
-			"  想让 gtmux 管理它，请先自己关掉：sudo pmset -a disablesleep 0")
+			"  如需改由 gtmux 管理，请先恢复睡眠：sudo pmset -a disablesleep 0")
 		return 1
 	}
 	if line := serverModePlatformLine(st.Platform); line != "" && !st.Platform.OK {
-		fmt.Println(line)
+		fmt.Fprintln(os.Stderr, line)
 		return 1
 	}
 
 	// What the user is about to accept, in the terms that actually matter to them.
-	i18n.Say("This keeps the Mac running with the lid closed (server mode).",
-		"这会让 Mac 合上盖子也继续运行（服务器模式）。")
-	i18n.Say("  · It stays on until you turn it off; it does not expire.",
-		"  · 开启后会一直生效，直到你自己关闭，不会自动到期。")
-	fmt.Printf("  · %s\n", i18n.Tr(
-		fmt.Sprintf("On battery it keeps going and restores sleep at %d%% (you are warned at %d%%).",
-			20, servermode.EnableThresholdPct),
-		fmt.Sprintf("用电池时也继续跑，掉到 %d%% 才恢复睡眠（%d%% 时会先提醒你）。",
-			20, servermode.EnableThresholdPct)))
-	i18n.Say("  · A closed lid dissipates heat worse. Put it on a hard surface, keep it out of a bag. A fanless Air suffers most.",
-		"  · 合盖散热更差，放硬质平面上、别塞进包里；无风扇的 Air 影响最大。")
-	i18n.Say("  · If remote access is configured, it can stay available while you are away from this Mac.",
-		"  · 如果配好了远程访问，你不在 Mac 旁边时，它也可能一直可用。")
+	i18n.Say("Server mode keeps this Mac running with the lid closed until turned off.",
+		"服务器模式会让 Mac 合盖后继续运行，直到关闭该模式。")
+	fmt.Printf(i18n.Tr("  · On battery, you’ll get a warning at %d%% and sleep will resume at 20%%.\n", "  · 用电池时，电量降至 %d%% 会提醒，降至 20%% 自动恢复睡眠。\n"), servermode.EnableThresholdPct)
+	i18n.Say("  · Keep the Mac ventilated. Do not leave it in a bag.", "  · 请保持通风，勿放入包内。")
+	i18n.Say("  · Existing remote access may remain available while unattended.", "  · 锁屏后，已授权的设备仍可尝试远程连接。")
 	if !serveIsRunning() {
-		i18n.Say("  ⚠ Neither `gtmux serve` nor a tunnel is running, so server mode would keep this Mac awake for nothing.",
-			"  ⚠ `gtmux serve` 和隧道都没在跑，现在开启只会让 Mac 白白醒着。")
+		i18n.Say("  · Remote access is not running. Server mode won’t start it.", "  · 远程服务未运行。开启此模式不会启动远程服务。")
 	}
 	if !st.Platform.Verified {
 		fmt.Println("  " + serverModePlatformLine(st.Platform))
@@ -316,43 +295,40 @@ func serverModeOn(yes bool) int {
 		return 1
 	}
 
-	switch err := servermode.Enable(); {
-	case err == nil:
-		markServerModeExitsSeen() // every end from here on is news, however late it is seen
-		i18n.Say("awake is on, and the kernel confirms it.",
-			"已开启，并且已向内核确认真的生效。")
-		if !st.Platform.Verified {
-			i18n.Say("  Please verify once: close the lid for 2 minutes, then check it kept serving.",
-				"  请验证一次：合盖 2 分钟，再看它是否一直在服务。")
-		}
-		return 0
-	case errors.Is(err, servermode.ErrNoAuth):
-		i18n.Sae("authorization declined, nothing was changed.", "未获授权，什么都没有改动。")
-		i18n.Say("  Enabling needs an administrator password typed at this machine (it cannot be done remotely).",
-			"  开启需要在这台机器上输入管理员密码（无法远程完成）。")
-		return 1
-	case errors.Is(err, servermode.ErrLowBattery):
-		i18n.Sae("refused: "+err.Error(), "已拒绝："+err.Error())
-		return 1
-	case errors.Is(err, servermode.ErrNotVerified):
-		i18n.Sae("the setting was applied but the kernel did not take it, so server mode is off.",
-			"设置发出去了，但内核没有采纳，服务器模式并未开启。")
-		i18n.Say("  This is the honest answer for a macOS where the mechanism does not work. Anything applied was undone.",
-			"  这就是「这个 macOS 上机制不生效」的诚实答案。已做的改动都撤回了。")
-		return 1
-	case errors.Is(err, servermode.ErrGuardMissing):
-		i18n.Sae("the safety guard could not be installed, so the change was undone.",
-			"恢复睡眠的守护装不上，改动已撤回。")
-		i18n.Say("  gtmux will not leave a Mac unable to sleep with nothing able to restore it.",
-			"  gtmux 不会让一台 Mac 处于「不能睡、又没人能恢复」的状态。")
-		return 1
-	default:
-		i18n.Sae("gtmux awake on: "+err.Error(), "gtmux awake on: "+err.Error())
+	if err := servermode.Enable(); err != nil {
+		fmt.Fprintln(os.Stderr, serverModeFailure(err, true))
 		return 1
 	}
+	markServerModeExitsSeen()
+	i18n.Say("Server mode is on.", "服务器模式已开启。")
+	return 0
 }
 
-// The machine-facing calls serverModeOff makes; tests stand in for them.
+// The menu bar displays stderr alone. Keep recovery guidance with the failure.
+func serverModeFailure(err error, enabling bool) string {
+	var low *servermode.LowBatteryError
+	switch {
+	case errors.As(err, &low):
+		return fmt.Sprintf(i18n.Tr("Battery at %d%%. Connect power or charge to at least %d%%, then try again.", "当前电量 %d%%。请接通电源，或充至 %d%% 后重试。"), low.Percent, servermode.EnableThresholdPct)
+	case errors.Is(err, servermode.ErrLowBattery):
+		return fmt.Sprintf(i18n.Tr("Connect power or charge to at least %d%%, then try again.", "请接通电源，或充至 %d%% 后重试。"), servermode.EnableThresholdPct)
+	case errors.Is(err, servermode.ErrNoAuth):
+		return i18n.Tr("Administrator approval is required. Try again on this Mac.", "请在这台 Mac 上重新操作，并使用管理员账户授权。")
+	case errors.Is(err, servermode.ErrGuardMissing):
+		return i18n.Tr("Could not install sleep protection. Changes were rolled back.", "无法安装睡眠保护，已撤销更改。")
+	case errors.Is(err, servermode.ErrUnsupported):
+		return i18n.Tr("Server mode is unavailable on this system. Run gtmux awake status for details.", "当前系统无法使用服务器模式。运行 gtmux awake status 查看原因。")
+	case errors.Is(err, servermode.ErrNotVerified):
+		if enabling {
+			return i18n.Tr("The sleep setting did not take effect. Server mode is off.", "睡眠设置未生效，服务器模式未开启。")
+		}
+		return i18n.Tr("Could not confirm that sleep was restored. Check gtmux awake status.", "无法确认是否已恢复睡眠。请运行 gtmux awake status 检查。")
+	case errors.Is(err, servermode.ErrPrivilegedFailed):
+		return i18n.Tr("macOS could not apply the authorized change. Check gtmux awake status.", "已授权，但 macOS 未能完成更改。请运行 gtmux awake status 检查。")
+	}
+	return i18n.Tr("Could not change the sleep setting. Details: ", "无法更改睡眠设置。技术详情：") + err.Error()
+}
+
 var (
 	smReadSleep      = servermode.ReadSleepDisabled
 	smGuardInstalled = servermode.GuardInstalled
@@ -364,7 +340,7 @@ var (
 func serverModeOff() int {
 	// "Already off" needs a reading: an unreadable kernel is not one.
 	if on, known := smReadSleep(); known && !on && !smGuardInstalled() {
-		i18n.Say("awake is already off; this Mac sleeps normally.", "已经是关闭的，这台 Mac 正常睡眠。")
+		i18n.Say("awake is already off; this Mac sleeps normally.", "服务器模式已关闭。")
 		return 0
 	}
 	// The stand-down this starts is the user's own: it is not announced as an exit. The
@@ -375,21 +351,16 @@ func serverModeOff() int {
 	markLocalServerModeOff(time.Now())
 	if err := smDisable(); err != nil {
 		clearLocalServerModeOff()
-		if errors.Is(err, servermode.ErrNotVerified) {
-			i18n.Sae("gtmux awake off: the kernel did not confirm that sleep is back (it still reads disabled, or cannot be read).",
-				"gtmux awake off：内核没有确认睡眠已恢复（读到的仍是禁止睡眠，或者读不到）。")
-			return 1
-		}
-		i18n.Sae("gtmux awake off: "+err.Error(), "gtmux awake off: "+err.Error())
+		fmt.Fprintln(os.Stderr, serverModeFailure(err, false))
 		return 1
 	}
 	switch on, known := smReadSleep(); {
 	case !known:
 		i18n.Say("stand-down requested; the kernel's sleep setting cannot be read, so it is not confirmed yet.",
-			"已请求关闭；读不到内核的睡眠设置，所以还没有确认。")
+			"已请求关闭，暂时无法确认是否恢复睡眠。")
 	case on:
 		i18n.Say("stand-down requested; the guard will restore sleep shortly.",
-			"已请求关闭，守护会在很短时间内恢复睡眠。")
+			"已请求关闭，即将恢复睡眠。")
 	default:
 		i18n.Say("awake is off; this Mac sleeps normally again.",
 			"已关闭，这台 Mac 恢复正常睡眠。")
