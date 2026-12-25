@@ -1,5 +1,5 @@
 import React from 'react';
-import {Image, TextInput} from 'react-native';
+import {Image, Keyboard, TextInput} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
 import {launchImageLibrary} from 'react-native-image-picker';
 import {Composer} from './Composer';
@@ -191,4 +191,19 @@ it('focuses an already-mounted caption field only after markup dismissal', async
   expect(focus).toHaveBeenCalledTimes(1);
   act(() => t.root.findByType(ImageMarkup).props.onDismiss());
   expect(focus).toHaveBeenCalledTimes(1);
+});
+
+test('adding during focus releases the keyboard without dropping a draft', async () => {
+  const tree = await mount({onUpload: async () => 'file'});
+  act(() => tree.root.findAllByProps({testID: 'composer-kbd'})[0].props.onPress());
+  act(() => tree.root.findByType(TextInput).props.onChangeText('keep me'));
+  const dismiss = jest.spyOn(Keyboard, 'dismiss');
+  try {
+    act(() => tree.root.findAllByProps({testID: 'composer-attach'})[0].props.onPress());
+    expect(dismiss).toHaveBeenCalled();
+    expect(tree.root.findByType(TextInput).props.value).toBe('keep me');
+  } finally {
+    dismiss.mockRestore();
+    act(() => tree.unmount());
+  }
 });

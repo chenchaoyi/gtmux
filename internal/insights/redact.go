@@ -191,6 +191,7 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 			totalHits += h
 		}
 		rep.Friction[i].SourcePath = ""
+		rep.Friction[i].FailingTools = nil
 	}
 	for i := range rep.Projects {
 		if rep.Projects[i].Project != "" {

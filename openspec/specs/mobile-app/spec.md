@@ -3491,3 +3491,24 @@ Mobile and menu bar agent comparisons SHALL sort and draw usage by measured valu
 #### Scenario: Zero or small values
 - **WHEN** a row has zero quota usage and other rows have small positive percentages
 - **THEN** the zero row has no fill and lower percentages sort below higher ones
+
+### Requirement: Reachable attachment choices
+The mobile composer SHALL release input focus when opening the attachment menu, keep actions reachable under keyboard transitions, and preserve existing draft content.
+
+#### Scenario: Tapping add during keyboard presentation
+- **WHEN** the attachment chooser opens before keyboard dismissal finishes
+- **THEN** its options remain scrollable and only the first selected action runs after dismissal
+
+### Requirement: Conversation effort
+Mobile Codex profiles with a model SHALL show the reported effort or an explicit unavailable value. Global defaults and other models MUST NOT supply missing effort.
+
+#### Scenario: Conversation effort on a phone
+- **WHEN** a Codex profile has no turn effort
+- **THEN** the effort row indicates that no value was reported
+
+### Requirement: Mobile speaker attribution
+Phone and iPad SHALL distinguish incoming and outgoing messages by shape and position independent of color, preserving participant controls.
+
+#### Scenario: Mobile speaker attribution on a phone
+- **WHEN** a reply follows a prompt
+- **THEN** the pointers face opposite avatars with a visible break between speakers

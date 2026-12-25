@@ -1,0 +1,24 @@
+{
+  "id": "connect-chat-speakers",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review",
+    "date": "2026-12-25",
+    "decision": "Align message avatars and connect each bubble to its speaker with a directional pointer. Separate speaker changes without shrinking the text column.",
+    "notes": "Phone and iPad SHALL distinguish incoming and outgoing messages by shape and position independent of color, preserving participant controls."
+  },
+  "cases": [
+    {
+      "id": "SPKR-001",
+      "layer": "L2",
+      "description": "Mobile speaker attribution",
+      "setup": "Alternating user and agent messages in a mobile transcript.",
+      "action": "Render expanded and collapsed replies and inspect avatar controls.",
+      "expected": "Phone and iPad SHALL distinguish incoming and outgoing messages by shape and position independent of color, preserving participant controls.",
+      "planned_files": [
+        "mobileapp/src/ui/ChatAppearance.test.tsx"
+      ]
+    }
+  ],
+  "seal": "5336f0441d985226bcff2112cd99dfe2aaadf02b4bec606962e4a1cc067e217b"
+}

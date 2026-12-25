@@ -281,3 +281,18 @@ func TestCursorUnknownOptionalParametersPreserveIdentityFacts(t *testing.T) {
 		t.Fatal(p)
 	}
 }
+
+func TestCodexTurnEffortSources(t *testing.T) {
+	p := New("codex", "s", false)
+	for _, tc := range []struct{ fields, want string }{
+		{`"effort":"high","reasoning_effort":"low"`, "high"},
+		{`"reasoning_effort":"medium"`, "medium"},
+		{`"collaboration_mode":{"settings":{"model":"m","reasoning_effort":"high"}}`, "high"},
+		{`"collaboration_mode":{"settings":{"model":"old","reasoning_effort":"low"}}`, ""},
+	} {
+		apply(&p, []point{decode("codex", []byte(`{"type":"turn_context","payload":{"model":"m",`+tc.fields+`}}`))}, 0, 0)
+		if got := values(p)["effort"]; got != tc.want {
+			t.Fatalf("%s got %q", tc.fields, got)
+		}
+	}
+}

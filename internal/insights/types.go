@@ -309,29 +309,33 @@ type DormantSkill struct {
 
 // ToolStat reports call count, failure rate, consecutive failure loops, and top error for one tool.
 type ToolStat struct {
-	Tool        string  `json:"tool"`
-	Calls       int     `json:"calls"`
-	Errors      int     `json:"errors"`
-	FailureRate float64 `json:"failure_rate"`
-	Loops       int     `json:"loops"`
-	TopError    string  `json:"top_error,omitempty"`
+	MaxStreak        int     `json:"max_streak,omitempty"`
+	AffectedSessions int     `json:"affected_sessions,omitempty"`
+	Tool             string  `json:"tool"`
+	Calls            int     `json:"calls"`
+	Errors           int     `json:"errors"`
+	FailureRate      float64 `json:"failure_rate"`
+	Loops            int     `json:"loops"`
+	TopError         string  `json:"top_error,omitempty"`
 }
 
 // FrictionSession describes one high-friction or drillable session.
 type FrictionSession struct {
-	SessionID       string   `json:"session_id"`
-	Agent           string   `json:"agent"`
-	Project         string   `json:"project,omitempty"`
-	LastAt          int64    `json:"last_at"`
-	Prompts         int      `json:"prompts"`
-	Turns           int      `json:"turns"`
-	Corrections     int      `json:"corrections"`
-	CorrectionRate  float64  `json:"correction_rate"`
-	ToolErrors      int      `json:"tool_errors"`
-	ToolLoops       int      `json:"tool_loops"`
-	FrictionScore   int      `json:"friction_score"`
-	FrictionReasons []string `json:"friction_reasons"`
-	SourcePath      string   `json:"source_path,omitempty"`
+	summaryIndex    int
+	FailingTools    []ToolStat `json:"failing_tools,omitempty"`
+	SessionID       string     `json:"session_id"`
+	Agent           string     `json:"agent"`
+	Project         string     `json:"project,omitempty"`
+	LastAt          int64      `json:"last_at"`
+	Prompts         int        `json:"prompts"`
+	Turns           int        `json:"turns"`
+	Corrections     int        `json:"corrections"`
+	CorrectionRate  float64    `json:"correction_rate"`
+	ToolErrors      int        `json:"tool_errors"`
+	ToolLoops       int        `json:"tool_loops"`
+	FrictionScore   int        `json:"friction_score"`
+	FrictionReasons []string   `json:"friction_reasons"`
+	SourcePath      string     `json:"source_path,omitempty"`
 }
 
 // SessionsResponse is the payload returned by `GET /api/insights/sessions` and

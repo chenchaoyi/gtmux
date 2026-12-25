@@ -755,3 +755,24 @@ describe('INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)', () => 
     act(() => tree.unmount());
   });
 });
+
+test('friction rows expand into evidence and scoped tasks without copying error text to HQ', () => {
+  const report = makeFixtureReport();
+  const draft = jest.fn();
+  const leading = {...report.tools[0], top_error: 'unexpected EOF private sample'};
+  report.friction_sessions[0].failing_tools = [leading];
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {tree = renderer.create(<InsightsSheet visible layout="compact" report={report} pal={paletteFor('dark')} zh={false} onClose={() => {}} onDiscussWithHQ={draft} />);});
+  const press = (id: string) => act(() => tree.root.findAllByProps({testID: id})[0].props.onPress());
+  press('friction-tool-toggle');
+  expect(texts(tree).join(' ')).toContain('48/320 failed');
+  press('friction-tool-toggle');
+  press('friction-session-toggle');
+  expect(texts(tree).join(' ')).toContain('unexpected EOF private sample');
+  expect(draft).not.toHaveBeenCalled();
+  press('friction-draft');
+  expect(draft.mock.calls[0][0]).toContain('sess-friction-1');
+  expect(draft.mock.calls[0][0]).toContain('read-only');
+  expect(draft.mock.calls[0][0]).not.toContain('private sample');
+  act(() => tree.unmount());
+});
