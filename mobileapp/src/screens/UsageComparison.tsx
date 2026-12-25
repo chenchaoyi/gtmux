@@ -37,7 +37,7 @@ export function UsageComparison({
       case 'io':
         return r.weekIn;
       case 'capacity':
-        return r.tightestQuotaPct !== undefined ? Math.max(4, r.tightestQuotaPct) : Math.max(4, r.peakCtxPct);
+        return Math.max(0, Math.min(100, r.tightestQuotaPct ?? r.peakCtxPct));
       default:
         return r.weekOut;
     }
@@ -127,7 +127,7 @@ export function UsageComparison({
                 style={[
                   styles.shareSeg,
                   {
-                    flex: Math.max(0.03, v / sumForShare),
+                    flex: v,
                     backgroundColor: seriesPalette[r.colorIndex % seriesPalette.length],
                   },
                 ]}
@@ -187,7 +187,7 @@ export function UsageComparison({
             </View>
             <View style={[styles.rowBarTrack, {backgroundColor: pal.divider}]}>
               {barFrac > 0 ? (
-                <View style={[styles.rowBarFill, {width: `${Math.max(3, Math.round(barFrac * 100))}%`, backgroundColor: barColor}]} />
+                <View style={[styles.rowBarFill, {width: `${barFrac * 100}%`, backgroundColor: barColor}]} />
               ) : null}
             </View>
             {meta ? (

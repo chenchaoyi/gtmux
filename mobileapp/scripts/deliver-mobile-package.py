@@ -82,10 +82,8 @@ def parse_publication(path: Path, package_path: Path | None, now: int) -> dict |
         info = ensure_regular_file(package_path, "Mobile package")
         expected_sha = build.get("sha256")
         expected_bytes = build.get("bytes")
-        if expected_sha:
-            require(sha256_file(package_path) == expected_sha, "Package SHA-256 does not match publication.json")
-        if isinstance(expected_bytes, int):
-            require(info.st_size == expected_bytes, "Package byte size does not match publication.json")
+        require(sha256_file(package_path) == expected_sha, "Package SHA-256 does not match publication.json")
+        require(type(expected_bytes) is int and info.st_size == expected_bytes, "Package byte size does not match publication.json")
     url = inst.get("url", "")
     parsed = urlsplit(url) if isinstance(url, str) else None
     require(parsed is not None and parsed.scheme == "https" and bool(parsed.hostname)
@@ -215,7 +213,7 @@ def publish_or_relink(platform: str, work_dir: Path, package: Path, verification
                       now: int, run_cmd=subprocess.run) -> dict:
     require(uploader is not None, "No valid publication.json present; provide --uploader to publish remote install link")
     publisher_script = Path(__file__).with_name("test-publisher.py")
-    stamp = str(now)
+    stamp = str(time.time_ns())
     pub_out = work_dir / f"publication-{stamp}.json"
     pub_log = work_dir / f"publication-{stamp}.log"
     receipt_path = work_dir / "receipt.json"
@@ -231,15 +229,15 @@ def publish_or_relink(platform: str, work_dir: Path, package: Path, verification
             require(verification is not None, "Android publication requires --verification VERIFICATION.json")
             ensure_regular_file(verification, "Android verification receipt")
             cmd.extend(["--android-verification", str(verification), "--available-days", "90"])
-        if not receipt_path.exists():
-            cmd.extend(["--receipt", str(receipt_path)])
+        # The uploader resumes an interrupted publish from this same receipt.
+        cmd.extend(["--receipt", str(receipt_path)])
     res = run_cmd(cmd, capture_output=True, text=True)
     require(res.returncode == 0, "Remote publication via test-publisher.py failed; inspect private log in work directory")
     canonical = work_dir / "publication.json"
-    os.replace(pub_out, canonical)
-    os.chmod(canonical, 0o600)
-    parsed = parse_publication(canonical, package, now)
+    parsed = parse_publication(pub_out, package, now)
     require(parsed is not None and not parsed["expired"], "Published installation link is missing or already expired")
+    os.chmod(pub_out, 0o600)
+    os.replace(pub_out, canonical)
     return parsed
 
 
@@ -281,12 +279,18 @@ def deliver(platform: str, work_dir: Path, *, audience: str = "receipt", package
     if platform == "android" and verification is not None:
         ensure_regular_file(verification, "Android verification receipt")
         ver_data = json.loads(verification.read_text(encoding="utf-8"))
-        if isinstance(ver_data, dict):
+        require(isinstance(ver_data, dict), "Malformed Android verification receipt")
+        if "apk" in ver_data:
+            apk = ver_data["apk"]
+            require(isinstance(apk, dict) and type(apk.get("bytes")) is int
+                    and apk["bytes"] == pkg_info.st_size, "Signed APK size differs from VERIFICATION.json")
+            rec_sha = apk.get("sha256")
+        else:
+            # Earlier verifiers used a flat digest.
             rec_sha = ver_data.get("apk_sha256") or ver_data.get("sha256")
-            if rec_sha:
-                require(rec_sha == pkg_sha, "Signed APK SHA-256 differs from VERIFICATION.json")
-            if isinstance(ver_data.get("version"), str):
-                expected_version = ver_data["version"]
+        require(rec_sha == pkg_sha, "Signed APK SHA-256 differs from VERIFICATION.json")
+        if isinstance(ver_data.get("version"), str):
+            expected_version = ver_data["version"]
 
     pub_path = resolved_dir / "publication.json"
     pub = parse_publication(pub_path, pkg_path, current_now)

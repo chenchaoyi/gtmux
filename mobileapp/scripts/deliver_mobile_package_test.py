@@ -53,6 +53,62 @@ class DeliverMobilePackageTests(unittest.TestCase):
         os.chmod(tmp.name, 0o700)
         return tmp
 
+    def test_KDH_001_nested_evidence_precedes_install(self):
+        with self.make_work_dir() as raw:
+            work = Path(raw)
+            sha = write_private(work / "gtmux.apk", b"apk")
+            verification = work / "VERIFICATION.json"
+            for evidence in ([], {}, {"apk": {}}, {"apk": {"sha256": sha, "bytes": 4}},
+                             {"apk": {"sha256": "0" * 64, "bytes": 3}}):
+                with self.subTest(evidence=evidence):
+                    write_private(verification, json.dumps(evidence).encode())
+                    with self.assertRaises(DeliveryError):
+                        handoff.deliver("android", work, verification=verification,
+                                        which=lambda _: self.fail("unexpected device access"))
+
+    def test_KDH_002_publish_retry_preserves_receipt(self):
+        with self.make_work_dir() as raw:
+            work = Path(raw)
+            sha = write_private(work / "gtmux.apk", b"apk")
+            verification = work / "VERIFICATION.json"
+            write_private(verification, json.dumps({"apk": {"sha256": sha, "bytes": 3}}).encode())
+            receipt = work / "receipt.json"
+            write_private(receipt, json.dumps({"metadata": {"id": "pending", "sha256": sha}}).encode())
+
+            def publish(cmd, **kwargs):
+                self.assertIn("publish", cmd)
+                self.assertIn("--receipt", cmd)
+                self.assertEqual(cmd[cmd.index("--receipt") + 1], str(receipt.resolve()))
+                pub = make_publication(sha, 3)
+                pub["build"]["platform"] = "android"
+                write_private(Path(cmd[cmd.index("--output") + 1]), json.dumps(pub).encode())
+                return subprocess.CompletedProcess(cmd, 0)
+
+            out = handoff.deliver("android", work, verification=verification, link_only=True,
+                                  uploader=work / "builds.py", now=NOW, run_cmd=publish)
+            self.assertEqual(out["outcome"], "remote_install_link")
+            self.assertNotIn("installation_url", out)
+
+    def test_KDH_002_bad_replacement_keeps_publication(self):
+        with self.make_work_dir() as raw:
+            work = Path(raw)
+            sha = write_private(work / "export" / "gtmux.ipa", b"ipa")
+            path = work / "publication.json"
+            original = json.dumps(make_publication(sha, 3, expires=NOW - 1)).encode()
+            write_private(path, original)
+
+            def publish(cmd, **kwargs):
+                self.assertIn("link", cmd)
+                write_private(Path(cmd[cmd.index("--output") + 1]), json.dumps(candidate).encode())
+                return subprocess.CompletedProcess(cmd, 0)
+
+            for candidate in (make_publication("0" * 64, 3), make_publication("", 3),
+                              make_publication(sha, 3, expires=NOW)):
+                with self.assertRaises(DeliveryError):
+                    handoff.deliver("ios", work, link_only=True, uploader=work / "builds.py",
+                                    now=NOW, run_cmd=publish)
+                self.assertEqual(path.read_bytes(), original)
+
     def test_MDH_001_ios_wireless_install_succeeds_on_paired_device_and_prunes(self):
         with self.make_work_dir() as raw:
             work = Path(raw)

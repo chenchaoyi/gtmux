@@ -402,8 +402,7 @@ struct HQUsageView: View {
             case .todayOut: return Double(r.todayOut)
             case .io: return Double(r.weekIn)
             case .capacity:
-                if let q = r.tightestQuotaPct { return Double(max(4, q)) }
-                return Double(max(4, r.peakCtxPct))
+                return Double(min(100, max(0, r.tightestQuotaPct ?? r.peakCtxPct)))
             case .weekOut: return Double(r.weekOut)
             }
         }
@@ -437,12 +436,14 @@ struct HQUsageView: View {
 
             if metric != .capacity, sumShare > 0, sorted.count > 1 {
                 GeometryReader { g in
+                    let segments = sorted.filter { valueOf($0) > 0 }
+                    let available = max(0, g.size.width - CGFloat(max(0, segments.count - 1)) * 2)
                     HStack(spacing: 2) {
-                        ForEach(sorted.filter { valueOf($0) > 0 }) { r in
-                            let frac = max(0.03, valueOf(r) / sumShare)
+                        ForEach(segments) { r in
+                            let frac = valueOf(r) / sumShare
                             RoundedRectangle(cornerRadius: 2, style: .continuous)
                                 .fill(Color(hex: paletteHex[r.colorIndex % paletteHex.count]))
-                                .frame(width: max(6, g.size.width * CGFloat(frac) - 2))
+                                .frame(width: available * CGFloat(frac))
                         }
                     }
                 }
@@ -492,7 +493,7 @@ struct HQUsageView: View {
                             Capsule().fill(p.divider)
                             if barFrac > 0 {
                                 Capsule().fill(barColor)
-                                    .frame(width: max(6, g.size.width * CGFloat(barFrac)))
+                                    .frame(width: g.size.width * CGFloat(barFrac))
                             }
                         }
                     }.frame(height: 5)

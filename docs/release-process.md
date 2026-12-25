@@ -171,6 +171,12 @@ entitlements, source, native symbols and private publication receipts separately
 then run `python3 mobileapp/scripts/deliver-mobile-package.py` to install directly on a reachable paired physical device first or upload/return the `builds.ccy.dev/install/...` link (`--audience user` for the private user reply; `--audience receipt` for redacted HQ/audit receipts),
 using the existing platform runbooks.
 
+### Retry an interrupted mobile upload
+
+Keep the signed package, verification record and private work directory together. Run the same handoff command again. The uploader reuses its existing `receipt.json` when resuming a publish. An expired publication with a build ID needs only a new link. A failed replacement leaves the previous record intact.
+
+For Android, pass the matching `VERIFICATION.json`. The handoff checks `apk.sha256` and `apk.bytes` before device access. If verification fails, check the signed package and its source receipt together. Do not edit the digest or substitute another signing identity.
+
 ## Measure the delay before changing the process
 
 Record these separately: preparation/rework, PR/main critical path, runner queue,

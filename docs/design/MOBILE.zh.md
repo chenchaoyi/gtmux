@@ -1128,7 +1128,8 @@ relay 请求收到 APNs 的成功响应，`NSSupportsLiveActivitiesFrequentUpdat
 
 - 已交付：监控、focus、推送，以及受服务端权限约束的 `POST /api/send` 终端输入。
   只读 MVP 和输入 Phase 2 是最初的分期，不是当前待办。
-- 仍属提议：上面的专用语音界面、Android / HarmonyOS（RNOH）。这里列的是计划，不代表已支持这些平台。
+- Android 手机和平板共用 React Native 界面，平台差异见 [Android 支持与交付](../../mobileapp/ANDROID.md)。
+- 专用语音界面和 HarmonyOS（RNOH）仍处于提议阶段。
 
 
 ---

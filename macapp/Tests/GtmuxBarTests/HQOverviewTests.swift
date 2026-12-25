@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 import XCTest
 @testable import GtmuxBar
@@ -158,12 +159,12 @@ final class HQOverviewTests: XCTestCase {
     }
 
     func testClientRequestsTheBoundedCoreProjection() throws {
-        var args: [String] = []
+        let args = OSAllocatedUnfairLock(initialState: [String]())
         let client = HQWorkspaceClient(execute: { a, _ in
-            args = a
+            args.withLock { $0 = a }
             return (0, #"{"schema":1,"revision":0,"matters":[],"conversations":[]}"#, "")
         })
         XCTAssertNil(try client.snapshot().overview)
-        XCTAssertEqual(args, ["hq", "workspace", "list", "--overview", "--json"])
+        XCTAssertEqual(args.withLock { $0 }, ["hq", "workspace", "list", "--overview", "--json"])
     }
 }

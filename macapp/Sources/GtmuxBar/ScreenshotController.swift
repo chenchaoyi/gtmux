@@ -51,7 +51,8 @@ final class ScreenshotController {
         let readPanes = self.readPanes
         let lookup = DispatchGroup()
         lookup.enter()
-        DispatchQueue.global(qos: .userInitiated).async {
+        // Isolate the blocking CLI lookup from animation traffic and earlier cancelled selections.
+        DispatchQueue(label: "gtmux.screenshot.lookup", qos: .userInitiated).async {
             viewed = ScreenshotTargets.viewedAt(fromPanesJSON: readPanes())
             lookup.leave()
         }

@@ -153,7 +153,6 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
         model.commitPendingText()
         model.busyExporting = true
         let snapshot = model.renderSnapshot()
-        let pb = pasteboard
         let originWindow = window
         Task.detached(priority: .userInitiated) {
             let rendered = ScreenshotEditorModel.flattenAndEncodePNG(snapshot)
@@ -165,6 +164,7 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
                     model.status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))
                     return
                 }
+                let pb = self.pasteboard
                 pb.clearContents()
                 guard pb.setData(png, forType: .png) else {
                     model.status = .error(L10n.shared.tr("Could not render the image.", "无法生成图片。"))

@@ -36797,51 +36797,51 @@
       "cases": [
         {
           "id": "MAP-0143ada6d861",
-          "line": 8,
+          "line": 9,
           "kind": "reviewed-selector",
           "name": "testChoicePreparesFocusWithoutSendingAndPreservesEditedDraft",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001,KDH-005"
         },
         {
           "id": "MAP-ae59716ae51d",
-          "line": 33,
+          "line": 34,
           "kind": "reviewed-selector",
           "name": "testSlowSourceDiscoveryCannotBlockReplyOrRollBackNewCanonicalData",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001,KDH-005"
         },
         {
           "id": "MAP-fa1c60fa2d92",
-          "line": 67,
+          "line": 68,
           "kind": "reviewed-selector",
           "name": "testSourceTimeoutDoesNotBecomeTheQuestionOrDraftError",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001,KDH-005"
         },
         {
           "id": "MAP-ed56b3b277a8",
-          "line": 84,
+          "line": 85,
           "kind": "reviewed-selector",
           "name": "testStoredClientUsesReadOnlyFlagAndOnlyLegacyUsageFallsBack",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001,KDH-005"
         },
         {
           "id": "MAP-b135d4ac2897",
-          "line": 122,
+          "line": 124,
           "kind": "reviewed-selector",
           "name": "testUnavailableSourceMetadataNeverClaimsTheSessionIsGone",
           "dynamic": false,
           "layer": "L2",
-          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001"
+          "design": "MC-HQ-CHOICE,MC-HQ-READ,HPX-001,KDH-005"
         }
       ],
-      "sha256": "1e2221aa5395cda92d82a19e8b84c23fb9fdf809de861602ab73e02a6e6ed7c1"
+      "sha256": "5d607df030fe6415f964d9ca31f12b25466946ca01dfe8574e672da46277fb7d"
     },
     "macapp/Tests/GtmuxBarTests/HQChoiceWindowTests.swift": {
       "layer": "L3",
@@ -37214,13 +37214,13 @@
       "sha256": "6b9678313b56e9d142eac9e64eda3bf820454858426bb977ad1f8e71418ec7af"
     },
     "macapp/Tests/GtmuxBarTests/HQOverviewTests.swift": {
-      "sha256": "284ca13eac4e7e8bf1bfb42a57cfa3a8cd1219583ea4b8ccdcf658ff447bd267",
+      "sha256": "abf0933a9139b90915914af50336c36b0ee0c08307480e76fe22745e90cacd7f",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-aa6ce457a2ff",
-          "line": 67,
+          "line": 68,
           "kind": "XCTest",
           "name": "testQuestionSummaryKeepsDistinctContentWithSharedFixtures",
           "dynamic": false,
@@ -37228,7 +37228,7 @@
         },
         {
           "id": "LEG-9e0d5a7bc26c",
-          "line": 77,
+          "line": 79,
           "kind": "XCTest",
           "name": "testExplicitProjectionAndIdentityDoNotInferTaskCompletionOrPaneOwnership",
           "dynamic": false,
@@ -37236,7 +37236,7 @@
         },
         {
           "id": "LEG-f3daf6b0f9aa",
-          "line": 99,
+          "line": 101,
           "kind": "XCTest",
           "name": "testNativeBriefRendersBoundedRowsAndOpensSourceWithoutSending",
           "dynamic": false,
@@ -37244,7 +37244,7 @@
         },
         {
           "id": "LEG-c8119394a687",
-          "line": 159,
+          "line": 161,
           "kind": "XCTest",
           "name": "testClientRequestsTheBoundedCoreProjection",
           "dynamic": false,
@@ -37561,13 +37561,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
-      "sha256": "bbbde4b425b4dd1a2c4ab3fb7539aa0399ea82b782f69cea9921a8ba99fe6097",
+      "sha256": "ff3a04b0fb314fade31078c76406d1d52b02e0426eaabbfe7ef5cfb6966b049d",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-910c3e95e5d6",
-          "line": 79,
+          "line": 80,
           "kind": "XCTest",
           "name": "testCLIUsesLiteralStdinAndImmutableIdentity",
           "dynamic": false,
@@ -37852,7 +37852,7 @@
           "name": "testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004,HPX-001,SUH-003"
+          "design": "SBP-004,HPX-001,SUH-003,KDH-005"
         },
         {
           "id": "MAP-3526a8bcfd4f",
@@ -37861,7 +37861,7 @@
           "name": "testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004,HPX-001,SUH-003"
+          "design": "SBP-004,HPX-001,SUH-003,KDH-005"
         }
       ]
     },
@@ -63759,13 +63759,13 @@
       "sha256": "9a55da56d2ea9698610193f912be434d501af18d100d11ce5e34f19cfb2cd92a"
     },
     "mobileapp/src/ui/useKeyboardChrome.test.tsx": {
-      "sha256": "f0648db65d719e9c75a1bd3757bf42c3a2a8f0784feab9516c73035ac2d8ca5d",
+      "sha256": "b6646271ede7203a506e32f32e0ec6e404012c3037a7b080f536646c19915217",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-7e1e7c1d7954",
-          "line": 56,
+          "line": 57,
           "kind": "test",
           "name": "keyboard timing folds the chrome, and dismissal preserves the current scroll state",
           "dynamic": false,
@@ -63773,11 +63773,20 @@
         },
         {
           "id": "LEG-bd6085e9a14d",
-          "line": 77,
+          "line": 78,
           "kind": "test",
           "name": "Reduce Motion folds and restores without animation",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-b7099821e666",
+          "line": 93,
+          "kind": "reviewed-selector",
+          "name": "KDH-003 floating keyboards restore chrome without repeating visibility animations",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "KDH-003"
         }
       ]
     },
@@ -75610,60 +75619,87 @@
       "cases": [
         {
           "id": "MAP-b2e1a33d23f0",
-          "line": 56,
+          "line": 112,
           "kind": "reviewed-selector",
           "name": "test_MDH_001_ios_wireless_install_succeeds_on_paired_device_and_prunes",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001,C2MWK-008"
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
         },
         {
           "id": "MAP-126d3b91181c",
-          "line": 97,
+          "line": 153,
           "kind": "reviewed-selector",
           "name": "test_MDH_001_ios_unreachable_returns_remote_url_for_user_and_redacts_receipt",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001,C2MWK-008"
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
         },
         {
           "id": "MAP-0821807731c4",
-          "line": 126,
+          "line": 182,
           "kind": "reviewed-selector",
           "name": "test_MDH_001_android_ignores_emulators_and_uploads_remote_link_when_no_phone_attached",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001,C2MWK-008"
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
         },
         {
           "id": "MAP-a86b66e25d43",
-          "line": 162,
+          "line": 218,
           "kind": "reviewed-selector",
           "name": "test_MDH_001_android_installs_directly_on_physical_serial_and_rejects_emulator_target",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001,C2MWK-008"
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
         },
         {
           "id": "MAP-961c1ef3f031",
-          "line": 193,
+          "line": 249,
           "kind": "reviewed-selector",
           "name": "test_MDH_001_expired_publication_relinks_existing_build_and_rejects_wide_dir_or_bad_sha",
           "dynamic": false,
           "layer": "G",
-          "design": "MDH-001,C2MWK-008"
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
         },
         {
           "id": "MAP-e330244fc4b6",
-          "line": 234,
+          "line": 290,
           "kind": "reviewed-selector",
           "name": "test_C2MWK_008_ios_text_listing_version_uses_boundary_anchored_match",
           "dynamic": false,
           "layer": "L1",
-          "design": "MDH-001,C2MWK-008"
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
+        },
+        {
+          "id": "MAP-2f04da794f58",
+          "line": 56,
+          "kind": "reviewed-selector",
+          "name": "test_KDH_001_nested_evidence_precedes_install",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
+        },
+        {
+          "id": "MAP-c180df75169e",
+          "line": 69,
+          "kind": "reviewed-selector",
+          "name": "test_KDH_002_publish_retry_preserves_receipt",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
+        },
+        {
+          "id": "MAP-af1a2fdd6586",
+          "line": 92,
+          "kind": "reviewed-selector",
+          "name": "test_KDH_002_bad_replacement_keeps_publication",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MDH-001,C2MWK-008,KDH-001,KDH-002"
         }
       ],
-      "sha256": "d22ee5706d8b1b5f98f4dfbca3b52f266637ee46c93f94ede10014e5e5d30204"
+      "sha256": "775965cb0989c149ac591ed61564bf893bfdc7c15e276401be08876c4c890d90"
     },
     "internal/hq/rotation_startup_boundary_test.go": {
       "layer": "L2",
@@ -77357,7 +77393,7 @@
           "name": "MOB-AUD-001 HQHeader preserves expanded ScrollView height under Dynamic Type",
           "dynamic": false,
           "layer": "L1",
-          "design": "MOB-AUD-001,MOB-AUD-002"
+          "design": "MOB-AUD-001,MOB-AUD-002,KDH-004"
         },
         {
           "id": "MAP-d988dabc293f",
@@ -77366,10 +77402,19 @@
           "name": "MOB-AUD-002 UsageSheet empty weekBars",
           "dynamic": false,
           "layer": "L1",
-          "design": "MOB-AUD-001,MOB-AUD-002"
+          "design": "MOB-AUD-001,MOB-AUD-002,KDH-004"
+        },
+        {
+          "id": "MAP-e472c58d5436",
+          "line": 219,
+          "kind": "reviewed-selector",
+          "name": "KDH-004 capacity sorts and displays small values without inventing usage",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MOB-AUD-001,MOB-AUD-002,KDH-004"
         }
       ],
-      "sha256": "9810d128c59e0f1f0a479a7e0898c02bb971a2285ce3023d30d08777aa09dd74"
+      "sha256": "ed9ba20cfd695bbf8ad393a4211c172ffd23ff426e3f14a1329326129a0e4026"
     },
     "internal/app/doctor_rotate_test.go": {
       "layer": "L1",
@@ -81318,105 +81363,105 @@
       "cases": [
         {
           "id": "MAP-6e37fab03ab6",
-          "line": 152,
+          "line": 153,
           "kind": "reviewed-selector",
           "name": "testProposalDecodingWithAndWithoutProposalsField",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-b73c2670e4dc",
-          "line": 193,
+          "line": 194,
           "kind": "reviewed-selector",
           "name": "testAllowsStandingAutoGating",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-8b9786487c8d",
-          "line": 204,
+          "line": 205,
           "kind": "reviewed-selector",
           "name": "testClientActOnProposalCLIArgs",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-7db130c7c7dc",
-          "line": 231,
+          "line": 233,
           "kind": "reviewed-selector",
           "name": "testStoreActOnProposalStateTransitionsAndRefresh",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-9ec0e15ce678",
-          "line": 268,
+          "line": 270,
           "kind": "reviewed-selector",
           "name": "testStoreActOnProposalErrorHandling",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-dde660cf070c",
-          "line": 285,
+          "line": 287,
           "kind": "reviewed-selector",
           "name": "testOverviewRendersProposalsTraySeparatelyAndGatesAlwaysAllow",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-645875548aa6",
-          "line": 339,
+          "line": 341,
           "kind": "reviewed-selector",
           "name": "testPHP5004_ProposalHarmTierDecodingAndHighImpactHelper",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-cc57d1826559",
-          "line": 356,
+          "line": 358,
           "kind": "reviewed-selector",
           "name": "testUDC006CalibrationModelsAndDecisionsCounts",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-e044bd391e9e",
-          "line": 540,
+          "line": 543,
           "kind": "reviewed-selector",
           "name": "testSUH004_ActOnProposalRefreshesCachedCalibrationAndToolbarRefreshTargetsCalibration",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-669450d63449",
-          "line": 604,
+          "line": 607,
           "kind": "reviewed-selector",
           "name": "testSUH004_SidebarKnowledgeClickResetsCalibrationTabAndCalibrationCopyPolish",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         },
         {
           "id": "MAP-15be1c0121a1",
-          "line": 650,
+          "line": 653,
           "kind": "reviewed-selector",
           "name": "testSUH004_HiddenProposalNoteIsNotSubmittedOnAction",
           "dynamic": false,
           "layer": "L2",
-          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001"
+          "design": "PHP2-005,PHP5-004,UDC-006,SUH-004,R2H-001,KDH-005"
         }
       ],
-      "sha256": "b3e7daa34951b013ce5476661d4a8a21c1337d5fc7cbb4192ed21a0e3f10c43f"
+      "sha256": "693a9e3af65fc6eb1a2388cf1ac68c072b77bce97664c9858e179cc74ad5cf12"
     },
     "mobileapp/src/push/hqHighlight.test.ts": {
       "layer": "L2",

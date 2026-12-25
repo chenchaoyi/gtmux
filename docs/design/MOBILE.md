@@ -1100,7 +1100,8 @@ Spanning versions is the core scenario: a user who skipped three versions must s
 
 - Delivered: monitoring, focus, push and terminal input through `POST /api/send`, subject to server permissions.
   Read-only MVP and input Phase 2 are the original rollout stages, not remaining work.
-- Still proposed: the dedicated voice UI above; Android / HarmonyOS (RNOH). These entries are plans, not supported-platform claims.
+- Android phones and tablets share the React Native interface. See [Android support and delivery](../../mobileapp/ANDROID.md) for platform-specific behavior.
+- The dedicated voice interface and HarmonyOS (RNOH) remain proposals.
 
 
 ---

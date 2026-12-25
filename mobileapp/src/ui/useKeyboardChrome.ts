@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -7,16 +7,26 @@ import {
   Platform,
   type KeyboardEvent,
 } from 'react-native';
-import {CHROME_ANIM_MS} from './liveEdge';
+import { isDocked, type Frame } from './keyboardFrame';
+import { CHROME_ANIM_MS } from './liveEdge';
+
+function visibleFrame(frame: Frame) {
+  // Android reports visibility independently of iOS window coordinates.
+  return Platform.OS === 'ios' && typeof frame.screenY === 'number'
+    ? isDocked(frame)
+    : frame.height > 0;
+}
 
 /** Keyboard visibility and scroll position independently fold the same floating chrome. */
 export function useKeyboardChrome(scrollCollapse: Animated.Value) {
-  const [keyboardVisible, setKeyboardVisible] = useState(() =>
-    Keyboard.isVisible(),
+  const [keyboardVisible, setKeyboardVisible] = useState(() => {
+    const frame = Keyboard.metrics?.();
+    return frame ? visibleFrame(frame) : Keyboard.isVisible();
+  });
+  const shown = useRef(keyboardVisible);
+  const [keyboardCollapse] = useState(
+    () => new Animated.Value(keyboardVisible ? 1 : 0),
   );
-  const keyboardCollapse = useRef(
-    new Animated.Value(keyboardVisible ? 1 : 0),
-  ).current;
   const reducedMotion = useRef(true);
   const collapse = useMemo(
     () =>
@@ -41,10 +51,9 @@ export function useKeyboardChrome(scrollCollapse: Animated.Value) {
         reducedMotion.current = value;
       },
     );
-    let shown = Keyboard.isVisible();
     const move = (visible: boolean, event: KeyboardEvent) => {
-      if (shown === visible) return;
-      shown = visible;
+      if (shown.current === visible) return;
+      shown.current = visible;
       setKeyboardVisible(visible);
       keyboardCollapse.stopAnimation();
       Animated.timing(keyboardCollapse, {
@@ -54,9 +63,18 @@ export function useKeyboardChrome(scrollCollapse: Animated.Value) {
         useNativeDriver: true,
       }).start();
     };
+    const change = (event: KeyboardEvent) =>
+      move(visibleFrame(event.endCoordinates), event);
+    const frames =
+      Platform.OS === 'ios'
+        ? [
+            Keyboard.addListener('keyboardWillChangeFrame', change),
+            Keyboard.addListener('keyboardDidChangeFrame', change),
+          ]
+        : [];
     const show = Keyboard.addListener(
       Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      e => move(e.endCoordinates.height > 0, e),
+      change,
     );
     const hide = Keyboard.addListener(
       Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
@@ -64,11 +82,12 @@ export function useKeyboardChrome(scrollCollapse: Animated.Value) {
     );
     return () => {
       active = false;
+      frames.forEach(sub => sub.remove());
       show.remove();
       hide.remove();
       motion.remove();
       keyboardCollapse.stopAnimation();
     };
   }, [keyboardCollapse]);
-  return {collapse, keyboardVisible};
+  return { collapse, keyboardVisible };
 }

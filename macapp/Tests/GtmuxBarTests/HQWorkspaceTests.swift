@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 import XCTest
 
@@ -77,15 +78,14 @@ private final class WorkspaceFake: HQWorkspaceServing, @unchecked Sendable {
         XCTFail("workspace did not settle")
     }
     func testCLIUsesLiteralStdinAndImmutableIdentity() throws {
-        var args: [String] = []
-        var body: Data?
+        let request = OSAllocatedUnfairLock(initialState: ([String](), Data?.none))
         let client = HQWorkspaceClient(execute: { a, b in
-            args = a
-            body = b
+            request.withLock { $0 = (a, b) }
             return (0, "{\"ok\":true}", "")
         })
         let text = "**Markdown**\n`$(touch /tmp/must-not-run)`"
         try client.act(HQWorkspaceAction(op: "send", id: "request-a", matter: "matter-a", body: text))
+        let (args, body) = request.withLock { $0 }
         XCTAssertEqual(args, ["hq", "workspace", "act", "--stdin", "--json"])
         let wire = try JSONSerialization.jsonObject(with: XCTUnwrap(body)) as! [String: Any]
         XCTAssertEqual(wire["body"] as? String, text)
@@ -206,12 +206,12 @@ private final class WorkspaceFake: HQWorkspaceServing, @unchecked Sendable {
     }
     func testSwitchingDuringEarlierReadImmediatelyLoadsTheNewMatter() async throws {
         let fake = WorkspaceFake()
-        let entered = DispatchSemaphore(value: 0)
+        let entered = OSAllocatedUnfairLock(initialState: false)
         let release = DispatchSemaphore(value: 0)
         let matters = fake.snapshotValue.matters
         fake.page = { scope, before, _ in
             if before != nil {
-                entered.signal()
+                entered.withLock { $0 = true }
                 _ = release.wait(timeout: .now() + 2)
             }
             var value: HQWorkspaceDetail = decodeWorkspace(detailFixture)
@@ -230,7 +230,7 @@ private final class WorkspaceFake: HQWorkspaceServing, @unchecked Sendable {
         store.loadEarlier()
         var historyStarted = false
         for _ in 0..<200 {
-            if entered.wait(timeout: .now()) == .success { historyStarted = true; break }
+            if entered.withLock({ $0 }) { historyStarted = true; break }
             try await Task.sleep(nanoseconds: 5_000_000)
         }
         guard historyStarted else { XCTFail("History fixture did not start"); return }

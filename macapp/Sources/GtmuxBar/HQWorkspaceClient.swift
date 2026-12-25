@@ -1,6 +1,6 @@
 import Foundation
 
-protocol HQWorkspaceServing {
+protocol HQWorkspaceServing: Sendable {
     func summary() throws -> HQWorkspaceSnapshot
     func snapshot() throws -> HQWorkspaceSnapshot
     func detail(_ scope: String, before: UInt64?, earlier: Int) throws -> HQWorkspaceDetail
@@ -22,7 +22,7 @@ extension HQWorkspaceServing {
 }
 
 struct HQWorkspaceClient: HQWorkspaceServing {
-    var execute: ([String], Data?) -> (status: Int32, stdout: String, stderr: String) = {
+    var execute: @Sendable ([String], Data?) -> (status: Int32, stdout: String, stderr: String) = {
         GtmuxCLI.captureBounded($0, timeout: 30, stdin: $1, outputLimit: 8_388_608)
     }
     private func call(_ args: [String], input: Data? = nil) throws -> Data {

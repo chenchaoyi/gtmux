@@ -380,7 +380,7 @@ final class RemoteServersStore: ObservableObject {
     }
 
     func refreshSelectedRemoteAgents() {
-        let startRefresh: () -> Void = {
+        let startRefresh: () -> Void = { [self] in
             guard let id = self.selectedID else { return }
             self.remoteAgentsGeneration &+= 1
             let generation = self.remoteAgentsGeneration

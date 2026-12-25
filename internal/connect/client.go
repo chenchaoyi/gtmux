@@ -155,14 +155,3 @@ func RedeemEnrollCodeFull(ctx context.Context, base, code, name string) (EnrollR
 	}
 	return EnrollResult{Token: out.Token, ServerName: strings.TrimSpace(out.ServerName)}, nil
 }
-
-// RedeemEnrollCode exchanges a one-time pair code for THIS terminal's own owner
-// device token (POST /api/enroll — unauthenticated; the code IS the credential).
-// name labels the device in the host's roster (`gtmux pair list`).
-func RedeemEnrollCode(ctx context.Context, base, code, name string) (string, error) {
-	res, err := RedeemEnrollCodeFull(ctx, base, code, name)
-	if err != nil {
-		return "", err
-	}
-	return res.Token, nil
-}
