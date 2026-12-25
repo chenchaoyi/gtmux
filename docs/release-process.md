@@ -80,14 +80,31 @@ main CI and latest successful CLI job. It waits up to fifteen minutes with GETs
 only if CLI is still building, and stops without uploading on failure. The original
 IPA/archive and failure diagnostics still go to encrypted recovery. No new tag,
 release, mobile build or Store submission is authorized by this optimization.
-Unsigned iOS CI uses the standard ARM `macos-15` image with explicit Xcode 26.3,
-matching protected iOS delivery and avoiding the moving `macos-latest` image alias.
-Runner preflight rejects any other CPU architecture. CI explicitly compiles the ARM64
-Simulator target, and checks the actual app and both embedded extension binaries without
-signing secrets. Native compilation must actually pass on the candidate and main. A
-standard Intel trial exceeded 40 minutes and was not adopted as a default or configured
-recovery path because it did not meet the latency goal. Do not skip latest-main CI
-or change protection rules, cache trust or signing identities to save time.
+Unsigned iOS CI starts on standard ARM `macos-15`. Attempt two uses standard
+`macos-15-intel` for that job, including manual reruns. Later attempts use ARM.
+Both hosts require Xcode 26.3, compile explicitly for the ARM64 Simulator and
+check the app and embedded extensions. Intel may take longer than 40 minutes.
+Protected delivery, Store and Mac UI jobs keep their original ARM hosts.
+
+## Recovering unallocated CI jobs
+
+The default branch listener inspects completed same-repository CI failures on
+main and open PRs. It requires an unassigned cancelled Apple job with zero steps,
+the provider's allocation error and a failed aggregate. It checks the latest
+run, attempt and live source before requesting failed jobs and their dependents
+only. After three attempts including manual retries, inspect annotations before
+taking further action. GitHub may suppress downstream events. A missing retry
+never satisfies the required check. Billing, cancellation by an operator,
+test failures, forks, dispatches, releases and signed deliveries stay manual.
+The listener reads trusted code only, with no candidate checkout or artifacts.
+
+Android source and automation paths select mobile and Android suites. Apple
+target metadata selects mobile and iOS. Mixed changes retain the union and
+unknown inputs expand to full CI. Gradle reuses cacheable task outputs under
+the existing setup action. Cross-target Go objects use a separate cache key.
+Chromium downloads use the Web lockfile and the installer still runs. CocoaPods
+downloads in CI are separated by host architecture. Never copy signing inputs
+or simulator products from CI into release jobs.
 
 ## Expected savings and remaining limits
 
@@ -225,7 +242,7 @@ suite aborted in Metal; it is not an accepted native UI test host. CI still
 compiles the app and Widget host/extension for both arm64 and x86_64 and runs every
 native test, design and bundled-resource check. Signed release builds also use
 `macos-26` with explicit Xcode 26.6, retaining universal artifacts and the same
-signature/notarization gates. iOS remains ARM on `macos-15` and Xcode 26.3.
+signature/notarization gates. Signed iOS delivery remains ARM on `macos-15` and Xcode 26.3.
 Host availability does not guarantee queue time; report actual next-release
 measurements separately from build work and failed experiments.
 
