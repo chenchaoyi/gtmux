@@ -10,8 +10,9 @@ import (
 )
 
 type paneSampleState struct {
-	status       string
-	workingSince time.Time
+	status        string
+	workingSince  time.Time
+	lastWorkingAt int64
 }
 
 type reviewFlagSampler struct {
@@ -61,9 +62,12 @@ func (s *reviewFlagSampler) observe(panes []radar.Pane) {
 					p.ReviewAt = 0
 				}
 			}
-			s.panes[p.PaneID] = paneSampleState{status: p.Status, workingSince: ws}
+			s.panes[p.PaneID] = paneSampleState{status: p.Status, workingSince: ws, lastWorkingAt: now.Unix()}
 		case "idle":
-			if existed && prev.status == "working" && !prev.workingSince.IsZero() {
+			// An old idle marker can resurface after a transient working sample.
+			// It cannot prove this turn finished. Leave explicit hook flags intact.
+			fresh := p.Since == 0 || p.Since >= prev.lastWorkingAt
+			if fresh && existed && prev.status == "working" && !prev.workingSince.IsZero() {
 				workedSec := now.Sub(prev.workingSince).Seconds()
 				if p.Role() != "supervisor" && workedSec >= radar.ReviewAutoMinWorkedSec && !s.attended(p.PaneID) {
 					if marked, err := radar.RecordTurnCompletion(p.PaneID, false, false, workedSec, now); err == nil && marked {
