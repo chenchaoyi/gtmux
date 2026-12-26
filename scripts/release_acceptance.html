@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>gtmux · Release acceptance</title>
+<style>
+:root {color-scheme:light dark;--bg:#f5f7fa;--card:white;--ink:#142638;--muted:#52677b;--line:#d6dee7;--accent:#006b78;--ok:#10724b;--skip:#935500;--bad:#b42336}
+@media(prefers-color-scheme:dark){:root{--bg:#0d151f;--card:#14202e;--ink:#edf4fc;--muted:#a7bbd0;--line:#314258;--accent:#65dae8;--ok:#60dda2;--skip:#ffca78;--bad:#ff939b}}
+*{box-sizing:border-box}
+body{margin:auto;max-width:960px;padding:24px 16px 48px;font:15px/1.5 system-ui;color:var(--ink);background:var(--bg);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+header,nav,.row,summary,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer,summary{justify-content:space-between}
+strong{font-size:20px;letter-spacing:-.5px}
+h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.75px;margin:20px 0 8px}
+h2{font-size:18px;margin:24px 0 8px}
+section{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 16px}
+p,small{color:var(--muted);font-size:14px}
+a{color:var(--accent);text-underline-offset:4px}
+input,select,button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;font:inherit;min-width:0}
+button,select,summary{cursor:pointer}
+:is(a,button,select,summary,input):hover{color:var(--accent);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:is(a,button,summary):active,details[open] summary{color:var(--accent);background:var(--bg)}
+:disabled{opacity:.5;cursor:default}
+.row,summary,nav,footer{padding:12px 0}
+.row,details+details,footer{border-top:1px solid var(--line)}
+.grow,input{flex:1 1 140px;min-width:0}
+nav{gap:8px}
+nav>*{max-width:100%}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px;margin-top:20px}
+b{display:block;font-size:28px;line-height:1.25}
+.pass,.success{color:var(--ok)}
+.skip,.skipped,.todo{color:var(--skip)}
+.failure,.cancelled,.fail,.timed_out{color:var(--bad)}
+summary::-webkit-details-marker{display:none}
+summary svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none}
+details[open] svg{transform:rotate(90deg)}
+code{font-size:13px}
+@media(max-width:540px){nav input{flex-basis:100%}nav select{flex:1}.row small{flex-basis:100%}section{padding:0 12px}}
+</style>
+<header><strong>gtmux</strong><button id="lang"></button></header>
+<main id="report"></main>
+<script type="application/json" id="data">__REPORT__</script>
+<script>
+const d=JSON.parse(document.querySelector('#data').textContent), ci=d.ci;
+const root=document.querySelector('#report'), lang=document.querySelector('#lang');
+let zh=navigator.language.startsWith('zh');
+const t=(en,cn)=>zh?cn:en;
+function el(parent,tag,text,cls){
+  const node=document.createElement(tag);
+  if(text!=null)node.textContent=text;
+  if(cls)node.className=cls;
+  parent.append(node);return node;
+}
+function link(parent,url,label){
+  const a=el(parent,'a',label);
+  if(url.startsWith('https://github.com/chenchaoyi/gtmux/'))a.href=url;
+  a.target='_blank';a.rel='noreferrer';return a;
+}
+function option(select,value,label){const opt=el(select,'option',label);opt.value=value}
+function result(parent,key){
+  const cn={success:'通过',pass:'通过',skipped:'跳过',skip:'跳过',todo:'待办',cancelled:'取消',failure:'失败',fail:'失败',timed_out:'超时'};
+  el(parent,'span',t(key,cn[key]||key),key);
+}
+function jobs(title,items){
+  if(!items.length)return;
+  el(root,'h2',title+' · '+items.length);
+  const list=el(root,'section');
+  for(const j of items){
+    const block=el(list,'details'), summary=el(block,'summary');
+    summary.innerHTML='<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5 2l6 6-6 6"/></svg>';
+    el(summary,'span',j.name,'grow');result(summary,j.result);
+    const info=el(block,'div',null,'row');
+    link(info,j.url,t('Job log','任务日志')+' · #'+j.attempt);
+    if(j.start)el(info,'small',j.start+' → '+j.end);
+    for(const step of j.steps){
+      const r=el(block,'div',null,'row');
+      link(r,step.url,step.name).className='grow';result(r,step.result);
+    }
+  }
+}
+function render(){
+  root.replaceChildren();document.documentElement.lang=zh?'zh-CN':'en';lang.textContent=t('中文','English');
+  el(root,'h1',d.tag+' · '+t('Release acceptance','发版验收'));
+  if(d.notice)el(root,'p',d.notice,'skip');
+  if(d.preview&&!d.example)el(root,'p',t('Historical replay · Not published','历史回放 · 未发布'));
+  if(d.local)el(root,'p',t('Local Mac fallback','Mac 本地补发'));
+  const refs=el(root,'div');
+  if(!d.example){
+  link(refs,'https://github.com/chenchaoyi/gtmux/commit/'+d.source,d.source.slice(0,12));
+  refs.append('  /  ');link(refs,'https://github.com/chenchaoyi/gtmux/actions/runs/'+ci.run+'/attempts/'+ci.attempt,t('Main CI','主线 CI'));
+  refs.append('  /  ');link(refs,d.release_url,t('Release run','发布任务'));
+  if(d.tested_run){refs.append('  /  ');link(refs,'https://github.com/chenchaoyi/gtmux/actions/runs/'+d.tested_run,t('Go evidence','Go 测试来源'))}
+  if(d.cli_run){refs.append('  /  ');link(refs,'https://github.com/chenchaoyi/gtmux/actions/runs/'+d.cli_run,t('Original CLI','原 CLI 任务'))}
+  }
+  const counts=el(root,'section',null,'counts');
+  for(const [n,label,cls] of [[ci.jobs.length,d.example?t('Suites','本地套件'):t('CI jobs','主线任务'),''],[ci.jobs.filter(j=>j.result==='success').length,t('Passed','通过'),'pass'],[ci.jobs.filter(j=>j.result==='skipped').length,t('Skipped','跳过'),'skip']]){
+    const cell=el(counts,'div');el(cell,'b',n,cls);el(cell,'small',label);
+  }
+  el(root,'p',t('Skipped checks did not run. Device installation and manual checks require separate evidence.','跳过项未执行。真机安装及人工验收需另外核对。'));
+  const cases=Object.entries(ci.cases).flatMap(([kind,rows])=>rows.map(r=>({...r,kind})));
+  el(root,'h2',t('Exported tests','已导出用例')+' · '+cases.length);
+  const panel=el(root,'section');
+  if(!cases.length)el(panel,'p',t('No exported cases. Open a job below to inspect its steps.','本次没有逐项导出。展开下方任务可查看步骤及日志。'));
+  else{
+    const bar=el(panel,'nav'),q=el(bar,'input'),suite=el(bar,'select'),state=el(bar,'select');
+    q.placeholder=t('Find a test or ID','搜索用例名或编号');q.type='search';
+    option(suite,'',t('All suites','所有套件'));option(state,'',t('All results','所有结果'));
+    for(const elem of [q,suite,state])elem.setAttribute('aria-label',elem.placeholder||elem.options[0].text);
+    for(const key of Object.keys(ci.cases))option(suite,key,key+' · '+ci.cases[key].length);
+    for(const key of ['pass','skip','todo'])option(state,key,key+' · '+cases.filter(r=>r.result===key).length);
+    const body=el(panel,'div'), foot=el(panel,'footer'),num=el(foot,'small'),prev=el(foot,'button',t('Previous','上一页')),next=el(foot,'button',t('Next','下一页'));
+    num.setAttribute('aria-live','polite');
+    let start=0;
+    function show(){
+      const query=q.value.toLowerCase().trim();
+      const rows=cases.filter(r=>(!suite.value||r.kind===suite.value)&&(!state.value||r.result===state.value)&&[r.suite,r.id,r.test].join(' ').toLowerCase().includes(query));
+      body.replaceChildren();
+      for(const r of rows.slice(start,start+40)){
+        const line=el(body,'div',null,'row'),col=el(line,'div',null,'grow');
+        el(col,'div',r.test==='case'?r.id:r.test);
+        const meta=el(col,'small',[r.kind,r.suite,r.id].join(' · '));
+        const job=ci.jobs.find(j=>j.steps.some(s=>s.name==='Export acceptance '+r.kind));
+        if(job){meta.append(' · ');link(meta,job.url,t('Log','日志'))}
+        result(line,r.result);
+      }
+      num.textContent=rows.length?(start+1)+'–'+Math.min(start+40,rows.length)+' / '+rows.length:t('No matches','没有匹配的用例');
+      prev.disabled=!start;next.disabled=start+40>=rows.length;
+    }
+    prev.onclick=()=>{start-=40;show()};next.onclick=()=>{start+=40;show()};
+    bar.oninput=()=>{start=0;show()};show();
+  }
+  if(d.example)return;
+  jobs(t('Main CI','主线任务'),ci.jobs);jobs(t('Earlier attempts','此前尝试'),ci.earlier_jobs);jobs(t('Completed release jobs','已结束的发布任务'),d.builds);
+  el(root,'h2',t('Evidence','执行证据'));
+  el(root,'p',t('Logs and artifacts can expire.','日志和附件有保留期限。'));
+  if(d.mac_sha256)el(root,'code','Mac SHA-256 · '+d.mac_sha256);
+  for(const a of ci.artifacts){
+    const row=el(root,'div',null,'row');link(row,a.url,a.name).className='grow';
+    el(row,'small',a.expired?t('Expired','已过期'):a.expires);
+  }
+}
+lang.onclick=()=>{zh=!zh;render()};render();
+</script>
+</html>

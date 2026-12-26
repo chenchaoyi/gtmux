@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1912 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1913 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4648 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4654 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 3190 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
@@ -1164,6 +1164,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |
 | STOR-001 | Every carrier separates project-owned and task-temp output from gtmux configuration/runtime trees; no promoted entry required; user text and hand-edit protection preserved; second sync idempotent. |
 | STOR-002 | Both playbooks reserve gtmux-owned state and only reusable HQ knowledge tools for its home, direct project scripts/reports/builds to project/task storage, require external evidence references, and never grant automatic migration/deletion; upgrade backs up old charter, preserves LOCAL/notes and converges. |
+| RAE-001 | Bind latest main success and preserve skips and prior attempts without raw log fields. |
+| RAE-002 | Reject inconsistent sources and incomplete selected suites. |
+| RAE-003 | Keep status and test identity, never failure output, paths or console data. |
+| RAE-004 | Unique attempt assets precede the signed mirror and preserve reports from previous attempts. |
 | PBS-001 | Use the canonical private cache path, preserve inode on cache hit and return no thumbnail for an unknown agent. |
 | PBS-002 | Only the verified empty scaffold is removed, cleanup is repeatable and replaced or populated directories survive. |
 | PBS-003 | Verify placement, identities, old references, refusal on conflict and idempotence; ordinary inspection must not write. |
@@ -1215,6 +1219,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RLH-004 | Expired ResetUnix Claude windows and >5h-old ResetUnix==0 session windows are omitted from both Get and ReadCached (clearing stale Warn when no live weekly window warns); unexpired cached windows and <5h-old session windows remain visible; live Codex windows and fresh live Claude command results continue rendering normally. |
 | RLH-005 | Each recognized resource target fires with a resource-specific reason only when its own reading is present and within normal thresholds, unaffected by unrelated stressed or unread resources; empty and unrecognized targets preserve whole-machine Machine.Complete() && Machine.Tier == '' with 'host resources back to normal'. |
 | RLH-006 | Missing panes trigger 'pane <target> exited' only when backed by a verified non-nil LivePanes snapshot confirming absence (and location targets are not falsely marked exited by an ID-only map). Live panes present in LivePanes and unreachable/nil LivePanes fail safe without triggering; holdTriggerSweep probes tmux lazily only when a watched pane is missing from env.Agents. |
+| RAE-005 | Only the fast result records the tested run, while a skipped job forces the full gate without provenance. |
 | MRC-001 | Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError. |
 | RWN-001 | Only annotated vX.Y.Z tags targeting the exact green-CI commit with non-empty, contiguous user: and user-zh: blocks pass; lightweight tags, missing language blocks, split/orphan bullets, and fenced-only markers fail closed before goreleaser or Mac builds run. |
 | RWN-002 | Selecting only macos_release_source guard scripts keeps full=False and selected=[], running unit tests in the mandatory policy job without unrelated mobile or desktop builds. |

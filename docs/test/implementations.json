@@ -11381,13 +11381,15 @@
     "cases": [
       "RWN-001",
       "ARP-002",
-      "MRC-001"
+      "MRC-001",
+      "RAE-005"
     ],
     "selectors": [
       "def validate_tag_notes(",
       "def resolve(",
       "def resolve_go_gate(",
-      "def recovery("
+      "def recovery(",
+      "evidence['tested_run'] = str(int(run_id))"
     ]
   },
   "scripts/macos_release_source_test.py": {
@@ -12207,6 +12209,22 @@
     ],
     "selectors": [
       "copy and share use only the selected bubble before and after folding"
+    ]
+  },
+  "scripts/release_acceptance_test.py": {
+    "cases": [
+      "RAE-001",
+      "RAE-002",
+      "RAE-003",
+      "RAE-004",
+      "RAE-005"
+    ],
+    "selectors": [
+      "test_RAE_001_exact",
+      "test_RAE_002_fail_closed",
+      "test_RAE_003_outputs",
+      "test_RAE_004_assets",
+      "test_RAE_005_reused_run"
     ]
   }
 }

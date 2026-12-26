@@ -1,0 +1,80 @@
+"""Extract only test identities and outcomes on trusted main runners."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+
+def cases(kind, stream):
+    if kind == 'go':
+        for line in stream:
+            event = json.loads(line)
+            if event.get('Test') and event['Action'] in ('pass', 'fail', 'skip'):
+                yield event['Package'].split('/')[-1], event['Test'], event['Action']
+    elif kind == 'jest':
+        for suite in json.load(stream)['testResults']:
+            for case in suite['assertionResults']:
+                status = {'passed': 'pass', 'failed': 'fail', 'pending': 'skip',
+                          'skipped': 'skip', 'disabled': 'skip', 'todo': 'todo'}[case['status']]
+                yield Path(suite['name']).name, case['fullName'], status
+    elif kind in ('swift', 'widgets'):
+        for line in stream:
+            match = re.search(r"Test Case '-\[([\w.]+) (\w+)\]' (passed|skipped|failed) \(", line)
+            if match:
+                yield match[1], match[2], {'passed': 'pass', 'skipped': 'skip', 'failed': 'fail'}[match[3]]
+    elif kind == 'android':
+        for case in ET.parse(stream).iter('testcase'):
+            result = 'pass'
+            if case.find('skipped') is not None:
+                result = 'skip'
+            if case.find('failure') is not None or case.find('error') is not None:
+                result = 'fail'
+            yield case.get('classname', kind), case.attrib['name'], result
+    elif kind in ('web', 'browser'):
+        for line in stream:
+            match = re.match(r'^\s*(not ok|ok) \d+ - (.*)', line)
+            if match:
+                name, _, directive = match[2].partition(' # ')
+                status = ('skip' if directive.startswith('SKIP') else 'todo' if directive.startswith('TODO')
+                          else 'pass' if match[1] == 'ok' else 'fail')
+                yield kind, name, status
+    else:
+        raise ValueError('Unsupported test format')
+
+
+def record(suite, name, status):
+    # Dynamic parameters, paths, and diagnostic output never become labels.
+    digest = hashlib.sha256(f'{suite}\0{name}'.encode()).hexdigest()[:20]
+    label = name.split('/')[0] if re.fullmatch(r'Test\w+(?:/.*)?', name) else name
+    return {'suite': safe(suite), 'test': safe(label), 'id': digest, 'result': status}
+
+
+def safe(value):
+    if re.fullmatch(r'(?:Test|test)[A-Z_]\w{1,160}', value):
+        return value
+    if (not re.fullmatch(r'[\w .()\[\],+:’\-]{1,170}', value)
+            or re.search(r'(?i)token|secret|password|bearer|credential|[a-z0-9]{28}', value)):
+        return 'case'
+    return value
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['console']:
+        for line in sys.stdin:
+            event = json.loads(line)
+            if event.get('Action') in ('output', 'build-output'):
+                sys.stdout.write(event.get('Output', ''))
+        sys.exit(0)
+    kind, src, dest = sys.argv[1:]
+    rows = []
+    paths = sorted(Path(src).glob('TEST-*.xml')) if kind == 'android' else [Path(src)]
+    for path in paths:
+        with path.open(encoding='utf8', errors='replace') as stream:
+            rows.extend(record(*case) for case in cases(kind, stream))
+    if not rows:
+        raise SystemExit('Empty test result set')
+    Path(dest).write_text(json.dumps(dict(source=os.environ['GITHUB_SHA'], run=int(os.environ['GITHUB_RUN_ID']),
+        attempt=int(os.environ['GITHUB_RUN_ATTEMPT']), kind=kind, cases=rows)), encoding='utf8')

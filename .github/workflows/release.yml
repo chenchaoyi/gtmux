@@ -44,6 +44,8 @@ jobs:
       recovery: ${{ steps.resolve.outputs.recovery }}
       release: ${{ steps.resolve.outputs.release }}
       go_gate: ${{ steps.resolve.outputs.go_gate }}
+      tested_run: ${{ steps.resolve.outputs.tested_run }}
+      cli_run: ${{ steps.resolve.outputs.cli_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -433,6 +435,46 @@ jobs:
             git commit -m "gtmux-app ${VERSION}"
             git push
           fi
+
+      - name: Attach release acceptance evidence
+        if: needs.source.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLI_RUN: ${{ needs.source.outputs.cli_run }}
+          TESTED_RUN: ${{ needs.source.outputs.tested_run }}
+          GO_GATE: ${{ needs.source.outputs.go_gate }}
+          DEFINITION: ${{ needs.source.outputs.definition }}
+          MAC_SHA: ${{ needs.app.outputs.sha256 }}
+        run: python3 scripts/release_acceptance.py
+
+  incomplete-evidence:
+    name: Record incomplete release
+    needs: [source, goreleaser, app]
+    if: >-
+      always() && needs.source.result == 'success' && needs.source.outputs.release == 'true' &&
+      (needs.app.result == 'failure' || needs.app.result == 'cancelled') &&
+      ((needs.source.outputs.recovery == 'false' && needs.goreleaser.result == 'success') ||
+       (needs.source.outputs.recovery == 'true' && needs.goreleaser.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Attach explicitly incomplete evidence to the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT_TAG: ${{ needs.source.outputs.tag }}
+          PRODUCT_SOURCE: ${{ needs.source.outputs.source }}
+          CLI_RUN: ${{ needs.source.outputs.cli_run }}
+          TESTED_RUN: ${{ needs.source.outputs.tested_run }}
+          GO_GATE: ${{ needs.source.outputs.go_gate }}
+          DEFINITION: ${{ needs.source.outputs.definition }}
+          INCOMPLETE_MAC: ${{ needs.app.result }}
+        run: python3 scripts/release_acceptance.py
 
   mirror:
     name: publish signed official downloads

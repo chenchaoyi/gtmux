@@ -121,7 +121,24 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y tmux
 
       - name: go test (race + coverage)
-        run: go test -race -coverprofile=coverage.out ./...
+        run: |
+          set -eo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            go test -race -coverprofile=coverage.out ./...
+            exit 0
+          fi
+          go test -race -coverprofile=coverage.out -json ./... | tee "$RUNNER_TEMP/go.raw" | python3 scripts/acceptance_cases.py console
+      - name: Export acceptance go
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py go "$RUNNER_TEMP/go.raw" "$RUNNER_TEMP/go.json"
+      - name: Preserve acceptance go
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-go-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/go.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Linux systemd user-service acceptance (ephemeral CI account)
         run: |
@@ -246,7 +263,24 @@ jobs:
         run: cd mobileapp && npx eslint .
 
       - name: jest
-        run: cd mobileapp && npx jest --ci
+        run: |
+          set -eo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            cd mobileapp && npx jest --ci
+            exit 0
+          fi
+          cd mobileapp && npx jest --ci --json --outputFile="$RUNNER_TEMP/jest.raw"
+      - name: Export acceptance jest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py jest "$RUNNER_TEMP/jest.raw" "$RUNNER_TEMP/jest.json"
+      - name: Preserve acceptance jest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-jest-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/jest.json
+          if-no-files-found: error
+          retention-days: 30
 
       - name: test delivery helpers (synthetic credentials, no network)
         run: |
@@ -288,6 +322,17 @@ jobs:
       - name: Build bundled QA and test native policies
         working-directory: mobileapp/android
         run: ./gradlew :app:assembleQa :app:testQaUnitTest :app:lintQa -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon --max-workers=2 --build-cache
+      - name: Export acceptance android
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py android mobileapp/android/app/build/test-results/testQaUnitTest "$RUNNER_TEMP/android.json"
+      - name: Preserve acceptance android
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-android-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/android.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Missing release credentials must fail closed
         working-directory: mobileapp/android
         run: |
@@ -502,7 +547,24 @@ jobs:
           cache: npm
           cache-dependency-path: tests/web/package-lock.json
       - name: Web logic regressions
-        run: node --test internal/server/web/*.test.cjs
+        run: |
+          set -eo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            node --test internal/server/web/*.test.cjs
+            exit 0
+          fi
+          node --test --test-reporter=tap internal/server/web/*.test.cjs | tee "$RUNNER_TEMP/web.raw"
+      - name: Export acceptance web
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py web "$RUNNER_TEMP/web.raw" "$RUNNER_TEMP/web.json"
+      - name: Preserve acceptance web
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-web-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/web.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Reuse the exact Playwright browser revision
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -513,7 +575,24 @@ jobs:
         run: npm ci && npx playwright install --with-deps chromium
       - name: Rendered desktop and narrow-screen flows (synthetic server)
         working-directory: tests/web
-        run: npm test
+        run: |
+          set -eo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            npm test
+            exit 0
+          fi
+          node --test --test-concurrency=1 --test-reporter=tap *.test.cjs | tee "$RUNNER_TEMP/browser.raw"
+      - name: Export acceptance browser
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py browser "$RUNNER_TEMP/browser.raw" "$RUNNER_TEMP/browser.json"
+      - name: Preserve acceptance browser
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-browser-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/browser.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Browser failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -685,7 +764,24 @@ jobs:
           xcrun swift --version
 
       - name: Usage widget snapshot and bounded native transport
-        run: swift test --package-path shared/UsageWidgets
+        run: |
+          set -eo pipefail
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            swift test --package-path shared/UsageWidgets
+            exit 0
+          fi
+          swift test --package-path shared/UsageWidgets 2>&1 | tee "$RUNNER_TEMP/widgets.raw"
+      - name: Export acceptance widgets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py widgets "$RUNNER_TEMP/widgets.raw" "$RUNNER_TEMP/widgets.json"
+      - name: Preserve acceptance widgets
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-widgets-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/widgets.json
+          if-no-files-found: error
+          retention-days: 30
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -716,10 +812,31 @@ jobs:
           GTMUX_WIDGET_RENDER_DIR: ${{ runner.temp }}/mac-widget-previews
           GTMUX_BRAND_LOADING_RESULTS: ${{ runner.temp }}/brand-loading-mac-previews
         run: |
+          set -eo pipefail
           mkdir -p "$GTMUX_WORKSPACE_PREVIEW_DIR"
-          # Release AppKit window/animation resources between test cases.
           # One worker keeps desktop fixtures serial.
-          cd macapp && swift test --parallel --num-workers 1
+          cd macapp
+          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
+            swift test --parallel --num-workers 1
+            exit 0
+          fi
+          # SwiftPM parallel xUnit omits XCTSkip. Keep verbose diagnostics local.
+          if ! swift test --parallel --num-workers 1 --verbose >"$RUNNER_TEMP/swift.raw" 2>&1; then
+            grep -E 'Test Case .* failed|: error:' "$RUNNER_TEMP/swift.raw" | tail -100
+            exit 1
+          fi
+          grep -c 'Test Case .* passed' "$RUNNER_TEMP/swift.raw"
+      - name: Export acceptance swift
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py swift "$RUNNER_TEMP/swift.raw" "$RUNNER_TEMP/swift.json"
+      - name: Preserve acceptance swift
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-swift-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/swift.json
+          if-no-files-found: error
+          retention-days: 30
 
       # These fixtures contain synthetic records only; never capture the installed app.
       - name: Mac branded loading synthetic render evidence

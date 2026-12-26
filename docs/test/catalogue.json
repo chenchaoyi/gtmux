@@ -75241,16 +75241,16 @@
           "name": "def validate_tag_notes(",
           "dynamic": false,
           "layer": "G",
-          "design": "RWN-001,ARP-002,MRC-001"
+          "design": "RWN-001,ARP-002,MRC-001,RAE-005"
         },
         {
           "id": "MAP-88aeb1cc998e",
-          "line": 195,
+          "line": 199,
           "kind": "reviewed-selector",
           "name": "def resolve(",
           "dynamic": false,
           "layer": "G",
-          "design": "RWN-001,ARP-002,MRC-001"
+          "design": "RWN-001,ARP-002,MRC-001,RAE-005"
         },
         {
           "id": "MAP-9a905305d060",
@@ -75259,7 +75259,7 @@
           "name": "def resolve_go_gate(",
           "dynamic": false,
           "layer": "L1",
-          "design": "RWN-001,ARP-002,MRC-001"
+          "design": "RWN-001,ARP-002,MRC-001,RAE-005"
         },
         {
           "id": "MAP-2a94a1f857a8",
@@ -75268,10 +75268,19 @@
           "name": "def recovery(",
           "dynamic": false,
           "layer": "L1",
-          "design": "RWN-001,ARP-002,MRC-001"
+          "design": "RWN-001,ARP-002,MRC-001,RAE-005"
+        },
+        {
+          "id": "MAP-11e6892b4e25",
+          "line": 184,
+          "kind": "reviewed-selector",
+          "name": "evidence['tested_run'] = str(int(run_id))",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RWN-001,ARP-002,MRC-001,RAE-005"
         }
       ],
-      "sha256": "ca742021747a99b60992103e4f3591e2687e28db34243d5ba62f8b0a4d9d7202"
+      "sha256": "3622bbd47a819d6f1130a7a3a9b84d95074e4d3197600a03e0768ef7fd1d16be"
     },
     "internal/radar/agy_wait_test.go": {
       "layer": "L2",
@@ -85704,6 +85713,58 @@
         }
       ],
       "sha256": "2b1c5c151faa7286c48ea5e980bfeef0b71657d0fbda9bbfdf02f7a635b549e8"
+    },
+    "scripts/release_acceptance_test.py": {
+      "layer": "L1",
+      "stack": "scripts:python",
+      "cases": [
+        {
+          "id": "MAP-be4d6e548f26",
+          "line": 46,
+          "kind": "reviewed-selector",
+          "name": "test_RAE_001_exact",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+        },
+        {
+          "id": "MAP-6095f3d6c044",
+          "line": 57,
+          "kind": "reviewed-selector",
+          "name": "test_RAE_002_fail_closed",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+        },
+        {
+          "id": "MAP-2990320c634f",
+          "line": 76,
+          "kind": "reviewed-selector",
+          "name": "test_RAE_003_outputs",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+        },
+        {
+          "id": "MAP-df0de7ee38cd",
+          "line": 106,
+          "kind": "reviewed-selector",
+          "name": "test_RAE_004_assets",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+        },
+        {
+          "id": "MAP-3998f9789cc9",
+          "line": 92,
+          "kind": "reviewed-selector",
+          "name": "test_RAE_005_reused_run",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+        }
+      ],
+      "sha256": "56ab05467db17ac90d51e0f72d41cfddf943a40f996d54f1f521d81d5c84229c"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

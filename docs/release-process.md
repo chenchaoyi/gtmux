@@ -7,6 +7,41 @@ for checks on the resulting main commit before creating the annotated tag. The C
 Mac app and any selected mobile package use the same reviewed source. Record signing,
 notarization, installer availability and actual installation separately.
 
+## Read release acceptance evidence
+
+Open **GitHub Releases → Assets**. Match the tag, run ID and attempt in
+`acceptance-<tag>-<run>-<attempt>.md`, `.html` and `.json` to the successful release run. Open HTML locally to filter by suite, outcome or test name.
+Use the Markdown report for checks and links, and the JSON for individual results.
+A retry keeps previous attempts. For example, list tests that did not pass:
+
+```sh
+jq '.ci.cases | to_entries[] | .key as $suite | .value[] | select(.result != "pass") | [$suite,.suite,.test,.result,.id]' acceptance-*.json
+```
+
+The report captures the latest successful main push for the exact product commit,
+all jobs and steps, earlier CI attempts, and completed release jobs at attachment time.
+Go, Jest, Web logic and browser tests, Android QA unit tests, Swift widgets and menu-bar
+tests export individual outcomes on main. Other checks are reported at step level.
+Skipped jobs add no passing cases. The fast Go gate links its original run separately.
+Older recovery builds may have no case exports. Labels with sensitive or dynamic
+content may be shortened to an ID. CI logs and screenshot artifacts can expire.
+Keep private device IDs, installation links, credentials and raw logs out of releases.
+
+Attachment and GitHub digest verification must succeed before the signed mirror
+advances. CLI and Mac assets can already exist at this point. If evidence is missing,
+inspect the exact CI run and rerun affected jobs before retrying publication.
+Check mirror status, post-release smoke tests and independent mobile installation
+separately. A report cannot attest to actions performed after it was attached.
+
+The local Mac fallback requires a clean checkout of the product tag and the original
+failed Mac run with successful CLI publication. It verifies the uploaded ZIP digest
+and attaches `acceptance-<tag>-local-<asset-id>` reports before updating the cask.
+The original failed job remains visible.
+
+When the CLI is available but the Mac build fails or is cancelled, a separate
+job attempts to attach `incomplete-*` reports. A cancelled workflow or unavailable
+runners can prevent that job from starting. Check the release run in either case.
+
 ## Prepare once, before the first release PR
 
 Check the effective author and committer before publishing any task commit:

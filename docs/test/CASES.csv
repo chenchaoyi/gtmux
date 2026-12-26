@@ -8378,10 +8378,11 @@ LEG-5b4f0466d8be,G,CI / tooling,scripts/macos_release_artifact_test.py,76,unitte
 LEG-00e8674df08f,G,CI / tooling,scripts/macos_release_artifact_test.py,87,unittest,test_staging_does_not_replace_an_existing_build,False,legacy-not-retrospectively-reviewed
 LEG-2c4103097c81,G,CI / tooling,scripts/macos_release_artifact_test.py,106,unittest,test_builds_overlap_but_publication_and_mirror_wait_for_all_successes,False,legacy-not-retrospectively-reviewed
 MAP-bdae33b97993,G,CI / tooling,scripts/macos_release_artifact_test.py,91,reviewed-selector,test_staging_refuses_managed_state_alias,False,STOR-005
-MAP-3522d769fcb9,G,reviewed implementation,scripts/macos_release_source.py,73,reviewed-selector,def validate_tag_notes(,False,"RWN-001,ARP-002,MRC-001"
-MAP-88aeb1cc998e,G,reviewed implementation,scripts/macos_release_source.py,195,reviewed-selector,def resolve(,False,"RWN-001,ARP-002,MRC-001"
-MAP-9a905305d060,L1,reviewed implementation,scripts/macos_release_source.py,146,reviewed-selector,def resolve_go_gate(,False,"RWN-001,ARP-002,MRC-001"
-MAP-2a94a1f857a8,L1,reviewed implementation,scripts/macos_release_source.py,104,reviewed-selector,def recovery(,False,"RWN-001,ARP-002,MRC-001"
+MAP-3522d769fcb9,G,reviewed implementation,scripts/macos_release_source.py,73,reviewed-selector,def validate_tag_notes(,False,"RWN-001,ARP-002,MRC-001,RAE-005"
+MAP-88aeb1cc998e,G,reviewed implementation,scripts/macos_release_source.py,199,reviewed-selector,def resolve(,False,"RWN-001,ARP-002,MRC-001,RAE-005"
+MAP-9a905305d060,L1,reviewed implementation,scripts/macos_release_source.py,146,reviewed-selector,def resolve_go_gate(,False,"RWN-001,ARP-002,MRC-001,RAE-005"
+MAP-2a94a1f857a8,L1,reviewed implementation,scripts/macos_release_source.py,104,reviewed-selector,def recovery(,False,"RWN-001,ARP-002,MRC-001,RAE-005"
+MAP-11e6892b4e25,L1,reviewed implementation,scripts/macos_release_source.py,184,reviewed-selector,evidence['tested_run'] = str(int(run_id)),False,"RWN-001,ARP-002,MRC-001,RAE-005"
 LEG-f25be4639f14,G,CI / tooling,scripts/macos_release_source_test.py,48,unittest,test_exact_product_is_separate_from_workflow_definition,False,legacy-not-retrospectively-reviewed
 LEG-df83a87677f8,G,CI / tooling,scripts/macos_release_source_test.py,53,unittest,test_normal_tag_and_snapshot_do_not_fetch_recovery_authority,False,legacy-not-retrospectively-reviewed
 LEG-024e8902532b,G,CI / tooling,scripts/macos_release_source_test.py,171,unittest,test_dispatch_identity_branch_and_tag_cannot_inject_source,True,legacy-not-retrospectively-reviewed
@@ -8409,6 +8410,11 @@ LEG-205e9ec99a67,G,CI / tooling,scripts/openspec_check_test.py,26,unittest,test_
 LEG-4d8ee0062b9e,G,CI / tooling,scripts/openspec_check_test.py,33,unittest,test_missing_or_timed_out_launcher_reports_tool_failure,True,legacy-not-retrospectively-reviewed
 LEG-63da1be523e5,G,CI / tooling,scripts/openspec_check_test.py,40,unittest,test_success_requires_complete_machine_output,False,legacy-not-retrospectively-reviewed
 MAP-6f348db72565,G,CI / tooling,scripts/openspec_check_test.py,44,reviewed-selector,test_v2_legacy_length_advisories_pass_while_other_warnings_fail,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"
+MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,46,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,57,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,76,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,106,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
+MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,92,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005"
 LEG-f2ba1da83c9d,G,CI / tooling,scripts/release_feed_test.py,46,unittest,test_bytes_and_source_scope,False,legacy-not-retrospectively-reviewed
 LEG-3b7e3cd270e7,G,CI / tooling,scripts/release_feed_test.py,52,unittest,test_wrong_github_digest_and_incomplete_release_stop,False,legacy-not-retrospectively-reviewed
 LEG-eeace491320a,G,CI / tooling,scripts/release_feed_test.py,81,unittest,test_bootstrap_verifies_and_pins_exact_installer,True,legacy-not-retrospectively-reviewed
