@@ -1,0 +1,24 @@
+{
+  "id": "health-window-resize",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-27",
+    "decision": "Approve EHR-001 before edits.",
+    "notes": "Inspect the actual AppKit host constraints and resize content in both dimensions."
+  },
+  "cases": [
+    {
+      "id": "EHR-001",
+      "layer": "L1",
+      "description": "Resizable Environment Check",
+      "setup": "Present the real window with an isolated cached report.",
+      "action": "Check host sizing policy and resize to small and large frames.",
+      "expected": "Window remains resizable with a bounded minimum and a host that follows each frame.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/EnvironmentHealthReturnTests.swift"
+      ]
+    }
+  ],
+  "seal": "e551f6d09c12289ca9072b2a17d65566348ebacf84fc93c97b027d206357080b"
+}
