@@ -1,0 +1,57 @@
+{
+  "id": "publish-release-acceptance",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-27",
+    "decision": "Approve RAE-001 through RAE-004 before implementation.",
+    "notes": "Require source binding and minimal structured output with explicit unavailable evidence."
+  },
+  "cases": [
+    {
+      "id": "RAE-001",
+      "layer": "L1",
+      "description": "Exact release evidence",
+      "setup": "Use synthetic GitHub metadata and isolated test outputs.",
+      "action": "Resolve selected, skipped and retried jobs with paginated steps",
+      "expected": "Bind latest main success and preserve skips and prior attempts without raw log fields.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "RAE-002",
+      "layer": "L1",
+      "description": "Invalid and incomplete evidence",
+      "setup": "Use synthetic GitHub metadata and isolated test outputs.",
+      "action": "Supply mismatches, incomplete jobs and missing case output",
+      "expected": "Reject inconsistent sources and incomplete selected suites.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "RAE-003",
+      "layer": "L1",
+      "description": "Case exports",
+      "setup": "Use synthetic GitHub metadata and isolated test outputs.",
+      "action": "Read synthetic Go, TAP, Jest and XCTest results",
+      "expected": "Keep status and test identity, never failure output, paths or console data.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "RAE-004",
+      "layer": "L1",
+      "description": "Release publication",
+      "setup": "Use synthetic GitHub metadata and isolated test outputs.",
+      "action": "Inspect tag and recovery workflow and render attachments",
+      "expected": "Unique attempt assets precede the signed mirror and preserve reports from previous attempts.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    }
+  ],
+  "seal": "151c1eeb20f936c398cc5f7a96697b1789f89aef14f521d2136ac8e7c85cdc7f"
+}
