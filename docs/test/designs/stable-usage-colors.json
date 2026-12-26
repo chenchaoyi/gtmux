@@ -1,0 +1,35 @@
+{
+  "id": "stable-usage-colors",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-26",
+    "decision": "Approve SUC-001 and SUC-002 before implementation.",
+    "notes": "Cover both sides of every boundary, unchanged historical values after a spike, future slots and weekly totals."
+  },
+  "cases": [
+    {
+      "id": "SUC-001",
+      "layer": "L2",
+      "description": "Mobile output activity uses stable colors.",
+      "setup": "A ledger with 450k and 3.5M days plus values around each threshold.",
+      "action": "Classify each value and render before and after a new peak.",
+      "expected": "Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands.",
+      "planned_files": [
+        "mobileapp/src/screens/usageModel.test.ts"
+      ]
+    },
+    {
+      "id": "SUC-002",
+      "layer": "L1",
+      "description": "Mac output activity uses stable colors.",
+      "setup": "A ledger with 450k and 3.5M days plus values around each threshold.",
+      "action": "Classify each value and render before and after a new peak.",
+      "expected": "Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQCardReportTests.swift"
+      ]
+    }
+  ],
+  "seal": "80388b793814f8134d47779524f6919c83684dfd80b6c3d66ed63c0f85b5eba2"
+}
