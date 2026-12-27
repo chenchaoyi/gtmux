@@ -41223,7 +41223,7 @@
       "cases": [
         {
           "id": "LEG-cec245e2fd74",
-          "line": 8,
+          "line": 9,
           "kind": "XCTest",
           "name": "testNativeWidgetFamiliesRenderWithRealSharedContent",
           "dynamic": false,
@@ -41231,7 +41231,7 @@
         },
         {
           "id": "LEG-ee3efcf0121e",
-          "line": 40,
+          "line": 41,
           "kind": "XCTest",
           "name": "testMediumSingleProviderAndStaleStatesRenderWithoutDuplicateHeaders",
           "dynamic": false,
@@ -41239,7 +41239,7 @@
         },
         {
           "id": "LEG-5fde771eaebb",
-          "line": 66,
+          "line": 67,
           "kind": "XCTest",
           "name": "testOnlySignerScopedMacContainerIsAccepted",
           "dynamic": false,
@@ -41247,7 +41247,7 @@
         },
         {
           "id": "LEG-450dbd890cc5",
-          "line": 73,
+          "line": 74,
           "kind": "XCTest",
           "name": "testUsageShortcutCannotCarryAnAlternateActionOrCredentials",
           "dynamic": false,
@@ -41255,7 +41255,7 @@
         },
         {
           "id": "LEG-fbddf3db8aa3",
-          "line": 80,
+          "line": 81,
           "kind": "XCTest",
           "name": "testNoPollingWithoutWidgetNoOverlapAndBoundedReloads",
           "dynamic": false,
@@ -65844,7 +65844,7 @@
           "name": "testSessionWindowUsesFiveHourLimitCopy",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-003,AGY-LMT-002"
+          "design": "UCP-003,AGY-LMT-002,WLO-001,WLO-002"
         },
         {
           "id": "MAP-bad097db268d",
@@ -65853,7 +65853,7 @@
           "name": "testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-003,AGY-LMT-002"
+          "design": "UCP-003,AGY-LMT-002,WLO-001,WLO-002"
         }
       ]
     },
