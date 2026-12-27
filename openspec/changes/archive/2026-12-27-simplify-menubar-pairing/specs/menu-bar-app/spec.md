@@ -23,11 +23,11 @@ The macOS app SHALL offer Add Server in its menu even before the first pairing a
 - **THEN** use DELETE /api/remotes and refresh the list
 
 ### Requirement: Gear menu exposes frequent actions
-The gear menu SHALL contain Preferences, Add Server, Connect Devices to This Mac, Check for updates and Quit.
+The gear menu SHALL contain Open local workspace, Environment check, Settings, Add Server, Connect Devices to This Mac, Check for updates and Quit.
 It SHALL NOT duplicate What's new or Environment check entries. Upgrade notes SHALL
 remain automatically presented and manually accessible in Software update preferences;
 post-update environment checks SHALL retain their existing flow.
 
 #### Scenario: Open the gear menu
 - **WHEN** a user opens the menu
-- **THEN** the five frequent actions remain available and the two directions of pairing are separate
+- **THEN** the existing workspace, environment and settings actions remain available and the two directions of pairing are separate

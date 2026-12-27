@@ -7359,7 +7359,12 @@
       "testMakeAddRemoteBodySmartDetectionAndClassification",
       "testAddRemoteHostStateValidationLinkDetectionAndOSGuides",
       "testAddAndRemoveRemotePostToLocalServe",
-      "testPairingCodeContentUpdatedMobileHint"
+      "testPairingCodeContentUpdatedMobileHint",
+      "testMBPAIR001OwnerLinkRequiresAnUnambiguousDestination",
+      "testMBPAIR002SwitchingCredentialsClearsOldSecrets",
+      "testMBPAIR003DuplicateRetryAndSuccess",
+      "testMBPAIR003DelayedListCannotUndoNewSelection",
+      "testMBPAIR004NativeSheetLayoutsAndViewAction"
     ]
   },
   "macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift": {

@@ -34,6 +34,7 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
 /// PreferencesView always refreshes live data even though the NSWindow is reused.
 final class PreferencesRefresh: ObservableObject {
     @Published var tick = 0
+    @Published var addingServer = false
     @Published var selectedTab: PreferencesTab = .general
 }
 
@@ -42,8 +43,9 @@ final class PreferencesController {
     static let shared = PreferencesController()
     private var window: NSWindow?
     private let refreshSignal = PreferencesRefresh()
+    var showSessions: (() -> Void)?
 
-    func show(l10n: L10n, store: AgentStore, tab: PreferencesTab? = nil) {
+    func show(l10n: L10n, store: AgentStore, tab: PreferencesTab? = nil, addServer: Bool = false) {
         if let tab {
             refreshSignal.selectedTab = tab
         }
@@ -69,6 +71,7 @@ final class PreferencesController {
             direct: RemoteAccess.shared.mode == .anywhere && RemoteAccess.shared.backend == .selfHosted,
             l10n: l10n)
         window?.makeKeyAndOrderFront(nil)
+        if addServer { refreshSignal.addingServer = true }
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -112,7 +115,7 @@ struct PreferencesView: View {
     @State private var showDirectCode = false
     @State private var backendRevert = 0
     @State private var showPairSheet = false
-    @State private var showAddRemoteSheet = false
+    @State private var pendingServer: RemoteServerSummary?
     @State private var removeRemoteTarget: RemoteServerSummary?
     @State private var remoteRemoveError: String?
     @State private var showNewShareSheet = false
@@ -332,7 +335,7 @@ struct PreferencesView: View {
                     }
 
                     // REMOTE HOSTS — other Macs or Linux machines paired via local serve.
-                    Section(l10n.tr("Remote hosts", "远端主机")) {
+                    Section(l10n.tr("Remote servers", "远程服务器")) {
                         remoteHostsSection
                     }
 
@@ -408,10 +411,16 @@ struct PreferencesView: View {
         .sheet(isPresented: $showPairSheet) {
             PairDeviceSheet(l10n: l10n) { showPairSheet = false; pairStore.refresh() }
         }
-        .sheet(isPresented: $showAddRemoteSheet) {
-            AddRemoteHostSheet(l10n: l10n, store: remoteServers) {
-                showAddRemoteSheet = false
-                remoteServers.refreshList(probe: true)
+        .sheet(isPresented: $refreshSignal.addingServer, onDismiss: {
+            if let server = pendingServer {
+                pendingServer = nil
+                remoteServers.select(server.id)
+                PreferencesController.shared.showSessions?()
+            }
+        }) {
+            AddRemoteHostSheet(l10n: l10n, store: remoteServers) { server in
+                pendingServer = server
+                refreshSignal.addingServer = false
             }
         }
         .sheet(isPresented: $showNewShareSheet) {
@@ -529,9 +538,9 @@ struct PreferencesView: View {
         HStack {
             Button {
                 remoteRemoveError = nil
-                showAddRemoteSheet = true
+                refreshSignal.addingServer = true
             } label: {
-                Label(l10n.tr("Add remote host…", "添加远端主机…"), systemImage: "plus.circle")
+                Label(l10n.tr("Add Server…", "添加服务器…"), systemImage: "plus.circle")
                     .font(.system(size: 12))
             }
             Spacer(minLength: 0)

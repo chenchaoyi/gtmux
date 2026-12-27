@@ -1417,14 +1417,14 @@ Progress SHALL respect reduced-motion and reduced-transparency preferences.
 - **THEN** the old close cannot dismiss the newer editor
 
 ### Requirement: Gear menu exposes frequent actions
-The gear menu SHALL contain Preferences, Pair a device, Check for updates and Quit.
+The gear menu SHALL contain Open local workspace, Environment check, Settings, Add Server, Connect Devices to This Mac, Check for updates and Quit.
 It SHALL NOT duplicate What's new or Environment check entries. Upgrade notes SHALL
 remain automatically presented and manually accessible in Software update preferences;
 post-update environment checks SHALL retain their existing flow.
 
 #### Scenario: Open the gear menu
 - **WHEN** a user opens the menu
-- **THEN** the two secondary entries are absent while the four frequent actions remain
+- **THEN** the existing workspace, environment and settings actions remain available and the two directions of pairing are separate
 
 ### Requirement: Reuse the running core radar without changing refresh cadence
 
@@ -1715,20 +1715,25 @@ The screenshot editor SHALL provide a contextual toolbar with `Select` (move, re
 
 ### Requirement: Native remote host management in Preferences
 
-In `Preferences -> Remote & Sharing`, the macOS menu-bar app SHALL show a `Remote hosts`
-section listing paired remote servers from local `gtmux serve` (`GET /api/remotes`) with
-online indicators, confirmed removal (`DELETE /api/remotes`), and an `Add remote host…`
-button opening `AddRemoteHostSheet`. All remote mutations SHALL go through local
-`gtmux serve` without storing remote tokens in the app.
+The macOS app SHALL offer Add Server in its menu even before the first pairing and in Preferences under Remote & Sharing alongside the remote host list, online status and confirmed removal. Both entries SHALL open the same link-first AddRemoteHostSheet. The opposite action SHALL explicitly allow devices to connect to this Mac. The pairing window SHALL label the copyable browser URL as a pairing link. All mutations SHALL use local gtmux serve without persisting remote secrets in the app.
+
+#### Scenario: Add a server with a trusted link
+
+- **WHEN** a user pastes an owner pairing link
+- **THEN** show its destination without credentials and require confirmation before POST /api/remotes
+- **AND** allow viewing sessions or finishing without changing selection after success
+
+#### Scenario: Manual setup and recovery
+
+- **WHEN** the user needs a manual connection
+- **THEN** provide address, pairing code or token and an optional name without requiring them for a complete link
+- **AND** reject guest links, offer a way to open an existing server without redeeming another code and allow explicit re-pairing
+- **AND** give actionable localized recovery for invalid codes or failed connections without reflecting secrets
 
 #### Scenario: Adding and removing a remote host through local serve
 
-- **WHEN** the user opens `Add remote host…` in `Preferences -> Remote & Sharing` and
-  submits a pasted pairing link (`#c=…` or `gtmux://`) or a host with a pairing code or
-  bearer token
-- **THEN** `AddRemoteHostSheet` hides the secret field for complete links, sends the
-  matching `POST /api/remotes` payload with optional display name to local `gtmux serve`,
-  and refreshes the remote hosts list on success
+- **WHEN** the user adds a host in Preferences and later confirms removal
+- **THEN** use DELETE /api/remotes and refresh the list
 
 ### Requirement: Contextual remote setup guide and aligned mobile pairing hint
 

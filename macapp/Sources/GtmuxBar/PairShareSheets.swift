@@ -74,7 +74,8 @@ struct CodeDeliveryBlock: View {
                 }
                 .frame(width: 164)
                 VStack(spacing: 12) {
-                    ValueDoor(l10n: l10n, icon: "globe", title: l10n.tr("Browser", "浏览器"),
+                    ValueDoor(l10n: l10n, icon: showsTerminal ? "link" : "globe",
+                              title: showsTerminal ? l10n.tr("Pairing link", "配对链接") : l10n.tr("Browser", "浏览器"),
                               value: linkValue)
                     if let terminalValue {
                         ValueDoor(l10n: l10n, icon: "terminal", title: l10n.tr("Terminal", "终端"),

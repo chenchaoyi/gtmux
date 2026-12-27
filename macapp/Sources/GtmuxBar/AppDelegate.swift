@@ -89,6 +89,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Server mode: poll slowly and mirror it into a dedicated indicator.
         serverMode.start()
         usageWidgetPublisher.start()
+        PreferencesController.shared.showSessions = { [weak self] in
+            guard let self, !self.popover.isShown else { return }
+            self.togglePopover()
+        }
         RemoteServersStore.shared.startBackgroundPolling()
         // A server-mode change only needs the mark redrawn — the ring is part of it.
         serverMode.$status
@@ -865,6 +869,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .preferences:
             popover.performClose(nil)
             PreferencesController.shared.show(l10n: l10n, store: store)
+        case .addServer:
+            popover.performClose(nil)
+            PreferencesController.shared.show(l10n: l10n, store: store, tab: .remote, addServer: true)
         case .pairPhone:
             popover.performClose(nil)
             PairingController.shared.show(l10n: l10n)

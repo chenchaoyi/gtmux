@@ -63,11 +63,12 @@ For access outside your LAN, leave a tunnel running on the host:
 gtmux tunnel
 ```
 
-For LAN-only access, run `gtmux serve`, then `gtmux pair` in another terminal to print a one-time pairing QR and browser link (expires in 5 minutes). On macOS, you can also enable remote access in **Preferences → Remote access → Pair a device…**.
+For LAN-only access, run `gtmux serve`, then `gtmux pair` in another terminal to print a one-time pairing QR and browser link (expires in 5 minutes). On macOS, you can also enable remote access in **gtmux → ⚙︎ → Connect Devices to This Mac…**.
 
 - **iPhone / iPad:** install [gtmux from the App Store](https://apps.apple.com/us/app/gtmux/id6791144062) and tap **Add a server → Scan pairing QR**.
 - **Android:** see [mobileapp/ANDROID.md](mobileapp/ANDROID.md).
 - **Browser:** open the pairing link printed by `gtmux pair`, or use **Open local workspace** from the Mac menu bar (no tunnel needed).
+- **Another Mac:** Copy the pairing link on the host. On this Mac, choose **gtmux → ⚙︎ → Add Server…**, paste the link, check the address and click **Connect**.
 
 See [docs/phone.md](docs/phone.md) for network setup, persistent services, and push troubleshooting.
 
