@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.271',
+    en: [
+      '- See the model and period for each usage limit. The widget flags full limits outside the current view.',
+      '- Compare two agents or use the large widget to see up to six.',
+    ],
+    zh: [
+      '- 用量小组件分开显示模型和额度周期，未展示的额度用尽时也有提示。',
+      '- 可以固定两个 Agent 对比，大号小组件最多同时查看六个 Agent。',
+    ],
+  },
+  {
     version: '1.0.270',
     en: [
       '- Message confirmations now match the specific message you sent.',

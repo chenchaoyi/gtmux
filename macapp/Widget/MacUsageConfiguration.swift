@@ -20,5 +20,12 @@ struct MacUsageConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Agent usage"
     static var description = IntentDescription("Choose an agent on this Mac.")
     @Parameter(title: "Agent", optionsProvider: MacUsageOptions()) var agent: String?
-    static var parameterSummary: some ParameterSummary { Summary { \.$agent } }
+    @Parameter(title: "Compare with", optionsProvider: MacUsageOptions())
+    var comparison: String?
+    static var parameterSummary: some ParameterSummary {
+        Summary {
+            \.$agent
+            \.$comparison
+        }
+    }
 }

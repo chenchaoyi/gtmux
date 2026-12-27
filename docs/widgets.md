@@ -4,8 +4,8 @@
 
 Home Screen and Mac widgets share the colored gtmux app mark and provider marks, a compact server header, a prominent usage value and a dated reading. Light and dark appearances use system colors; system-tinted widgets may adapt image colors to the selected appearance.
 
-On iOS/iPadOS 17 or later, add **Agent usage** from the system widget gallery. Small
-and medium Home Screen widgets show quota, balances or recorded output. Lock Screen
+On iOS/iPadOS 17 or later, add **Agent usage** from the system widget gallery. Small,
+medium and large Home Screen widgets show quota, balances or recorded output. Lock Screen
 widgets support circular, rectangular and inline layouts. Live Activities remain a
 separate feature and keep their existing OS support.
 
@@ -13,9 +13,14 @@ Open gtmux once after adding a widget. Pair and select an owner server, then ret
 to the Home Screen. Tap the widget to open that server's existing usage sheet; HQ
 does not need to be running. A guest share cannot populate a usage widget.
 
-**Automatic** shows the current server's most constrained quota first. A medium
-widget can show two readings, prioritizing current readings over older ones. Edit the widget to select a particular Agent; the
-choices come from actual available readings, including custom providers. If the
+**Automatic** prioritizes current limits by percentage used. Medium shows up to
+three agents and large up to six. Edit either size to focus on one agent or
+choose **Compare with** to pin two columns. Each quota has its own period
+and model where applicable. +N next to an agent counts its additional limits.
+The footer totals omitted agents and limits, flagging any hidden full limits
+that are still current. Tap for all readings and reset times.
+
+If the
 selected provider disappears, the widget shows unavailable data rather than silently
 switching to a different provider. Switching servers follows the app's current
 selection; widgets do not save a second connection.
@@ -71,7 +76,7 @@ On macOS 14 or later, the menu-bar app embeds a native WidgetKit extension. Choo
 The native Mac widget is included in gtmux 1.0.152 or later. Update gtmux and
 restart the menu-bar app before adding it; 1.0.151 binaries do not include the
 extension.
-Small and medium widgets use the same display models and views as iPhone/iPad.
+Small, medium and large widgets use the same display models and views as iPhone/iPad.
 They show this Mac's readings; they do not use an iPhone connection or require HQ.
 Edit the widget to select Automatic or a provider with available readings.
 A tap opens the existing usage page in gtmux.

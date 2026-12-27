@@ -1,0 +1,61 @@
+{
+  "id": "show-widget-limit-overview",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner (self-review)",
+    "date": "2026-12-27",
+    "decision": "Proceed after review",
+    "notes": "Checked independent provider ranking, model periods, stale data, fixed selections and screenshot boundaries."
+  },
+  "cases": [
+    {
+      "id": "WLO-001",
+      "layer": "L1",
+      "description": "Scope and count automatic readings",
+      "setup": "Isolated Apple widget fixture with fixed clock and synthetic readings.",
+      "action": "Rank nine providers with overlapping full windows and select medium and large.",
+      "expected": "Three different providers appear in the medium layout. Counts for unshown providers, limits and exhausted windows reconcile. Large groups six.",
+      "planned_files": [
+        "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift"
+      ],
+      "surfaces": [
+        "iPhone",
+        "iPad",
+        "macOS"
+      ]
+    },
+    {
+      "id": "WLO-002",
+      "layer": "L1",
+      "description": "Stable selection and freshness",
+      "setup": "Isolated Apple widget fixture with fixed clock and synthetic readings.",
+      "action": "Pin two providers, remove one, repeat a selection, expire a window and advance past the stale interval.",
+      "expected": "No provider substitution or duplicate. Stale and expired limits cannot inflate exhaustion. Zero, wallet and output are distinct.",
+      "planned_files": [
+        "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift"
+      ],
+      "surfaces": [
+        "iPhone",
+        "iPad",
+        "macOS"
+      ]
+    },
+    {
+      "id": "WLO-003",
+      "layer": "L2",
+      "description": "Show readable scoped quota rows",
+      "setup": "Isolated Apple widget fixture with fixed clock and synthetic readings.",
+      "action": "Render mixed model windows, pinned and automatic views at small, medium and large dimensions across languages and appearances.",
+      "expected": "Native renders stay within the fixture dimensions and produce inspectable synthetic PNGs. The test does not claim a WidgetKit installation.",
+      "planned_files": [
+        "macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift"
+      ],
+      "surfaces": [
+        "iPhone",
+        "iPad",
+        "macOS"
+      ]
+    }
+  ],
+  "seal": "41ee015c6391d563d6d8b270ebd165da76ad8df900c6a59dfea23d040d0b601a"
+}

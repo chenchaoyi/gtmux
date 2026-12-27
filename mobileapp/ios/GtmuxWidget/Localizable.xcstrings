@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Compare with": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对比 Agent"
+          }
+        }
+      }
+    },
     "Agent": {
       "extractionState": "manual",
       "localizations": {"zh-Hans": {"stringUnit": {"state": "translated", "value": "Agent"}}}

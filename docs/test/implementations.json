@@ -8303,6 +8303,16 @@
       "testSMU001_DetectsSecretsAndPIIWithoutFalsePositivesOnCodeIdentifiers"
     ]
   },
+  "macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift": {
+    "cases": [
+      "WLO-003"
+    ],
+    "selectors": [
+      "testNativeWidgetFamiliesRenderWithRealSharedContent",
+      "testMediumSingleProviderAndStaleStatesRenderWithoutDuplicateHeaders",
+      "testWLO003_NativeOverviewAndComparison"
+    ]
+  },
   "mobileapp/__tests__/App.sceneLifecycle.test.tsx": {
     "cases": [
       "ISL-003",
@@ -11777,11 +11787,15 @@
   "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift": {
     "cases": [
       "UCP-003",
-      "AGY-LMT-002"
+      "AGY-LMT-002",
+      "WLO-001",
+      "WLO-002"
     ],
     "selectors": [
       "testSessionWindowUsesFiveHourLimitCopy",
-      "testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection"
+      "testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection",
+      "testWLO001_DistinctAgentsAndHiddenWindows",
+      "testWLO002_ComparisonPreservesScopeAndFreshness"
     ]
   },
   "tests/contracts/http-contract.cjs": {

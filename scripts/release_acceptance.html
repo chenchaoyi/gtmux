@@ -80,6 +80,25 @@ function jobs(title,items){
     }
   }
 }
+// A preview archive covers a fixture group, not every test in the suite.
+// Static preview names do not identify the producing retry.
+function preview(parent,suite,record){
+  if(!record||record.result!=='pass'||ci.attempt!==1)return;
+  const name=record.test;
+  let archive;
+  if(suite==='swift'){
+    if(name==='testMBPAIR004NativeSheetLayoutsAndViewAction')archive='mac-pairing-previews';
+    if(['testWLO003_NativeOverviewAndComparison','testNativeWidgetFamiliesRenderWithRealSharedContent',
+        'testMediumSingleProviderAndStaleStatesRenderWithoutDuplicateHeaders'].includes(name))archive='mac-widget-previews';
+  }
+  if(suite==='browser'&&/^WBL-00[12] /.test(name))archive='brand-loading-web-previews';
+  if(!archive)return;
+  const match=(ci.artifacts||[]).filter(a=>a.name===archive&&!a.expired);
+  if(match.length===1){
+    const label=suite==='swift'?t('Native renders','原生渲染图'):t('Browser screenshots','浏览器截图');
+    link(parent,match[0].url,label+' · ZIP');
+  }
+}
 function testMap(parent,m,source,runs){
   if(!m)return;
   const base='https://github.com/chenchaoyi/gtmux/blob/'+source+'/';
@@ -128,6 +147,7 @@ function testMap(parent,m,source,runs){
     }
     el(parent,'p',Object.entries(m.baseline?changes:{unknown:changes.unknown}).filter(([k])=>k!=='unknown'||!m.baseline).map(([k,v])=>v+' '+(m.changes[k]||0)).join(' · '));
     el(parent,'p',t('Source entries · ','登记项 · ')+Object.entries(m.matches).map(([k,v])=>status[k]+' '+v).join(' · '));
+    if(m.matches.unknown)el(parent,'p',t('Unmatched entries have no unique run record and do not count as passed.','未关联的登记项没有唯一对应的执行记录，不计为通过。'));
     const required=m.files.flatMap(f=>f.entries.filter(e=>e.required).map(e=>({f,e})));
     const incomplete=required.filter(x=>x.e.status!=='pass');
     const missing=m.missingCore||[];
@@ -168,6 +188,7 @@ function testMap(parent,m,source,runs){
         }
         const job=ci.jobs.find(j=>j.steps.some(s=>s.name==='Export acceptance '+f.suite));
         if(job)link(row,job.url,t('CI log','CI 日志'));
+        preview(row,f.suite,hit);
       }
       if(e.related){
         const context=disclosure(row,e.parent+' · '+e.related.length+t(' related runs',' 条相关记录'));
@@ -258,13 +279,22 @@ function render(){
       el(item,'span',t(en,cn),'grow');el(item,'strong',value);
     }
   }
+  const cases=Object.entries(ci.cases).flatMap(([kind,rows])=>rows.map(r=>({...r,kind})));
+  const required=ci.review?.files?.flatMap(f=>f.entries.filter(e=>e.required))||[];
+  const total=required.length+(ci.review?.missingCore||[]).length;
+  if(total&&ci.review?.baseline){
+    const passed=required.filter(e=>e.status==='pass').length;
+    const text=passed===total?t('Required tests passed','必验项全部通过'):t('Required tests unverified','必验项未全部通过');
+    el(root,'h2',text+' · '+passed+' / '+total,passed===total?'pass':'skip');
+  }
   const counts=el(root,'section',null,'counts');
-  for(const [n,label,cls] of [[ci.jobs.length,d.example?t('Suites','本地套件'):t('CI jobs','主线任务'),''],[ci.jobs.filter(j=>j.result==='success').length,t('Passed','通过'),'pass'],[ci.jobs.filter(j=>j.result==='skipped').length,t('Skipped','跳过'),'skip']]){
+  for(const [n,label,cls] of [[cases.length,t('Test records','测试记录'),''],[cases.filter(r=>r.result==='pass').length,t('Passed','通过'),'pass'],[cases.filter(r=>r.result==='skip'||r.result==='todo').length,t('Skipped or pending','跳过或待办'),'skip']]){
     const cell=el(counts,'div');el(cell,'b',n,cls);el(cell,'small',label);
   }
-  el(root,'p',t('Skipped checks did not run. Device installation and manual checks require separate evidence.','跳过项未执行。真机安装及人工验收需另外核对。'));
+  el(root,'p',t('CI jobs passed','CI 任务通过')+' '+ci.jobs.filter(j=>j.result==='success').length+' / '+ci.jobs.length+
+    ' · '+t('Skipped','跳过')+' '+ci.jobs.filter(j=>j.result==='skipped').length);
   testMap(root,ci.review,d.source,ci.cases);
-  const cases=Object.entries(ci.cases).flatMap(([kind,rows])=>rows.map(r=>({...r,kind})));
+  el(root,'p',t('Screenshots show test fixtures. Device installation and manual checks are verified separately.','截图来自测试场景，真机安装和人工验收单独核对。'));
   el(root,'h2',t('Exported tests','已导出用例')+' · '+cases.length);
   const panel=el(root,'section');
   if(!cases.length)el(panel,'p',t('No exported cases. Open a job below to inspect its steps.','本次没有逐项导出。展开下方任务可查看步骤及日志。'));
@@ -274,7 +304,7 @@ function render(){
     option(suite,'',t('All suites','所有套件'));option(state,'',t('All results','所有结果'));
     for(const elem of [q,suite,state])elem.setAttribute('aria-label',elem.placeholder||elem.options[0].text);
     for(const key of Object.keys(ci.cases))option(suite,key,key+' · '+ci.cases[key].length);
-    for(const key of ['pass','skip','todo'])option(state,key,key+' · '+cases.filter(r=>r.result===key).length);
+    for(const key of ['pass','skip','todo'])option(state,key,({pass:t('Passed','通过'),skip:t('Skipped','跳过'),todo:t('Pending','待办')})[key]+' · '+cases.filter(r=>r.result===key).length);
     const body=el(panel,'div'), foot=el(panel,'footer'),num=el(foot,'small'),prev=el(foot,'button',t('Previous','上一页')),next=el(foot,'button',t('Next','下一页'));
     num.setAttribute('aria-live','polite');
     let start=0;
@@ -288,6 +318,7 @@ function render(){
         const meta=el(col,'small',[r.kind,r.suite,r.id].join(' · '));
         const job=ci.jobs.find(j=>j.steps.some(s=>s.name==='Export acceptance '+r.kind));
         if(job){meta.append(' · ');link(meta,job.url,t('Log','日志'))}
+        preview(col,r.kind,r);
         result(line,r.result);
       }
       num.textContent=rows.length?(start+1)+'–'+Math.min(start+40,rows.length)+' / '+rows.length:t('No matches','没有匹配的用例');
@@ -298,7 +329,7 @@ function render(){
   }
   if(d.example)return;
   jobs(t('Main CI','主线任务'),ci.jobs);jobs(t('Earlier attempts','此前尝试'),ci.earlier_jobs);jobs(t('Completed release jobs','已结束的发布任务'),d.builds);
-  el(root,'h2',t('Evidence','执行证据'));
+  el(root,'h2',t('CI files','CI 附件'));
   el(root,'p',t('Logs and artifacts can expire.','日志和附件有保留期限。'));
   if(d.mac_sha256)el(root,'code','Mac SHA-256 · '+d.mac_sha256);
   for(const a of ci.artifacts){

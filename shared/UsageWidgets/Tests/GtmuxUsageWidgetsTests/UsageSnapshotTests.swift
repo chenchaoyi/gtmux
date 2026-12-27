@@ -185,3 +185,54 @@ final class UsageSnapshotTests: XCTestCase {
         XCTAssertEqual(UsageWidgetWords.window(unstarted, agent: "agy", chinese: true), "Claude & GPT · 5 小时额度")
     }
 }
+
+extension UsageSnapshotTests {
+    func testWLO001_DistinctAgentsAndHiddenWindows() {
+        let accounts = (0..<9).map { i in
+            UsageWidgetAccount(id: "a\(i)", agent: "a\(i)", name: "Agent \(i)", windows: [
+                UsageWidgetWindow(label: "week", kind: "week-model", model: "A", percent: i < 4 ? 100 : 20),
+                UsageWidgetWindow(label: "session", kind: "session-model", model: "B", percent: i == 0 ? 100 : 10)
+            ], wallets: [])
+        }
+        let snapshot = UsageWidgetSnapshot(server: "Studio", capturedAt: now.timeIntervalSince1970, accounts: accounts.reversed())
+        for large in [false, true] {
+            let view = UsageWidgetOverview(snapshot: snapshot, primary: "", secondary: "", date: now, large: large)
+            XCTAssertEqual(view.agentCount, 9)
+            XCTAssertEqual(view.groups.map(\.id), accounts.prefix(large ? 6 : 3).map(\.id))
+            XCTAssertEqual(view.hiddenAgents, large ? 3 : 6)
+            XCTAssertEqual(view.hiddenLimits, large ? 6 : 15)
+            XCTAssertEqual(view.hiddenFull, large ? 0 : 2)
+            XCTAssertEqual(view.groups.first?.remaining, large ? 0 : 1)
+            XCTAssertEqual(view.groups.first?.shown.first?.model, "B")
+        }
+    }
+
+    func testWLO002_ComparisonPreservesScopeAndFreshness() {
+        let time = now.timeIntervalSince1970
+        let snapshot = UsageWidgetSnapshot(server: "Studio", capturedAt: time, accounts: [
+            UsageWidgetAccount(id: "one", agent: "one", name: "One", windows: [
+                UsageWidgetWindow(label: "week", kind: "week", percent: 100, resetAt: time + 60),
+                UsageWidgetWindow(label: "stale", kind: "day", percent: 100, observedAt: time - 1000),
+                UsageWidgetWindow(label: "zero", kind: "session", percent: 0)
+            ], wallets: []),
+            UsageWidgetAccount(id: "two", agent: "two", name: "Two", windows: [],
+                               wallets: [UsageWidgetWallet(kind: "bonus", currency: "USD", amount: "1.20")]),
+            UsageWidgetAccount(id: "three", agent: "three", name: "Three", windows: [], wallets: [],
+                               observedAt: time, output: UsageWidgetOutput(day: "2033-05-18", today: 10, week: 100))
+        ])
+        func view(_ first: String, _ second: String, _ seconds: Double = 0) -> UsageWidgetOverview {
+            UsageWidgetOverview(snapshot: snapshot, primary: first, secondary: second,
+                                date: now.addingTimeInterval(seconds), large: false)
+        }
+        let pinned = view("two", "three")
+        XCTAssertEqual(pinned.groups[0].account?.wallets.first?.currency, "USD")
+        XCTAssertEqual(pinned.groups[1].account?.output?.week, 100)
+        XCTAssertEqual(pinned.hiddenFull, 1)
+        XCTAssertEqual(view("two", "three", 60).hiddenFull, 0)
+        XCTAssertTrue(view("two", "three", 900).stale)
+        XCTAssertEqual(view("one", "one", 60).groups.count, 1)
+        XCTAssertEqual(view("", "", 60).groups.first?.shown.first?.percent, 0)
+        XCTAssertNil(view("missing", "one").groups[0].account)
+        XCTAssertEqual(view("missing", "one").groups[1].account?.agent, "one")
+    }
+}

@@ -970,8 +970,10 @@ scroll together); C keeps the phone's tabs, just wider (no new layout to maintai
   connected before the move.
 ### Usage widgets
 
-On iOS/iPadOS 17+, the existing extension also offers configurable small/medium
+On iOS/iPadOS 17+, the existing extension also offers configurable small, medium and large
 Home Screen usage widgets and circular/rectangular/inline Lock Screen families.
+Medium and large summarize up to three and six agents respectively, or compare two
+pinned agents. The footer counts omitted limits and flags those already full.
 They show provider capacity or locally recorded daily/seven-day output when capacity
 is unavailable, with source and reading time. Output is not billing or remaining
 quota; a cached day keeps its date after midnight. Expired data never implies

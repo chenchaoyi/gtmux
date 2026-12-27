@@ -1,0 +1,2 @@
+- See the model and period for each usage limit. The widget flags full limits outside the current view.
+- Compare two agents or use the large widget to see up to six.
