@@ -1,0 +1,1 @@
+Use exact, suite-scoped runner identities and hashed locations. Preserve per-instance outcomes and reject ambiguous ownership. Compare source inventories at release commits. Require positive evidence for critical tests and newly introduced declarations in instrumented suites. Separate unsupported checks from successful runs. Keep raw logs private.

@@ -1,0 +1,46 @@
+{
+  "id": "trace-release-cases",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-27",
+    "decision": "Approve evidence lineage and release gate scenarios",
+    "notes": "Exercise real runner shapes and missing, skipped and conflicting results with synthetic data."
+  },
+  "cases": [
+    {
+      "id": "TRC-001",
+      "layer": "L2",
+      "description": "Runner lineage",
+      "setup": "Jest templates, nested names and unittest records",
+      "action": "Export and join named instances",
+      "expected": "Bind by stable source identity and retain every outcome without publishing raw logs.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    },
+    {
+      "id": "TRC-002",
+      "layer": "L2",
+      "description": "Scope accounting",
+      "setup": "Selectors, ambiguous declarations and fixtures",
+      "action": "Resolve evidence by suite",
+      "expected": "Support entries stay distinct from executed tests and collisions remain unresolved.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    },
+    {
+      "id": "TRC-003",
+      "layer": "L2",
+      "description": "Release evidence requirements",
+      "setup": "Baseline and current declarations plus core sentinels",
+      "action": "Evaluate passing, absent and skipped cases",
+      "expected": "Reject missing required evidence and accept attributable passes.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    }
+  ],
+  "seal": "ce5d0fabbd4660d2363a29d423533cd2130b3b132d52534a127be0fea4eec96c"
+}
