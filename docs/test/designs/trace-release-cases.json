@@ -5,7 +5,7 @@
     "reviewer": "Implementation owner, author self-review",
     "date": "2026-12-27",
     "decision": "Approve evidence lineage and release gate scenarios",
-    "notes": "Exercise real runner shapes and missing, skipped and conflicting results with synthetic data."
+    "notes": "Agent self-review of integration scope including the registered CI planner. Verify required jobs without replacing an existing plan."
   },
   "cases": [
     {
@@ -40,7 +40,19 @@
       "planned_files": [
         "scripts/release_test_map_test.py"
       ]
+    },
+    {
+      "id": "TRC-004",
+      "layer": "L2",
+      "description": "Release preparation selects the required runner jobs",
+      "setup": "Version stamp push with new browser and Jest declarations",
+      "action": "Resolve jobs and compare with an ordinary scoped plan",
+      "expected": "Retain existing jobs and add Go, Web and mobile only when required.",
+      "planned_files": [
+        "scripts/ci.py",
+        "scripts/release_test_map_test.py"
+      ]
     }
   ],
-  "seal": "ce5d0fabbd4660d2363a29d423533cd2130b3b132d52534a127be0fea4eec96c"
+  "seal": "5e9b09bb94c80ac6e3c9a655786d5d010e405b4ed3c8980d186b3f4bab68f269"
 }
