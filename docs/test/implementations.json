@@ -11689,6 +11689,20 @@
       "test_TRC_004_plan"
     ]
   },
+  "scripts/runner_evidence_test.py": {
+    "cases": [
+      "RRE-001",
+      "RRE-002",
+      "RRE-003",
+      "RRE-004"
+    ],
+    "selectors": [
+      "test_RRE_001_go_context",
+      "test_RRE_002_expansion",
+      "test_RRE_003_receipts",
+      "test_RRE_004_platform"
+    ]
+  },
   "scripts/test_design.py": {
     "cases": [
       "TD-001",

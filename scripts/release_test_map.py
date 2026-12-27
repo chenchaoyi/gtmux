@@ -9,7 +9,8 @@ import subprocess
 import tarfile
 import zipfile
 
-from acceptance_cases import safe
+from acceptance_cases import record, safe
+from runner_evidence import ANDROID_RUNNER, android_devices, go_parent, literal_titles
 from macos_release_source import REPO, SHA, TAG, require
 
 
@@ -38,6 +39,8 @@ TRACKED = {'go', 'jest', 'web', 'browser', 'swift', 'widgets', 'android',
 
 
 def suite(path):
+    if path == ANDROID_RUNNER:
+        return 'android-emulator'
     if path.startswith(('scripts/', 'mobileapp/scripts/')):
         if path.endswith('_test.py'):
             return 'publisher' if path.startswith('mobileapp/') else 'tooling'
@@ -78,7 +81,7 @@ def identity(path, kind, name):
 
 def source_lines(ref, files):
     # Read only tracked source blobs from the selected product, never the working tree.
-    paths = [p for p in files if suite(p) in ('jest', 'swift', 'widgets', 'go', 'browser')
+    paths = [p for p in files if suite(p) in ('jest', 'swift', 'widgets', 'go', 'browser', 'android-emulator')
              and re.fullmatch(r'[\w./@+ -]+', p)]
     result = {}
     raw = subprocess.check_output(['git', 'cat-file', '--batch'],
@@ -107,9 +110,9 @@ def browser_matrix(case, lines):
     return [identity('', 'browser', (match[2] or match[4]) + w) for w in widths]
 
 
-def candidate(path, kind, case, lines):
+def candidate(path, kind, case, lines, expanded=None):
     name, line = case['name'], case['line']
-    if case.get('dynamic') and kind not in ('tooling', 'publisher'):
+    if not expanded and case.get('dynamic') and kind not in ('tooling', 'publisher'):
         return None
     if not lines:
         return identity(path, kind, name)
@@ -141,6 +144,7 @@ def candidate(path, kind, case, lines):
             match = re.match(r"""^(\s*)describe\(\s*(['"])(.+?)\2\s*,""", text)
             if match:
                 groups.append((len(match[1]), match[3]))
+        name = expanded or name
         if groups:
             name = ' '.join([g[1] for g in groups] + [name])
     return identity(path, kind, name)
@@ -164,11 +168,14 @@ def enforce(data):
     require(not missing, 'Required test evidence missing: ' + ', '.join(missing[:30]))
 
 
-def inventory(files, plans, previous, cases, lines=None, baseline=None):
+def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=None):
+    children = defaultdict(list)
     by_id, locations = defaultdict(list), defaultdict(list)
     for kind, rows in cases.items():
         for pos, row in enumerate(rows, 1):
             by_id[kind, row['id']].append((pos, row['result']))
+            if kind == 'go' and row['id'] != record(row['suite'], row['test'], row['result'])['id']:
+                children[row['suite'], row['test']].append(pos)
             if kind == 'jest' and row.get('location'):
                 locations[row['location']].append((pos, row['result']))
     sources, counts, owners = [], Counter(), Counter()
@@ -178,11 +185,14 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None):
         entries = []
         old = {c['id'] for c in (baseline or {}).get(path, {}).get('cases', [])}
         text = (lines or {}).get(path, [])
+        symbols = {m[1] for ln in text if (m := re.match(r'func (Test\w+)\(', ln))} if kind == 'go' else set()
         for case in file['cases']:
             name = case['name']
             role = case.get('kind')
             support = role in ('TestMain harness', 'Benchmark') or kind == 'fixtures'
             matrix = browser_matrix(case, text) if kind == 'browser' else []
+            if kind == 'jest':
+                matrix = [candidate(path, kind, case, text, title) for title in literal_titles(text, case)]
             key = candidate(path, kind, case, text)
             keys = matrix or ([key] if key else [])
             groups = [by_id[kind, k] for k in keys]
@@ -190,7 +200,7 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None):
                 declaration = text[case['line']-1]
                 if name in declaration and re.search(r'\b(?:it|test)(?:\.\w+)*\s*\(', declaration):
                     location = identity(path, kind, str(case['line']))
-                    if location in locations:
+                    if not matrix and location in locations:
                         groups = [[row] for row in locations[location]]
             matches = [row for group in groups for row in group]
             for pos, _ in matches:
@@ -201,12 +211,25 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None):
             if not direct and len(refs) == 1 and len(file['cases']) == 1:
                 direct = refs
             entry = dict(line=case['line'], groups=groups, id=case['id'], refs=direct)
+            if kind == 'go' and role == 'subtest' and not keys:
+                parent = go_parent(text, case['line'])
+                if parent and len(by_id[kind, identity(path, kind, parent)]) == 1:
+                    related = children[PurePosixPath(path).parent.name, parent]
+                    if related:
+                        entry.update(parent=parent, related=related)
+            if kind == 'go' and role == 'Test' and text and name not in symbols:
+                entry['reason'] = 'stale'
+            if kind == 'android-emulator' and role == 'check':
+                entry['scenario'] = safe(name)
+                if devices and all(name in devices.get(k, {}).get('names', [])
+                                   for k in ('phone', 'tablet')):
+                    entry['status'] = 'pass'
             if (path, name) in CORE:
                 entry['required'] = 'core'
                 missing_core.discard((path, name))
             elif support:
                 entry['status'] = 'support'
-            elif baseline is not None and case['id'] not in old and kind in TRACKED:
+            elif baseline is not None and case['id'] not in old and (kind in TRACKED or 'scenario' in entry):
                 entry['required'] = 'new'
             entries.append(entry)
         sources.append(dict(path=path, suite=kind, layer=file['layer'], entries=entries))
@@ -215,7 +238,7 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None):
             groups = entry.pop('groups')
             matches = [row for group in groups for row in group]
             status = entry.get('status', 'unknown')
-            if status == 'support':
+            if status in ('support', 'pass') or entry.get('reason') == 'stale':
                 pass
             elif source['suite'] not in cases:
                 entry['reason'] = 'unexported'
@@ -319,7 +342,7 @@ def release_suites(source):
     for path, file in files.items():
         previous = {c['id'] for c in old.get(path, {}).get('cases', [])}
         if any(c['id'] not in previous for c in file['cases']):
-            required.add(suite(path))
+            required.add('android' if path == ANDROID_RUNNER else suite(path))
     return required & TRACKED
 
 
@@ -337,7 +360,10 @@ def review(source, ci, fetch=fetch_profile):
         result['baseline'] = tag
     except (subprocess.CalledProcessError, KeyError, ValueError):
         pass
-    result.update(inventory(files, plans, previous, ci['cases'], source_lines(source, files), baseline))
+    lines = source_lines(source, files)
+    devices = android_devices(source, ci, fetch, lines.get(ANDROID_RUNNER, []))
+    result['devices'] = devices
+    result.update(inventory(files, plans, previous, ci['cases'], lines, baseline, devices))
     return result
 
 
@@ -358,6 +384,9 @@ def summary(review):
             passed = sum(e['status'] == 'pass' for e in selected)
             total = len(selected) + (len(review['missingCore']) if group == 'core' else 0)
             lines.append(f'- Required / 必验 {group} · {passed}/{total}')
+        for device, evidence in review.get('devices', {}).items():
+            count = sum(len(s['cases']) for s in evidence.get('shards', []))
+            lines.append(f"- Android {device} emulator / 模拟器 · {evidence['status']} · {count}")
         lines.append('Retained does not imply executed. / 沿用不代表本次已执行。')
     else:
         lines.append('Inventory unavailable / 无法取得测试目录')
