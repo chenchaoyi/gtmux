@@ -1,0 +1,4 @@
+- [x] Verify machine and release eligibility
+- [x] Guard local publication and verify mirror bytes
+- [x] Add terminal delivery evidence and docs
+- [x] Validate regressions

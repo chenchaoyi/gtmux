@@ -1,4 +1,0 @@
-- [ ] Verify machine and release eligibility
-- [ ] Guard local publication and verify mirror bytes
-- [ ] Add terminal delivery evidence and docs
-- [ ] Validate regressions

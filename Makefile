@@ -17,6 +17,11 @@ build: ## Build the gtmux CLI (cgo-free) into ./$(BIN)
 app: ## Build the native menu-bar app (Gtmux.app) — Swift + the bundled CLI
 	cd macapp && GTMUX_VERSION=$(VERSION) ./build.sh
 
+.PHONY: release-push release-watch release-check
+release-push release-watch release-check: ## Publish or watch a reviewed tag with local capacity recovery, or probe this host
+	@set -e; if test -f macapp/.release.env; then set -a; . ./macapp/.release.env; set +a; fi; \
+	python3 scripts/mac_fallback.py $(patsubst release-%,%,$@) "$$TAG"
+
 app-release: ## Build a signed+notarized Gtmux.app and publish it to the release + cask (local path; see docs/release-signing.md)
 	macapp/release.sh
 

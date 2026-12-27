@@ -94,6 +94,13 @@ function render(){
   if(d.tested_run){refs.append('  /  ');link(refs,'https://github.com/chenchaoyi/gtmux/actions/runs/'+d.tested_run,t('Go evidence','Go 测试来源'))}
   if(d.cli_run){refs.append('  /  ');link(refs,'https://github.com/chenchaoyi/gtmux/actions/runs/'+d.cli_run,t('Original CLI','原 CLI 任务'))}
   }
+  if(d.delivery){
+    el(root,'h2',t('Delivery','交付验收'));
+    for(const [en,cn,value] of d.delivery){
+      const item=el(root,'div',null,'row');
+      el(item,'span',t(en,cn),'grow');el(item,'strong',value);
+    }
+  }
   const counts=el(root,'section',null,'counts');
   for(const [n,label,cls] of [[ci.jobs.length,d.example?t('Suites','本地套件'):t('CI jobs','主线任务'),''],[ci.jobs.filter(j=>j.result==='success').length,t('Passed','通过'),'pass'],[ci.jobs.filter(j=>j.result==='skipped').length,t('Skipped','跳过'),'skip']]){
     const cell=el(counts,'div');el(cell,'b',n,cls);el(cell,'small',label);

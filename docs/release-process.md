@@ -34,7 +34,7 @@ Check mirror status, post-release smoke tests and independent mobile installatio
 separately. A report cannot attest to actions performed after it was attached.
 
 The local Mac fallback requires a clean checkout of the product tag and the original
-failed Mac run with successful CLI publication. It verifies the uploaded ZIP digest
+unallocated Mac job with successful CLI publication. It verifies the uploaded ZIP digest
 and attaches `acceptance-<tag>-local-<asset-id>` reports before updating the cask.
 The original failed job remains visible.
 
@@ -312,3 +312,33 @@ Original failure records remain intact, and the recovery run is reported separat
 from the original CLI run. A successful recovery does not replace local installation
 verification. Workflow fixes can be reverted normally without rewriting product tags.
 See [signing and notarization](release-signing.md).
+
+## Watch a release from an operator machine
+
+Use `make release-push TAG=vX.Y.Z` to push the reviewed annotated tag and watch
+in the foreground. A bare Git push runs hosted jobs only. Resume with
+`make release-watch TAG=vX.Y.Z` on the clean tagged checkout. The watcher polls
+every 30 seconds for up to 180 polls. After five minutes queued it probes this
+machine. It never cancels a job. Only a completed capacity cancellation with no
+runner or steps, a successful CLI and no competing publisher allow a local build.
+Investigate build, test, signing and notarization failures separately.
+
+Use `make release-check` on each Mac. Allow 10 GiB free and 8 GiB RAM, install
+Xcode and Go, and configure public Git identity, GitHub and tap write access,
+service settings, Developer ID and Apple notarization as in [signing](release-signing.md).
+Use GTMUX_RELEASE_HOSTING_DIR (default ~/.config/gtmux/release-hosting) for
+signing-private.pem and publication-token, or set GTMUX_RELEASE_SIGNING_KEY_FILE
+and GTMUX_RELEASE_PUBLISH_TOKEN privately. Missing prerequisites leave hosted
+work intact. Never copy secrets into a checkout or a report.
+
+If the ZIP and local acceptance assets already exist, run
+`python3 scripts/mac_fallback.py mirror vX.Y.Z --archive /path/to/original.zip`
+from clean, tested current main on a trusted signing Mac. Retain the original
+ZIP for comparison. Both download origins must return all exact assets before
+stable changes. See delivery-*.html, .md and .json alongside the original
+acceptance assets. Local installation compares the operator's binaries at
+publication time. Hosted builds cannot observe them. Private device delivery
+is tracked separately.
+
+Without explicit gtmux notary settings, the local publisher also accepts the
+exported ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID together.

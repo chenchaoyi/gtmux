@@ -153,6 +153,7 @@ def main():
     parser.add_argument('--source',required=True)
     parser.add_argument('--run',type=int)
     parser.add_argument('--recovery-run',type=int,help='Reviewed recovery workflow; exact product tag remains unchanged')
+    parser.add_argument('--local-archive', type=Path, help='Compare original notarized ZIP after confirmed non-allocation')
     parser.add_argument('--prepare-only',action='store_true')
     parser.add_argument('--installer-source',help='Frozen recovery commit; installer bytes must equal this reviewed checkout')
     args=parser.parse_args()
@@ -170,7 +171,12 @@ def main():
     if (ROOT/'install.sh').read_bytes() != subprocess.check_output(['git','show',head+':install.sh'],cwd=ROOT):
         parser.error('installer differs from its recorded source commit')
     installer_source = installer_identity(head,args.installer_source,ROOT/'install.sh')
-    if args.recovery_run is not None:
+    if args.local_archive:
+        if args.run is not None or args.recovery_run is not None or installer_source != args.source:
+            parser.error('Local promotion requires the original installer and a single release route')
+        import mac_fallback as fallback
+        fallback.unallocated('v' + version, head, args.source)
+    elif args.recovery_run is not None:
         if args.run is not None: parser.error('Choose one official publication route')
         from macos_release_source import require_recovery_builds
         require_recovery_builds(args.source,args.recovery_run,version,head)
@@ -184,27 +190,41 @@ def main():
         directory=Path(temp)
         subprocess.run(['gh','release','download','v'+version,'--repo',REPO,'--dir',temp,
                         *sum((['--pattern',name] for name in names(version)),[])],check=True)
+        if args.local_archive:
+            tag = 'v' + version
+            mac = directory / f'Gtmux-{version}-macos.zip'
+            run, job, ci, binary = fallback.validate_local(tag, args.source, head, args.local_archive, mac, metadata)
         manifest=prepare(version,args.source,installer_source,directory,metadata,ROOT/'install.sh',key)
         print(f'Prepared signed v{version}; unchanged official assets, installer source {installer_source}',flush=True)
         if args.prepare_only: return
-        publisher='https://gtmux-downloads.pages.dev/publish/'
-        for name, asset in manifest['assets'].items():
-            print(f'Uploading immutable {name}',flush=True)
-            transfer(f'{publisher}v{version}/{name}',directory/name,token,asset['sha256'])
-        print('Uploading immutable manifest',flush=True)
-        transfer(f'{publisher}v{version}/manifest.json',directory/'manifest.json',token,digest(directory/'manifest.json'))
-        # Both public routes must serve exact bytes before stable moves.
-        for origin in ORIGINS:
-            for name,asset in manifest['assets'].items():
-                print(f'Verifying {origin} {name}',flush=True)
-                readback=directory/'readback';transfer(f'{origin}/gtmux/v{version}/{name}',readback)
-                if digest(readback)!=asset['sha256'] or readback.stat().st_size!=asset['size']:
-                    raise ValueError('Public artifact readback differs')
-        print('Promoting stable after both complete readbacks',flush=True)
-        transfer(publisher+'stable.json',directory/'manifest.json',token,digest(directory/'manifest.json'))
-        for origin in ORIGINS:
-            readback=directory/'readback';transfer(origin+'/gtmux/stable.json',readback)
-            if readback.read_bytes()!=(directory/'manifest.json').read_bytes(): raise ValueError('Stable readback differs')
+        try:
+            publisher='https://gtmux-downloads.pages.dev/publish/'
+            for name, asset in manifest['assets'].items():
+                print(f'Uploading immutable {name}',flush=True)
+                transfer(f'{publisher}v{version}/{name}',directory/name,token,asset['sha256'])
+            print('Uploading immutable manifest',flush=True)
+            transfer(f'{publisher}v{version}/manifest.json',directory/'manifest.json',token,digest(directory/'manifest.json'))
+            # Both public routes must serve exact bytes before stable moves.
+            for origin in ORIGINS:
+                for name,asset in manifest['assets'].items():
+                    print(f'Verifying {origin} {name}',flush=True)
+                    readback=directory/'readback';transfer(f'{origin}/gtmux/v{version}/{name}',readback)
+                    if digest(readback)!=asset['sha256'] or readback.stat().st_size!=asset['size']:
+                        raise ValueError('Public artifact readback differs')
+            if args.local_archive:
+                fallback.verify_snapshot(tag, args.source, head, run, metadata)
+            print('Promoting stable after both complete readbacks',flush=True)
+            transfer(publisher+'stable.json',directory/'manifest.json',token,digest(directory/'manifest.json'))
+            for origin in ORIGINS:
+                readback=directory/'readback';transfer(origin+'/gtmux/stable.json',readback)
+                if readback.read_bytes()!=(directory/'manifest.json').read_bytes(): raise ValueError('Stable readback differs')
+        except (ValueError, KeyError, OSError, subprocess.SubprocessError):
+            if args.local_archive:
+                fallback.delivery_report(tag, args.source, head, run, job, ci, digest(mac), {}, 'failure')
+            raise
+        if args.local_archive:
+            installed = fallback.installation(directory, tag, binary)
+            fallback.delivery_report(tag, args.source, head, run, job, ci, digest(mac), installed)
         print(f'Published and verified v{version} on both official domains; GitHub backup retained')
 
 
