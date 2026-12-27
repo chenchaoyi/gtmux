@@ -24,7 +24,7 @@ CI 日志与截图附件有保留期限。设备标识、安装链接、凭据�
 Mac 安装包。证据缺失时，先核对同一提交的 CI，补跑对应任务后重试发布。下载渠道状态、
 发布后冒烟测试和独立的手机安装仍需单独验收，不能从先生成的报告推断这些步骤已完成。
 
-本地补发 Mac 包时，使用产品标签对应的干净工作树。先核对原发布任务中 CLI 成功、Mac 构建失败或取消，
+本地补发 Mac 包时，使用产品标签对应的干净工作树。先核对原发布任务中 CLI 成功、Mac 因执行器不足取消，
 再核对已上传 ZIP 的摘要，附上 `acceptance-<标签>-local-<附件编号>` 报告后更新 cask。报告保留原失败记录。
 
 如果 CLI 已经发布而 Mac 构建失败或取消，独立任务会尝试附上 `incomplete-*` 报告。
@@ -219,3 +219,29 @@ Mac 原生 CI 使用标准 ARM `macos-26` 镜像，显式选择 Xcode 26.6。Int
 
 原失败记录继续保留，补发运行与原 CLI 运行分开报告。补发成功不能代替本机实际安装
 验证。流程修复可以正常回退，无需重写产品标签。详见 [签名与公证](release-signing.md)。
+
+## 在开发机上跟踪发布
+
+用 `make release-push TAG=vX.Y.Z` 推送已审查的附注标签并在前台跟踪任务。
+直接用 Git 推送只会触发托管流程。在干净的标签检出目录运行
+`make release-watch TAG=vX.Y.Z` 可恢复跟踪。每 30 秒检查一次，最多 180 次。
+排队五分钟后预检本机，不主动取消任务。只有 GitHub 明确因容量不足取消任务、
+未分配执行器、未执行任何步骤、CLI 成功且没有其他发布在进行，才会在本机构建。
+编译、测试、签名或公证失败需要单独处理。
+
+换机时运行 `make release-check`。至少保留 10 GiB 磁盘空间和 8 GiB 内存，
+安装 Xcode 和 Go，按[签名指南](release-signing.md)配置公开提交身份、GitHub
+和 tap 写权限、服务参数、Developer ID 及 Apple 公证。镜像使用
+GTMUX_RELEASE_HOSTING_DIR（默认 ~/.config/gtmux/release-hosting）下的
+signing-private.pem 和 publication-token，或私下配置 GTMUX_RELEASE_SIGNING_KEY_FILE
+及 GTMUX_RELEASE_PUBLISH_TOKEN。条件不足时保留托管流程。密钥不得进入仓库或报告。
+
+如果 ZIP 和本机验收附件已发布，在可信签名 Mac 上检出检查通过的最新主线，
+保持工作区干净，运行
+`python3 scripts/mac_fallback.py mirror vX.Y.Z --archive /path/to/original.zip`。
+保留原包用于比对。两个下载域名全部文件回读一致后才更新稳定版。
+发布页在原验收报告旁增加 delivery-*.html、.md 和 .json，记录发布时本机程序比对结果。
+托管任务无法观察本机安装，移动端私有交付单独记录。
+
+未指定 gtmux 公证参数时，本机发布可复用已导出的 ASC_KEY_PATH、ASC_KEY_ID 和
+ASC_ISSUER_ID，三项需同时提供。

@@ -517,3 +517,29 @@ jobs:
           else
             python3 scripts/publish-release-feed.py --version "$RELEASE_TAG" --source "$PRODUCT_SOURCE" --run "$GITHUB_RUN_ID"
           fi
+
+  delivery-report:
+    name: Record final mirror status
+    needs: [source, app, app-publish, mirror]
+    if: always() && needs.source.outputs.release == 'true' && needs.app-publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Attach delivery evidence without overwriting the acceptance report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT_TAG: ${{ needs.source.outputs.tag }}
+          PRODUCT_SOURCE: ${{ needs.source.outputs.source }}
+          CLI_RUN: ${{ needs.source.outputs.cli_run }}
+          TESTED_RUN: ${{ needs.source.outputs.tested_run }}
+          GO_GATE: ${{ needs.source.outputs.go_gate }}
+          DEFINITION: ${{ needs.source.outputs.definition }}
+          MAC_SHA: ${{ needs.app.outputs.sha256 }}
+          MIRROR_RESULT: ${{ needs.mirror.result }}
+        run: python3 scripts/release_acceptance.py

@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1913 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1914 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4662 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4667 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3193 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
@@ -1498,6 +1498,11 @@
 | UR-001 | The 34-second HTTP-200-equivalent report is shown; the stalled read is classified as timeout, the next valid report is shown, and the late old report cannot overwrite it. |
 | UR-002 | Valid empty reports remain data, 404 is unsupported, other failures throw typed causes; no failure becomes zero usage or a fabricated report. |
 | UR-003 | Loading and empty are distinct; retry is available only where it can help; prior usage remains visibly labelled; technical details begin folded; actions and alerts have accessible roles/labels. |
+| VMF-001 | Only verified provider non-allocation permits automatic fallback. |
+| VMF-002 | List missing capabilities without exposing settings. |
+| VMF-003 | Reject unrelated packages and reports. |
+| VMF-004 | Never replace a published Mac or advance a stale tag. |
+| VMF-005 | Keep missing checks explicit and retain only public evidence. |
 | W2H-001 | Stale v1 index resets cleanly to schema v2 without keeping legacy entries; shell variables inside code spans or bare single-word identifiers ($code, $id, $hammer, $RUN_ID) are excluded while real hyphenated/colon/path/tool skills are counted; GenerateReview produces English prose under en and Chinese prose under zh with no mixed-language headlines or cards. |
 | W2H-002 | verifyMemoryArchive accepts valid archives and rejects every unsafe, duplicate, unrecognized, oversized, file-vs-dir, or truncated gzip/tar archive identically to readMemoryArchive without buffering regular file bodies; KnowledgeHistory produces bit-for-bit identical revision IDs, revision hashes, sensitive flags, and bodies in linear time. |
 | W2H-003 | Board search preserves focus while filtering and wikilink opens KB entry detail; proposal approval posts to /api/hq/proposals/act and updates UI state; Coaching Review renders 3 columns and persists saved state; system wake renders as .system-wake-row (never a human bubble) while the real human message renders as a human bubble. |

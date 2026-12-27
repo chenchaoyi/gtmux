@@ -13,14 +13,13 @@ Two ways to do it. Both need the same one-time credentials (§1 cert + §2 API k
   The signed mirror advances stable after both origins return the exact assets.
   A GitHub CLI release can exist while the Mac app and official mirrors are pending.
 - **Local (manual fallback):** notarize from your Mac with `make app-release` (see
-  "Local release" below) — for a CI outage or a hotfix. It accepts the API-key
+  "Local release" below) — for confirmed runner non-allocation. It accepts the API-key
   environment variables or a keychain profile; the latter can stall if the login keychain is locked in a
   non-interactive shell (as happened on v0.23.0 — CI avoids that failure mode).
 
 ## Local release — manual fallback
 
-The normal path is CI (§3–§4). Use this only when CI can't (outage, hotfix from a
-Mac). One-time, after making the cert (§1) and API key (§2):
+The normal path is CI (§3–§4). Use this only when GitHub confirms no Mac runner was assigned. One-time, after making the cert (§1) and API key (§2):
 
 ```sh
 # store the notary key in a keychain profile named gtmux-notary (no GitHub secrets)
@@ -28,11 +27,11 @@ xcrun notarytool store-credentials gtmux-notary \
   --key ~/Desktop/AuthKey_XXXXXXXXXX.p8 --key-id XXXXXXXXXX --issuer 'REPLACE_WITH_ISSUER_ID'
 ```
 
-Wait for the tag run to finish. The local fallback checks that the CLI succeeded
-and the Mac build failed or was cancelled on the current stable tag. Stop any
-competing publisher first. Local publication can replace the app ZIP and update
-the cask. Reports are attached under new names for each Mac asset ID.
-See [release acceptance](release-process.md) for the required evidence.
+Run `make release-check` on each operator machine. Supply the signing and
+publication settings described in [release preparation](release-process.md).
+The watcher requires CLI success and confirmed capacity cancellation before
+starting a local build. It stops on competing publication and never overwrites
+the ZIP. Keep the original ZIP until both origins and reports are verified.
 
 Prepare an annotated tag containing both `user:` and `user-zh:` blocks as described in the
 [repo guide](../AGENTS.md#build--verify). Replace the placeholders below:
@@ -41,23 +40,12 @@ Prepare an annotated tag containing both `user:` and `user-zh:` blocks as descri
 release_tag='vX.Y.Z'                 # choose the new release version
 release_notes='/path/to/release-notes.txt'
 git tag -a "$release_tag" -F "$release_notes"
-git push origin "$release_tag"
-
-# Wait for the CLI release and resolve the CI/manual publishing ownership above.
-# This read must succeed before running the publisher.
-gh release view "$release_tag" || exit 1
-
-# The checked-out commit must match the annotated tag.
-test -z "$(git status --porcelain)" || exit 1
-test "$(git rev-parse HEAD)" = "$(git rev-parse "${release_tag}^{commit}")" || exit 1
-macapp/release.sh "$release_tag"
+make release-push TAG="$release_tag"
 ```
 
-`make app-release` selects the latest reachable tag; the explicit script argument
-above selects the intended release. The script auto-derives the signing identity, builds + notarizes + staples,
-uploads and verifies the ZIP and test reports, then updates the `gtmux-app` cask. It refuses to run (with a clear
-error) if the release doesn't exist yet, so running the publisher too early is harmless —
-just wait for the release and re-run.
+Resume an interrupted watch with `make release-watch TAG="$release_tag"` on the
+same product checkout. The manual `make app-release` uses the nearest tag and
+enforces the same recovery checks.
 
 ## Baking the tunnel/relay secrets (REQUIRED for the local path)
 

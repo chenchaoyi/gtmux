@@ -138,6 +138,9 @@ def markdown(report):
              'See job logs for other checks. Manual and device acceptance are separate.',
              '跳过项未执行。用例统计仅含已导出的套件，其余检查见任务日志。真机安装和人工验收需另行核对。', '',
              f"Go gate · {report['go_gate']}"]
+    if report.get('delivery'):
+        lines.extend(['', '## Delivery / 交付验收', ''])
+        lines.extend(f'- {en} / {zh} · {value}' for en, zh, value in report['delivery'])
     if report.get('notice'):
         lines.extend(['', report['notice']])
     if report.get('mac_sha256'):
@@ -175,6 +178,17 @@ def html_report(report):
     return Path(__file__).with_suffix('.html').read_text(encoding='utf8').replace('__REPORT__', body)
 
 
+def delivery(origin, seconds, mirror, installed):
+    status = {'matched': 'Matched / 一致', 'different': 'Different / 不一致', 'unobserved': 'Not checked / 未检查'}
+    return [['Build', '构建来源', origin],
+            ['Runner wait', '执行器等待', str(seconds) + ' s'],
+            ['Notarization and ticket', '公证与验票', 'Verified / 通过'],
+            ['Both download origins', '双域名回读', mirror],
+            ['Installed Mac binary', '本机菜单栏程序', status[installed.get('mac', 'unobserved')]],
+            ['Installed CLI binary', '本机命令行程序', status[installed.get('cli', 'unobserved')]],
+            ['Mobile devices', '移动端真机', 'Separate private delivery / 单独私有交付']]
+
+
 def main(env):
     tag, source, definition = env['PRODUCT_TAG'], env['PRODUCT_SOURCE'], env['DEFINITION']
     require(env['GITHUB_REPOSITORY'] == REPO and TAG.fullmatch(tag) and SHA.fullmatch(source)
@@ -193,6 +207,13 @@ def main(env):
                   release_url=f'{BASE}/actions/runs/{run}/attempts/{attempt}', builds=builds,
                   go_gate=env['GO_GATE'], tested_run=tested, cli_run=cli, ci=collect(source, legacy=bool(cli)))
     prefix = 'acceptance'
+    if env.get('MIRROR_RESULT'):
+        from mac_fallback import elapsed, APP
+        mac, = [job for job in jobs if job['name'] == APP]
+        require(env['MIRROR_RESULT'] in ('success', 'failure', 'cancelled', 'skipped'), 'Invalid mirror state')
+        report['delivery'] = delivery('Hosted recovery / 托管恢复' if cli else 'Hosted / 托管',
+                                      elapsed(mac, 'started_at'), env['MIRROR_RESULT'], {})
+        prefix = 'delivery'
     if incomplete:
         prefix = 'incomplete'
         report['notice'] = f'Release incomplete · Mac build {incomplete} / 发布未完成，Mac 构建失败或取消。'
@@ -206,7 +227,16 @@ def publish(report, prefix, summary_file):
         html.write_text(html_report(report), encoding='utf8')
         md.write_text(markdown(report), encoding='utf8')
         raw.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
-        subprocess.run(['gh', 'release', 'upload', tag, str(md), str(raw), str(html), '--repo', REPO], check=True)
+        pending = [md, raw, html]
+        if prefix.startswith('delivery-'):
+            existing = {a['name']: a['digest'] for a in gh('releases/tags/' + tag)['assets']}
+            for path in (md, raw, html):
+                if path.name in existing:
+                    require(existing[path.name] == 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest(),
+                            'Conflicting delivery evidence')
+                    pending.remove(path)
+        if pending:
+            subprocess.run(['gh', 'release', 'upload', tag, *map(str, pending), '--repo', REPO], check=True)
         assets = gh('releases/tags/' + tag)['assets']
         for path in (md, raw, html):
             digest = 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest()

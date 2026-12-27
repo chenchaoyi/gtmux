@@ -11557,6 +11557,22 @@
       "test_CIRX_003_recovery_and_cache_boundaries"
     ]
   },
+  "scripts/mac_fallback_test.py": {
+    "cases": [
+      "VMF-001",
+      "VMF-002",
+      "VMF-003",
+      "VMF-004",
+      "VMF-005"
+    ],
+    "selectors": [
+      "test_VMF_001_capacity",
+      "test_VMF_002_host",
+      "test_VMF_003_binding",
+      "test_VMF_004_race",
+      "test_VMF_005_delivery"
+    ]
+  },
   "scripts/mac_widget_test.py": {
     "cases": [
       "MACS-001"
