@@ -85089,7 +85089,7 @@
           "name": "testMakeAddRemoteBodySmartDetectionAndClassification",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
         },
         {
           "id": "MAP-2a6a8cfca072",
@@ -85098,7 +85098,7 @@
           "name": "testAddRemoteHostStateValidationLinkDetectionAndOSGuides",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
         },
         {
           "id": "MAP-d78682b6ef57",
@@ -85107,7 +85107,7 @@
           "name": "testAddAndRemoveRemotePostToLocalServe",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
         },
         {
           "id": "MAP-117212c0f2b8",
@@ -85116,7 +85116,7 @@
           "name": "testPairingCodeContentUpdatedMobileHint",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
         }
       ],
       "sha256": "265597ffb3da4cbdfcb358c9ed65b76198499bbd338234d3b15f13cea78506ec"

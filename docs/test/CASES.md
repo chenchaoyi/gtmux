@@ -1389,6 +1389,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SCANIDLE-001 | The idle scan writes no workspace snapshot. The cursor can advance. |
 | CARRIERISO-001 | No carrier path leaves the temporary home. |
 | WHS-008 | Normal height retains the direct controls and hides the compact entry. Visible controls keep their bounds and target sizes. Switching to radar retires the old modal, and no input is sent. |
+| MBPAIR-001 | Only valid owner links enable confirmation. The preview omits secrets, retains paths and the submitted custom link uses the server owner format. |
+| MBPAIR-002 | Only one input is shown initially. Manual credentials never leak across modes. Busy and incomplete states cannot submit. Both help paths keep copyable commands. |
+| MBPAIR-003 | Existing hosts can open without POST. Re-pairing stays possible. Only rejected codes are cleared. Success clears credentials and view selects the returned host. Failure text never echoes a payload. |
+| MBPAIR-004 | Content fits the requested width with reachable actions. Capture native PNG evidence when requested. No real clipboard, network, credentials or device pairing. |
 | SBP-001 | Structured payload extracts decisions with suggestion flags, live-correlated panes sorted by priority, untracked/gone drift counts, stable handoff IDs, standing cards, freshness/oversize metrics; HTTP GET sets Cache-Control: no-store and preserves exists/updated_at/text; POST returns 405. |
 | SBP-002 | KPI strip displays fleet/decision/health metrics; decisions lift above fleet with working composer prefill callbacks; live pane cards trigger onFocusPane; Shell/Reaped drawer starts collapsed; search filters panes and handoffs; Raw toggle renders full Markdown including _underscore_ italics; fold toggles use SVG icons >= 14px. |
 | SBP-003 | Loading and error states render explicitly with Retry (never flashing empty); decisions offer inline Accept/Reply without native Alert truncation; search filters and reveals matching pane/handoff details; HQResourceCards displays board-specific summary separate from machine resource alerts. |

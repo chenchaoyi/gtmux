@@ -7349,7 +7349,11 @@
   },
   "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift": {
     "cases": [
-      "ONB-005"
+      "ONB-005",
+      "MBPAIR-001",
+      "MBPAIR-002",
+      "MBPAIR-003",
+      "MBPAIR-004"
     ],
     "selectors": [
       "testMakeAddRemoteBodySmartDetectionAndClassification",
