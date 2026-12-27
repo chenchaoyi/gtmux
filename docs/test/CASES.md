@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1912 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1913 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4648 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3190 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4662 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3193 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -488,10 +488,18 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | GTS-004 | Edited drafts stop Enter and unverified submissions cannot deliver tasks |
 | GTS-005 | Require stable owned command before Enter across supported agents |
 | GTS-006 | Capacity errors retain their code. Fresh sends remain submitted, prior uncertain IDs never replay, rotation samples the pasted command before Enter. |
+| HSE-001 | Only matching receipts resolve status or attach command output |
+| HSE-002 | Only a new exact prompt with actual output counts |
+| HSE-003 | Recovery remains for mismatches and resolves on exact evidence |
+| HSE-004 | Only valid completions confirm and future events cannot interrupt |
+| HSE-005 | Only enabled keys can dispatch and the first tap reaches the control |
+| HSE-006 | The explicit visible preference wins |
+| HSE-007 | Only the explicit refresh survives |
 | WFG-001 | Returns zero errors. |
 | WFG-002 | Each malformed fixture returns a non-empty error list naming the offending file and invariant. |
 | WFG-003 | Returns errors naming both missing/empty skill paths. |
 | WFG-004 | Recognized instruction/skill/config docs select no heavy platform jobs (quality only); an unrecognized executable/script under .agents/ broadens to full CI. |
+| EHR-001 | Window remains resizable with a bounded minimum and a host that follows each frame. |
 | HQ-AD-001 | hqLaunchBinary(dsh) returns 'dst'; detectHQAgents offers DeepSeek Harness when dst is on PATH; hqLaunchOptions('dsh') and ('dst') expand with DSH_HOME, DSH_TUI_NO_LAUNCHPAD=1, and --backend dsh; dispatchbridge recognizes the wrapped command as known agent 'dsh'. |
 | HQ-AD-002 | rotateInput maps agy->'/clear' and dsh->'/new'; agy submits handoff brief once after /clear settles and confirms once a new session ID appears; dsh observes new session ID, queues bound RotationBrief, and confirms; unsupported agent updates turns/age without queuing a self-rotate wake and doctor omits the gtmux hq --rotate advice. |
 | HQ-AD-003 | prepareNativeWakeFor accepts WrapIO (io.Accepted != nil) and delivers via dispatch.Deliver; NormalizeFrame strips dst chrome into standard empty/draft composer lines; RotationBrief.Valid accepts both codex and dsh; RotationWindow returns RotationHandoff for dsh and agy when ReserveBrief is set. |
@@ -1164,6 +1172,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STOR-010 | Both model changes leave effort empty even when the current generation still records the old A effort. The later effort is accepted under the latest A selection. |
 | STOR-001 | Every carrier separates project-owned and task-temp output from gtmux configuration/runtime trees; no promoted entry required; user text and hand-edit protection preserved; second sync idempotent. |
 | STOR-002 | Both playbooks reserve gtmux-owned state and only reusable HQ knowledge tools for its home, direct project scripts/reports/builds to project/task storage, require external evidence references, and never grant automatic migration/deletion; upgrade backs up old charter, preserves LOCAL/notes and converges. |
+| RAE-001 | Bind latest main success and preserve skips and prior attempts without raw log fields. |
+| RAE-002 | Reject inconsistent sources and incomplete selected suites. |
+| RAE-003 | Keep status and test identity, never failure output, paths or console data. |
+| RAE-004 | Unique attempt assets precede the signed mirror and preserve reports from previous attempts. |
 | PBS-001 | Use the canonical private cache path, preserve inode on cache hit and return no thumbnail for an unknown agent. |
 | PBS-002 | Only the verified empty scaffold is removed, cleanup is repeatable and replaced or populated directories survive. |
 | PBS-003 | Verify placement, identities, old references, refusal on conflict and idempotence; ordinary inspection must not write. |
@@ -1215,6 +1227,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RLH-004 | Expired ResetUnix Claude windows and >5h-old ResetUnix==0 session windows are omitted from both Get and ReadCached (clearing stale Warn when no live weekly window warns); unexpired cached windows and <5h-old session windows remain visible; live Codex windows and fresh live Claude command results continue rendering normally. |
 | RLH-005 | Each recognized resource target fires with a resource-specific reason only when its own reading is present and within normal thresholds, unaffected by unrelated stressed or unread resources; empty and unrecognized targets preserve whole-machine Machine.Complete() && Machine.Tier == '' with 'host resources back to normal'. |
 | RLH-006 | Missing panes trigger 'pane <target> exited' only when backed by a verified non-nil LivePanes snapshot confirming absence (and location targets are not falsely marked exited by an ID-only map). Live panes present in LivePanes and unreachable/nil LivePanes fail safe without triggering; holdTriggerSweep probes tmux lazily only when a watched pane is missing from env.Agents. |
+| RAE-005 | Only the fast result records the tested run, while a skipped job forces the full gate without provenance. |
 | MRC-001 | Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError. |
 | RWN-001 | Only annotated vX.Y.Z tags targeting the exact green-CI commit with non-empty, contiguous user: and user-zh: blocks pass; lightweight tags, missing language blocks, split/orphan bullets, and fenced-only markers fail closed before goreleaser or Mac builds run. |
 | RWN-002 | Selecting only macos_release_source guard scripts keeps full=False and selected=[], running unit tests in the mandatory policy job without unrelated mobile or desktop builds. |
@@ -1377,6 +1390,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SDF-001 | Returned skill and custom command descriptions preserve the entire text including trailing trigger keywords without premature ellipsis, while still bounding pathological >2000-rune inputs cleanly at a rune boundary. |
 | SDF-002 | Collapsed card clamps description to 3 lines and shows expand toggle; pressing toggle removes numberOfLines so full description renders without triggering onSelectSkill or closing the modal; toggling again restores clamping; pressing skill-item still selects the skill. |
 | SDF-003 | Long skill description starts clamped with an expand toggle; toggling expands and collapses in place without closing the palette or selecting the skill; clicking the item attaches the skill chip cleanly. |
+| SUC-001 | Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands. |
+| SUC-002 | Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands. |
 | SDH-001 | Collapsed and expanded headings are byte-for-byte identical; single-action keeps its action name, two specific actions join cleanly by frequency, and 3+/generic-mixed renders Steps / 步骤 (never flipping to Tool calls on expand). |
 | SDH-002 | Generated activity.js matches activity.ts parity; 2 specific actions join by frequency, 3+/generic falls back to Steps/步骤, and Web toggle title stays identical when expanded. |
 | SDH-003 | macOS produces the exact same 1-action, 2-action, and Steps/步骤 headings as Mobile and Web, and never swaps Activity to Tool calls when expanded. |
@@ -1474,6 +1489,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | USG-CMP-002 | Unchecking or focusing agents updates the lead card, limit cards, 7d/366d activity figures, comparative share percentages, and session list to the active agent set, persists hidden agents via storage, and offers Reset/All recovery. |
 | USG-CMP-003 | Quota cards show plan badges, % used/% left headroom, and factual elapsed-vs-used pace; wallet balances keep exact currency strings unsummed; context-tracked agents surface peak session context and burn rate with an explicit no-local-quota label; and stale quota bars remain separated under History & sources. |
 | USG-CMP-004 | Both Mobile and macOS render accurate stacked share proportions, per-agent share/momentum/I-O/context metrics, and factual workload-shift, headroom, and context-pressure insights without inventing billing figures or clashing with status colors. |
+| UCK-001 | All eight labels appear in ascending order including neutral and the open upper band. |
 | USG-POL-001 | External limits command sentinel file is never created; unexpired cached windows and DSH balances (with AgentName and DSHAccountStatus) are returned; expired windows are omitted. |
 | USG-POL-002 | Timeout reports >15s timeout with cached-data hint when loaded (and omits cached-data hint before first load); output-limit, launch-failure, stderr exit, and decode errors each emit distinct actionable EN/ZH copy; cached usage remains intact and retry clears the failure. |
 | USG-POL-003 | AgentIcons resolves canonical aliases (agy/Antigravity, codex, claude/Claude Code, dsh/DeepSeek Harness, kimi/Kimi Code, gemini, cursor, opencode) and returns nil for unknown agents; hqWindowPace preserves elapsedPct while omitting elapsed-window filler text; streamlined macOS Usage and failure banner render cleanly in EN/ZH and Light/Dark. |

@@ -10,7 +10,7 @@ Repeated basic visual-craft defects have slipped into the Web UI because `DESIGN
 
 ## What Changes
 
-1. Author bilingual [`docs/design/UI-CRAFT.md`](docs/design/UI-CRAFT.md) + `UI-CRAFT.zh.md` codifying 8 enforceable UI craft standards, wire it into `AGENTS.md`, and add automated craft guards to `scripts/check-design.sh`.
+1. Author bilingual [`docs/design/UI-CRAFT.md`](../../../../docs/design/UI-CRAFT.md) + `UI-CRAFT.zh.md` codifying 8 enforceable UI craft standards, wire it into `AGENTS.md`, and add automated craft guards to `scripts/check-design.sh`.
 2. Redesign the Web **All panes** page: crisp `14px` rotating SVG fold chevrons, consolidated `.pb-session` styling (restoring divider lines, opaque sticky background, symmetric `44px` rhythm, and `:hover`/`:focus-visible`), centered desktop reading column (`max-width: 960px`), quick filter pills (`All / Agents / Shell / Needs attention`), polished `@N` window pills and compact `%N` copy chips.
 3. Fix **HQ Hub** `.hq-hub-tabs` symmetric vertical padding (`padding: 10px 20px`) and responsive KPI grid containment (`minmax(min(136px, 100%), 1fr)`), replace Workbench sidebar's raw `▾` with a crisp SVG chevron, and give `.settings-body` clean top spacing.
 

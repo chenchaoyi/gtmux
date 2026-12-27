@@ -1,0 +1,24 @@
+{
+  "id": "usage-color-key",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-26",
+    "decision": "Approve UCK-001 before updating the sheet assertion.",
+    "notes": "The old directional key cannot explain the fixed bands. Pin the visible numeric key instead."
+  },
+  "cases": [
+    {
+      "id": "UCK-001",
+      "layer": "L2",
+      "description": "The usage sheet shows the fixed numeric key.",
+      "setup": "Render the default daily calendar in Chinese.",
+      "action": "Read the visible labels beneath the grid.",
+      "expected": "All eight labels appear in ascending order including neutral and the open upper band.",
+      "planned_files": [
+        "mobileapp/src/screens/UsageSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "18ae310532efa2f717d15875b3b4d89959d31f375a1719873cd4f609ed08008c"
+}

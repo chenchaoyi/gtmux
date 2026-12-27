@@ -1,0 +1,247 @@
+"""Build public, attempt-specific release evidence without copying logs."""
+from collections import Counter
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+from acceptance_cases import safe
+from macos_release_source import REPO, TAG, SHA, gh, require, recovery
+from delivery_source import latest_main_push_run
+
+BASE = f'https://github.com/{REPO}'
+SUITES = {
+    'go': 'test', 'web': 'Web logic and rendered browser flows',
+    'browser': 'Web logic and rendered browser flows',
+    'jest': 'mobile app (tsc + eslint + jest)', 'swift': 'menu-bar app build (macOS)',
+    'widgets': 'menu-bar app build (macOS)', 'android': 'Android QA build and native policies',
+}
+
+
+def number(value):
+    require(type(value) is int and value > 0, 'Invalid identifier')
+    return value
+
+
+def pages(api, run, key, query=''):
+    rows = []
+    for page in range(1, 101):
+        result = api(f'actions/runs/{number(run)}/{key}?{query}per_page=100&page={page}')
+        rows.extend(result[key])
+        if len(rows) == result['total_count']:
+            require(len({number(row['id']) for row in rows}) == len(rows), 'Duplicate evidence')
+            return rows
+        require(len(result[key]) == 100, 'Incomplete evidence page')
+    raise ValueError('Oversized evidence list')
+
+
+def job_record(job, run, source):
+    require(job['run_id'] == run and job['head_sha'] == source and job['status'] == 'completed',
+            'Unbound or incomplete job')
+    job_id = number(job['id'])
+    url = f'{BASE}/actions/runs/{run}/job/{job_id}'
+    steps = []
+    for step in job.get('steps', []):
+        label = step['name']
+        if label.startswith('Run ') or '://' in label or not re.fullmatch(r'[\w .,+()/:@=\[\]-]{1,150}', label):
+            label = 'Step ' + str(number(step['number']))
+        steps.append({'name': label, 'result': step['conclusion'],
+                      'url': f"{url}#step:{number(step['number'])}:1"})
+    return {'name': safe(job['name']), 'url': url, 'attempt': number(job['run_attempt']),
+            'result': job['conclusion'], 'start': job.get('started_at'), 'end': job.get('completed_at'),
+            'steps': steps}
+
+
+def download(artifact, kind):
+    aid = number(artifact['id'])
+    require(not artifact['expired'] and 0 < artifact['size_in_bytes'] <= 12_000_000, 'Unavailable case evidence')
+    data = subprocess.check_output(['gh', 'api', f'repos/{REPO}/actions/artifacts/{aid}/zip'])
+    require(artifact['digest'] == 'sha256:' + hashlib.sha256(data).hexdigest(), 'Case archive digest mismatch')
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        name = kind + '.json'
+        require(z.namelist() == [name] and z.getinfo(name).file_size <= 32_000_000, 'Invalid evidence archive')
+        return json.loads(z.read(name))
+
+
+def validate_cases(body, source, run, attempt, kind):
+    require((body['source'], body['run'], body['attempt'], body['kind']) == (source, run, attempt, kind),
+            'Wrong case evidence source')
+    rows = []
+    for row in body['cases']:
+        require(re.fullmatch('[0-9a-f]{20}', row['id']) and row['result'] in ('pass', 'skip', 'todo'),
+                'Unexpected test result')
+        rows.append(dict(id=row['id'], suite=safe(row['suite']), test=safe(row['test']), result=row['result']))
+    require(rows, 'Empty evidence')
+    return rows
+
+
+def collect(source, api=gh, fetch=download, legacy=False):
+    runs = api(f'actions/workflows/ci.yml/runs?head_sha={source}&event=push&per_page=100')['workflow_runs']
+    ci = latest_main_push_run(source, runs)
+    run = number(ci['id'])
+    jobs = pages(api, run, 'jobs', 'filter=latest&')
+    records = [job_record(j, run, source) for j in jobs]
+    require(any(j['name'] == 'ci-required' and j['result'] == 'success' for j in records)
+            and all(j['result'] in ('success', 'skipped') for j in records), 'Missing or failed CI gate')
+    artifacts = pages(api, run, 'artifacts')
+    reports = {}
+    for job in jobs:
+        for step in job.get('steps', []):
+            if step['name'].startswith('Export acceptance '):
+                kind = step['name'].split()[-1]
+                require(SUITES.get(kind) == job['name'], 'Unknown suite export')
+    for kind, title in SUITES.items():
+        candidates = [j for j in jobs if j['name'] == title and j['conclusion'] == 'success']
+        if not candidates:
+            require(legacy or any(j['name'] == title and j['conclusion'] == 'skipped' for j in jobs),
+                    'Missing suite job')
+            continue
+        require(len(candidates) == 1, 'Ambiguous test job')
+        job = candidates[0]
+        exported = any(s['name'] == 'Export acceptance ' + kind and s['conclusion'] == 'success'
+                       for s in job['steps'])
+        if legacy and not exported:
+            continue
+        attempt = number(job['run_attempt'])
+        matches = [a for a in artifacts if a['name'] == f'acceptance-{kind}-{attempt}']
+        require(exported and len(matches) == 1, 'Missing selected case evidence')
+        reports[kind] = validate_cases(fetch(matches[0], kind), source, run, attempt, kind)
+    prior = []
+    if ci['run_attempt'] > 1:
+        current = {j['id'] for j in jobs}
+        prior = [job_record(j, run, source) for j in pages(api, run, 'jobs', 'filter=all&') if j['id'] not in current]
+    evidence = []
+    for a in artifacts:
+        digest = a.get('digest') or ''
+        evidence.append(dict(name=safe(a['name']), expired=a['expired'], expires=a.get('expires_at'),
+            digest=digest if re.fullmatch('sha256:[0-9a-f]{64}', digest) else None,
+            url=f"{BASE}/actions/runs/{run}/artifacts/{number(a['id'])}"))
+    return dict(run=run, attempt=number(ci['run_attempt']), jobs=records, earlier_jobs=prior,
+                artifacts=evidence, cases=reports)
+
+
+def markdown(report):
+    ci = report['ci']
+    url = f"{BASE}/actions/runs/{ci['run']}/attempts/{ci['attempt']}"
+    counts = Counter(j['result'] for j in ci['jobs'])
+    lines = [f"# {report['tag']} · Release acceptance / 发版验收", '',
+             f"[`{report['source']}`]({BASE}/commit/{report['source']}) · [Main CI]({url}) · "
+             f"[Release / 发布]({report['release_url']})", '',
+             f"Jobs / 任务 · {counts['success']} passed / 通过 · {counts['skipped']} skipped / 跳过", '',
+             'Skipped checks did not run. Case counts cover exported suites only. '
+             'See job logs for other checks. Manual and device acceptance are separate.',
+             '跳过项未执行。用例统计仅含已导出的套件，其余检查见任务日志。真机安装和人工验收需另行核对。', '',
+             f"Go gate · {report['go_gate']}"]
+    if report.get('notice'):
+        lines.extend(['', report['notice']])
+    if report.get('mac_sha256'):
+        lines.extend(['', f"Mac ZIP SHA-256 · `{report['mac_sha256']}`"])
+    if report.get('local'):
+        lines.append('Local Mac fallback / Mac 本地补发。发布任务链接保留原失败记录。')
+    if report['tested_run']:
+        lines.append(f"[Go test evidence / Go 测试来源]({BASE}/actions/runs/{report['tested_run']})")
+    if report['cli_run']:
+        lines.append(f"[Original CLI build / 原 CLI 构建]({BASE}/actions/runs/{report['cli_run']})")
+    lines.extend(['', '## Cases / 逐项结果见 JSON', ''])
+    for kind, rows in ci['cases'].items():
+        result = Counter(r['result'] for r in rows)
+        lines.append(f"- {kind} · {result['pass']} pass · {result['skip']} skip · {result['todo']} todo")
+    if not ci['cases']:
+        lines.append('No case exports for this commit. / 本提交没有逐项导出。')
+    for title, jobs in [('CI', ci['jobs']), ('Earlier attempts / 历次执行', ci['earlier_jobs']),
+                        ('Completed release jobs / 已完成的发布任务', report['builds'])]:
+        if jobs:
+            lines.extend(['', '## ' + title, ''])
+        for j in jobs:
+            lines.append(f"- [{j['name']}]({j['url']}) · {j['result']} · attempt {j['attempt']}")
+            for step in j['steps']:
+                lines.append(f"  - [{step['name']}]({step['url']}) · {step['result']}")
+    lines.extend(['', '## Evidence / 执行证据', '',
+                  'CI logs and artifacts can expire. / CI 日志与附件有保留期限。'])
+    for item in ci['artifacts']:
+        state = 'expired / 已过期' if item['expired'] else item['expires']
+        lines.append(f"- [{item['name']}]({item['url']}) · {state}")
+    return '\n'.join(lines) + '\n'
+
+
+def html_report(report):
+    body = json.dumps(report, ensure_ascii=False).replace('<', '\\u003c')
+    return Path(__file__).with_suffix('.html').read_text(encoding='utf8').replace('__REPORT__', body)
+
+
+def main(env):
+    tag, source, definition = env['PRODUCT_TAG'], env['PRODUCT_SOURCE'], env['DEFINITION']
+    require(env['GITHUB_REPOSITORY'] == REPO and TAG.fullmatch(tag) and SHA.fullmatch(source)
+            and definition == env['GITHUB_SHA'] and SHA.fullmatch(definition), 'Untrusted release')
+    run, attempt = number(int(env['GITHUB_RUN_ID'])), number(int(env['GITHUB_RUN_ATTEMPT']))
+    cli = number(int(env['CLI_RUN'])) if env['CLI_RUN'] else None
+    tested = number(int(env['TESTED_RUN'])) if env['TESTED_RUN'] else None
+    require(env['GO_GATE'] in ('fast', 'full') and bool(tested) == (env['GO_GATE'] == 'fast'),
+            'Missing Go evidence')
+    incomplete = env.get('INCOMPLETE_MAC')
+    require(incomplete in ('failure', 'cancelled') or
+            (not incomplete and re.fullmatch('[0-9a-f]{64}', env.get('MAC_SHA', ''))), 'Invalid Mac digest')
+    jobs = pages(gh, run, 'jobs', 'filter=latest&')
+    builds = [job_record(j, run, definition) for j in jobs if j['status'] == 'completed']
+    report = dict(schema=1, tag=tag, source=source, definition=definition, mac_sha256=None if incomplete else env['MAC_SHA'],
+                  release_url=f'{BASE}/actions/runs/{run}/attempts/{attempt}', builds=builds,
+                  go_gate=env['GO_GATE'], tested_run=tested, cli_run=cli, ci=collect(source, legacy=bool(cli)))
+    prefix = 'acceptance'
+    if incomplete:
+        prefix = 'incomplete'
+        report['notice'] = f'Release incomplete · Mac build {incomplete} / 发布未完成，Mac 构建失败或取消。'
+    publish(report, f'{prefix}-{tag}-{run}-{attempt}', env['GITHUB_STEP_SUMMARY'])
+
+
+def publish(report, prefix, summary_file):
+    tag = report['tag']
+    with tempfile.TemporaryDirectory() as folder:
+        md, raw, html = [Path(folder) / (prefix + ext) for ext in ('.md', '.json', '.html')]
+        html.write_text(html_report(report), encoding='utf8')
+        md.write_text(markdown(report), encoding='utf8')
+        raw.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
+        subprocess.run(['gh', 'release', 'upload', tag, str(md), str(raw), str(html), '--repo', REPO], check=True)
+        assets = gh('releases/tags/' + tag)['assets']
+        for path in (md, raw, html):
+            digest = 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest()
+            require(any(a['name'] == path.name and a['digest'] == digest for a in assets), 'Asset verification failed')
+            with open(summary_file, 'a', encoding='utf8') as summary:
+                print(f'[{path.name}]({BASE}/releases/download/{tag}/{path.name})', file=summary)
+
+
+def local(tag, digest=None):
+    """Tie a manual fallback to the original tag and failed release without claiming hosted success."""
+    source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    require(not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no']),
+            'Manual release requires clean tracked files')
+    proof = recovery(tag, source, before_build=False)
+    require(proof['source'] == source, 'Check out the exact product commit')
+    run = number(int(proof['cli_run']))
+    ci = collect(source)
+    if digest is None:
+        return
+    require(re.fullmatch('[0-9a-f]{64}', digest), 'Invalid Mac digest')
+    assets = gh('releases/tags/' + tag)['assets']
+    name = f'Gtmux-{tag[1:]}-macos.zip'
+    matches = [a for a in assets if a['name'] == name and a['digest'] == 'sha256:' + digest]
+    require(len(matches) == 1, 'Published Mac package digest mismatch')
+    jobs = pages(gh, run, 'jobs', 'filter=latest&')
+    data = dict(schema=1, tag=tag, source=source, definition=source, mac_sha256=digest,
+                release_url=f'{BASE}/actions/runs/{run}', local=True, cli_run=run, tested_run=None,
+                go_gate='Original CLI job / 见原 CLI 任务', ci=ci,
+                builds=[job_record(j, run, source) for j in jobs])
+    publish(data, f"acceptance-{tag}-local-{number(matches[0]['id'])}", os.devnull)
+
+
+if __name__ == '__main__':
+    if len(sys.argv) in (3, 4) and sys.argv[1] == '--local':
+        local(*sys.argv[2:])
+    else:
+        require(len(sys.argv) == 1, 'Unsupported arguments')
+        main(os.environ)

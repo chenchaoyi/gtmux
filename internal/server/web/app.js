@@ -2664,25 +2664,33 @@
   }
   async function checkSendStatus(paneId, sendId) {
     if (!paneId || !sendId) return {confirmed: false};
-    function fetchWithTimeout(path) {
+    async function probe(path) {
       var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 2500) : null;
-      return api(path, ctrl ? {signal: ctrl.signal} : undefined).finally(function () { if (timer) clearTimeout(timer); });
+      var timer;
+      var deadline = new Promise(function (resolve) {
+        timer = setTimeout(function () {
+          resolve(null);
+          if (ctrl) ctrl.abort();
+        }, 2500);
+      });
+      try {
+        var request = api(path, ctrl ? {signal: ctrl.signal} : undefined).then(function (r) {
+          return r && r.ok ? r.json() : null;
+        });
+        var reply = await Promise.race([request, deadline]);
+        if (!reply || reply.send_id !== sendId) return null;
+        if (reply.delivery && reply.delivery.send_id !== undefined && reply.delivery.send_id !== sendId) return null;
+        return reply;
+      } finally { clearTimeout(timer); }
     }
     try {
       var path = '/api/send/status?id=' + encodeURIComponent(paneId) + '&send_id=' + encodeURIComponent(sendId);
-      var r = await fetchWithTimeout(path);
-      if (!r || !r.ok) return {confirmed: false};
-      var j = await r.json();
-      if (j && j.status === 'confirmed') return {confirmed: true, delivery: j.delivery};
+      var j = await probe(path);
       if (j && j.status === 'in_flight') {
         await new Promise(function (resolve) { setTimeout(resolve, 1200); });
-        var r2 = await fetchWithTimeout(path);
-        if (r2 && r2.ok) {
-          var j2 = await r2.json();
-          if (j2 && j2.status === 'confirmed') return {confirmed: true, delivery: j2.delivery};
-        }
+        j = await probe(path);
       }
+      if (j && j.status === 'confirmed') return {confirmed: true, delivery: j.delivery};
     } catch (e) {}
     return {confirmed: false};
   }
@@ -2690,31 +2698,23 @@
   var WEB_ANSI_OSC = /\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
   var WEB_CHROME_LINE = /^[\s─━═┄┅┈┉╭╮╰╯│┃┌┐└┘├┤┬┴┼❯›>$#%•·\-_=~`]+$/;
   var WEB_FOOTER_HINT = /(\?\s*for\s+shortcuts|shift\+tab|ctrl\+[a-z]|esc\s+to\s+|%\s*(context\s*)?left|tab\s+to\s+queue|bypass\s+permissions|auto-accept)/i;
-  var WEB_WIDE_CHAR = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3040-\u30ff\uac00-\ud7af]/;
+  var WEB_PROMPT = /^[❯›>$]\s*/;
   function webPaneEchoConfirmed(sentText, beforeScreen, currentScreen, agentWorking) {
-    if (!sentText || !currentScreen) return false;
-    var norm = function (s) { return String(s || '').replace(/\s+/g, ' ').trim(); };
-    var rawLines = String(sentText).replace(/\r\n?/g, '\n').split('\n').map(norm).filter(Boolean);
-    var first = rawLines[0] || '';
-    if (first.length < 4) return false;
-    var needle = first.slice(0, Math.min(first.length, WEB_WIDE_CHAR.test(first) ? 12 : 16));
-    var sentLines = rawLines.map(function (l) { return l.slice(0, Math.min(l.length, 24)); });
-    var strip = function (s) { return String(s || '').replace(WEB_ANSI_OSC, '').replace(WEB_ANSI_CSI, '').replace(/\r\n?/g, '\n').split('\n').map(norm); };
-    var beforeLines = strip(beforeScreen || ''), currentLines = strip(currentScreen);
-    var beforeCount = 0;
-    beforeLines.forEach(function (l) { if (l.indexOf(needle) >= 0) beforeCount++; });
-    var matches = [];
-    currentLines.forEach(function (l, idx) { if (l.indexOf(needle) >= 0) matches.push(idx); });
-    if (matches.length <= beforeCount) return false;
-    var lastIdx = matches[matches.length - 1], outputAfter = 0;
-    for (var i = lastIdx + 1; i < currentLines.length; i++) {
-      var line = currentLines[i];
-      if (!line || line.length < 2 || WEB_CHROME_LINE.test(line) || WEB_FOOTER_HINT.test(line)) continue;
-      var stripped = line.replace(/^[❯›>$]\s*/, '');
-      var isPromptLine = sentLines.some(function (s) { return s && (stripped.indexOf(s) === 0 || s.indexOf(stripped) === 0); });
-      if (isPromptLine) continue;
-      outputAfter++;
-      if ((agentWorking && outputAfter >= 1) || outputAfter >= 2) return true;
+    var prompt = String(sentText || '').trim();
+    if (!String(beforeScreen || '').trim() || !currentScreen || prompt.length < 4 || /[\r\n]/.test(prompt)) return false;
+    function lines(screen) {
+      return String(screen).replace(WEB_ANSI_OSC, '').replace(WEB_ANSI_CSI, '').split(/\r\n?|\n/).map(function (l) { return l.trim(); });
+    }
+    function matches(line) { return WEB_PROMPT.test(line) && line.replace(WEB_PROMPT, '') === prompt; }
+    var current = lines(currentScreen), previousCount = lines(beforeScreen).filter(matches).length;
+    var last = -1, count = 0, output = 0;
+    current.forEach(function (line, i) { if (matches(line)) { last = i; count++; } });
+    if (count <= previousCount) return false;
+    for (var i = last + 1; i < current.length; i++) {
+      var line = current[i];
+      if (WEB_PROMPT.test(line)) return false;
+      if (line.length < 2 || WEB_CHROME_LINE.test(line) || WEB_FOOTER_HINT.test(line) || line === prompt) continue;
+      if (++output >= (agentWorking ? 1 : 2)) return true;
     }
     return false;
   }
@@ -3344,6 +3344,7 @@
         var responseText, responseDelivery;
         try {
           var response = await r.json();
+          if (response && response.delivery && response.delivery.send_id !== undefined && response.delivery.send_id !== attempt.id) response = null;
           if (response && typeof response.text === 'string') responseText = response.text;
           if (response && response.delivery && typeof response.delivery === 'object') responseDelivery = response.delivery;
         } catch (e) {}
@@ -3398,6 +3399,7 @@
         if (recipient === target && context === data) sync();
         var cmdResponse = null;
         try { cmdResponse = await r.json(); } catch (e) {}
+        if (cmdResponse && cmdResponse.delivery && cmdResponse.delivery.send_id !== undefined && cmdResponse.delivery.send_id !== cmdSendId) cmdResponse = null;
         if (valid(context, currentGeneration)) {
           var respText = cmdResponse && typeof cmdResponse.text === 'string' ? cmdResponse.text : '';
           var respDel = cmdResponse && cmdResponse.delivery && typeof cmdResponse.delivery === 'object' ? cmdResponse.delivery : null;

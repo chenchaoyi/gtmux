@@ -1,6 +1,8 @@
 package radar
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -119,5 +121,47 @@ func TestNativeStartupIdleIsNotACompletion(t *testing.T) {
 	r.Event = "Stop"
 	if id, _ := nativeCompletion(r, "idle", nil); id == "" {
 		t.Fatal("native Stop did not confirm completion")
+	}
+}
+
+func TestHSE004NativeCompletionEvidence(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		kinds     []string
+		offset    int64
+		confirmed bool
+		reason    string
+	}{
+		{"abort", []string{"turn_aborted"}, 5, false, "interrupted"},
+		{"new start", []string{"task_started"}, 5, false, ""},
+		{"completed", []string{"task_complete"}, 5, true, ""},
+		{"future", []string{"turn_aborted"}, 300, true, ""},
+		{"older", []string{"turn_aborted"}, -10, true, ""},
+		{"conflict", []string{"task_complete", "turn_aborted"}, 5, false, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("CODEX_HOME", home)
+			t.Setenv("HOME", t.TempDir())
+			r := native.Record{SessionID: "synthetic-native", Agent: "codex", HomeID: transcript.CodexHomeID(), State: "idle", Event: "Stop", UpdatedAt: time.Now().Unix() - 20}
+			for i, k := range tc.kinds {
+				dir := filepath.Join(home, "sessions", "2026", "09", []string{"27", "28"}[i])
+				if err := os.MkdirAll(dir, 0700); err != nil {
+					t.Fatal(err)
+				}
+				line := `{"timestamp":"` + time.Unix(r.UpdatedAt+tc.offset, 0).UTC().Format(time.RFC3339Nano) + `","type":"event_msg","payload":{"type":"` + k + `"}}` + "\n"
+				if err := os.WriteFile(filepath.Join(dir, "rollout-"+[]string{"a", "b"}[i]+"-"+r.SessionID+".jsonl"), []byte(line), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			scope := transcript.NewCodexPathScope()
+			if e := scope.CodexLastTurnEvent(r.SessionID); e.At.IsZero() || e.Ambiguous != (len(tc.kinds) > 1) {
+				t.Fatalf("fixture: %+v", e)
+			}
+			id, _ := nativeCompletion(r, "idle", scope)
+			if (id != "") != tc.confirmed || nativeTurnOutcomeScoped(scope, r) != tc.reason {
+				t.Fatalf("completion %q reason %q", id, nativeTurnOutcomeScoped(scope, r))
+			}
+		})
 	}
 }

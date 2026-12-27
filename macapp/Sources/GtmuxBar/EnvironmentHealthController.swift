@@ -22,9 +22,17 @@ final class EnvironmentHealthController: NSObject, NSWindowDelegate {
         }
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 600),
                          styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-        w.isReleasedWhenClosed = false; w.minSize = NSSize(width: 560, height: 420)
+        w.isReleasedWhenClosed = false
         w.title = l10n.tr("Environment check", "运行环境检查")
-        w.contentView = NSHostingView(rootView: EnvironmentHealthView(model: model, l10n: l10n))
+        // Let the scroll viewport follow AppKit, independent of report length.
+        let host = NSHostingView(rootView: EnvironmentHealthView(model: model, l10n: l10n))
+        host.sizingOptions = []
+        let viewport = NSView(frame: w.contentLayoutRect)
+        host.frame = viewport.bounds
+        host.autoresizingMask = [.width, .height]
+        viewport.addSubview(host)
+        w.contentView = viewport
+        w.contentMinSize = NSSize(width: 560, height: 420)
         w.delegate = self; window = w; w.center()
         NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
         return w
@@ -70,7 +78,7 @@ struct EnvironmentHealthView: View {
                         }.buttonStyle(.link)
                     }
                     Button(l10n.tr("Check again", "重新检查")) { model.check() }.disabled(model.checking)
-                }.padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: 760)
+                }.padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: 960)
                 if model.failed {
                     Text(l10n.tr("Retry the check; any report below is the last successful result.", "请重试检查；下方如有报告，是上次成功检查的结果。"))
                         .font(Theme.Font.task).foregroundStyle(.secondary).padding(.horizontal, 20).padding(.bottom, 12)
@@ -95,7 +103,7 @@ struct EnvironmentHealthView: View {
                             }
                         }
                         .padding(.horizontal, 16).padding(.vertical, 12)
-                        .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                        .frame(maxWidth: 960).frame(maxWidth: .infinity)
                     }
                 }
                 Divider()
@@ -113,9 +121,9 @@ struct EnvironmentHealthView: View {
                             .accessibilityIdentifier("environment-review-repairs")
                             .disabled(model.checking || model.repairOpening)
                     }
-                }.padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: 760)
+                }.padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: 960)
             }
-            .font(Theme.Font.task).frame(maxWidth: .infinity)
+            .font(Theme.Font.task).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
     private var repairGuidance: String {

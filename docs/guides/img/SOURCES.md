@@ -1,6 +1,11 @@
 # Guide screenshots: where each one came from
 
-Raw frames are the website simulator captures of 2026-10-08 (`site1539/{en,zh,ipad-en,ipad-zh}/`,
+The two `environment-<en|zh>.png` examples are light-mode SwiftUI renders of
+the report groups with synthetic data, not captures of a live host. Run
+`EnvironmentHealthLayoutTests.testGroupsRenderAtNarrowAndWideWidthsInBothLanguages`
+with `GTMUX_UI_EVIDENCE_DIR` set and use the 560-point PNGs.
+
+Mobile raw frames are the website simulator captures of 2026-10-08 (`site1539/{en,zh,ipad-en,ipad-zh}/`,
 iPhone 1320×2868, iPad 2752×2064), made by `mobileapp/e2e/__tests__/site-shots.test.ts`
 with demo data and real agent marks. Both the app and the simulator system language
 match each set. To regenerate after a re-shoot, keep the file names:

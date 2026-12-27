@@ -58,6 +58,8 @@ echo "    notary: $NOTARY_DESC"
 echo "    tunnel reg: baked (${#GTMUX_TUNNEL_REG} chars)"
 gh release view "$TAG" >/dev/null 2>&1 || { echo "release $TAG not found — push the tag first (git push origin $TAG)" >&2; exit 1; }
 
+python3 scripts/release_acceptance.py --local "$TAG"
+
 # 1. Build (Developer ID sign + notarize + staple, via build.sh). The reg/relay +
 #    notary env exported above flows into build.sh (ldflags + notarytool).
 GTMUX_UNIVERSAL=1 GTMUX_VERSION="$TAG" GTMUX_SIGN_ID="$SIGN_ID" \
@@ -73,6 +75,7 @@ echo "==> $ZIP  sha256=$SHA"
 # 3. Upload to the release (clobber any ad-hoc build CI may have attached).
 gh release upload "$TAG" "$ZIP" --clobber
 echo "==> uploaded to release $TAG"
+python3 scripts/release_acceptance.py --local "$TAG" "$SHA"
 
 # 4. Update the Homebrew cask (gtmux-app) in the tap.
 TAP="$(mktemp -d)"

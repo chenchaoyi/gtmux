@@ -430,7 +430,7 @@ function PaneDetailView({
   const echoAttempts = useRef(new Map<string, PendingChatEcho>());
   const paneBeforeSend = useRef(new Map<string, string>());
   const latestPaneText = useRef('');
-  latestPaneText.current = text;
+
   const [diffOpen, setDiffOpen] = useState(!!openDiff);
   const [traceOpen, setTraceOpen] = useState(false);
   const [chatJumpTarget, setChatJumpTarget] = useState<ChatJumpTarget | null>(null);
@@ -456,6 +456,7 @@ function PaneDetailView({
   const {source: paneReadIdentity, pending: liveBindingPending} = useLivePaneSource(
     client, live, chatRecord.identity === chatIdentity ? chatRecord : undefined);
   const [captureIdentity, setCaptureIdentity] = useState<typeof paneReadIdentity>();
+  latestPaneText.current = captureIdentity === paneReadIdentity ? text : '';
   const [paneFailure, setPaneFailure] = useState<{scope: typeof paneReadIdentity; reason: PaneReadProblem}>();
   const liveProblem = paneFailure?.scope === paneReadIdentity ? paneFailure.reason : undefined;
   const latestTurns = useRef(turns); latestTurns.current = turns;
@@ -1744,7 +1745,9 @@ function PaneDetailView({
           topContent={mainStackEl}
           bottomControls={bottomDockEl}
           inputEnabled={inputEnabled}
-          onSendQuickKey={key => { void onSendKey({key}); }}
+          keyEnabled={key => !keyControl.busy && !keyControl.uncertain &&
+            (!keyControl.cap || !!keyControl.cap.legacy_events?.[key])}
+          onSendQuickKey={keyControl.legacy}
         />
       ) : (
         <>

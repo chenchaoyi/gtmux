@@ -1,0 +1,145 @@
+"""Synthetic CI and release evidence. No upload or live GitHub access."""
+import io
+import json
+from pathlib import Path
+import unittest
+import subprocess
+import zipfile
+from unittest.mock import patch
+import hashlib
+
+from acceptance_cases import cases, record
+import release_acceptance as report
+from delivery_source import DeliveryError
+
+
+class AcceptanceTests(unittest.TestCase):
+    def setUp(self):
+        self.source = 'a' * 40
+        self.run = dict(head_sha=self.source, head_branch='main', event='push', run_number=2,
+                        status='completed', conclusion='success', run_attempt=2, id=10)
+        self.jobs = [dict(id=i, run_id=10, run_attempt=2, head_sha=self.source, name=name,
+                          status='completed', conclusion=result, steps=[], runner_name='private')
+                     for i, (name, result) in enumerate([('ci-required', 'success'), ('test', 'success'),
+                                                       (report.SUITES['jest'], 'skipped')], 1)]
+        self.jobs += [dict(self.jobs[2], id=idx, name=name) for idx, name in enumerate(
+            sorted(set(report.SUITES.values()) - {'test', report.SUITES['jest']}), 4)]
+        self.jobs[1]['steps'] = [dict(number=1, name='Export acceptance go', conclusion='success')]
+        self.artifacts = [dict(id=1, name='acceptance-go-2', expired=False)]
+        self.body = dict(kind='go', source=self.source, run=10, attempt=2,
+                         cases=[record('pkg', 'TestExample', 'pass')])
+
+    def api(self, route):
+        if 'workflows/ci' in route:
+            return dict(workflow_runs=[self.run])
+        if '/artifacts?' in route:
+            return dict(total_count=len(self.artifacts), artifacts=self.artifacts)
+        jobs = self.jobs.copy()
+        if 'filter=all' in route:
+            jobs.append(dict(self.jobs[0], id=999, run_attempt=1, conclusion='failure'))
+        page = int(route.split('page=')[-1])
+        return dict(total_count=len(jobs), jobs=jobs[(page-1)*100:page*100])
+
+    def collect(self):
+        return report.collect(self.source, self.api, lambda *_: self.body)
+
+    def test_RAE_001_exact(self):
+        self.jobs.extend(dict(self.jobs[0], name='other', id=i) for i in range(10, 111))
+        result = self.collect()
+        self.assertEqual(len(result['jobs']), len(self.jobs))
+        self.assertEqual(result['jobs'][2]['result'], 'skipped')
+        self.assertEqual(result['earlier_jobs'][0]['result'], 'failure')
+        self.assertNotIn('private', json.dumps(result))
+        self.run.update(conclusion='failure')
+        with self.assertRaises(DeliveryError):
+            self.collect()
+
+    def test_RAE_002_fail_closed(self):
+        for target, key, value in [(self.body, 'source', 'c'*40), (self.body, 'attempt', 1),
+                                   (self.body, 'cases', []), (self.jobs[1], 'run_id', 30),
+                                   (self.jobs[0], 'status', 'queued'), (self.jobs[0], 'name', 'other')]:
+            with patch.dict(target, {key: value}), self.assertRaises(ValueError):
+                self.collect()
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, 'w') as archive:
+            archive.writestr('go.json', json.dumps(self.body))
+        artifact = dict(id=5, expired=False, size_in_bytes=len(data.getvalue()),
+                        digest='sha256:' + hashlib.sha256(data.getvalue()).hexdigest())
+        with patch.object(report.subprocess, 'check_output', return_value=data.getvalue()):
+            self.assertEqual(report.download(artifact, 'go'), self.body)
+            with self.assertRaises(ValueError):
+                report.download(dict(artifact, digest='invalid'), 'go')
+        self.artifacts.clear()
+        with self.assertRaises(ValueError):
+            self.collect()
+
+    def test_RAE_003_outputs(self):
+        samples = {
+            'go': '{"Package":"a/b","Test":"TestRead/private","Action":"skip","Output":"private"}',
+            'web': 'ok 3 - small # SKIP private',
+            'jest': '{"testResults":[{"name":"/private/example.ts","assertionResults":[{"fullName":"ok","status":"pending"}]}]}',
+            'android': '<testsuite><testcase name="ok"><skipped/>private</testcase></testsuite>',
+            'swift': "Test Case '-[Example.Class testSkip]' skipped (0.01 seconds).",
+        }
+        for kind, data in samples.items():
+            rows = [record(*row) for row in cases(kind, io.StringIO(data))]
+            self.assertEqual([row['result'] for row in rows], ['skip'])
+            self.assertNotIn('private', json.dumps(rows))
+        label = 'testLongMethodNameRemainsIdentifiableInTheReport'
+        self.assertEqual(record('unit', label, 'skip')['test'], label)
+        self.assertNotIn('secret', json.dumps(record('unit', 'secret=123', 'pass')))
+
+    def test_RAE_005_reused_run(self):
+        from macos_release_source import resolve_go_gate
+        for status in ('success', 'skipped'):
+            with self.subTest(status=status):
+                proof = {}
+                def api(route):
+                    if 'workflows/' in route:
+                        return {'workflow_runs': [self.run]}
+                    self.assertIn('/runs/10/jobs', route)
+                    return {'jobs': [dict(self.jobs[1], conclusion=status)]}
+                gate = resolve_go_gate(self.source, api=api, git_runner=lambda *_a, **_kw: subprocess.CompletedProcess([], 0),
+                                       evidence=proof)
+                self.assertEqual((gate, proof), ('fast', {'tested_run': '10'}) if status == 'success' else ('full', {}))
+
+    def test_RAE_004_assets(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root/'.github/workflows/release.yml').read_text()
+        publish, mirror = workflow.split('\n  mirror:\n')
+        self.assertIn('python3 scripts/release_acceptance.py', publish.split('\n  app-publish:\n')[1])
+        self.assertIn("needs.app-publish.result == 'success'", mirror)
+        ci = (root/'.github/workflows/ci.yml').read_text()
+        for kind in report.SUITES:
+            self.assertIn('name: Export acceptance ' + kind + '\n', ci)
+        assets = []
+        def upload(args, check):
+            self.assertTrue(check)
+            self.assertNotIn('--clobber', args)
+            for path in map(Path, args[4:7]):
+                self.assertIn('acceptance-v1.2.3-11-2.', path.name)
+                self.assertNotIn('private', path.read_text())
+                assets.append(dict(name=path.name, digest='sha256:'+hashlib.sha256(path.read_bytes()).hexdigest()))
+        env = dict(PRODUCT_TAG='v1.2.3', PRODUCT_SOURCE=self.source, GITHUB_SHA=self.source,
+                   GITHUB_REPOSITORY=report.REPO, GITHUB_RUN_ID='11', GITHUB_RUN_ATTEMPT='2',
+                   DEFINITION=self.source, MAC_SHA='c'*64, GO_GATE='fast', TESTED_RUN='10',
+                   CLI_RUN='', GITHUB_STEP_SUMMARY='/dev/null')
+        with patch.object(report, 'collect', return_value=self.collect()), \
+                patch.object(report, 'gh', side_effect=[dict(total_count=0, jobs=[]), dict(assets=assets)]), \
+                patch.object(report.subprocess, 'run', side_effect=upload):
+            report.main(env)
+        self.assertEqual(len(assets), 3)
+        with patch.object(report, 'collect', return_value=self.collect()), \
+                patch.object(report, 'gh', return_value=dict(total_count=0, jobs=[])), \
+                patch.object(report, 'publish') as publish:
+            report.main(dict(env, INCOMPLETE_MAC='cancelled', MAC_SHA=''))
+            partial, prefix, _ = publish.call_args.args
+            self.assertTrue(prefix.startswith('incomplete-'))
+            self.assertIn('cancelled', partial['notice'])
+            self.assertIsNone(partial['mac_sha256'])
+        self.assertNotIn('</script><b>', report.html_report({'title': '</script><b>'}))
+        self.assertIn('release_acceptance.py --local "$TAG" "$SHA"', (root/'macapp/release.sh').read_text())
+        with patch.object(report.subprocess, 'check_output', side_effect=[self.source, '']), \
+                patch.object(report, 'recovery', return_value={'source': 'b'*40}), \
+                self.assertRaises(ValueError):
+            report.local('v1.2.3')

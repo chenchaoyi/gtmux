@@ -196,15 +196,18 @@ struct HQUsageActivity: Decodable, Equatable {
 
 // MARK: the year at a glance (usage-activity)
 
-/// GitHub's five greens as (hex, opacity), the commander's choice so the picture reads the
-/// same everywhere; level 0 is the surface's own faint ink so an empty day stays quiet.
-let hqActivityRampLight: [(UInt32, Double)] = [(0xEBEDF0, 1), (0x9BE9A8, 1), (0x40C463, 1), (0x30A14E, 1), (0x216E39, 1)]
-let hqActivityRampDark: [(UInt32, Double)] = [(0xFFFFFF, 0.07), (0x0E4429, 1), (0x006D32, 1), (0x26A641, 1), (0x39D353, 1)]
+// Inclusive output token bounds, mirrored in usageModel.ts.
+let hqActivityBands: [Int64] = [0, 1, 250_000, 500_000, 1_000_000, 2_000_000, 4_000_000, 8_000_000]
+let hqActivityRampLight: [UInt32] = [0xE1E4E9, 0xC6ECD9, 0x91DBB5, 0x59C590, 0x2DA66F, 0x128354, 0x09613F, 0x043D2D]
+let hqActivityRampDark: [UInt32] = [0x25262B, 0x104338, 0x106047, 0x13805B, 0x19A571, 0x31C98A, 0x71E6A8, 0xB7F9D0]
+let hqActivityLabels = hqActivityBands.map {
+    hqCompactTok($0).replacingOccurrences(of: ".0M", with: "M") + ($0 == hqActivityBands.last ? "+" : "")
+}
 
 struct HQActivityCell: Equatable {
     var date: String   // "" for a calendar slot after today
     var out: Int64
-    var level: Int     // 0…4 against the window's peak; -1 after today
+    var level: Int     // fixed band; -1 after today
     var today: Bool
 }
 
@@ -231,11 +234,8 @@ struct HQActivityGrid: Equatable {
     static func == (a: HQActivityGrid, b: HQActivityGrid) -> Bool { a.rows == b.rows && a.stats == b.stats && a.weekBars == b.weekBars }
 }
 
-/// hqActivityLevel is a day's step on the ramp against the window's peak (0 = nothing).
-func hqActivityLevel(_ out: Int64, peak: Int64) -> Int {
-    if out <= 0 || peak <= 0 { return 0 }
-    let f = Double(out) / Double(peak)
-    return f <= 0.25 ? 1 : f <= 0.5 ? 2 : f <= 0.75 ? 3 : 4
+func hqActivityLevel(_ out: Int64) -> Int {
+    hqActivityBands.lastIndex { out >= $0 } ?? 0
 }
 
 private let hqMonthsEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -264,7 +264,7 @@ func hqActivity(_ h: HQUsageHistory, weeks: Int, today: Date, zh: Bool) -> HQAct
             if d > todayNoon { cells.append(HQActivityCell(date: "", out: 0, level: -1, today: false)); continue }
             let k = f.string(from: d)
             let out = byDay[k] ?? 0
-            cells.append(HQActivityCell(date: k, out: out, level: hqActivityLevel(out, peak: a.peakOut), today: k == todayKey))
+            cells.append(HQActivityCell(date: k, out: out, level: hqActivityLevel(out), today: k == todayKey))
         }
         rows.append(cells)
     }
@@ -296,7 +296,7 @@ func hqActivity(_ h: HQUsageHistory, weeks: Int, today: Date, zh: Bool) -> HQAct
     }
     for i in weekBars.indices {
         weekBars[i].frac = maxWeek > 0 ? Double(weekBars[i].out) / Double(maxWeek) : 0
-        weekBars[i].level = hqActivityLevel(weekBars[i].out, peak: maxWeek)
+        weekBars[i].level = hqActivityLevel(weekBars[i].out)
     }
     var cumulative: [Int64] = []
     var acc: Int64 = 0

@@ -28,12 +28,13 @@ xcrun notarytool store-credentials gtmux-notary \
   --key ~/Desktop/AuthKey_XXXXXXXXXX.p8 --key-id XXXXXXXXXX --issuer 'REPLACE_WITH_ISSUER_ID'
 ```
 
-The release owner must ensure that CI and the manual path are not publishing the
-same app concurrently: both upload with `--clobber` and update the same cask.
-Missing any of the five CI signing secrets fails the tagged app job; this is
-not a switch that disables CI publication for the manual path.
-For an authorized manual release, prepare an annotated tag whose notes contain
-the `user:` block (and preferably `user-zh:`), as described in the
+Wait for the tag run to finish. The local fallback checks that the CLI succeeded
+and the Mac build failed or was cancelled on the current stable tag. Stop any
+competing publisher first. Local publication can replace the app ZIP and update
+the cask. Reports are attached under new names for each Mac asset ID.
+See [release acceptance](release-process.md) for the required evidence.
+
+Prepare an annotated tag containing both `user:` and `user-zh:` blocks as described in the
 [repo guide](../AGENTS.md#build--verify). Replace the placeholders below:
 
 ```sh
@@ -46,7 +47,7 @@ git push origin "$release_tag"
 # This read must succeed before running the publisher.
 gh release view "$release_tag" || exit 1
 
-# release.sh builds the CURRENT checkout; the tag argument only names the release.
+# The checked-out commit must match the annotated tag.
 test -z "$(git status --porcelain)" || exit 1
 test "$(git rev-parse HEAD)" = "$(git rev-parse "${release_tag}^{commit}")" || exit 1
 macapp/release.sh "$release_tag"
@@ -54,7 +55,7 @@ macapp/release.sh "$release_tag"
 
 `make app-release` selects the latest reachable tag; the explicit script argument
 above selects the intended release. The script auto-derives the signing identity, builds + notarizes + staples,
-uploads the zip, and updates the `gtmux-app` cask. It refuses to run (with a clear
+uploads and verifies the ZIP and test reports, then updates the `gtmux-app` cask. It refuses to run (with a clear
 error) if the release doesn't exist yet, so running the publisher too early is harmless —
 just wait for the release and re-run.
 

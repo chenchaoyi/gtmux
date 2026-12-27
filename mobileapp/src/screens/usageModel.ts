@@ -800,12 +800,15 @@ export function quotaTone(tier: 'warn' | 'full' | undefined, pct: number, dark: 
 
 // MARK: the year at a glance (usage-activity)
 
-/** GitHub's five greens, the palette the commander chose so the picture reads the same
- *  everywhere; level 0 is the surface's own faint ink so an empty day is quiet. */
+// Inclusive lower bounds, mirrored in HQCardReport. Peaks only affect bar height.
+export const ACTIVITY_BANDS = [0, 1, 250_000, 500_000, 1_000_000, 2_000_000, 4_000_000, 8_000_000];
 export const ACTIVITY_RAMP = {
-  light: ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39'],
-  dark: ['rgba(255,255,255,0.07)', '#0e4429', '#006d32', '#26a641', '#39d353'],
+  light: ['#E1E4E9', '#C6ECD9', '#91DBB5', '#59C590', '#2DA66F', '#128354', '#09613F', '#043D2D'],
+  dark: ['#25262B', '#104338', '#106047', '#13805B', '#19A571', '#31C98A', '#71E6A8', '#B7F9D0'],
 };
+export const ACTIVITY_LABELS = ACTIVITY_BANDS.map((n, i) =>
+  compactTok(n).replace('.0M', 'M') + (i === ACTIVITY_BANDS.length - 1 ? '+' : ''),
+);
 
 export type ActivityMode = 'day' | 'week' | 'cum';
 
@@ -813,7 +816,7 @@ export interface ActivityCell {
   /** YYYY-MM-DD; '' for a calendar slot after today. */
   date: string;
   out: number;
-  /** 0..4 against the window's peak; -1 for a slot after today (drawn empty). */
+  /** Fixed band index; -1 for a slot after today (drawn empty). */
   level: number;
   today: boolean;
 }
@@ -850,11 +853,11 @@ const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep',
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const fromKey = (k: string) => new Date(k + 'T12:00:00');
 
-/** activityLevel is a day's step on the ramp against the window's peak (0 = nothing). */
-export function activityLevel(out: number, peak: number): number {
-  if (out <= 0 || peak <= 0) return 0;
-  const f = out / peak;
-  return f <= 0.25 ? 1 : f <= 0.5 ? 2 : f <= 0.75 ? 3 : 4;
+export function activityLevel(out: number): number {
+  for (let i = ACTIVITY_BANDS.length - 1; i > 0; i--) {
+    if (out >= ACTIVITY_BANDS[i]) return i;
+  }
+  return 0;
 }
 
 /**
@@ -882,7 +885,7 @@ export function activityView(h: UsageHistory | null | undefined, zh: boolean, we
       if (d > today) return {date: '', out: 0, level: -1, today: false};
       const k = dayKey(d);
       const out = byDay.get(k) ?? 0;
-      return {date: k, out, level: activityLevel(out, a.peak_out), today: k === todayKey};
+      return {date: k, out, level: activityLevel(out), today: k === todayKey};
     }),
   }));
   const months: {col: number; label: string}[] = [];
@@ -916,7 +919,7 @@ export function activityView(h: UsageHistory | null | undefined, zh: boolean, we
   }
   for (const b of weekBars) {
     b.frac = maxWeek > 0 ? b.out / maxWeek : 0;
-    b.level = activityLevel(b.out, maxWeek);
+    b.level = activityLevel(b.out);
   }
   // Cumulative over the window, oldest first.
   const cumulative: number[] = [];

@@ -65,14 +65,13 @@ func nativeCompletion(r native.Record, status string, scope *transcript.CodexPat
 	if r.Event == "Stop" {
 		id, at = "native:"+r.Revision+":"+r.TurnID+":"+strconv.FormatInt(r.UpdatedAt, 10), r.UpdatedAt*int64(time.Second)
 	}
-	if r.Agent == "codex" && nativeReadableScope(r) {
-		reader := transcript.CodexLastTurnBoundary
-		if scope != nil {
-			reader = scope.CodexLastTurnBoundary
+	if r.Agent == "codex" {
+		e := nativeCodexEvent(scope, r)
+		if e.Ambiguous || (e.At.Unix() > r.UpdatedAt && (e.Kind == "turn_aborted" || e.Kind == "task_started")) {
+			return "", 0
 		}
-		kind, boundary := reader(r.SessionID)
-		if kind == "task_complete" && boundary.Unix() >= r.UpdatedAt && !boundary.After(time.Now().Add(time.Second)) {
-			return "codex:" + r.SessionID + ":" + strconv.FormatInt(boundary.UnixNano(), 10), boundary.UnixNano()
+		if e.Kind == "task_complete" {
+			return "codex:" + r.SessionID + ":" + strconv.FormatInt(e.At.UnixNano(), 10), e.At.UnixNano()
 		}
 	}
 	if r.Agent == "dsh" && nativeReadableScope(r) {

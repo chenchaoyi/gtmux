@@ -38,6 +38,7 @@ export function DuoTabletopLayout({
   bottomControls,
   inputEnabled,
   onSendQuickKey,
+  keyEnabled,
 }: {
   posture: DevicePosture;
   pal: Palette;
@@ -45,6 +46,7 @@ export function DuoTabletopLayout({
   topContent: React.ReactNode;
   bottomControls: React.ReactNode;
   inputEnabled: boolean;
+  keyEnabled?: (keyName: string) => boolean;
   onSendQuickKey?: (keyName: string) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -77,23 +79,29 @@ export function DuoTabletopLayout({
         {inputEnabled && onSendQuickKey && (
           <ScrollView
             horizontal
+            keyboardShouldPersistTaps="handled"
             showsHorizontalScrollIndicator={false}
             style={[styles.keyRowWrap, {borderBottomColor: pal.divider}]}
             contentContainerStyle={styles.keyRow}>
-            {TABLETOP_QUICK_KEYS.map(item => (
-              <TouchableOpacity
-                key={item.id}
-                testID={`duo-key-${item.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={lang === 'zh' ? item.a11yZh : item.a11yEn}
-                activeOpacity={0.7}
-                onPress={() => onSendQuickKey(item.keyName)}
-                style={[styles.keyChip, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-                <ChromeText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.keyText, {color: pal.fg}]}>
-                  {item.label}
-                </ChromeText>
-              </TouchableOpacity>
-            ))}
+            {TABLETOP_QUICK_KEYS.map(item => {
+              const disabled = keyEnabled?.(item.keyName) === false;
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  testID={`duo-key-${item.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={lang === 'zh' ? item.a11yZh : item.a11yEn}
+                  disabled={disabled}
+                  accessibilityState={{disabled}}
+                  activeOpacity={0.7}
+                  onPress={() => onSendQuickKey(item.keyName)}
+                  style={[styles.keyChip, disabled && styles.disabledKey, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                  <ChromeText maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.keyText, {color: pal.fg}]}>
+                    {item.label}
+                  </ChromeText>
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
         )}
         <View style={styles.controlsSlot}>{bottomControls}</View>
@@ -137,6 +145,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  disabledKey: {opacity: 0.45},
   keyChip: {
     minWidth: 44,
     height: 36,

@@ -1,0 +1,4 @@
+- [x] Reproduce receipt, terminal, native lifecycle and workspace races.
+- [x] Harden consumers and verify synthetic regressions.
+- [x] Run repository checks.
+- [x] Check environment report resizing.

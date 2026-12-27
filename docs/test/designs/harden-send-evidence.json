@@ -1,0 +1,90 @@
+{
+  "id": "harden-send-evidence",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-27",
+    "decision": "Approve HSE-001 through HSE-007 before implementation.",
+    "notes": "Check negative and positive controls, delivery identity, delayed responses and unchanged recovery. Use synthetic fixtures only."
+  },
+  "cases": [
+    {
+      "id": "HSE-001",
+      "layer": "L1",
+      "description": "Mobile receipt identity",
+      "setup": "Synthetic status and command responses",
+      "action": "Return correct and conflicting IDs",
+      "expected": "Only matching receipts resolve status or attach command output",
+      "planned_files": [
+        "mobileapp/src/api/client.test.ts"
+      ]
+    },
+    {
+      "id": "HSE-002",
+      "layer": "L1",
+      "description": "Terminal echo evidence",
+      "setup": "Shared prefixes, quoted output, missing baseline, drafts and exact prompts",
+      "action": "Compare before and after terminal screens",
+      "expected": "Only a new exact prompt with actual output counts",
+      "planned_files": [
+        "mobileapp/src/screens/SendReconcile.test.tsx"
+      ]
+    },
+    {
+      "id": "HSE-003",
+      "layer": "L1",
+      "description": "Browser send recovery",
+      "setup": "Synthetic composer and status endpoint",
+      "action": "Send conflicting IDs and compare prompt captures",
+      "expected": "Recovery remains for mismatches and resolves on exact evidence",
+      "planned_files": [
+        "internal/server/web/app.test.cjs"
+      ]
+    },
+    {
+      "id": "HSE-004",
+      "layer": "L1",
+      "description": "Native completion proof",
+      "setup": "Synthetic Codex hook and local rollouts",
+      "action": "Read newer abort, start, valid end, conflicting and future events",
+      "expected": "Only valid completions confirm and future events cannot interrupt",
+      "planned_files": [
+        "internal/radar/completion_test.go"
+      ]
+    },
+    {
+      "id": "HSE-005",
+      "layer": "L2",
+      "description": "Tabletop key gating",
+      "setup": "Duo tabletop with keyboard and pending key",
+      "action": "Press busy or unavailable shortcuts",
+      "expected": "Only enabled keys can dispatch and the first tap reaches the control",
+      "planned_files": [
+        "mobileapp/src/duo/DuoLayouts.test.tsx"
+      ]
+    },
+    {
+      "id": "HSE-006",
+      "layer": "L2",
+      "description": "Tablet sidebar hydration",
+      "setup": "Delay storage answer on a regular canvas",
+      "action": "Toggle twice before old hidden preference resolves",
+      "expected": "The explicit visible preference wins",
+      "planned_files": [
+        "mobileapp/src/screens/SplitShell.resize.test.tsx"
+      ]
+    },
+    {
+      "id": "HSE-007",
+      "layer": "L2",
+      "description": "HQ knowledge refresh ordering",
+      "setup": "Hold an older poll open",
+      "action": "Refresh manually then resolve the old result",
+      "expected": "Only the explicit refresh survives",
+      "planned_files": [
+        "mobileapp/src/screens/HQScreen.poll.test.tsx"
+      ]
+    }
+  ],
+  "seal": "52e11d51b3db7ae46eb748e700eddfb10d4f5463b136b6fbbda63f17ed595ca2"
+}

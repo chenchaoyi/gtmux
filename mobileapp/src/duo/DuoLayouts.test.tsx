@@ -1,6 +1,6 @@
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
-import {StyleSheet, Text} from 'react-native';
+import {ScrollView, StyleSheet, Text} from 'react-native';
 import {paletteFor} from '../ui/theme';
 import {classifyPosture, UNAVAILABLE_HINGE_STATE} from './posture';
 import {DuoWorkbenchToggle} from './DuoWorkbenchToggle';
@@ -93,5 +93,20 @@ test('DuoTabletopLayout splits live display and ergonomic quick-key deck across 
   expect(onSendQuickKey).toHaveBeenNthCalledWith(1, 'Escape');
   expect(onSendQuickKey).toHaveBeenNthCalledWith(2, 'C-c');
   expect(onSendQuickKey).toHaveBeenNthCalledWith(3, 'Enter');
+  act(() => tree.unmount());
+});
+
+test('HSE-005 tabletop honors key availability and handles the first tap', () => {
+  const posture = classifyPosture({width: 951, height: 669, hinge: {available: true, status: 'partiallyOpen', angle: 1.5}});
+  const send = jest.fn();
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<DuoTabletopLayout posture={posture} pal={pal} lang="en" topContent={null}
+      bottomControls={null} inputEnabled onSendQuickKey={send} keyEnabled={key => key === 'Escape'} />);
+  });
+  expect(tree.root.findByType(ScrollView).props.keyboardShouldPersistTaps).toBe('handled');
+  expect(tree.root.findByProps({testID: 'duo-key-enter'}).props.disabled).toBe(true);
+  act(() => tree.root.findByProps({testID: 'duo-key-esc'}).props.onPress());
+  expect(send).toHaveBeenCalledWith('Escape');
   act(() => tree.unmount());
 });

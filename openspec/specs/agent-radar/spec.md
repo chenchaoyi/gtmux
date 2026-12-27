@@ -984,3 +984,12 @@ The radar core SHALL persist per-pane review flags in `review-flags/<pane>` (`so
 
 - **WHEN** the user runs `gtmux agents --mark-unread %12`, `gtmux agents --unread`, and `gtmux agents --mark-read %12`
 - **THEN** `%12` is marked with `source: "manual"`, listed by `--unread`, and cleared by `--mark-read`
+
+### Requirement: Consistent native turn evidence
+
+The system SHALL keep native Codex completion and interruption evidence consistent.
+
+#### Scenario: Consistent native turn evidence under contention
+
+- **WHEN** a later abort supersedes an old Stop or the latest rollout is contradictory
+- **THEN** the old Stop cannot produce a fresh successful completion

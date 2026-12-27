@@ -310,6 +310,22 @@
       "TestProfileObservationIsolatesMixedWriters"
     ]
   },
+  "internal/agentprofile/profile_test.go": {
+    "cases": [
+      "PEFX-001"
+    ],
+    "selectors": [
+      "TestCodexTurnEffortSources"
+    ]
+  },
+  "internal/agentprofile/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-006"
+    ],
+    "selectors": [
+      "TestStorageScratch"
+    ]
+  },
   "internal/agents/codex_presentation_config_test.go": {
     "cases": [
       "SID-001"
@@ -1827,6 +1843,14 @@
       "TestC2GC004StitchEarlierIsolatesCachedAndCallerSlices"
     ]
   },
+  "internal/app/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-005"
+    ],
+    "selectors": [
+      "TestStorageCommands"
+    ]
+  },
   "internal/app/terminalkeys_pty_test.go": {
     "cases": [
       "APPFIX-PTY-COVERAGE"
@@ -2233,6 +2257,14 @@
       "TestCFR010VisibleCycleStaysHardWithMissingBridge"
     ]
   },
+  "internal/coldstore/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-001"
+    ],
+    "selectors": [
+      "TestStorageMonth"
+    ]
+  },
   "internal/connect/core_hardening_test.go": {
     "cases": [
       "CQH-002"
@@ -2330,6 +2362,14 @@
     "selectors": [
       "TestPSP003_DraftOfColoredRecognizesAgyMutedPlaceholderAndProtectsRealDrafts",
       "TestSSW002_NarrowCroppedAndWrappedAgyModePlaceholders"
+    ]
+  },
+  "internal/dispatch/codex_inline_status_test.go": {
+    "cases": [
+      "CIWS-001"
+    ],
+    "selectors": [
+      "TestCIWS001CodexInlineStatus"
     ]
   },
   "internal/dispatch/codex_warning_footer_test.go": {
@@ -2588,6 +2628,14 @@
     ],
     "selectors": [
       "TestMER002_HeadlessArgsForEffortAndOptions"
+    ]
+  },
+  "internal/driver/receipt_test.go": {
+    "cases": [
+      "GTS-003"
+    ],
+    "selectors": [
+      "TestGTS003BoundReceipt"
     ]
   },
   "internal/dsh/log_test.go": {
@@ -3738,6 +3786,14 @@
       "TestHQAD003DSHNativeWakeAndFrameNormalization"
     ]
   },
+  "internal/hqnudge/guard_terminal_test.go": {
+    "cases": [
+      "GTS-002"
+    ],
+    "selectors": [
+      "TestGTS002EditedWake"
+    ]
+  },
   "internal/hqnudge/hardening_test.go": {
     "cases": [
       "CHH-001"
@@ -4398,6 +4454,16 @@
     ],
     "selectors": [
       "TestRestoreValidationIsPureAndUsesCurrentSchema"
+    ]
+  },
+  "internal/hqworkspace/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-002",
+      "STL-004"
+    ],
+    "selectors": [
+      "TestStorageRetry",
+      "TestStoragePack"
     ]
   },
   "internal/hqworkspace/triage_test.go": {
@@ -5255,6 +5321,14 @@
       "TestCollectionSharesPathsButResamplesFactsBetweenOrderedGathers"
     ]
   },
+  "internal/radar/completion_test.go": {
+    "cases": [
+      "HSE-004"
+    ],
+    "selectors": [
+      "TestHSE004NativeCompletionEvidence"
+    ]
+  },
   "internal/radar/core_hardening_test.go": {
     "cases": [
       "CQH-005"
@@ -5450,6 +5524,14 @@
     ],
     "selectors": [
       "TestDPC001ObservationExportRequiresCompleteRelayContract"
+    ]
+  },
+  "internal/relay/storage_lifecycle_test.go": {
+    "cases": [
+      "STL-003"
+    ],
+    "selectors": [
+      "TestStorageRelay"
     ]
   },
   "internal/resource/basecomm_test.go": {
@@ -6314,7 +6396,8 @@
       "R3H-002",
       "C2MW-007",
       "MWU-005",
-      "CRL-003"
+      "CRL-003",
+      "HSE-003"
     ],
     "selectors": [
       "CAS004 focused and tile chats disclose association failures and recover without losing messages",
@@ -6372,7 +6455,8 @@
       "SUH-001 Web app unwraps omission snapshot, preserves omissionDraft on failure, routes Save to KB directly to best-practices/corrections with why fallback, and keeps KB subtabs on load error",
       "R3H-002 Web isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations",
       "MWU-005 markdown explicit links reject credentialed HTTP(S) URLs and malformed schemes while keeping valid links",
-      "CRL-003 Web Chat treats /rename <name> and /status as non-interactive, retires completed receipts on newer turns, next user send, next command, or 8s TTL (paused while expanded), and supports one-click close dismissal"
+      "CRL-003 Web Chat treats /rename <name> and /status as non-interactive, retires completed receipts on newer turns, next user send, next command, or 8s TTL (paused while expanded), and supports one-click close dismissal",
+      "HSE-003 stale receipts and similar prompts cannot retire browser recovery"
     ]
   },
   "internal/server/web/argv-reading.test.cjs": {
@@ -6578,6 +6662,24 @@
     "selectors": [
       "Web radar places Needs review between Waiting and Working with no Idle duplicates and Clear all",
       "Web radar hides Needs review when empty and strips all review UI for guests"
+    ]
+  },
+  "internal/server/web/self-audit-20261220.test.cjs": {
+    "cases": [
+      "SAW-001",
+      "SAW-002",
+      "SAW-003",
+      "SAW-004",
+      "SAW-005",
+      "SAW-006"
+    ],
+    "selectors": [
+      "SAW-001 Web command receipt retirement survives server clock skew and Load earlier messages prepends while retiring on genuinely new tail turns",
+      "SAW-002 startWorkbench clears stale curPane so Workbench tiles stay in tile Terminal view and makeComposer.dispose splices composerSyncHooks",
+      "SAW-003 Web Chat routes direct typed catalog /command with destructive confirmation and promotes /api/send delivery.command into command receipts",
+      "SAW-004 Web Focus header #focus-review-btn and Workbench tile .review-toggle-btn toggle unread state and hide for guests and native sessions",
+      "SAW-005 Web gate code box accepts pasted #c= / #code= pairing URLs and verifies pasted #g= / #t= token URLs",
+      "SAW-006 Web CSS enforces WCAG AA tokens, single-definition selectors, ARIA listbox/tablist roles, focus-visible outlines, and 44px coarse targets"
     ]
   },
   "internal/server/web/session-header.test.cjs": {
@@ -6920,6 +7022,14 @@
     ],
     "selectors": [
       "TestCHH005_CommandTimeoutBoundsHungTmuxBinary"
+    ]
+  },
+  "internal/tmux/tmux_test.go": {
+    "cases": [
+      "SAC-003"
+    ],
+    "selectors": [
+      "TestSAC003SendTextPreservesLeadingDashAndTrailingSemicolon"
     ]
   },
   "internal/transcript/activity_action_test.go": {
@@ -7352,6 +7462,14 @@
       "testMWU001_PollingStateCadenceNotificationsAndObserverCleanup"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/EnvironmentHealthReturnTests.swift": {
+    "cases": [
+      "EHR-001"
+    ],
+    "selectors": [
+      "testEHR001WindowFollowsUserResize"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/HQAttentionLateDeliveryTests.swift": {
     "cases": [
       "HND-008",
@@ -7398,10 +7516,12 @@
   },
   "macapp/Tests/GtmuxBarTests/HQCardReportTests.swift": {
     "cases": [
-      "MAC-AUD-001"
+      "MAC-AUD-001",
+      "SUC-002"
     ],
     "selectors": [
-      "testMACAUD001PlanLabelKindAndStatusTooltip"
+      "testMACAUD001PlanLabelKindAndStatusTooltip",
+      "testSUC002StableActivityColors"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQChatPresentationTests.swift": {
@@ -7595,6 +7715,14 @@
       "testFullyShownListHasNoRemainingControlAndUnknownRosterDoesNotSayIdle"
     ]
   },
+  "macapp/Tests/GtmuxBarTests/HQOverviewTests.swift": {
+    "cases": [
+      "KDH-005"
+    ],
+    "selectors": [
+      "testClientRequestsTheBoundedCoreProjection"
+    ]
+  },
   "macapp/Tests/GtmuxBarTests/HQPrefillPromptTests.swift": {
     "cases": [
       "HPX-001",
@@ -7660,6 +7788,14 @@
       "testUSGCMP004_AgentScopeAndComparativeInsights",
       "testAGYLMT002_AntigravitySessionModelPaceAndTitle",
       "testUSGPOL003_StreamlinedPaceAndUsageViewRendering"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift": {
+    "cases": [
+      "SAM-002"
+    ],
+    "selectors": [
+      "testSAM002_UsageBurnRateFormatsCompactPerMinute"
     ]
   },
   "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
@@ -8740,7 +8876,8 @@
       "MRU-003",
       "MRU-004",
       "R3H-002",
-      "PSS-002"
+      "PSS-002",
+      "HSE-001"
     ],
     "selectors": [
       "usage accepts a real empty report but keeps refusals, bad bodies and network failures",
@@ -8749,7 +8886,8 @@
       "MRU-003 theme returns null when offline fetch rejects",
       "MRU-003 sendStatus returns unknown immediately when signal is already aborted",
       "R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, harness tags, session binding trailers, and quote continuations",
-      "PSS-002 POSTs duration_sec and optional token to /api/push/snooze and reports unsupported on 404/405"
+      "PSS-002 POSTs duration_sec and optional token to /api/push/snooze and reports unsupported on 404/405",
+      "HSE-001 binds status and command metadata to the requested attempt"
     ]
   },
   "mobileapp/src/api/conversation.test.ts": {
@@ -8899,12 +9037,14 @@
   },
   "mobileapp/src/duo/DuoLayouts.test.tsx": {
     "cases": [
-      "DDU-002"
+      "DDU-002",
+      "HSE-005"
     ],
     "selectors": [
       "DuoWorkbenchToggle renders null on non-foldable devices and toggles cleanly on flat-landscape Duo",
       "DuoDualPaneView aligns Chat and Terminal halves around the vertical physical crease gutter",
-      "DuoTabletopLayout splits live display and ergonomic quick-key deck across the horizontal fold"
+      "DuoTabletopLayout splits live display and ergonomic quick-key deck across the horizontal fold",
+      "HSE-005 tabletop honors key availability and handles the first tap"
     ]
   },
   "mobileapp/src/duo/HingeContext.test.tsx": {
@@ -9371,7 +9511,8 @@
     "cases": [
       "UR-001",
       "CPH-003",
-      "ENG-003"
+      "ENG-003",
+      "HSE-007"
     ],
     "selectors": [
       "a slow HQ usage answer is kept when the Mac takes longer than 15 seconds",
@@ -9379,7 +9520,8 @@
       "shortcut distinguishes loading and failed reads from an empty resource",
       "the Usage sheet retry action starts a new read immediately after failure",
       "HQ console decouples 30s resource reads from 6s digest reads and keeps failed text recovery across control keys",
-      "jest.clearAllTimers()"
+      "jest.clearAllTimers()",
+      "HSE-007 manual knowledge refresh supersedes a slow poll"
     ]
   },
   "mobileapp/src/screens/HQScreen.ux-parity.test.tsx": {
@@ -9816,15 +9958,31 @@
       "RadarPanel, DetailView, and HQView pass AbortSignal, pause polling on blur or background, and resume on focus"
     ]
   },
+  "mobileapp/src/screens/SelfAuditWebMobile.test.tsx": {
+    "cases": [
+      "SAW-001",
+      "SAW-003",
+      "SAW-005",
+      "SAW-006"
+    ],
+    "selectors": [
+      "SAW-001 Mobile command receipt retirement survives server clock skew and prepended history pages while stripping boxed and faint chrome",
+      "SAW-003 Mobile Composer routes direct typed catalog /command in Chat mode with destructive confirmation and GtmuxClient.sendResult extracts delivery.command",
+      "SAW-005 Mobile redeemShareCodeAndSave preserves serverId and PairingScreen surfaces updated pairing copy and disabled accessibilityState",
+      "SAW-006 Mobile Light theme accentInk/accentFill meet WCAG AA, UsageSheet uses SVG DisclosureChevron and resets modal sub-state, UsageComparison fixes ZH copy, and AgentRow speaks unread state"
+    ]
+  },
   "mobileapp/src/screens/SendReconcile.test.tsx": {
     "cases": [
-      "USU-002"
+      "USU-002",
+      "HSE-002"
     ],
     "selectors": [
       "USU-002 paneEchoConfirmed distinguishes submitted prompts from unsubmitted drafts",
       "USU-002 %s silently confirms when sendStatus reports confirmed after in_flight",
       "USU-002 %s auto-dismisses unconfirmed bar once transcript records the prompt and Dismiss does not refill composer",
-      "USU-002 DetailView auto-dismisses unconfirmed bar when live terminal capture shows submitted output"
+      "USU-002 DetailView auto-dismisses unconfirmed bar when live terminal capture shows submitted output",
+      "HSE-002 requires an exact new prompt and a known baseline"
     ]
   },
   "mobileapp/src/screens/SendRecovery.authDraft.test.tsx": {
@@ -9923,7 +10081,8 @@
     "cases": [
       "DAH-001",
       "MSB-001",
-      "MSB-002"
+      "MSB-002",
+      "HSE-006"
     ],
     "selectors": [
       "resizing keeps the mounted detail state and back/reopen remains usable",
@@ -9931,7 +10090,8 @@
       "returning to the compact list survives expanding and folding the workspace",
       "a hidden workspace does not consume Android back on another stack page",
       "MSB-001 shouldUseInlineSplitShell uses native stack on single-screen phones and inline SplitShell on iPad, foldables, and regular windows",
-      "MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures"
+      "MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures",
+      "HSE-006 sidebar hydration respects a newer tablet choice"
     ]
   },
   "mobileapp/src/screens/UsageComparison.test.tsx": {
@@ -9954,7 +10114,8 @@
     "cases": [
       "UR-003",
       "MDX-004",
-      "USG-POL-004"
+      "USG-POL-004",
+      "UCK-001"
     ],
     "selectors": [
       "usage states distinguish loading, a valid empty report and an older server",
@@ -9962,7 +10123,8 @@
       "usage failure guidance follows the actual refusal or transport",
       "the shared regular sheet keeps the error card bounded and names retry in Chinese",
       "omits redundant quota summary lead banners even with multiple or warned windows",
-      "MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans"
+      "MDX-004 UsageSheet machine processes, compact/regular layout, and copyable orphans",
+      "UCK-001 draws the heatmap with a numeric output key, figures, stats and chips"
     ]
   },
   "mobileapp/src/screens/accessHistoryPresentation.test.ts": {
@@ -10134,10 +10296,12 @@
   },
   "mobileapp/src/screens/usageModel.test.ts": {
     "cases": [
-      "MDX-004"
+      "MDX-004",
+      "SUC-001"
     ],
     "selectors": [
-      "MDX-004 mobile machine diagnostics helpers"
+      "MDX-004 mobile machine diagnostics helpers",
+      "SUC-001 keeps daily colors stable across peaks and widths"
     ]
   },
   "mobileapp/src/state/AgentsContext.hardening.test.tsx": {
@@ -10289,6 +10453,14 @@
       "CSR-004 real decoded rows"
     ]
   },
+  "mobileapp/src/ui/AttachSheet.test.tsx": {
+    "cases": [
+      "ATCHK-001"
+    ],
+    "selectors": [
+      "scrollable attachment choices hand off only the first tap"
+    ]
+  },
   "mobileapp/src/ui/AttachmentUploadStatus.test.tsx": {
     "cases": [
       "MEX-004",
@@ -10427,6 +10599,14 @@
       "Live covers the transcript without changing its layout or following the tail"
     ]
   },
+  "mobileapp/src/ui/ChatView.markdown.test.tsx": {
+    "cases": [
+      "MBA-001"
+    ],
+    "selectors": [
+      "copy and share use only the selected bubble before and after folding"
+    ]
+  },
   "mobileapp/src/ui/ChatView.observed.test.tsx": {
     "cases": [
       "SID-006"
@@ -10485,6 +10665,14 @@
     "selectors": [
       "CHO-001 CommandPaletteSheet offers direct Run for custom /command [args]",
       "PHH-001 CommandPaletteSheet shows retryable error while keeping custom /command Run available"
+    ]
+  },
+  "mobileapp/src/ui/Composer.attach.test.tsx": {
+    "cases": [
+      "ATCHK-001"
+    ],
+    "selectors": [
+      "adding during focus releases the keyboard without dropping a draft"
     ]
   },
   "mobileapp/src/ui/Composer.commands.test.tsx": {
@@ -11150,6 +11338,14 @@
       "large rendering pages disclose bounds and preserve all characters"
     ]
   },
+  "mobileapp/src/ui/useKeyboardChrome.test.tsx": {
+    "cases": [
+      "KDH-003"
+    ],
+    "selectors": [
+      "KDH-003 floating keyboards restore chrome without repeating visibility animations"
+    ]
+  },
   "mobileapp/src/ui/useSendRecovery.test.tsx": {
     "cases": [
       "SFR-005"
@@ -11381,13 +11577,15 @@
     "cases": [
       "RWN-001",
       "ARP-002",
-      "MRC-001"
+      "MRC-001",
+      "RAE-005"
     ],
     "selectors": [
       "def validate_tag_notes(",
       "def resolve(",
       "def resolve_go_gate(",
-      "def recovery("
+      "def recovery(",
+      "evidence['tested_run'] = str(int(run_id))"
     ]
   },
   "scripts/macos_release_source_test.py": {
@@ -11435,6 +11633,22 @@
       "test_missing_or_timed_out_launcher_reports_tool_failure",
       "test_success_requires_complete_machine_output",
       "test_v2_legacy_length_advisories_pass_while_other_warnings_fail"
+    ]
+  },
+  "scripts/release_acceptance_test.py": {
+    "cases": [
+      "RAE-001",
+      "RAE-002",
+      "RAE-003",
+      "RAE-004",
+      "RAE-005"
+    ],
+    "selectors": [
+      "test_RAE_001_exact",
+      "test_RAE_002_fail_closed",
+      "test_RAE_003_outputs",
+      "test_RAE_004_assets",
+      "test_RAE_005_reused_run"
     ]
   },
   "scripts/test_design.py": {
@@ -12045,168 +12259,6 @@
     "selectors": [
       "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
       "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
-    ]
-  },
-  "internal/tmux/tmux_test.go": {
-    "cases": [
-      "SAC-003"
-    ],
-    "selectors": [
-      "TestSAC003SendTextPreservesLeadingDashAndTrailingSemicolon"
-    ]
-  },
-  "internal/server/web/self-audit-20261220.test.cjs": {
-    "cases": [
-      "SAW-001",
-      "SAW-002",
-      "SAW-003",
-      "SAW-004",
-      "SAW-005",
-      "SAW-006"
-    ],
-    "selectors": [
-      "SAW-001 Web command receipt retirement survives server clock skew and Load earlier messages prepends while retiring on genuinely new tail turns",
-      "SAW-002 startWorkbench clears stale curPane so Workbench tiles stay in tile Terminal view and makeComposer.dispose splices composerSyncHooks",
-      "SAW-003 Web Chat routes direct typed catalog /command with destructive confirmation and promotes /api/send delivery.command into command receipts",
-      "SAW-004 Web Focus header #focus-review-btn and Workbench tile .review-toggle-btn toggle unread state and hide for guests and native sessions",
-      "SAW-005 Web gate code box accepts pasted #c= / #code= pairing URLs and verifies pasted #g= / #t= token URLs",
-      "SAW-006 Web CSS enforces WCAG AA tokens, single-definition selectors, ARIA listbox/tablist roles, focus-visible outlines, and 44px coarse targets"
-    ]
-  },
-  "mobileapp/src/screens/SelfAuditWebMobile.test.tsx": {
-    "cases": [
-      "SAW-001",
-      "SAW-003",
-      "SAW-005",
-      "SAW-006"
-    ],
-    "selectors": [
-      "SAW-001 Mobile command receipt retirement survives server clock skew and prepended history pages while stripping boxed and faint chrome",
-      "SAW-003 Mobile Composer routes direct typed catalog /command in Chat mode with destructive confirmation and GtmuxClient.sendResult extracts delivery.command",
-      "SAW-005 Mobile redeemShareCodeAndSave preserves serverId and PairingScreen surfaces updated pairing copy and disabled accessibilityState",
-      "SAW-006 Mobile Light theme accentInk/accentFill meet WCAG AA, UsageSheet uses SVG DisclosureChevron and resets modal sub-state, UsageComparison fixes ZH copy, and AgentRow speaks unread state"
-    ]
-  },
-  "macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift": {
-    "cases": [
-      "SAM-002"
-    ],
-    "selectors": [
-      "testSAM002_UsageBurnRateFormatsCompactPerMinute"
-    ]
-  },
-  "internal/driver/receipt_test.go": {
-    "cases": [
-      "GTS-003"
-    ],
-    "selectors": [
-      "TestGTS003BoundReceipt"
-    ]
-  },
-  "internal/hqnudge/guard_terminal_test.go": {
-    "cases": [
-      "GTS-002"
-    ],
-    "selectors": [
-      "TestGTS002EditedWake"
-    ]
-  },
-  "internal/dispatch/codex_inline_status_test.go": {
-    "cases": [
-      "CIWS-001"
-    ],
-    "selectors": [
-      "TestCIWS001CodexInlineStatus"
-    ]
-  },
-  "internal/agentprofile/storage_lifecycle_test.go": {
-    "cases": [
-      "STL-006"
-    ],
-    "selectors": [
-      "TestStorageScratch"
-    ]
-  },
-  "internal/app/storage_lifecycle_test.go": {
-    "cases": [
-      "STL-005"
-    ],
-    "selectors": [
-      "TestStorageCommands"
-    ]
-  },
-  "internal/coldstore/storage_lifecycle_test.go": {
-    "cases": [
-      "STL-001"
-    ],
-    "selectors": [
-      "TestStorageMonth"
-    ]
-  },
-  "internal/hqworkspace/storage_lifecycle_test.go": {
-    "cases": [
-      "STL-002",
-      "STL-004"
-    ],
-    "selectors": [
-      "TestStorageRetry",
-      "TestStoragePack"
-    ]
-  },
-  "internal/relay/storage_lifecycle_test.go": {
-    "cases": [
-      "STL-003"
-    ],
-    "selectors": [
-      "TestStorageRelay"
-    ]
-  },
-  "macapp/Tests/GtmuxBarTests/HQOverviewTests.swift": {
-    "cases": [
-      "KDH-005"
-    ],
-    "selectors": [
-      "testClientRequestsTheBoundedCoreProjection"
-    ]
-  },
-  "mobileapp/src/ui/useKeyboardChrome.test.tsx": {
-    "cases": [
-      "KDH-003"
-    ],
-    "selectors": [
-      "KDH-003 floating keyboards restore chrome without repeating visibility animations"
-    ]
-  },
-  "internal/agentprofile/profile_test.go": {
-    "cases": [
-      "PEFX-001"
-    ],
-    "selectors": [
-      "TestCodexTurnEffortSources"
-    ]
-  },
-  "mobileapp/src/ui/AttachSheet.test.tsx": {
-    "cases": [
-      "ATCHK-001"
-    ],
-    "selectors": [
-      "scrollable attachment choices hand off only the first tap"
-    ]
-  },
-  "mobileapp/src/ui/Composer.attach.test.tsx": {
-    "cases": [
-      "ATCHK-001"
-    ],
-    "selectors": [
-      "adding during focus releases the keyboard without dropping a draft"
-    ]
-  },
-  "mobileapp/src/ui/ChatView.markdown.test.tsx": {
-    "cases": [
-      "MBA-001"
-    ],
-    "selectors": [
-      "copy and share use only the selected bubble before and after folding"
     ]
   }
 }

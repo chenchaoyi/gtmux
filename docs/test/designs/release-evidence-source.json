@@ -1,0 +1,25 @@
+{
+  "id": "release-evidence-source",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-27",
+    "decision": "Review RAE-005 before replaying the source change.",
+    "notes": "The existing release resolver is also a catalogue entry. Verify both the gate and the provenance without weakening the fallback."
+  },
+  "cases": [
+    {
+      "id": "RAE-005",
+      "layer": "L1",
+      "description": "Identify the exact run behind a reused Go gate",
+      "setup": "Provide a successful matching main run and a synthetic job query.",
+      "action": "Resolve a valid fast gate, then replace the Go job result with a skipped result and resolve again.",
+      "expected": "Only the fast result records the tested run, while a skipped job forces the full gate without provenance.",
+      "planned_files": [
+        "scripts/macos_release_source.py",
+        "scripts/release_acceptance_test.py"
+      ]
+    }
+  ],
+  "seal": "408b09c0fbfefd9e321f7efe4e85facbf8704881368f4ad8ae2bbffd06d319c0"
+}

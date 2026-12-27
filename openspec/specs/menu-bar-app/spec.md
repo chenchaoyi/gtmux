@@ -1776,3 +1776,12 @@ The macOS menu bar app SHALL decode `needs_review`, `review_source`, and `review
 #### Scenario: Keyboard-only triage using Tab slice, Pinyin search, inline reply, and MRU switch
 - **WHEN** the user cycles slices with `Tab`, types `rc` to find a session titled `日常更新`, presses `⌘R` to send a one-line reply, and later presses `⌘L`
 - **THEN** `Tab` narrows visible rows to the active slice, `rc` matches `日常更新` via Pinyin initials, `⌘R` delivers the reply without stealing focus, and `⌘L` jumps to the previously visited session
+
+### Requirement: Resizable environment report
+
+Environment Check SHALL allow normal AppKit edge and corner resizing in both dimensions while maintaining a readable minimum and scrollable content.
+
+#### Scenario: Changing the report window size
+
+- **WHEN** a report is resized or refreshed
+- **THEN** the hosting view follows the content bounds without imposing the report's ideal size on the window

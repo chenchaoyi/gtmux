@@ -1,0 +1,3 @@
+- [x] Review and seal evidence checks.
+- [x] Export scoped results and publish release assets.
+- [x] Verify privacy, failure paths and documentation.

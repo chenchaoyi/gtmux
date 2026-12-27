@@ -5,7 +5,7 @@ import {buildUsageView,
   planByAgent,
   rankSessions,
   sessionCount,
-  unreadableReason, tightestWindow, untilReset, splitSessions, machineWarn, SessionRow, tokensView, windowName, resetLabel, activityView, dayReadout, quotaTone, QUOTA_BLUE} from './usageModel';
+  unreadableReason, tightestWindow, untilReset, splitSessions, machineWarn, SessionRow, tokensView, windowName, resetLabel, activityLevel, ACTIVITY_LABELS, ACTIVITY_RAMP, activityView, dayReadout, quotaTone, QUOTA_BLUE} from './usageModel';
 
 // A payload in the shape `gtmux usage --json` returns, with invented figures.
 const report = {
@@ -406,17 +406,29 @@ describe('activityView', () => {
       days_known: 46,
     },
   };
-  it('lays the weeks out Monday down, ends on today, and levels against the peak', () => {
+  it('SUC-001 keeps daily colors stable across peaks and widths', () => {
+    expect(ACTIVITY_LABELS).toEqual(['0', '1', '250k', '500k', '1M', '2M', '4M', '8M+']);
+    for (const ramp of Object.values(ACTIVITY_RAMP)) expect(new Set(ramp).size).toBe(8);
+    [1, 250000, 500000, 1000000, 2000000, 4000000, 8000000].forEach((n, i) => {
+      expect(activityLevel(n - 1)).toBe(i);
+      expect(activityLevel(n)).toBe(i + 1);
+    });
+    const spike = {...history, activity: {...history.activity!, peak_out: 26800000}};
+    const wide = activityView(spike, false, 44, now)!;
+    expect(wide.rows[1].cells[43].level).toBe(2);
+    expect(wide.rows[1].cells[42].level).toBe(5);
+  });
+  it('lays the weeks out Monday down and ends on today', () => {
     const v = activityView(history, false, 20, now)!;
     expect(v.rows).toHaveLength(7);
     expect(v.rows[0].cells).toHaveLength(20);
     const tue = v.rows[1].cells[19];
     expect(tue.date).toBe('2026-09-15');
     expect(tue.today).toBe(true);
-    expect(tue.level).toBe(1);
+    expect(tue.level).toBe(2);
     expect(v.rows[2].cells[19].level).toBe(-1);
     expect(v.rows[1].cells[18].date).toBe('2026-09-08');
-    expect(v.rows[1].cells[18].level).toBe(4);
+    expect(v.rows[1].cells[18].level).toBe(5);
     expect(v.months.map(m => m.label)).toEqual(['May', 'Jun', 'Jul', 'Aug', 'Sep']);
   });
   it('carries the three figures and the stats line in both languages', () => {
@@ -440,7 +452,7 @@ describe('activityView', () => {
     expect(last.current).toBe(true);
     expect(last.out).toBe(3_950_000);
     expect(v.weekBars[18].out).toBe(3_500_000);
-    expect(v.weekBars[18].level).toBe(4);
+    expect(v.weekBars[18].level).toBe(5);
     expect(v.cumulative[v.cumulative.length - 1]).toBe(1);
     expect(v.cumulativeLabel).toBe('11.6M');
   });

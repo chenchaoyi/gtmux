@@ -350,7 +350,7 @@ Checks whether a prior `POST /api/send` carrying `send_id` has been confirmed, i
 in flight, or is unknown to this server process. Authenticated and subject to the same
 input permission check (`mayInputPane`) as `POST /api/send` — a guest without input
 permission for `id` receives `403`. Both `id` (URL-encoded pane ID, e.g. `%2512`) and
-`send_id` query parameters are required.
+`send_id` query parameters are required. The response must echo the requested `send_id`. If present, `delivery.send_id` must match it too. Clients treat a missing top-level ID or a mismatch as unknown.
 
 ```
 200 {"status":"confirmed","send_id":"<id>","delivery":{"state":"submitted","send_id":"<id>"}}

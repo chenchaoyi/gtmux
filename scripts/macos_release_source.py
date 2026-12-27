@@ -143,7 +143,7 @@ def recovery(tag, definition, api=gh, *, before_build=True):
             'recovery': 'true', 'release': 'true', 'cli_run': str(original['id'])}
 
 
-def resolve_go_gate(source_sha, api=gh, git_runner=subprocess.run):
+def resolve_go_gate(source_sha, api=gh, git_runner=subprocess.run, evidence=None):
     """Return 'fast' only when an ancestor passed main push CI's Go `test` job
     and `scripts/ci.py` proves no Go, CLI, or shared-contract inputs changed since."""
     try:
@@ -180,11 +180,15 @@ def resolve_go_gate(source_sha, api=gh, git_runner=subprocess.run):
                     and test_jobs[0].get('conclusion') == 'success'):
                 continue
             if tested_sha == source_sha:
+                if evidence is not None:
+                    evidence['tested_run'] = str(int(run_id))
                 return 'fast'
             diff_paths = ci_scope.changed_files(tested_sha, source_sha, 'push')
             plan = ci_scope.classify(diff_paths)
             selected = set(plan['selected'])
             if not plan['full'] and 'test' not in selected and 'cross-build' not in selected:
+                if evidence is not None:
+                    evidence['tested_run'] = str(int(run_id))
                 return 'fast'
             return 'full'
     except Exception:
@@ -194,6 +198,7 @@ def resolve_go_gate(source_sha, api=gh, git_runner=subprocess.run):
 
 def resolve(env, api=gh, git_runner=subprocess.run):
     require(env.get('GITHUB_REPOSITORY') == REPO and SHA.fullmatch(env.get('GITHUB_SHA', '')), 'Trusted repository and definition required')
+    evidence = {}
     tag = env.get('RECOVERY_TAG', '')
     if tag:
         require(env.get('GITHUB_EVENT_NAME') == 'workflow_dispatch' and env.get('GITHUB_REF') == 'refs/heads/main'
@@ -217,8 +222,8 @@ def resolve(env, api=gh, git_runner=subprocess.run):
                 'Product tag must name the exact release commit')
         validate_ci(env['GITHUB_SHA'], api(f"actions/workflows/ci.yml/runs?head_sha={env['GITHUB_SHA']}&event=push&per_page=100")['workflow_runs'])
         validate_tag_notes(annotated.get('message', ''))
-        go_gate = resolve_go_gate(env['GITHUB_SHA'], api=api, git_runner=git_runner)
-    return {'source': env['GITHUB_SHA'], 'ref': ref, 'tag': ref[10:] if release else '',
+        go_gate = resolve_go_gate(env['GITHUB_SHA'], api=api, git_runner=git_runner, evidence=evidence)
+    return {**evidence, 'source': env['GITHUB_SHA'], 'ref': ref, 'tag': ref[10:] if release else '',
             'definition': env['GITHUB_SHA'], 'recovery': 'false', 'release': str(release).lower(),
             'cli_run': '', 'go_gate': go_gate}
 

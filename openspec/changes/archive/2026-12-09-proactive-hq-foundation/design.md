@@ -1,6 +1,6 @@
 # Design: Proactive HQ Phase 1 Foundation
 
-See [docs/design/PROACTIVE-HQ.md](../../../docs/design/PROACTIVE-HQ.md) (Chinese twin: [PROACTIVE-HQ.zh.md](../../../docs/design/PROACTIVE-HQ.zh.md)) for the full 4-pillar architecture and Phase 1–4 roadmap.
+See [docs/design/PROACTIVE-HQ.md](../../../../docs/design/PROACTIVE-HQ.md) (Chinese twin: [PROACTIVE-HQ.zh.md](../../../../docs/design/PROACTIVE-HQ.zh.md)) for the full 4-pillar architecture and Phase 1–4 roadmap.
 
 ## Phase 1 Component Decisions
 
