@@ -201,10 +201,12 @@ struct HQWorkspaceConversationView: View {
                             guard old != new else { return }
                             let shouldReanchor = (atTail && tailObserved) || followedTail
                             lastObservedViewportSize = new
+                            // A delayed correction from an earlier resize must not pull a history reader back.
+                            resizeReanchorTask?.cancel()
+                            resizeReanchorTask = nil
                             guard shouldReanchor else { return }
                             proxy.scrollTo("tail", anchor: .bottom)
                             guard !positioning else { return }
-                            resizeReanchorTask?.cancel()
                             let selection = store.selection
                             let scrollIntent = self.scrollIntent
                             let intent = scrollIntent.generation

@@ -36290,13 +36290,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/EnvironmentHealthReturnTests.swift": {
-      "sha256": "20f80f5e7c4ce111c9e3629119d55d2622aa742af5b66dc609d2e486d1215349",
+      "sha256": "356d9b14a0fa0df02d124ac34475ae267c68460a10184e7d0c337958aea3ac83",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-fcbde058f124",
-          "line": 53,
+          "line": 60,
           "kind": "XCTest",
           "name": "testReportFocusRefreshesRecentResultsOnEveryReturnAndCoalescesReads",
           "dynamic": false,
@@ -36304,7 +36304,7 @@
         },
         {
           "id": "LEG-b91885b35796",
-          "line": 80,
+          "line": 87,
           "kind": "XCTest",
           "name": "testFirstMenuReturnAfterRepairBypassesFreshnessWithoutApplyingRepairsAgain",
           "dynamic": false,
@@ -36312,7 +36312,7 @@
         },
         {
           "id": "LEG-78ebfd4f7939",
-          "line": 103,
+          "line": 110,
           "kind": "XCTest",
           "name": "testFailedReturnCheckKeepsOldFindingsAndDoesNotRetryByItself",
           "dynamic": false,
@@ -36320,7 +36320,7 @@
         },
         {
           "id": "LEG-691960da6991",
-          "line": 120,
+          "line": 127,
           "kind": "XCTest",
           "name": "testFailedTerminalOpenDoesNotForceAnUnrelatedMenuCheck",
           "dynamic": false,

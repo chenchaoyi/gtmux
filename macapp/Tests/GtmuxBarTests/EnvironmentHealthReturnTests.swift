@@ -19,7 +19,14 @@ final class EnvironmentHealthReturnTests: XCTestCase {
         let host = try XCTUnwrap(window.contentView?.subviews.compactMap { $0 as? NSHostingView<EnvironmentHealthView> }.first)
         XCTAssertTrue(host.sizingOptions.isEmpty)
         XCTAssertEqual(window.contentMinSize, NSSize(width: 560, height: 420))
-        for size in [NSSize(width: 560, height: 420), NSSize(width: 920, height: 660)] {
+        // The hosted Mac desktop can constrain a 660pt content frame to 642pt.
+        // Keep both target sizes within the screen and still assert the exact host dimensions.
+        let visible = try XCTUnwrap(window.screen).visibleFrame
+        let available = window.contentRect(forFrameRect: visible).size
+        let large = NSSize(width: min(920, available.width - 32), height: min(660, available.height - 32))
+        XCTAssertGreaterThan(large.width, window.contentMinSize.width)
+        XCTAssertGreaterThan(large.height, window.contentMinSize.height)
+        for size in [window.contentMinSize, large] {
             window.setContentSize(size)
             window.layoutIfNeeded()
             XCTAssertEqual(host.frame.size, size)
