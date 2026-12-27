@@ -1,0 +1,1 @@
+Only exact runner hashes or unique, bounded source groups can attribute results. Keep ambiguous related runs separate. Use the successful device aggregate, exact shard jobs and digest-verified archives. Do not conflate simulator and physical device runs or count a subset as a complete run.

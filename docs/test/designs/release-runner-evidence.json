@@ -1,0 +1,57 @@
+{
+  "id": "release-runner-evidence",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-27",
+    "decision": "Approve grouped evidence and attempt isolation checks",
+    "notes": "Agent self-review. Require negative cases for ambiguous matches, incomplete shards and incorrect device attribution."
+  },
+  "cases": [
+    {
+      "id": "RRE-001",
+      "layer": "L2",
+      "description": "Go subtest context",
+      "setup": "Single and multiple dynamic loops",
+      "action": "Correlate subtest hashes",
+      "expected": "Parent passes cannot prove unmatched children. Preserve skipped outcomes.",
+      "planned_files": [
+        "scripts/runner_evidence_test.py"
+      ]
+    },
+    {
+      "id": "RRE-002",
+      "layer": "L2",
+      "description": "Parameter identities",
+      "setup": "Literal Jest rows and missing instances",
+      "action": "Compare exact expanded titles",
+      "expected": "Accept only complete unambiguous groups.",
+      "planned_files": [
+        "scripts/runner_evidence_test.py"
+      ]
+    },
+    {
+      "id": "RRE-003",
+      "layer": "L2",
+      "description": "Android shard evidence",
+      "setup": "Two simulated shards, stale attempts and swapped labels",
+      "action": "Check source, run, attempt, digest and partition",
+      "expected": "Report complete lanes independently. Reject stale, corrupted or mismatched archives.",
+      "planned_files": [
+        "scripts/runner_evidence_test.py"
+      ]
+    },
+    {
+      "id": "RRE-004",
+      "layer": "L2",
+      "description": "Device boundaries",
+      "setup": "A missing device lane alongside a complete lane",
+      "action": "Render release scope",
+      "expected": "Show unavailable evidence distinctly without transferring passes to other platforms.",
+      "planned_files": [
+        "scripts/runner_evidence_test.py"
+      ]
+    }
+  ],
+  "seal": "b8776b1ad7d6d5709e8a2f5b60131937645c5081eb210b15d391b737b2e24ff1"
+}

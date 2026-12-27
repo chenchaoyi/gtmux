@@ -1,0 +1,1 @@
+- [x] 1. Validate runner identities, release checks and evidence presentation.

@@ -12,11 +12,17 @@ import tempfile
 import zipfile
 
 from acceptance_cases import safe
+import release_test_map
 from macos_release_source import REPO, TAG, SHA, gh, require, recovery
 from delivery_source import latest_main_push_run
 
 BASE = f'https://github.com/{REPO}'
 SUITES = {
+    'tooling': 'policy, docs and CI guards', 'publisher': 'policy, docs and CI guards',
+    'download-worker': 'policy, docs and CI guards',
+    'tooling-js': 'mobile app (tsc + eslint + jest)',
+    'relay-worker': 'push relay worker (typecheck + golden payload)',
+    'tunnel-worker': 'tunnel worker (typecheck + lifecycle tests)',
     'go': 'test', 'web': 'Web logic and rendered browser flows',
     'browser': 'Web logic and rendered browser flows',
     'jest': 'mobile app (tsc + eslint + jest)', 'swift': 'menu-bar app build (macOS)',
@@ -77,6 +83,9 @@ def validate_cases(body, source, run, attempt, kind):
         require(re.fullmatch('[0-9a-f]{20}', row['id']) and row['result'] in ('pass', 'skip', 'todo'),
                 'Unexpected test result')
         rows.append(dict(id=row['id'], suite=safe(row['suite']), test=safe(row['test']), result=row['result']))
+        if 'location' in row:
+            require(kind == 'jest' and re.fullmatch('[0-9a-f]{20}', row['location']), 'Invalid case location')
+            rows[-1]['location'] = row['location']
     require(rows, 'Empty evidence')
     return rows
 
@@ -119,11 +128,13 @@ def collect(source, api=gh, fetch=download, legacy=False):
     evidence = []
     for a in artifacts:
         digest = a.get('digest') or ''
-        evidence.append(dict(name=safe(a['name']), expired=a['expired'], expires=a.get('expires_at'),
+        evidence.append(dict(name=safe(a['name']), size=a.get('size_in_bytes', 0), expired=a['expired'], expires=a.get('expires_at'),
             digest=digest if re.fullmatch('sha256:[0-9a-f]{64}', digest) else None,
             url=f"{BASE}/actions/runs/{run}/artifacts/{number(a['id'])}"))
-    return dict(run=run, attempt=number(ci['run_attempt']), jobs=records, earlier_jobs=prior,
-                artifacts=evidence, cases=reports)
+    result = dict(run=run, attempt=number(ci['run_attempt']), jobs=records, earlier_jobs=prior,
+                  artifacts=evidence, cases=reports)
+    result['review'] = release_test_map.review(source, result)
+    return result
 
 
 def markdown(report):
@@ -138,6 +149,8 @@ def markdown(report):
              'See job logs for other checks. Manual and device acceptance are separate.',
              '跳过项未执行。用例统计仅含已导出的套件，其余检查见任务日志。真机安装和人工验收需另行核对。', '',
              f"Go gate · {report['go_gate']}"]
+    if ci.get('review'):
+        lines.extend(release_test_map.summary(ci['review']))
     if report.get('delivery'):
         lines.extend(['', '## Delivery / 交付验收', ''])
         lines.extend(f'- {en} / {zh} · {value}' for en, zh, value in report['delivery'])
@@ -254,6 +267,7 @@ def local(tag, digest=None):
     require(proof['source'] == source, 'Check out the exact product commit')
     run = number(int(proof['cli_run']))
     ci = collect(source)
+    release_test_map.enforce(ci["review"])
     if digest is None:
         return
     require(re.fullmatch('[0-9a-f]{64}', digest), 'Invalid Mac digest')
@@ -270,7 +284,10 @@ def local(tag, digest=None):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) in (3, 4) and sys.argv[1] == '--local':
+    if len(sys.argv) == 3 and sys.argv[1] == '--verify':
+        require(SHA.fullmatch(sys.argv[2]), 'Invalid release source')
+        release_test_map.enforce(collect(sys.argv[2])['review'])
+    elif len(sys.argv) in (3, 4) and sys.argv[1] == '--local':
         local(*sys.argv[2:])
     else:
         require(len(sys.argv) == 1, 'Unsupported arguments')

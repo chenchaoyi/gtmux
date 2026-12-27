@@ -11501,7 +11501,8 @@
       "ARP-001",
       "CIH-001",
       "WODH-001",
-      "CIRX-002"
+      "CIRX-002",
+      "TRC-004"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
@@ -11509,7 +11510,8 @@
       "document",
       "classify",
       "confirmed_release_metadata_only",
-      "WEB_SHARED_MOBILE_PATHS"
+      "WEB_SHARED_MOBILE_PATHS",
+      "suites = release_suites(args.head)"
     ]
   },
   "scripts/ci_test.py": {
@@ -11665,6 +11667,40 @@
       "test_RAE_003_outputs",
       "test_RAE_004_assets",
       "test_RAE_005_reused_run"
+    ]
+  },
+  "scripts/release_test_map_test.py": {
+    "cases": [
+      "RTM-001",
+      "RTM-002",
+      "RTM-003",
+      "TRC-001",
+      "TRC-002",
+      "TRC-003",
+      "TRC-004"
+    ],
+    "selectors": [
+      "test_RTM_001_inventory",
+      "test_RTM_002_statements",
+      "test_RTM_003_attempt",
+      "test_TRC_001_lineage",
+      "test_TRC_002_scope",
+      "test_TRC_003_gate",
+      "test_TRC_004_plan"
+    ]
+  },
+  "scripts/runner_evidence_test.py": {
+    "cases": [
+      "RRE-001",
+      "RRE-002",
+      "RRE-003",
+      "RRE-004"
+    ],
+    "selectors": [
+      "test_RRE_001_go_context",
+      "test_RRE_002_expansion",
+      "test_RRE_003_receipts",
+      "test_RRE_004_platform"
     ]
   },
   "scripts/test_design.py": {

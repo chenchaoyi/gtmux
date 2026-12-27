@@ -42,6 +42,14 @@ When the CLI is available but the Mac build fails or is cancelled, a separate
 job attempts to attach `incomplete-*` reports. A cancelled workflow or unavailable
 runners can prevent that job from starting. Check the release run in either case.
 
+### Reading scope and coverage
+
+The HTML inventory and JSON `ci.review` read the product revision. Designs are compared with the nearest stable first-parent release. Retired IDs leave the active set. A new design becomes a regression candidate when the next version retains it unchanged. A changed definition is listed separately. PBT spans layers, so do not add its count to the design total.
+
+Source entries include older tests. Only a unique suite and test identity on both sides links an entry to a runner result. Dynamic entries, unexported suites and duplicates may remain unmatched. Open a design to see its planned files and direct ID matches. A file match alone does not establish a pass. Check the exported results for subtests and skips, and the job logs for other runners.
+
+Go coverage sums statements in distinct blocks hit at least once over all statements in the verified profile of the selected test attempt. It includes closures outside named functions, so the function summary can differ. Use missed statement counts to prioritize review. This diagnostic has no pass threshold. Missing profiles, other languages and device journeys have no inferred code coverage.
+
 ## Prepare once, before the first release PR
 
 Check the effective author and committer before publishing any task commit:
@@ -342,3 +350,11 @@ is tracked separately.
 
 Without explicit gtmux notary settings, the local publisher also accepts the
 exported ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID together.
+
+### Required test evidence
+
+Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. A release version push selects Go and the jobs needed for those entries. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
+
+Use the source entry ID and the job link to investigate gaps. An entry may have multiple runner rows. A literal browser width loop needs every declared width. Jest groups instances at the reported source line and cannot prove parameters that the runner never enumerated. Source selectors can refer to helpers. Register the executable test title or method in the reviewed mapping for new automated checks. Benchmarks, harnesses and fixtures are listed separately. Manual and device-only checks without a supported exporter still require separate review. Replays show what the current checks would require, without changing historical results.
+
+**Device results.** Expand Android emulator runs to inspect each phone and tablet shard. Attribution requires the selected successful jobs, matching archive digests, product and attempt, the same APK and complete non-overlapping scenario sets. A phone result cannot satisfy a tablet or iOS check. Go parent records are context only when the dynamic subtest cannot be identified. A missing declaration flags a source index that needs review.

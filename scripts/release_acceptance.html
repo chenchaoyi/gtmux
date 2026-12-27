@@ -17,7 +17,7 @@ h2{font-size:18px;margin:24px 0 8px}
 section{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 16px}
 p,small{color:var(--muted);font-size:14px}
 a{color:var(--accent);text-underline-offset:4px}
-input,select,button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;font:inherit;min-width:0}
+input,select,button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;font:inherit;min-width:0}
 button,select,summary{cursor:pointer}
 :is(a,button,select,summary,input):hover{color:var(--accent);border-color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -35,7 +35,7 @@ b{display:block;font-size:28px;line-height:1.25}
 .failure,.cancelled,.fail,.timed_out{color:var(--bad)}
 summary::-webkit-details-marker{display:none}
 summary svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none}
-details[open] svg{transform:rotate(90deg)}
+details[open]>summary svg{transform:rotate(90deg)}
 code{font-size:13px}
 @media(max-width:540px){nav input{flex-basis:100%}nav select{flex:1}.row small{flex-basis:100%}section{padding:0 12px}}
 </style>
@@ -80,6 +80,163 @@ function jobs(title,items){
     }
   }
 }
+function testMap(parent,m,source,runs){
+  if(!m)return;
+  const base='https://github.com/chenchaoyi/gtmux/blob/'+source+'/';
+  function disclosure(node,title){
+    const block=el(node,'details'),head=el(block,'summary');
+    head.innerHTML='<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5 2l6 6-6 6"/></svg>';
+    el(head,'span',title,'grow');
+    return block;
+  }
+  function picker(node,items,description){
+    const field=el(node,'select');
+    field.setAttribute('aria-label',description);
+    for(const [key,label] of Object.entries(items))option(field,key,label);
+    return field;
+  }
+  function pages(panel,data,search,draw){
+    const bar=el(panel,'nav'),filter=el(bar,'input');
+    filter.type='search';filter.placeholder=t('ID, module or file','编号、模块或文件');
+    filter.setAttribute('aria-label',filter.placeholder);
+    const accept=search(bar),list=el(panel,'div'),foot=el(panel,'footer');
+    const prev=el(foot,'button',t('Previous','上一页')),count=el(foot,'small'),next=el(foot,'button',t('Next','下一页'));
+    count.setAttribute('aria-live','polite');
+    let start=0;
+    function show(){
+      const q=filter.value.trim().toLowerCase(),rows=data.filter(x=>accept(x,q));
+      list.replaceChildren();
+      for(const row of rows.slice(start,start+20))draw(list,row);
+      count.textContent=rows.length?(start+1)+'–'+Math.min(start+20,rows.length)+' / '+rows.length:t('No matches','没有匹配项');
+      prev.disabled=!start;next.disabled=start+20>=rows.length;
+    }
+    bar.oninput=()=>{start=0;show()};
+    prev.onclick=()=>{start-=20;show();bar.scrollIntoView()};
+    next.onclick=()=>{start+=20;show();bar.scrollIntoView()};
+    show();
+  }
+  el(parent,'h2',t('Test scope','测试范围')+(m.baseline?' · '+t('vs ','对比 ')+m.baseline:''));
+  if(!m.files)el(parent,'p',t('Inventory unavailable','该版本缺少测试目录'));
+  else{
+    const layer={L1:t('Logic','逻辑'),L2:t('Contracts','组件与契约'),L3:t('Integration','运行时集成'),L4:t('Journeys','应用流程'),M:t('Manual','人工验收'),G:t('Gates','交付门禁')};
+    const changes={new:t('New','新增'),changed:t('Changed','变更'),retained:t('Regression candidates','回归候选'),unknown:t('No baseline','无基线')};
+    const status={pass:t('Passed','通过'),skip:t('Skipped','跳过'),todo:t('Pending','待办'),support:t('Supporting entries','辅助项'),unknown:t('Unmatched','未关联')};
+    const gaps={stale:t('Declaration not found','源码中未找到声明'),unexported:t('Suite not exported','套件未逐项导出'),dynamic:t('Dynamic or unsupported','动态或无法定位'),ambiguous:t('Ambiguous ID','编号不唯一'),absent:t('No exact match','无精确匹配')};
+    const counts=el(parent,'section',null,'counts');
+    for(const [n,label] of [[m.designs.length,t('Active designs','有效设计')],[m.files.length,t('Files','测试文件')],[Object.values(m.matches).reduce((a,b)=>a+b,0),t('Entries','登记项')]]){
+      const cell=el(counts,'div');el(cell,'b',n);el(cell,'small',label);
+    }
+    el(parent,'p',Object.entries(m.baseline?changes:{unknown:changes.unknown}).filter(([k])=>k!=='unknown'||!m.baseline).map(([k,v])=>v+' '+(m.changes[k]||0)).join(' · '));
+    el(parent,'p',t('Source entries · ','登记项 · ')+Object.entries(m.matches).map(([k,v])=>status[k]+' '+v).join(' · '));
+    const required=m.files.flatMap(f=>f.entries.filter(e=>e.required).map(e=>({f,e})));
+    const incomplete=required.filter(x=>x.e.status!=='pass');
+    const missing=m.missingCore||[];
+    const checks=disclosure(parent,t('Required checks','必验项')+' · '+(required.length-incomplete.length)+' / '+(required.length+missing.length));
+    el(checks,'p',t('Core regressions and new entries in tracked suites. Replays apply today’s rules to the original results.','包括核心回归和已接入套件的新增登记项。回放按当前标准核对原始记录。'));
+    for(const name of missing)el(checks,'p',name,'unknown');
+    for(const {f,e} of [...incomplete,...required.filter(x=>x.e.status==='pass')]){
+      el(checks,'small',(e.required==='core'?t('Core','核心'):t('New','新增'))+' · '+f.path);
+      entry(checks,f,e);
+    }
+    el(parent,'p',t('Retained designs need fresh results. Property tests span layers. Counts overlap.','沿用的设计要重新验证。属性测试跨层统计，各项不能相加。'));
+    const section=el(parent,'section'),plans=disclosure(section,t('Designs and property tests','新增、回归与属性测试'));
+    if(m.removed.length)el(plans,'p',t('No longer active','已退出清单')+' · '+m.removed.join(', '));
+    if(m.devices){
+      const devices=disclosure(section,t('Android emulator runs','Android 模拟器实测'));
+      el(devices,'p',t('Phone and tablet results are separate. Physical devices and iOS are outside this check.','手机和平板分开核验。此处不含真机和 iOS 测试。'));
+      for(const [device,v] of Object.entries(m.devices)){
+        const label=device==='phone'?t('Phone','手机'):t('Tablet','平板');
+        if(v.status!=='verified'){
+          el(devices,'p',label+' · '+(v.status==='unavailable'?t('No completed job','没有成功任务'):t('Evidence not verified','回执未通过核验')));continue
+        }
+        const lane=disclosure(devices,label+' · '+v.names.length+t(' passed',' 项通过'));
+        for(const shard of v.shards){
+          link(lane,shard.job,t('Shard ','分组 ')+shard.part+t(' · Attempt ',' · 第 ')+shard.attempt+t('',' 次执行'));
+          for(const id of shard.cases)el(lane,'div',v.names[id-1],'row');
+        }
+      }
+    }
+    const indexed=new Map(m.files.map(f=>[f.path,f]));
+    function entry(node,f,e){
+      const row=el(node,'div',null,'row');
+      const hit=e.pos&&runs[f.suite][e.pos-1];
+      link(row,base+f.path+'#L'+e.line,hit&&hit.test!=='case'?hit.test:e.scenario||e.id).className='grow';
+      if(hit){
+        for(const pos of e.instances||[e.pos]){
+          const instance=runs[f.suite][pos-1];
+          el(row,'small',f.suite+' #'+pos+' · '+instance.id+' · '+status[instance.result]);
+        }
+        const job=ci.jobs.find(j=>j.steps.some(s=>s.name==='Export acceptance '+f.suite));
+        if(job)link(row,job.url,t('CI log','CI 日志'));
+      }
+      if(e.related){
+        const context=disclosure(row,e.parent+' · '+e.related.length+t(' related runs',' 条相关记录'));
+        el(context,'p',t('Parent context only. This declaration is unverified.','仅供核对父测试，无法确认这行声明是否执行。'));
+        for(const pos of e.related){
+          const instance=runs.go[pos-1];
+          el(context,'small','#'+pos+' · '+instance.id+' · '+status[instance.result],'row');
+        }
+      }
+      el(row,'span',gaps[e.reason]||status[e.status],e.status);
+    }
+    pages(plans,[...m.designs].sort((a,b)=>Object.keys(changes).indexOf(a.change)-Object.keys(changes).indexOf(b.change)),bar=>{
+      const mode=picker(bar,{'':t('All designs','全部设计'),...changes,pbt:'PBT · '+m.designs.filter(x=>x.property).length},t('Scope','范围'));
+      const group=picker(bar,{'':t('All layers','全部层级'),...Object.fromEntries(Object.entries(layer).map(([k,v])=>[k,k+' '+v+' · '+(m.layers[k]||0)]))},t('Layer','层级'));
+      return (x,q)=>(!mode.value||(mode.value==='pbt'?x.property:x.change===mode.value))&&(!group.value||group.value===x.layer)&&[x.id,x.title,...x.files].join(' ').toLowerCase().includes(q);
+    },(node,x)=>{
+      const block=disclosure(node,x.id+' · '+layer[x.layer]+' · '+changes[x.change]);
+      if(x.title!=='case')el(block,'p',x.title);
+      for(const path of x.files){
+        link(el(block,'div'),base+path,path);
+        const f=indexed.get(path),hits=f?.entries.filter(e=>e.refs.includes(x.id))||[];
+        for(const e of hits)entry(block,f,e);
+        if(!hits.length)el(block,'p',t('No unique design mapping','没有唯一的设计映射'));
+      }
+    });
+    const suites=disclosure(section,t('Results by suite','各套件的登记与执行'));
+    el(suites,'p',Object.entries(m.gaps).map(([k,v])=>gaps[k]+' '+v).join(' · '));
+    const stats=new Map();
+    for(const f of m.files){
+      if(!stats.has(f.suite))stats.set(f.suite,{files:0,total:0,pass:0,skip:0,todo:0,support:0,unknown:0});
+      const row=stats.get(f.suite);row.files++;
+      for(const e of f.entries){row.total++;row[e.status]++}
+    }
+    for(const [suite,v] of stats){
+      const line=el(suites,'div',null,'row');
+      el(line,'span',suite+' · '+v.files+t(' files',' 个文件'),'grow');
+      el(line,'small',v.total+t(' entries',' 条登记')+' · '+Object.entries(status).filter(([k])=>v[k]).map(([k,s])=>s+' '+v[k]).join(' · '));
+    }
+    const files=disclosure(section,t('Source inventory','全部文件与执行记录'));
+    el(files,'p',t('Only unique identities match. Dynamic names, duplicates and missing exports remain unverified.','仅关联唯一匹配的记录。动态名称、重名或未导出均可能导致未关联。'));
+    pages(files,m.files,bar=>{
+      const by=picker(bar,{'':t('All suites','全部套件'),...Object.fromEntries([...new Set(m.files.map(f=>f.suite))].map(k=>[k,k]))},t('Suite','套件'));
+      const state=picker(bar,{'':t('All results','全部结果'),...status,...gaps},t('Result','结果'));
+      return (f,q)=>(!by.value||by.value===f.suite)&&(!state.value||f.entries.some(e=>e.status===state.value||e.reason===state.value))&&(f.path.toLowerCase().includes(q)||f.entries.some(e=>[e.id,e.parent,e.scenario,...e.refs].join(' ').toLowerCase().includes(q)));
+    },(node,f)=>{
+      const block=disclosure(node,f.layer+' · '+f.path+' ('+f.entries.length+')');
+      link(block,base+f.path,t('Open source','查看源码'));
+      for(const e of f.entries)entry(block,f,e);
+    });
+  }
+  const g=m.go,percent=v=>v.total?(100*v.covered/v.total).toFixed(1)+'%':'—';
+  el(parent,'h2',t('Go statement coverage','Go 语句覆盖率')+(g.total?' · '+percent(g):''));
+  if(!g.total){el(parent,'p',t('No verified profile for this attempt','本次没有可验证的覆盖率文件'));return}
+  el(parent,'p',g.covered+' / '+g.total+' · '+t('All profile blocks, including closures. No pass threshold. Other languages not measured.','按原始覆盖块加权，含闭包。仅供参考，其他语言未测量。'));
+  const artifact=ci.artifacts.find(a=>a.name===g.artifact);
+  if(artifact)link(parent,artifact.url,t('Coverage profile','覆盖率原件')+' · #'+g.attempt);
+  const section=el(parent,'section');
+  function metric(node,k,v){
+    const row=el(node,'div',null,'row');el(row,'code',k,'grow');el(row,'strong',percent(v));
+    el(row,'small',v.covered+' / '+v.total+' · '+t('Missed ','未覆盖 ')+(v.total-v.covered));
+  }
+  for(const k of ['dispatch','state','radar','hq','hqnudge','knowledge','server','app','transcript']){
+    const path='internal/'+k;
+    if(g.packages[path])metric(section,path,g.packages[path]);
+  }
+  const all=disclosure(section,t('All packages by missed statements','全部包，按未覆盖语句数排序')+' · '+Object.keys(g.packages).length);
+  for(const [k,v] of Object.entries(g.packages).sort(([,a],[,b])=>b.total-b.covered-a.total+a.covered))metric(all,k,v);
+}
+
 function render(){
   root.replaceChildren();document.documentElement.lang=zh?'zh-CN':'en';lang.textContent=t('中文','English');
   el(root,'h1',d.tag+' · '+t('Release acceptance','发版验收'));
@@ -106,6 +263,7 @@ function render(){
     const cell=el(counts,'div');el(cell,'b',n,cls);el(cell,'small',label);
   }
   el(root,'p',t('Skipped checks did not run. Device installation and manual checks require separate evidence.','跳过项未执行。真机安装及人工验收需另外核对。'));
+  testMap(root,ci.review,d.source,ci.cases);
   const cases=Object.entries(ci.cases).flatMap(([kind,rows])=>rows.map(r=>({...r,kind})));
   el(root,'h2',t('Exported tests','已导出用例')+' · '+cases.length);
   const panel=el(root,'section');

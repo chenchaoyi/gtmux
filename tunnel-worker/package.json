@@ -7,8 +7,8 @@
     "deploy": "wrangler deploy",
     "dev": "wrangler dev",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test ../shared/worker-json.test.mts src/index.test.ts src/direct.test.ts && npm run test:runtime",
-    "test:runtime": "vitest run"
+    "test": "node --experimental-strip-types --test --test-reporter=tap ../shared/worker-json.test.mts src/index.test.ts src/direct.test.ts && npm run test:runtime",
+    "test:runtime": "vitest run --reporter=tap"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.4.0",
