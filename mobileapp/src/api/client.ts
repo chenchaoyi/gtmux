@@ -2255,6 +2255,9 @@ export class GtmuxClient {
         const pane = (await r.json()) as PaneResponse & {
           delivery?: {state?: unknown; send_id?: unknown; command?: unknown; output?: unknown};
         };
+        if (pane?.delivery?.send_id !== undefined && pane.delivery.send_id !== payload.send_id) {
+          return {ok: true, pane: null, delivery: undefined};
+        }
         const state = pane?.delivery?.state;
         const delivery =
           pane?.delivery?.send_id === payload.send_id &&
@@ -2327,6 +2330,9 @@ export class GtmuxClient {
         const pane = (await r.json()) as PaneResponse & {
           delivery?: {state?: unknown; send_id?: unknown; command?: unknown; output?: unknown};
         };
+        if (pane?.delivery?.send_id !== undefined && pane.delivery.send_id !== payload.send_id) {
+          return {ok: true, pane: null, delivery: undefined};
+        }
         const state = pane?.delivery?.state;
         const delivery =
           pane?.delivery?.send_id === payload.send_id &&
@@ -2358,9 +2364,12 @@ export class GtmuxClient {
       if (!r.ok) return {status: 'unknown'};
       const j = (await r.json().catch(() => null)) as {
         status?: unknown;
+        send_id?: unknown;
         delivery?: {state?: unknown; send_id?: unknown};
       } | null;
-      if (j?.status === 'confirmed') {
+      if (!j || j.send_id !== sendId ||
+          (j.delivery?.send_id !== undefined && j.delivery.send_id !== sendId)) return {status: 'unknown'};
+      if (j.status === 'confirmed') {
         const st = j.delivery?.state;
         const delivery: SendDelivery | undefined =
           st === 'queued' || st === 'accepted' || st === 'submitted' ? st : undefined;

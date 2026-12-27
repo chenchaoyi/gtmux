@@ -52,6 +52,10 @@ For agents with process detection, gtmux can read fallback state without a hook 
 the pane title, screen and CPU sampling, with less detail (a live Codex approval menu still shows as
 waiting). Visibility outside tmux depends on each agent’s hooks and history reader.
 
+If an agent is missing on Mac, open **Preferences → Diagnostics → Environment check**. Compare the command-line and menu-bar versions, then check the tmux and HQ rows. Drag a window edge to resize the report or scroll to see more rows.
+
+![Example check with matching command-line and menu-bar versions and passing tmux history and HQ board checks](img/environment-en.png)
+
 ## Open the radar
 
 ```sh

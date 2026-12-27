@@ -268,12 +268,19 @@ final class HQActivityTests: XCTestCase {
         return Calendar.current.date(from: c)!
     }
 
-    func testLevelsAgainstThePeak() {
-        XCTAssertEqual(hqActivityLevel(0, peak: 100), 0)
-        XCTAssertEqual(hqActivityLevel(25, peak: 100), 1)
-        XCTAssertEqual(hqActivityLevel(26, peak: 100), 2)
-        XCTAssertEqual(hqActivityLevel(75, peak: 100), 3)
-        XCTAssertEqual(hqActivityLevel(100, peak: 100), 4)
+    func testSUC002StableActivityColors() {
+        XCTAssertEqual(hqActivityLabels, ["0", "1", "250k", "500k", "1M", "2M", "4M", "8M+"])
+        XCTAssertEqual(Set(hqActivityRampLight).count, 8)
+        XCTAssertEqual(Set(hqActivityRampDark).count, 8)
+        for (i, n) in hqActivityBands.dropFirst().enumerated() {
+            XCTAssertEqual(hqActivityLevel(n - 1), i)
+            XCTAssertEqual(hqActivityLevel(n), i + 1)
+        }
+        var spike = history()
+        spike.activity?.peakOut = 26_800_000
+        let wide = hqActivity(spike, weeks: 44, today: today, zh: false)!
+        XCTAssertEqual(wide.rows[1][43].level, 2)
+        XCTAssertEqual(wide.rows[1][42].level, 5)
     }
 
     func testLaysTheWeeksOutMondayDownAndEndsOnToday() {
@@ -281,9 +288,9 @@ final class HQActivityTests: XCTestCase {
         XCTAssertEqual(g.rows.count, 7)
         XCTAssertEqual(g.rows[0].count, 20)
         let tue = g.rows[1][19]
-        XCTAssertEqual(tue.date, "2026-09-15"); XCTAssertTrue(tue.today); XCTAssertEqual(tue.level, 1)
+        XCTAssertEqual(tue.date, "2026-09-15"); XCTAssertTrue(tue.today); XCTAssertEqual(tue.level, 2)
         XCTAssertEqual(g.rows[2][19].level, -1)
-        XCTAssertEqual(g.rows[1][18].date, "2026-09-08"); XCTAssertEqual(g.rows[1][18].level, 4)
+        XCTAssertEqual(g.rows[1][18].date, "2026-09-08"); XCTAssertEqual(g.rows[1][18].level, 5)
         XCTAssertEqual(g.months.map { $0.1 }, ["May", "Jun", "Jul", "Aug", "Sep"])
         XCTAssertEqual(g.figs.map { $0.1 }, ["today", "last 7 days", "since Aug 1"])
         XCTAssertEqual(g.figs[0].0, "450k"); XCTAssertEqual(g.figs[2].0, "11.6M")
@@ -296,7 +303,7 @@ final class HQActivityTests: XCTestCase {
         XCTAssertEqual(g.rowLabels.joined(), "一三五日")
         XCTAssertTrue(g.weekBars[19].current)
         XCTAssertEqual(g.weekBars[19].out, 3_950_000)
-        XCTAssertEqual(g.weekBars[18].level, 4)
+        XCTAssertEqual(g.weekBars[18].level, 5)
         XCTAssertEqual(g.cumulative.last, 1)
         XCTAssertEqual(hqDayReadout(history(), date: "2026-09-08", zh: true), "9月8日 · 3.5M · claude 3.3M · codex 200k")
         XCTAssertNil(hqActivity(HQUsageHistory(days: [], todayOut: 0, weekOut: 0, byAgent: nil, activity: nil), weeks: 20, today: today, zh: true))

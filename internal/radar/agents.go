@@ -2334,20 +2334,27 @@ func NativeStatus(r native.Record) (status string, since int64) {
 	return nativeStatus(nil, r)
 }
 
+// Ignore timestamps beyond the same clock tolerance used for pane completion.
+// Preserve ambiguity so a conflicting boundary can veto stale completion proof.
+func nativeCodexEvent(scope *transcript.CodexPathScope, r native.Record) transcript.CodexTurnEvent {
+	if r.Agent != "codex" || !nativeReadableScope(r) {
+		return transcript.CodexTurnEvent{}
+	}
+	e := scope.CodexLastTurnEvent(r.SessionID)
+	if e.At.IsZero() || e.At.After(time.Now().Add(time.Second)) || e.At.Unix() < r.UpdatedAt {
+		return transcript.CodexTurnEvent{}
+	}
+	return e
+}
+
 func nativeStatus(scope *transcript.CodexPathScope, r native.Record) (status string, since int64) {
-	status, since = r.State, r.UpdatedAt
-	if status == "working" && r.Agent == "codex" && nativeReadableScope(r) {
-		boundaryReader := transcript.CodexLastTurnEvent
-		if scope != nil {
-			boundaryReader = scope.CodexLastTurnEvent
-		}
-		e := boundaryReader(r.SessionID)
-		if !e.Ambiguous && !e.At.IsZero() && !e.At.After(time.Now().Add(time.Second)) &&
-			(e.Kind == "task_complete" || e.Kind == "turn_aborted") && e.At.Unix() > r.UpdatedAt {
-			status, since = "idle", e.At.Unix()
+	if r.State == "working" {
+		e := nativeCodexEvent(scope, r)
+		if !e.Ambiguous && (e.Kind == "task_complete" || e.Kind == "turn_aborted") && e.At.Unix() > r.UpdatedAt {
+			return "idle", e.At.Unix()
 		}
 	}
-	return status, since
+	return r.State, r.UpdatedAt
 }
 
 func failedTurnOutcome(reason string, errored bool) string {
@@ -2358,16 +2365,12 @@ func failedTurnOutcome(reason string, errored bool) string {
 }
 
 func nativeTurnOutcomeScoped(scope *transcript.CodexPathScope, r native.Record) string {
-	if r.Agent == "codex" && nativeReadableScope(r) {
-		boundaryReader := transcript.CodexLastTurnBoundary
-		if scope != nil {
-			boundaryReader = scope.CodexLastTurnBoundary
-		}
-		kind, at := boundaryReader(r.SessionID)
-		if at.Unix() > r.UpdatedAt && kind == "turn_aborted" {
+	e := nativeCodexEvent(scope, r)
+	if !e.Ambiguous && e.At.Unix() > r.UpdatedAt {
+		switch e.Kind {
+		case "turn_aborted":
 			return "interrupted"
-		}
-		if at.Unix() > r.UpdatedAt && kind == "task_complete" {
+		case "task_complete":
 			return ""
 		}
 	}

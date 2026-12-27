@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.270',
+    en: [
+      '- Message confirmations now match the specific message you sent.',
+      '- Compare days in Usage with fixed color ranges and a numbered key.',
+      '- On iPad, saved sidebar settings load before changes are saved.',
+    ],
+    zh: [
+      '- 发送回执会核对具体消息，减少误报。',
+      '- 用量热图采用固定色阶和数字图例，方便比较不同日期。',
+      '- iPad 会先读取已保存的侧栏设置，避免启动时覆盖你的选择。',
+    ],
+  },
+  {
     version: '1.0.269',
     en: [
       '- Copy or share one chat bubble at a time, even when tool steps split a reply.',

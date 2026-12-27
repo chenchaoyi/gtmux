@@ -217,7 +217,7 @@ describe('the year at a glance', () => {
     },
   };
   const ids = (t: renderer.ReactTestRenderer) => t.root.findAll(n => typeof n.props?.testID === 'string').map(n => n.props.testID as string);
-  it('draws the heatmap by default, with the figures, the stats and the chips', () => {
+  it('UCK-001 draws the heatmap with a numeric output key, figures, stats and chips', () => {
     const t = render(withActivity);
     const all = ids(t);
     expect(all).toContain('usage-heatmap');
@@ -226,7 +226,7 @@ describe('the year at a glance', () => {
     const said = texts(t).join(' ');
     expect(said).toContain('峰值 4.1M · 8月12日');
     expect(said).toContain('按天');
-    expect(said).toContain('少');
+    expect(said).toContain('0 1 250k 500k 1M 2M 4M 8M+');
   });
   it('switches to the weekly bars and the cumulative line', () => {
     const t = render(withActivity);

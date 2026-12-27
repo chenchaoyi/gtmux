@@ -1025,3 +1025,22 @@ test('R3H-002 isSystemWakePrompt matches Go parity for coordination envelopes, h
   }
   expect(isSystemWakePrompt('[gtmux HQ reply to agent request req-2; source %5]\nProceed', {kind: 'hq', label: 'HQ'})).toBe(false);
 });
+
+test('HSE-001 binds status and command metadata to the requested attempt', async () => {
+  const api = client();
+  for (const body of [
+    {status: 'confirmed', send_id: 'other'},
+    {status: 'confirmed'},
+    {status: 'in_flight', send_id: 'other'},
+    {status: 'confirmed', send_id: 'one', delivery: {state: 'queued', send_id: 'other'}},
+  ]) {
+    fetchMock.mockResolvedValueOnce(okJson(body));
+    await expect(api.sendStatus('%7', 'one')).resolves.toEqual({status: 'unknown'});
+  }
+  fetchMock.mockResolvedValueOnce(okJson({status: 'confirmed', send_id: 'one', delivery: {state: 'queued'}}));
+  await expect(api.sendStatus('%7', 'one')).resolves.toEqual({status: 'confirmed', delivery: 'queued'});
+  fetchMock.mockResolvedValueOnce(okJson({delivery: {send_id: 'other', command: '/status', output: 'other'}}));
+  const result = await api.runCommandResult('%7', {kind: 'tui', slash: '/help', send_id: 'one'});
+  expect(result).not.toHaveProperty('command');
+  expect(result).not.toHaveProperty('output');
+});

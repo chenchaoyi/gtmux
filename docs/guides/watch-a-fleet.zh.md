@@ -46,6 +46,10 @@ gtmux install hooks --agent codex
 
 支持进程识别的 agent 不装 hook 时，gtmux 从 pane 标题、屏幕和 CPU 采样读取回退状态，细节少一些（Codex 正在弹的审批菜单仍会显示为等待）。tmux 外的可见范围取决于各 agent 的 hook 和历史读取支持。
 
+Mac 上看不到某个 agent 时，先打开「偏好设置 → 诊断 → 运行环境检查」。核对命令行工具和菜单栏版本，再查看 tmux 和 HQ 的检查结果。拖动窗口边缘调整大小，窗口较小时可滚动查看完整报告。
+
+![运行环境检查示例，命令行工具和菜单栏版本一致，tmux 历史记录与 HQ 态势板均通过检查](img/environment-zh.png)
+
 ## 打开雷达
 
 ```sh

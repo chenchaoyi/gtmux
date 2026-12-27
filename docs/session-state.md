@@ -3,6 +3,8 @@
 The Go core supplies the same session status to the CLI, Mac menu bar, mobile apps
 and browser. A terminal repaint alone does not prove that a new task started.
 
+For Codex outside tmux, a newer start or interruption prevents a previous stop from triggering a fresh completion badge. Conflicting session logs also suppress the badge.
+
 When an old Codex active marker survives a later finished observation and its
 frontend is unavailable, gtmux can still recognize a ready terminal with no work,
 queued input, approval or observed CPU work. It displays idle while keeping all

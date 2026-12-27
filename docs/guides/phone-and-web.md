@@ -30,6 +30,10 @@ To add another device or browser, run `gtmux pair` on the host for a fresh code.
 
 ## Use the app
 
+If you lose the connection after sending, reopen the same session and check the terminal for your message or a reply. If the text is still in the prompt, check it and press Enter once. Avoid resending commands while delivery is uncertain.
+
+On iPad, hide the sidebar for a wider terminal. In iPhone Duo tabletop mode, check the previous input if shortcut keys are dimmed.
+
 On **iPhone**, tap an agent to read its conversation or terminal. When it needs a reply,
 choose an offered answer or type your own. You can also send control keys or a screenshot.
 

@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4654 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3190 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4662 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3193 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -488,10 +488,18 @@
 | GTS-004 | Edited drafts stop Enter and unverified submissions cannot deliver tasks |
 | GTS-005 | Require stable owned command before Enter across supported agents |
 | GTS-006 | Capacity errors retain their code. Fresh sends remain submitted, prior uncertain IDs never replay, rotation samples the pasted command before Enter. |
+| HSE-001 | Only matching receipts resolve status or attach command output |
+| HSE-002 | Only a new exact prompt with actual output counts |
+| HSE-003 | Recovery remains for mismatches and resolves on exact evidence |
+| HSE-004 | Only valid completions confirm and future events cannot interrupt |
+| HSE-005 | Only enabled keys can dispatch and the first tap reaches the control |
+| HSE-006 | The explicit visible preference wins |
+| HSE-007 | Only the explicit refresh survives |
 | WFG-001 | Returns zero errors. |
 | WFG-002 | Each malformed fixture returns a non-empty error list naming the offending file and invariant. |
 | WFG-003 | Returns errors naming both missing/empty skill paths. |
 | WFG-004 | Recognized instruction/skill/config docs select no heavy platform jobs (quality only); an unrecognized executable/script under .agents/ broadens to full CI. |
+| EHR-001 | Window remains resizable with a bounded minimum and a host that follows each frame. |
 | HQ-AD-001 | hqLaunchBinary(dsh) returns 'dst'; detectHQAgents offers DeepSeek Harness when dst is on PATH; hqLaunchOptions('dsh') and ('dst') expand with DSH_HOME, DSH_TUI_NO_LAUNCHPAD=1, and --backend dsh; dispatchbridge recognizes the wrapped command as known agent 'dsh'. |
 | HQ-AD-002 | rotateInput maps agy->'/clear' and dsh->'/new'; agy submits handoff brief once after /clear settles and confirms once a new session ID appears; dsh observes new session ID, queues bound RotationBrief, and confirms; unsupported agent updates turns/age without queuing a self-rotate wake and doctor omits the gtmux hq --rotate advice. |
 | HQ-AD-003 | prepareNativeWakeFor accepts WrapIO (io.Accepted != nil) and delivers via dispatch.Deliver; NormalizeFrame strips dst chrome into standard empty/draft composer lines; RotationBrief.Valid accepts both codex and dsh; RotationWindow returns RotationHandoff for dsh and agy when ReserveBrief is set. |
@@ -1382,6 +1390,8 @@
 | SDF-001 | Returned skill and custom command descriptions preserve the entire text including trailing trigger keywords without premature ellipsis, while still bounding pathological >2000-rune inputs cleanly at a rune boundary. |
 | SDF-002 | Collapsed card clamps description to 3 lines and shows expand toggle; pressing toggle removes numberOfLines so full description renders without triggering onSelectSkill or closing the modal; toggling again restores clamping; pressing skill-item still selects the skill. |
 | SDF-003 | Long skill description starts clamped with an expand toggle; toggling expands and collapses in place without closing the palette or selecting the skill; clicking the item attaches the skill chip cleanly. |
+| SUC-001 | Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands. |
+| SUC-002 | Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands. |
 | SDH-001 | Collapsed and expanded headings are byte-for-byte identical; single-action keeps its action name, two specific actions join cleanly by frequency, and 3+/generic-mixed renders Steps / 步骤 (never flipping to Tool calls on expand). |
 | SDH-002 | Generated activity.js matches activity.ts parity; 2 specific actions join by frequency, 3+/generic falls back to Steps/步骤, and Web toggle title stays identical when expanded. |
 | SDH-003 | macOS produces the exact same 1-action, 2-action, and Steps/步骤 headings as Mobile and Web, and never swaps Activity to Tool calls when expanded. |
@@ -1479,6 +1489,7 @@
 | USG-CMP-002 | Unchecking or focusing agents updates the lead card, limit cards, 7d/366d activity figures, comparative share percentages, and session list to the active agent set, persists hidden agents via storage, and offers Reset/All recovery. |
 | USG-CMP-003 | Quota cards show plan badges, % used/% left headroom, and factual elapsed-vs-used pace; wallet balances keep exact currency strings unsummed; context-tracked agents surface peak session context and burn rate with an explicit no-local-quota label; and stale quota bars remain separated under History & sources. |
 | USG-CMP-004 | Both Mobile and macOS render accurate stacked share proportions, per-agent share/momentum/I-O/context metrics, and factual workload-shift, headroom, and context-pressure insights without inventing billing figures or clashing with status colors. |
+| UCK-001 | All eight labels appear in ascending order including neutral and the open upper band. |
 | USG-POL-001 | External limits command sentinel file is never created; unexpired cached windows and DSH balances (with AgentName and DSHAccountStatus) are returned; expired windows are omitted. |
 | USG-POL-002 | Timeout reports >15s timeout with cached-data hint when loaded (and omits cached-data hint before first load); output-limit, launch-failure, stderr exit, and decode errors each emit distinct actionable EN/ZH copy; cached usage remains intact and retry clears the failure. |
 | USG-POL-003 | AgentIcons resolves canonical aliases (agy/Antigravity, codex, claude/Claude Code, dsh/DeepSeek Harness, kimi/Kimi Code, gemini, cursor, opencode) and returns nil for unknown agents; hqWindowPace preserves elapsedPct while omitting elapsed-window filler text; streamlined macOS Usage and failure banner render cleanly in EN/ZH and Light/Dark. |

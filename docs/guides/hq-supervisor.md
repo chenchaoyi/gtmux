@@ -291,6 +291,8 @@ Where the base lives, the commands, and what you can change yourself:
 
 ![HQ's knowledge base on iPad: two promoted lessons waiting on you, recent entries, and one entry open with its history and actions](img/hq-supervisor-knowledge-en.jpg)
 
+The example shows two lessons awaiting review. After switching servers, wait for the selected server’s knowledge base to load before opening an entry. If refresh fails, check your connection and try again.
+
 ## Your own rules: LOCAL.md
 
 `~/.config/gtmux/hq/LOCAL.md` holds your standing instructions. The managed charter

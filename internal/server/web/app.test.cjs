@@ -115,7 +115,7 @@ function harness(reply, language = 'en-US', stored = {}, pathname = '/p8765/') {
     var realFetchShare = fetchShare, realFetchRemotes = fetchRemotes, realPollChat = pollChat, realPollPane = pollPane, realPollOptions = pollOptions, realSetupSettings = setupSettings;
     globalThis.__test = {enableChatPolling: () => {pollChat = realPollChat;}, enablePanePolling: () => {pollPane = realPollPane; pollOptions = realPollOptions;}, fetchShare, enableShare: () => {fetchShare = realFetchShare;}, share: () => SHARE, setupSettings: () => realSetupSettings(), syncSettings, renderCode, applyLanguagePref, pollWB, paneCanInput, copyText, clipboardAction, toolStepsEl, updateInputBar, setupFocus, setupVisibility, refreshVisibleView,
       setupKeyboard, openConversation, pollConversation, conversationControls, readableConversation, nativeSourceLabel, nativeEvidenceLabel, launchHost, setExternalSettings: s => {externalSettings=s;},
-      promptObservations, pendingPromptRecorded, reconcilePendingPrompts, reconcileUnconfirmedDraft, webPaneEchoConfirmed, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
+      promptObservations, pendingPromptRecorded, reconcilePendingPrompts, reconcileUnconfirmedDraft, checkSendStatus, webPaneEchoConfirmed, setCredential: value => {token = value; localStorage.setItem(TOKEN_KEY, value);}, flushComposer: () => saveCompose(composeCache, true), drawChat, renderTileChat, liveTail, mdRender, mdPreview, labelChrome, setupCodeBox, connStateFor, makeComposer, sendFailureMessage, uiIcon, avatarEl, isHQPane, paneSessionTitle, paneToAgent, renderPanes, renderRadar,
       setFit: fn => {fit = {fit: fn};},
       show, gate, runRead, cancelReads, pollPane, pollChat, pollRadar, renderChat, syncChatLive, renderDiff, renderTileInteraction, pollConversationStatus, paintSessionHeader, traceView, tilePollPane, tilePollChat, renderTree, treeRow, renderCmdk, cyclePane,
       expandAllSteps, collapseAllSteps, maximizeTile, removeTile, jumpToChatTurn, relTime, maxedTile: () => maxedTile, chatExpanded: () => chatExpanded, setLastTurns: t => {lastTurns = t;},
@@ -2747,7 +2747,7 @@ test('USU-003 web composer verifies /api/send/status, offers Dismiss, and auto-r
   h1.context.fetch = async (url, options) => {
     h1.requests.push({url, options});
     if (String(url).includes('/api/send/status')) {
-      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'confirmed', delivery: {state: 'submitted'}})};
+      return {ok: true, status: 200, headers: {get: () => null}, json: async () => ({status: 'confirmed', send_id: new URL(String(url), 'https://test.invalid').searchParams.get('send_id'), delivery: {state: 'submitted'}})};
     }
     if (String(url).endsWith('/api/send')) {
       return {ok: false, status: 400, headers: {get: () => null}, json: async () => ({code: 'outcome-unconfirmed', error: 'unconfirmed'})};
@@ -3454,7 +3454,7 @@ test('CHQ-006 Web command receipts expose Terminal on interactive TUI commands, 
         ok: true,
         status: 200,
         headers: {get: () => null},
-        json: async () => ({status: 'confirmed', delivery: {state: 'submitted'}}),
+        json: async () => ({status: 'confirmed', send_id: new URL(String(url), 'https://test.invalid').searchParams.get('send_id'), delivery: {state: 'submitted'}}),
       };
     }
     if (u.includes('/api/pane?')) {
@@ -4220,4 +4220,22 @@ test('CRL-003 Web Chat treats /rename <name> and /status as non-interactive, ret
   receipts = findAll(chatEl, n => n.getAttribute && n.getAttribute('data-testid') === 'chat-command-receipt');
   assert.equal(receipts.length, 0, 'newer conversational turn must retire prior done receipts');
   c.dispose();
+});
+
+test('HSE-003 stale receipts and similar prompts cannot retire browser recovery', async () => {
+  const h = harness({ok: true});
+  for (const body of [
+    {status: 'confirmed', send_id: 'other'},
+    {status: 'confirmed', send_id: 'one', delivery: {send_id: 'other'}},
+    {status: 'confirmed', send_id: 'one'},
+  ]) {
+    h.context.fetch = async () => ({ok: true, status: 200, headers: {get: () => null}, json: async () => body});
+    assert.equal((await h.api.checkSendStatus('%1', 'one')).confirmed, body.send_id === 'one' && !body.delivery);
+  }
+  const text = 'inspect the same project alpha';
+  const check = (before, line) => h.api.webPaneEchoConfirmed(text, before, line + '\n• running', true);
+  assert.equal(check('', '› ' + text), false);
+  assert.equal(check('ready', '› inspect the same project beta'), false);
+  assert.equal(check('ready', 'log: ' + text), false);
+  assert.equal(check('ready', '› ' + text), true);
 });

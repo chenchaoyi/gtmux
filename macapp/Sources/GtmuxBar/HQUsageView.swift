@@ -255,7 +255,7 @@ struct HQUsageView: View {
         _ h: HQUsageHistory, _ grid: HQActivityGrid, comparison: HQAgentComparisonView?, p: Theme.Palette
     ) -> some View {
         let ramp = (scheme == .dark ? hqActivityRampDark : hqActivityRampLight).map {
-            Color(hex: $0.0, opacity: $0.1)
+            Color(hex: $0)
         }
         let todayKey = grid.rows.flatMap { $0 }.first { $0.today }?.date ?? ""
         let readout = hqDayReadout(
@@ -307,8 +307,12 @@ struct HQUsageView: View {
                                             RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                                                 .fill(ramp[c.level])
                                                 .overlay(
+                                                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                                                        .strokeBorder(ringed ? (scheme == .dark ? Color.black : Color.white) : .clear, lineWidth: 1.75)
+                                                )
+                                                .overlay(
                                                     RoundedRectangle(cornerRadius: 2.5, style: .continuous).stroke(
-                                                        ringed ? (navigation.picked.isEmpty ? p.fg2 : p.fg) : .clear,
+                                                        ringed ? p.fg : .clear,
                                                         lineWidth: 1.5
                                                     )
                                                 )
@@ -322,16 +326,18 @@ struct HQUsageView: View {
                         }
                         .padding(.bottom, 2)
                     }
-                    HStack(spacing: 3) {
-                        Text(readout).font(HQTypography.code).foregroundStyle(p.fg2).lineLimit(1)
-                        Spacer()
-                        Text(l10n.tr("Less", "少")).font(HQTypography.caption).foregroundStyle(p.fg3)
-                        ForEach(Array(ramp.enumerated()), id: \.offset) { _, c in
-                            RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 9, height: 9)
+                    HStack(spacing: 4) {
+                        ForEach(ramp.indices, id: \.self) { i in
+                            VStack(spacing: 4) {
+                                RoundedRectangle(cornerRadius: 2).fill(ramp[i]).frame(height: 6)
+                                Text(hqActivityLabels[i]).font(HQTypography.caption).foregroundStyle(p.fg2)
+                            }
                         }
-                        Text(l10n.tr("More", "多")).font(HQTypography.caption).foregroundStyle(p.fg3)
                     }
+                    .frame(maxWidth: CGFloat(grid.rows[0].count * 14 - 3))
                     .padding(.top, 4).padding(.leading, 26)
+                    Text(readout).font(HQTypography.code).foregroundStyle(p.fg2)
+                        .fixedSize(horizontal: false, vertical: true).padding(.top, 4).padding(.leading, 26)
                 }
             } else if navigation.mode == 1 {
                 VStack(alignment: .leading, spacing: 3) {

@@ -1,0 +1,2 @@
+- [x] Update both models and check threshold boundaries.
+- [x] Render the scale and check compact and wide layouts.

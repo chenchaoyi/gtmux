@@ -1,3 +1,4 @@
+import SwiftUI
 import AppKit
 import XCTest
 @testable import GtmuxBar
@@ -5,6 +6,33 @@ import XCTest
 final class EnvironmentHealthReturnTests: XCTestCase {
     private let oldReport = #"{"schema":1,"version":"9.0.1","checked_at":100,"sections":[{"title":"Tools","rows":[{"status":"blocking","label":"hook","value":"missing","note":"repair"}]}],"counts":{"ok":0,"recommended":0,"blocking":1,"info":0}}"#
     private let newReport = #"{"schema":1,"version":"9.0.1","checked_at":200,"sections":[{"title":"Tools","rows":[{"status":"ok","label":"hook","value":"installed","note":""}]}],"counts":{"ok":1,"recommended":0,"blocking":0,"info":0}}"#
+
+    @MainActor func testEHR001WindowFollowsUserResize() async throws {
+        _ = NSApplication.shared
+        let report = newReport
+        let model = EnvironmentHealth(defaults: recentDefaults(), version: "9.0.1", run: { _ in (0, report, "") })
+        let controller = EnvironmentHealthController(model: model)
+        let window = controller.show(l10n: .shared)
+        defer { window.close() }
+        await settle(model)
+        XCTAssertTrue(window.styleMask.contains(.resizable))
+        let host = try XCTUnwrap(window.contentView?.subviews.compactMap { $0 as? NSHostingView<EnvironmentHealthView> }.first)
+        XCTAssertTrue(host.sizingOptions.isEmpty)
+        XCTAssertEqual(window.contentMinSize, NSSize(width: 560, height: 420))
+        for size in [NSSize(width: 560, height: 420), NSSize(width: 920, height: 660)] {
+            window.setContentSize(size)
+            window.layoutIfNeeded()
+            XCTAssertEqual(host.frame.size, size)
+            if let dir = ProcessInfo.processInfo.environment["GTMUX_UI_EVIDENCE_DIR"] {
+                host.displayIfNeeded()
+                let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+                host.cacheDisplay(in: host.bounds, to: bitmap)
+                let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                try data.write(to: URL(fileURLWithPath: dir).appendingPathComponent("health-\(Int(size.width)).png"))
+            }
+            XCTAssertTrue(window.contentMaxSize.width >= size.width && window.contentMaxSize.height >= size.height)
+        }
+    }
 
     private func recentDefaults() -> UserDefaults {
         let prefs = UserDefaults(suiteName: "gtmux-health-return-tests-" + UUID().uuidString)!

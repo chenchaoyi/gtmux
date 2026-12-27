@@ -1,0 +1,3 @@
+- Message confirmations now match the specific message you sent.
+- Compare days in Usage with fixed color ranges and a numbered key.
+- On iPad, saved sidebar settings load before changes are saved.

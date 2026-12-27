@@ -103,6 +103,9 @@ export function HQScreen({route, navigation}: any) {
 
 // How often the visible console re-reads its transcript (conditionally: a 304 when
 // nothing changed).
+const EMPTY_KNOWLEDGE: KnowledgeIndex = {
+  entries: [], topics: [], promotions: {pending: 0}, candidates: {pending: 0},
+};
 const EMPTY_TURNS: TranscriptTurn[] = [];
 const HQ_ACTIVE_POLL_MS = 4000;
 const HQ_IDLE_POLL_MS = 8000;
@@ -141,6 +144,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
   const [usageUnsupported, setUsageUnsupported] = useState(false);
   const [usageReadAt, setUsageReadAt] = useState(0);
   const retryUsage = useRef<() => void>(() => {});
+  const refreshKnowledgeRef = useRef<() => void>(() => {});
   const refreshBoardRef = useRef<() => void>(() => {});
   const [boardRefreshing, setBoardRefreshing] = useState(false);
   const [usageOpen, setUsageOpen] = useState(openResource?.page === 'usage');
@@ -264,9 +268,8 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
   // The knowledge base —HQ's long-term memory, beside the board's working memory
   // (hq-knowledge-on-phone). Polled with the rest: the promotion queue is a debt whose
   // count belongs on the header row, so it cannot wait until the sheet is opened.
-  const [knowledge, setKnowledge] = useState<KnowledgeIndex>({
-    entries: [], topics: [], promotions: {pending: 0}, candidates: {pending: 0},
-  });
+  const [knowledgeSnapshot, setKnowledgeSnapshot] = useState<{owner: typeof client; value: KnowledgeIndex}>();
+  const knowledge = knowledgeSnapshot?.owner === client ? knowledgeSnapshot.value : EMPTY_KNOWLEDGE;
   const [knowledgeOpen, setKnowledgeOpen] = useState(openResource?.page === 'knowledge');
   const [knowledgeTabOverride, setKnowledgeTabOverride] = useState<{tab?: 'knowledge' | 'calibration'; at?: number} | null>(() =>
     openResource?.page === 'knowledge' ? {tab: openResource.tab, at: openResource.at} : null,
@@ -447,14 +450,16 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
     const appStateSub = AppState.addEventListener('change', state => {
       if (state !== 'active') setBoardRefreshing(false);
     });
-    const resourceTasks = [
-      usageTask,
-      boardTask,
-      createReadTask(signal => client.hqKnowledge(signal), k => {
-        setKnowledge(k);
-        setDoorsFailed(p => ({...p, knowledge: false}));
-      }, {onError: () => setDoorsFailed(p => ({...p, knowledge: true})), onSettled: () => settle('knowledge')}),
-    ];
+    const knowledgeTask = createReadTask(signal => client.hqKnowledge(signal), k => {
+      setKnowledgeSnapshot({owner: client, value: k});
+      setDoorsFailed(p => ({...p, knowledge: false}));
+    }, {onError: () => setDoorsFailed(p => ({...p, knowledge: true})), onSettled: () => settle('knowledge')});
+    refreshKnowledgeRef.current = () => {
+      knowledgeTask.invalidate();
+      setDoorsFailed(p => ({...p, knowledge: false}));
+      knowledgeTask.run();
+    };
+    const resourceTasks = [usageTask, boardTask, knowledgeTask];
     if (typeof client.insights === 'function') {
       resourceTasks.push(
         createReadTask(
@@ -483,6 +488,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
     const stops = resourceTasks.map(task => startReadPolling(task, 30_000));
     return () => {
       retryUsage.current = () => {};
+      refreshKnowledgeRef.current = () => {};
       refreshBoardRef.current = () => {};
       setBoardRefreshing(false);
       appStateSub.remove();
@@ -615,7 +621,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
   }, [turns, pending]);
   const paneBeforeSend = useRef(new Map<string, string>());
   const latestPaneText = useRef('');
-  latestPaneText.current = paneText;
+  latestPaneText.current = captureIdentity === paneReadIdentity ? paneText : '';
   useEffect(() => { paneBeforeSend.current.clear(); }, [client, chatIdentity]);
   useEffect(() => {
     if (!failure || !failedSend || failure.retrying || !failedSend.text) return;
@@ -1414,10 +1420,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
           setKnowledgeTabOverride(null);
           if (openResource?.page === 'knowledge') onResourceExit?.('overview');
         }}
-        onRefreshIndex={demo ? undefined : () => {
-          setDoorsFailed(p => ({...p, knowledge: false}));
-          client.hqKnowledge().then(setKnowledge).catch(() => setDoorsFailed(p => ({...p, knowledge: true})));
-        }}
+        onRefreshIndex={demo ? undefined : () => refreshKnowledgeRef.current()}
         openAt={knowledgeOpenAt}
         readScope={client}
         loadEntry={(id, signal, opts) => client.hqKnowledgeEntry(id, signal, opts)}
@@ -1445,12 +1448,12 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
         }}
         onCapture={demo ? undefined : async (topic, lesson) => {
           const r = await client.hqKnowledgeCapture(topic, lesson);
-          if (r.ok) client.hqKnowledge().then(setKnowledge).catch(() => {});
+          if (r.ok) refreshKnowledgeRef.current();
           return r;
         }}
         onRevise={demo ? undefined : async req => {
           const r = await client.hqKnowledgeRevise(req);
-          if (r.ok) client.hqKnowledge().then(setKnowledge).catch(() => {});
+          if (r.ok) refreshKnowledgeRef.current();
           return r;
         }}
         loadHistory={demo ? undefined : loadKnowledgeHistory}
@@ -1458,7 +1461,7 @@ export function HQConsoleView({agent: hq, prefill: prefillProp, onBack, onShowSi
           const r = await client.hqKnowledgeAct(a);
           // A mutation changes the base, so the index a reader is looking at is stale the
           // moment it succeeds — refetch rather than patching a copy locally.
-          if (r.ok) client.hqKnowledge().then(setKnowledge).catch(() => {});
+          if (r.ok) refreshKnowledgeRef.current();
           return r;
         }}
       />

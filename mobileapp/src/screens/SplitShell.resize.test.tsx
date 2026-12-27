@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {KeyBus} from '../keys/bus';
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
 import {BackHandler, Button as MockButton, PanResponder, StyleSheet, Text as MockText} from 'react-native';
@@ -160,5 +162,23 @@ test('MSB-002 compact SplitShell supports left-edge swipe-back without hijacking
     act(() => tree.unmount());
   } finally {
     spy.mockRestore();
+  }
+});
+
+test('HSE-006 sidebar hydration respects a newer tablet choice', async () => {
+  mockWide = true;
+  let restore!: (value: string) => void;
+  const stored = jest.spyOn(AsyncStorage, 'getItem').mockImplementationOnce(() => new Promise(resolve => {restore = resolve;}));
+  let tree!: renderer.ReactTestRenderer;
+  try {
+    await act(async () => {tree = renderer.create(<Harness />);});
+    act(() => {KeyBus.emit('sidebar.toggle');});
+    expect(tree.root.findAllByProps({testID: 'workspace-list'})).toHaveLength(0);
+    act(() => {KeyBus.emit('sidebar.toggle');});
+    await act(async () => {restore('1');});
+    expect(tree.root.findAllByProps({testID: 'workspace-list'}).length).toBeGreaterThan(0);
+  } finally {
+    stored.mockRestore();
+    act(() => tree?.unmount());
   }
 });

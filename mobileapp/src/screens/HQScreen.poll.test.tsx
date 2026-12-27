@@ -575,3 +575,17 @@ test('HQ console decouples 30s resource reads from 6s digest reads and keeps fai
     'keep my failed prompt',
   );
 });
+
+test('HSE-007 manual knowledge refresh supersedes a slow poll', async () => {
+  mockClient.transcript.mockResolvedValue({turns: []});
+  const data = (pending: number) => ({entries: [], topics: [], promotions: {pending}, candidates: {pending: 0}});
+  let finish!: (value: ReturnType<typeof data>) => void;
+  mockClient.hqKnowledge.mockImplementationOnce(() => new Promise(resolve => {finish = resolve;}))
+    .mockResolvedValueOnce(data(2));
+  await mount('idle', 'regular');
+  const sheet = () => tree!.root.findByType(KnowledgeSheet).props;
+  await act(async () => {sheet().onRefreshIndex();});
+  expect(sheet().index.promotions.pending).toBe(2);
+  await act(async () => {finish(data(1));});
+  expect(sheet().index.promotions.pending).toBe(2);
+});

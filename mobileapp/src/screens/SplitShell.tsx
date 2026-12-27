@@ -62,6 +62,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const [showList, setShowList] = useState(!regular);
   const wasRegular = useRef(regular);
   const compactHadSelection = useRef(!regular && !!selection);
+  const sidebarChanged = useRef(false);
   const [hidden, setHidden] = useState(false);
   const [detailFullscreen, setDetailFullscreen] = useState(false);
   const [detailDuoWorkbench, setDetailDuoWorkbench] = useState(false);
@@ -104,7 +105,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
     let alive = true;
     AsyncStorage.getItem(SIDEBAR_KEY)
       .then(raw => {
-        if (alive && raw === '1') setHidden(true);
+        if (alive && !sidebarChanged.current && raw === '1') setHidden(true);
       })
       .catch(() => {});
     return () => {
@@ -112,6 +113,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
     };
   }, []);
   const setSidebar = (h: boolean) => {
+    sidebarChanged.current = true;
     setHidden(h);
     AsyncStorage.setItem(SIDEBAR_KEY, h ? '1' : '0').catch(() => {});
   };

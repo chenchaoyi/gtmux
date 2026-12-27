@@ -1150,3 +1150,12 @@ In owner mode, the Web mirror SHALL keep flagged sessions inside existing execut
 - **WHEN** an owner views the Web radar with flagged idle sessions
 - **THEN** flagged idle panes appear at the top of **Idle** (with no separate `needs_review` section) alongside a **Clear all** action on the **Idle** header, and opening an `"auto"` session sends `auto_clear`
 - **AND** when a guest views a shared Web link, no unread badges or review-flag mutation controls are rendered
+
+### Requirement: Scoped browser send recovery
+
+The system SHALL keep uncertain input recoverable until its own evidence arrives.
+
+#### Scenario: Scoped browser send recovery under contention
+
+- **WHEN** a status reply names a different send or terminal output merely quotes a prefix
+- **THEN** the pending draft remains recoverable

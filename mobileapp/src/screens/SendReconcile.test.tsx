@@ -146,3 +146,15 @@ test('USU-002 DetailView auto-dismisses unconfirmed bar when live terminal captu
   expect(tree.root.findAllByType(SendFailedBar)).toHaveLength(0);
   expect(tree.root.findByType(ComposerFn).props.restore).toBeNull();
 });
+
+test('HSE-002 requires an exact new prompt and a known baseline', () => {
+  const prompt = 'inspect the same project alpha';
+  const screen = (line: string) => line + '\n• running';
+  expect(paneEchoConfirmed(prompt, 'ready', screen('› ' + prompt), true)).toBe(true);
+  expect(paneEchoConfirmed(prompt, '', screen('› ' + prompt), true)).toBe(false);
+  for (const line of ['› inspect the same project beta', 'log: ' + prompt, '› ' + prompt + ' extra']) {
+    expect(paneEchoConfirmed(prompt, 'ready', screen(line), true)).toBe(false);
+  }
+  expect(paneEchoConfirmed(prompt, 'ready', '› ' + prompt + '\n› another prompt\n• working', true)).toBe(false);
+  expect(paneEchoConfirmed(prompt + '\nmore', 'ready', screen('› ' + prompt), true)).toBe(false);
+});

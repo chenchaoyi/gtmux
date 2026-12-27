@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.270",
+    "en": [
+      "Message confirmations now match the specific message you sent.",
+      "Compare days in Usage with fixed color ranges and a numbered key."
+    ],
+    "zh": [
+      "发送回执会核对具体消息，减少误报。",
+      "用量热图采用固定色阶和数字图例，方便比较不同日期。"
+    ]
+  },
+  {
     "version": "1.0.269",
     "en": [
       "Copy and share just the message you choose in chat.",

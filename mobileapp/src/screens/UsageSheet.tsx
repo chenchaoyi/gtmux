@@ -18,6 +18,7 @@ import {DisclosureChevron} from '../ui/DisclosureChevron';
 import {SizeClass} from '../ui/layout';
 import {
   ACTIVITY_RAMP,
+  ACTIVITY_LABELS,
   ActivityMode,
   activityView,
   agentNames,
@@ -195,7 +196,8 @@ export function UsageSheet({
   const dark = pal.bg !== '#F2F2F7';
   const ramp = dark ? ACTIVITY_RAMP.dark : ACTIVITY_RAMP.light;
   const todayKey = activity?.rows.flatMap(r => r.cells).find(c => c.today)?.date ?? '';
-  const readout = dayReadout(scopedUsage?.history, picked || todayKey, zh);
+  const selected = picked && activity?.rows.some(r => r.cells.some(c => c.date === picked)) ? picked : todayKey;
+  const readout = dayReadout(scopedUsage?.history, selected, zh);
   const mWarn = machineWarn(v.machine, zh);
   const {shown, rest, restTok} = splitSessions(v.sessions);
   const [procSort, setProcSort] = useState<MachineProcessSort>('rss');
@@ -550,30 +552,38 @@ export function UsageSheet({
                                     testID={`usage-day-${c.date}`}
                                     accessibilityRole="button"
                                     accessibilityLabel={dayReadout(scopedUsage?.history, c.date, zh) || c.date}
+                                    activeOpacity={1}
+                                    accessibilityState={{selected: selected === c.date}}
                                     onPress={() => setPicked(c.date)}
                                     style={[
                                       styles.heatCell,
                                       {backgroundColor: ramp[c.level]},
-                                      (picked ? picked === c.date : c.today) && {borderWidth: 1.5, borderColor: pal.fg},
-                                      c.today && !picked && {borderColor: pal.fg2},
-                                    ]}
-                                  />
+                                    ]}>
+                                    {selected === c.date && (
+                                      <View style={[styles.dayRing, {borderColor: pal.fg}]}>
+                                        <View style={[styles.dayInset, {borderColor: pal.bg}]} />
+                                      </View>
+                                    )}
+                                  </TouchableOpacity>
                                 ),
                               )}
                             </View>
                           ))}
                         </View>
                       </ScrollView>
-                      <View style={styles.heatFoot}>
-                        <Text style={[styles.readout, {color: pal.fg2}]} numberOfLines={1}>
-                          {readout}
-                        </Text>
-                        <Text style={[styles.legendText, {color: pal.fg3}]}>{t('Less', '少')}</Text>
-                        {ramp.map(bg => (
-                          <View key={bg} style={[styles.legendCell, {backgroundColor: bg}]} />
+                      <View style={[styles.heatFoot, {maxWidth: weeks * 16 - 3}]}>
+                        {ramp.map((bg, i) => (
+                          <View key={bg} style={styles.legendBand}>
+                            <View style={[styles.legendCell, {backgroundColor: bg}]} />
+                            <Text style={[styles.legendText, {color: pal.fg2}]} numberOfLines={1} adjustsFontSizeToFit>
+                              {ACTIVITY_LABELS[i]}
+                            </Text>
+                          </View>
                         ))}
-                        <Text style={[styles.legendText, {color: pal.fg3}]}>{t('More', '多')}</Text>
                       </View>
+                      <Text style={[styles.dayDetail, {color: pal.fg2}]}>
+                        {readout.split(' · ').map(part => part.replace(/ /g, '\u00a0')).join(' · ')}
+                      </Text>
                     </View>
                   )}
                   {mode === 'week' && (
@@ -618,7 +628,7 @@ export function UsageSheet({
                         {activity.cumulative.map((val, i) => (
                           <View
                             key={i}
-                            style={[styles.cumCol, {height: `${Math.max(2, Math.round(val * 100))}%`, backgroundColor: ramp[3]}]}
+                            style={[styles.cumCol, {height: `${Math.max(2, Math.round(val * 100))}%`, backgroundColor: ramp[5]}]}
                           />
                         ))}
                       </View>
@@ -1128,10 +1138,14 @@ const styles = StyleSheet.create({
   heatRow: {flexDirection: 'row', alignItems: 'center', gap: 3, marginBottom: 3},
   heatLabel: {width: 23, fontSize: 9.5, textAlign: 'right'},
   heatCell: {width: 13, height: 13, borderRadius: 2.5},
-  heatFoot: {flexDirection: 'row', alignItems: 'center', gap: 3, paddingTop: 6, paddingLeft: 26},
+  dayRing: {flex: 1, borderWidth: 1.5, borderRadius: 3},
+  dayInset: {flex: 1, borderWidth: 1, borderRadius: 1.5},
+  heatFoot: {flexDirection: 'row', gap: 3, marginTop: 8, marginLeft: 26},
+  legendBand: {flex: 1, gap: 4},
+  dayDetail: {marginTop: 8, marginLeft: 26, fontSize: 12, lineHeight: 18, fontVariant: ['tabular-nums']},
   readout: {flex: 1, fontSize: 11.5, fontVariant: ['tabular-nums'], marginRight: 6},
-  legendText: {fontSize: 9.5, marginHorizontal: 2},
-  legendCell: {width: 10, height: 10, borderRadius: 2},
+  legendText: {fontSize: 10, textAlign: 'center', fontVariant: ['tabular-nums']},
+  legendCell: {height: 6, borderRadius: 2},
   weekBars: {flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 64},
   weekCol: {flex: 1, alignItems: 'center', justifyContent: 'flex-end'},
   weekBar: {width: '100%', borderRadius: 2},
