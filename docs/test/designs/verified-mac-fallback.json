@@ -1,0 +1,68 @@
+{
+  "id": "verified-mac-fallback",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-27",
+    "decision": "Approve VMF-001 through VMF-005 before implementation.",
+    "notes": "Negative checks include stale sources, wrong signing team, concurrent uploads and jobs that actually ran."
+  },
+  "cases": [
+    {
+      "id": "VMF-001",
+      "layer": "L1",
+      "description": "Capacity decision",
+      "setup": "Use synthetic release and host facts with isolated file fixtures.",
+      "action": "Compare pending, unassigned, cancelled and failed jobs",
+      "expected": "Only verified provider non-allocation permits automatic fallback.",
+      "planned_files": [
+        "scripts/mac_fallback_test.py"
+      ]
+    },
+    {
+      "id": "VMF-002",
+      "layer": "L1",
+      "description": "Host prerequisites",
+      "setup": "Use synthetic release and host facts with isolated file fixtures.",
+      "action": "Probe incompatible, underprovisioned and ready machines",
+      "expected": "List missing capabilities without exposing settings.",
+      "planned_files": [
+        "scripts/mac_fallback_test.py"
+      ]
+    },
+    {
+      "id": "VMF-003",
+      "layer": "L1",
+      "description": "Bound evidence",
+      "setup": "Use synthetic release and host facts with isolated file fixtures.",
+      "action": "Substitute source, asset, team or acceptance values",
+      "expected": "Reject unrelated packages and reports.",
+      "planned_files": [
+        "scripts/mac_fallback_test.py"
+      ]
+    },
+    {
+      "id": "VMF-004",
+      "layer": "L1",
+      "description": "Publication race",
+      "setup": "Use synthetic release and host facts with isolated file fixtures.",
+      "action": "Simulate active runs and a competing upload",
+      "expected": "Never replace a published Mac or advance a stale tag.",
+      "planned_files": [
+        "scripts/mac_fallback_test.py"
+      ]
+    },
+    {
+      "id": "VMF-005",
+      "layer": "L1",
+      "description": "Delivery record",
+      "setup": "Use synthetic release and host facts with isolated file fixtures.",
+      "action": "Render observed and absent installation and mirror results",
+      "expected": "Keep missing checks explicit and retain only public evidence.",
+      "planned_files": [
+        "scripts/mac_fallback_test.py"
+      ]
+    }
+  ],
+  "seal": "ad7c70ed18a9e98bfbe17f5d9530d633291cdd78182f453166cd74c1adad83e9"
+}
