@@ -1,3 +1,2 @@
-- Message confirmations now match the specific message you sent.
-- Compare days in Usage with fixed color ranges and a numbered key.
-- On iPad, saved sidebar settings load before changes are saved.
+- See the model and period for each usage limit. The widget flags full limits outside the current view.
+- Compare two agents or use the large widget to see up to six.

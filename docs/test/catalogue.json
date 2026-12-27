@@ -41217,7 +41217,7 @@
       ]
     },
     "macapp/Tests/MacUsageWidgetSupportTests/MacUsageWidgetSupportTests.swift": {
-      "sha256": "a3c0bc26fc5053a57a221d2ea71caa1ff776f482c5947a1deaa360a6f8d50a4f",
+      "sha256": "a08c2fc8c2e1799d90c5bc8a025bb853efd5d55a529797aba716f61026be8f6c",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -41260,6 +41260,15 @@
           "name": "testNoPollingWithoutWidgetNoOverlapAndBoundedReloads",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-28c4cab8eed2",
+          "line": 100,
+          "kind": "reviewed-selector",
+          "name": "testWLO003_NativeOverviewAndComparison",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "WLO-003"
         }
       ]
     },
@@ -65729,7 +65738,7 @@
       ]
     },
     "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift": {
-      "sha256": "07c1817209f4b79cbb4cf029657faa55ad15a58cbceb3e7c781d3ecec0d8b56c",
+      "sha256": "2b05f811713ba6f6a2a6d98eed01cf33473525e1d158b58a4a6084d23b1080ee",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -65851,6 +65860,24 @@
           "line": 173,
           "kind": "reviewed-selector",
           "name": "testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "UCP-003,AGY-LMT-002,WLO-001,WLO-002"
+        },
+        {
+          "id": "MAP-e0ca86ef2293",
+          "line": 190,
+          "kind": "reviewed-selector",
+          "name": "testWLO001_DistinctAgentsAndHiddenWindows",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "UCP-003,AGY-LMT-002,WLO-001,WLO-002"
+        },
+        {
+          "id": "MAP-a773efe1ab38",
+          "line": 210,
+          "kind": "reviewed-selector",
+          "name": "testWLO002_ComparisonPreservesScopeAndFreshness",
           "dynamic": false,
           "layer": "L1",
           "design": "UCP-003,AGY-LMT-002,WLO-001,WLO-002"

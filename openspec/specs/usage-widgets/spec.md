@@ -30,6 +30,14 @@ a separately compiled native macOS 14+ sandboxed WidgetKit extension. The Mac ap
 SHALL embed the extension and its resource bundle and sign it before the parent.
 Both bundles SHALL contain resolvable configuration metadata and matching release
 and build versions. The initial configuration SHALL permit Automatic selection.
+
+#### Scenario: Install both Mac bundles
+
+- **WHEN** the Mac app ships
+- **THEN** the signed extension and resources are embedded with matching versions and Automatic selection
+
+### Requirement: Native widget isolation
+
 Native Mac delivery SHALL use a separate signer-derived team-prefixed App Group,
 not the iOS container or shared credentials. The CLI SHALL have no group grant;
 the extension SHALL have no network or automation grant. iPhone widget Continuity
@@ -116,3 +124,15 @@ The shared Apple medium usage view SHALL avoid duplicate stacked identity header
 
 - **WHEN** the medium widget shows one provider with a long server name
 - **THEN** zero remains an actual zero and the updated reading footer remains visible without a second identity header
+
+### Requirement: Scoped usage and omissions
+The Apple Home Screen and Mac widgets SHALL associate quota readings with their provider and applicable model and period. The overview SHALL disclose omitted providers and quota windows and separately count hidden current exhausted limits. Stale or expired values SHALL NOT rank as current exhausted limits.
+
+#### Scenario: Multiple providers
+- **WHEN** at least three providers have readings
+- **THEN** the automatic medium view prioritizes three distinct providers, and the large view groups up to six
+
+#### Scenario: Explicit comparison
+- **WHEN** two distinct agents are pinned
+- **THEN** the medium widget compares their windows without silently substituting another agent
+- **AND** tapping continues to open the full Usage page

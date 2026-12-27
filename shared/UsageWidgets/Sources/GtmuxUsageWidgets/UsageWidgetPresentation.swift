@@ -48,3 +48,75 @@ public enum UsageWidgetWords {
         }
     }
 }
+
+/// A display projection for one timeline entry, re-evaluated at reset and stale dates.
+/// Accounts and wallets stay distinct. Only the agent ID is used for the row budget.
+struct UsageWidgetOverview {
+    struct Group: Identifiable {
+        let id: String
+        let account: UsageWidgetAccount?
+        let shown: [UsageWidgetWindow]
+        let remaining: Int
+    }
+
+    let groups: [Group]
+    let agentCount: Int
+    let hiddenAgents: Int
+    let hiddenLimits: Int
+    let hiddenFull: Int
+    let observedAt: TimeInterval
+    let stale: Bool
+    let rows: Bool
+
+    init(snapshot: UsageWidgetSnapshot, primary: String, secondary: String, date: Date, large: Bool) {
+        let staleSnapshot = snapshot.isStale(at: date)
+        func current(_ window: UsageWidgetWindow) -> Bool {
+            !staleSnapshot && !window.expired(at: date) && !window.stale(at: date)
+        }
+        func rank(_ account: UsageWidgetAccount) -> Double {
+            if let first = account.windows.first { return current(first) ? first.percent : -2 }
+            if staleSnapshot || account.observedAt.map({ date.timeIntervalSince1970 - $0 >= UsageWidgetSnapshot.staleInterval }) == true { return -2 }
+            return -1
+        }
+        let sorted = snapshot.accounts.map { input -> UsageWidgetAccount in
+            var account = input
+            account.windows.sort {
+                if current($0) != current($1) { return current($0) }
+                if $0.percent != $1.percent { return $0.percent > $1.percent }
+                return ($0.kind, $0.model, $0.label) < ($1.kind, $1.model, $1.label)
+            }
+            return account
+        }.sorted {
+            let a = rank($0), b = rank($1)
+            return a == b ? $0.id < $1.id : a > b
+        }
+        var seen = Set<String>()
+        let providers = sorted.filter { seen.insert($0.agent).inserted }
+        agentCount = providers.count
+        var pins = primary.isEmpty ? [] : [primary]
+        if !secondary.isEmpty && primary != secondary { pins.append(secondary) }
+        let useRows = !large && pins.isEmpty && providers.count > 2
+        rows = useRows
+        let ids = pins.isEmpty ? providers.prefix(large ? 6 : 3).map(\.agent) : pins
+        let budget = useRows ? 1 : (ids.count == 1 && large ? 8 : 3)
+        let visible = ids.map { id -> Group in
+            let account = providers.first { $0.agent == id }
+            let limits = account?.windows ?? []
+            let prefix = Array(limits.prefix(budget))
+            return Group(id: id, account: account, shown: prefix, remaining: limits.count - prefix.count)
+        }
+        groups = visible
+        hiddenAgents = providers.count - visible.compactMap(\.account).count
+        let omitted = sorted.flatMap { account in
+            let shown = visible.first { $0.account?.id == account.id }?.shown.count ?? 0
+            return Array(account.windows.dropFirst(shown))
+        }
+        hiddenLimits = omitted.count
+        hiddenFull = omitted.filter { current($0) && $0.percent >= 100 }.count
+        let timestamps = visible.compactMap { $0.account?.observedAt } + visible.flatMap { $0.shown.compactMap(\.observedAt) }
+        let observed = timestamps.min() ?? snapshot.capturedAt
+        observedAt = observed
+        stale = staleSnapshot || date.timeIntervalSince1970 - observed >= UsageWidgetSnapshot.staleInterval ||
+            visible.contains { $0.shown.contains { !current($0) } }
+    }
+}

@@ -9,13 +9,14 @@ struct UsageEntry: TimelineEntry {
   let date: Date
   let snapshot: UsageWidgetSnapshot
   let provider: String
+  let comparison: String
 }
 
-private func usageTimeline(provider: String) -> Timeline<UsageEntry> {
+private func usageTimeline(provider: String, comparison: String) -> Timeline<UsageEntry> {
   let now = Date()
   let snapshot = UsageSnapshotStore.shared.read() ?? .empty
   let entries = ([now] + snapshot.transitionDates(after: now)).map {
-    UsageEntry(date: $0, snapshot: snapshot, provider: provider)
+    UsageEntry(date: $0, snapshot: snapshot, provider: provider, comparison: comparison)
   }
   return Timeline(entries: entries, policy: .after(now.addingTimeInterval(15 * 60)))
 }
@@ -29,7 +30,7 @@ struct UsageEntryView: View {
     } else { content.padding() }
   }
   private var content: some View {
-    UsageWidgetContent(snapshot: entry.snapshot, provider: entry.provider, date: entry.date,
+    UsageWidgetContent(snapshot: entry.snapshot, provider: entry.provider, comparison: entry.comparison, date: entry.date,
                        family: family, chinese: usageChinese)
   }
 }
@@ -52,18 +53,27 @@ struct UsageConfiguration: WidgetConfigurationIntent {
   static var description = IntentDescription("Choose an agent from the current server.")
   @Parameter(title: "Agent", optionsProvider: UsageAgentOptions())
   var agent: String?
-  static var parameterSummary: some ParameterSummary { Summary { \.$agent } }
+  @Parameter(title: "Compare with", optionsProvider: UsageAgentOptions())
+  var comparison: String?
+  static var parameterSummary: some ParameterSummary {
+    Summary {
+      \.$agent
+      \.$comparison
+    }
+  }
 }
 
 @available(iOS 17.0, *)
 struct ConfigurableUsageProvider: AppIntentTimelineProvider {
-  func placeholder(in context: Context) -> UsageEntry { UsageEntry(date: Date(), snapshot: .empty, provider: "") }
+  func placeholder(in context: Context) -> UsageEntry { UsageEntry(date: Date(), snapshot: .empty, provider: "", comparison: "") }
   func snapshot(for configuration: UsageConfiguration, in context: Context) async -> UsageEntry {
     UsageEntry(date: Date(), snapshot: UsageSnapshotStore.shared.read() ?? .empty,
-               provider: UsageWidgetSelection.provider(for: configuration.agent))
+               provider: UsageWidgetSelection.provider(for: configuration.agent),
+               comparison: UsageWidgetSelection.provider(for: configuration.comparison))
   }
   func timeline(for configuration: UsageConfiguration, in context: Context) async -> Timeline<UsageEntry> {
-    usageTimeline(provider: UsageWidgetSelection.provider(for: configuration.agent))
+    usageTimeline(provider: UsageWidgetSelection.provider(for: configuration.agent),
+               comparison: UsageWidgetSelection.provider(for: configuration.comparison))
   }
 }
 
@@ -73,6 +83,6 @@ struct GtmuxUsageWidget: Widget {
     AppIntentConfiguration(kind: usageKind, intent: UsageConfiguration.self, provider: ConfigurableUsageProvider()) { UsageEntryView(entry: $0) }
       .configurationDisplayName(usageChinese ? "Agent 用量" : "Agent usage")
       .description(usageChinese ? "额度或已记录的输出用量。" : "Quota or recorded output usage.")
-      .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+      .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
   }
 }

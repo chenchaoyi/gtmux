@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.271",
+    "en": [
+      "Maintenance release. The Android app keeps the same features as 1.0.270."
+    ],
+    "zh": [
+      "维护版本，Android 功能与 1.0.270 保持一致。"
+    ]
+  },
+  {
     "version": "1.0.270",
     "en": [
       "Message confirmations now match the specific message you sent.",

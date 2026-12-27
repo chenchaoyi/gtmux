@@ -4661,6 +4661,8 @@ LEG-ce55ab855d55,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWi
 LEG-61e104254a83,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,157,XCTest,testOutputIdentityCannotCollideWithACustomProvider,False,legacy-not-retrospectively-reviewed
 MAP-316bbf4d6901,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,165,reviewed-selector,testSessionWindowUsesFiveHourLimitCopy,False,"UCP-003,AGY-LMT-002,WLO-001,WLO-002"
 MAP-bad097db268d,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,173,reviewed-selector,testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection,False,"UCP-003,AGY-LMT-002,WLO-001,WLO-002"
+MAP-e0ca86ef2293,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,190,reviewed-selector,testWLO001_DistinctAgentsAndHiddenWindows,False,"UCP-003,AGY-LMT-002,WLO-001,WLO-002"
+MAP-a773efe1ab38,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift,210,reviewed-selector,testWLO002_ComparisonPreservesScopeAndFreshness,False,"UCP-003,AGY-LMT-002,WLO-001,WLO-002"
 LEG-77d966ea9e47,L1,Worker,shared/worker-json.test.mts,7,test,ordinary objects and a full byte-budget body retain their exact data,False,legacy-not-retrospectively-reviewed
 LEG-6180595d1128,L1,Worker,shared/worker-json.test.mts,13,test,declared overflow is rejected before touching the body,False,legacy-not-retrospectively-reviewed
 LEG-78a4cff70df2,L1,Worker,shared/worker-json.test.mts,17,test,unknown length and a lying small length cannot bypass the stream budget,False,legacy-not-retrospectively-reviewed

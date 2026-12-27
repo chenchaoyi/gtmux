@@ -10,19 +10,22 @@ struct MacUsageEntry: TimelineEntry {
     let date: Date
     let snapshot: UsageWidgetSnapshot
     let provider: String
+    let comparison: String
 }
 
 struct MacUsageProvider: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> MacUsageEntry { MacUsageEntry(date: Date(), snapshot: .empty, provider: "") }
+    func placeholder(in context: Context) -> MacUsageEntry { MacUsageEntry(date: Date(), snapshot: .empty, provider: "", comparison: "") }
     func snapshot(for configuration: MacUsageConfiguration, in context: Context) async -> MacUsageEntry {
         MacUsageEntry(date: Date(), snapshot: MacUsageWidgetContainer.store.read() ?? .empty,
-                      provider: UsageWidgetSelection.provider(for: configuration.agent))
+                      provider: UsageWidgetSelection.provider(for: configuration.agent),
+               comparison: UsageWidgetSelection.provider(for: configuration.comparison))
     }
     func timeline(for configuration: MacUsageConfiguration, in context: Context) async -> Timeline<MacUsageEntry> {
         let now = Date(), snapshot = MacUsageWidgetContainer.store.read() ?? .empty
         let provider = UsageWidgetSelection.provider(for: configuration.agent)
+        let comparison = UsageWidgetSelection.provider(for: configuration.comparison)
         return Timeline(entries: ([now] + snapshot.transitionDates(after: now)).map {
-            MacUsageEntry(date: $0, snapshot: snapshot, provider: provider)
+            MacUsageEntry(date: $0, snapshot: snapshot, provider: provider, comparison: comparison)
         }, policy: .after(now.addingTimeInterval(15 * 60)))
     }
 }
@@ -32,7 +35,8 @@ struct MacUsageEntryView: View {
     @Environment(\.widgetFamily) private var family
     var body: some View {
         Group {
-            if entry.snapshot.selected(entry.provider).isEmpty {
+            if entry.snapshot.selected(entry.provider).isEmpty &&
+                (family == .systemSmall || entry.comparison.isEmpty || entry.snapshot.selected(entry.comparison).isEmpty) {
                 VStack(alignment: .leading, spacing: 6) {
                     UsageWidgetBrand().font(.headline)
                     Text(chinese ? "暂无用量数据" : "Usage unavailable").font(.subheadline.weight(.semibold))
@@ -44,7 +48,7 @@ struct MacUsageEntryView: View {
                     .accessibilityElement(children: .combine)
                     .dynamicTypeSize(.small ... .large)
             } else {
-                UsageWidgetContent(snapshot: entry.snapshot, provider: entry.provider, date: entry.date,
+                UsageWidgetContent(snapshot: entry.snapshot, provider: entry.provider, comparison: entry.comparison, date: entry.date,
                                    family: family, chinese: chinese)
             }
         }
@@ -60,7 +64,7 @@ struct GtmuxMacUsageWidget: Widget {
                                provider: MacUsageProvider()) { MacUsageEntryView(entry: $0) }
             .configurationDisplayName("Agent usage")
             .description("Quota or recorded output on this Mac.")
-            .supportedFamilies([.systemSmall, .systemMedium])
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 

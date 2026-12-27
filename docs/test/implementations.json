@@ -8309,7 +8309,8 @@
     ],
     "selectors": [
       "testNativeWidgetFamiliesRenderWithRealSharedContent",
-      "testMediumSingleProviderAndStaleStatesRenderWithoutDuplicateHeaders"
+      "testMediumSingleProviderAndStaleStatesRenderWithoutDuplicateHeaders",
+      "testWLO003_NativeOverviewAndComparison"
     ]
   },
   "mobileapp/__tests__/App.sceneLifecycle.test.tsx": {
@@ -11792,7 +11793,9 @@
     ],
     "selectors": [
       "testSessionWindowUsesFiveHourLimitCopy",
-      "testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection"
+      "testAGYLMT002_AntigravitySessionModelAndUnstartedWindowProjection",
+      "testWLO001_DistinctAgentsAndHiddenWindows",
+      "testWLO002_ComparisonPreservesScopeAndFreshness"
     ]
   },
   "tests/contracts/http-contract.cjs": {

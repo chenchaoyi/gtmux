@@ -12,28 +12,34 @@ import UIKit
 public struct UsageWidgetContent: View {
     public let snapshot: UsageWidgetSnapshot
     public let provider: String
+    public let comparison: String
     public let date: Date
     public let family: WidgetFamily
     public let chinese: Bool
     @Environment(\.dynamicTypeSize) private var textSize
 
-    public init(snapshot: UsageWidgetSnapshot, provider: String = "", date: Date, family: WidgetFamily, chinese: Bool) {
+    public init(snapshot: UsageWidgetSnapshot, provider: String = "", comparison: String = "", date: Date, family: WidgetFamily, chinese: Bool) {
+        self.comparison = comparison
         self.snapshot = snapshot; self.provider = provider; self.date = date; self.family = family; self.chinese = chinese
     }
 
-    private var accounts: [UsageWidgetAccount] { snapshot.selected(provider) }
+    private var leadingAccount: UsageWidgetAccount? {
+        UsageWidgetOverview(snapshot: snapshot, primary: provider, secondary: "", date: date, large: false)
+            .groups.first?.account
+    }
     private func tr(_ en: String, _ zh: String) -> String { UsageWidgetWords.text(en, zh, chinese: chinese) }
 
     public var body: some View {
         Group {
-            if let account = accounts.first {
+            if family == .systemMedium || family == .systemLarge {
+                overview
+            } else if let account = leadingAccount {
                 switch family {
                 #if os(iOS)
                 case .accessoryCircular: circle(account)
                 case .accessoryInline: inline(account)
                 case .accessoryRectangular: accessory(account)
                 #endif
-                case .systemMedium: medium(account)
                 default:
                     if textSize >= .xxLarge { accessibleSmall(account) }
                     else { small(account) }
@@ -86,6 +92,7 @@ public struct UsageWidgetContent: View {
 
     private func tint(_ window: UsageWidgetWindow, account: UsageWidgetAccount) -> Color {
         if old(account) || window.expired(at: date) || window.stale(at: date) { return .secondary }
+        if window.percent >= 100 { return .red }
         switch window.tier {
         case "full": return .red
         case "warn": return .orange
@@ -102,7 +109,7 @@ public struct UsageWidgetContent: View {
 
     private func small(_ account: UsageWidgetAccount) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            heading(account)
+            groupHeading(account, remaining: max(0, account.windows.count - 1))
             Text(snapshot.server).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 0)
             if let window = account.windows.first {
@@ -115,7 +122,7 @@ public struct UsageWidgetContent: View {
 
     private func accessibleSmall(_ account: UsageWidgetAccount) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            heading(account).font(.system(size: 14, weight: .semibold))
+            groupHeading(account, remaining: max(0, account.windows.count - 1)).font(.system(size: 14, weight: .semibold))
             Text(snapshot.server).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 0)
             if let window = account.windows.first {
@@ -130,84 +137,151 @@ public struct UsageWidgetContent: View {
         }
     }
 
-    private func medium(_ account: UsageWidgetAccount) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                if provider.isEmpty && accounts.count > 1 {
+    private typealias Overview = UsageWidgetOverview
+
+    @ViewBuilder private var overview: some View {
+        let data = Overview(snapshot: snapshot, primary: provider, secondary: comparison,
+                            date: date, large: family == .systemLarge)
+        if data.groups.allSatisfy({ $0.account == nil }) {
+            emptyHome
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
                     UsageWidgetBrand().font(.caption.weight(.semibold))
-                } else { heading(account) }
-                Spacer(minLength: 4)
-                if provider.isEmpty && accounts.count > 1 {
-                    Text(snapshot.server).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                } else { UsageWidgetBrand().font(.caption2) }
-            }
-            Spacer(minLength: 0)
-            HStack(alignment: .top, spacing: 16) {
-                if provider.isEmpty && accounts.count > 1 {
-                    ForEach(Array(accounts.prefix(2))) { item in
-                        VStack(alignment: .leading, spacing: 3) {
-                            heading(item)
-                            if let window = item.windows.first { compactQuota(window, account: item, large: true) }
-                            else { nonQuota(item, large: true) }
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                } else {
-                    Group {
-                        if let window = account.windows.first { compactQuota(window, account: account, large: true) }
-                        else { nonQuota(account, large: true) }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    if account.windows.count > 1 {
-                        VStack(alignment: .leading, spacing: 6) {
-                            ForEach(Array(account.windows.dropFirst().prefix(2).enumerated()), id: \.offset) { _, window in
-                                compactQuota(window, account: account, large: false)
-                            }
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    } else if account.wallets.count > 1 {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(Array(account.wallets.dropFirst().prefix(2).enumerated()), id: \.offset) { _, wallet in
-                                Text(UsageWidgetWords.wallet(wallet, chinese: chinese)).font(.caption2).foregroundStyle(.secondary)
-                                Text(wallet.currency + " " + wallet.amount).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            }
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-            Spacer(minLength: 0)
-            HStack(spacing: 8) {
-                if !(provider.isEmpty && accounts.count > 1) {
-                    Text(snapshot.server).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                } else if accounts.count > 2 {
-                    Text(tr("+\(accounts.count - 2) more", "另有 \(accounts.count - 2) 项"))
+                    Text(data.groups.contains { !$0.shown.isEmpty } ? tr("Quota used", "已用额度") : tr("Usage", "用量")).fixedSize()
                         .font(.caption2).foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                    Text(snapshot.server).font(.caption2).foregroundStyle(.secondary)
+                        .truncationMode(.middle)
                 }
                 Spacer(minLength: 0)
-                updated(account).fixedSize(horizontal: true, vertical: false)
+                if data.rows {
+                    ForEach(data.groups) { group in
+                        if let account = group.account {
+                            HStack(spacing: 8) {
+                                groupHeading(account, remaining: group.remaining)
+                                Spacer(minLength: 0)
+                                if let window = group.shown.first {
+                                    limit(window, account: account, focused: false, row: true)
+                                } else {
+                                    compactReading(account)
+                                }
+                            }
+                            .frame(maxHeight: .infinity)
+                        }
+                    }
+                } else if data.groups.count == 1, let first = data.groups.first {
+                    groupView(first, focused: true)
+                } else {
+                    ForEach(0..<((data.groups.count + 1) / 2), id: \.self) { row in
+                        if row > 0 { Divider() }
+                        HStack(alignment: .top, spacing: 8) {
+                            groupView(data.groups[row * 2], focused: false)
+                            Divider()
+                            if row * 2 + 1 < data.groups.count {
+                                groupView(data.groups[row * 2 + 1], focused: false)
+                            } else {
+                                Color.clear
+                            }
+                        }
+                        .frame(maxHeight: .infinity)
+                    }
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    if data.hiddenAgents > 0 {
+                        Text(tr(data.hiddenAgents == 1 ? "+1 agent" : "+\(data.hiddenAgents) agents", "另 \(data.hiddenAgents) 个 Agent"))
+                    }
+                    if data.hiddenLimits > 0 {
+                        Text(tr(data.hiddenLimits == 1 ? "+1 limit" : "+\(data.hiddenLimits) limits", "另 \(data.hiddenLimits) 项额度"))
+                    }
+                    if data.hiddenFull > 0 {
+                        Text(tr("\(data.hiddenFull) full", "其中 \(data.hiddenFull) 项已用尽")).foregroundStyle(.red).bold()
+                    }
+                    Spacer(minLength: 0)
+                    if data.stale { Image(systemName: "clock") }
+                    if data.hiddenFull == 0 {
+                        Text(data.stale ? tr("Last reading", "上次读数") : tr("Updated", "更新于"))
+                    }
+                    readingTime(data.observedAt).monospacedDigit()
+                }
+                .font(.caption2).foregroundStyle(.secondary)
+            }
+            .lineLimit(1).minimumScaleFactor(0.8)
+        }
+    }
+
+    private func groupHeading(_ account: UsageWidgetAccount, remaining: Int) -> some View {
+        HStack(spacing: 4) {
+            heading(account)
+            if remaining > 0 {
+                Text("+\(remaining)").font(.caption2).foregroundStyle(.secondary).fixedSize()
+                    .accessibilityLabel(tr("\(remaining) more limits", "另有 \(remaining) 项额度"))
             }
         }
     }
 
-    private func compactQuota(_ window: UsageWidgetWindow, account: UsageWidgetAccount, large: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(window.expired(at: date) ? tr("Update needed", "等待更新") : UsageWidgetWords.percent(window.percent))
-                    .font(large ? .system(size: 30, weight: .semibold, design: .rounded) : .subheadline.weight(.semibold))
-                    .foregroundStyle(tint(window, account: account)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-                Text(UsageWidgetWords.window(window, agent: account.agent, chinese: chinese))
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            if !window.expired(at: date) {
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.secondary.opacity(0.15))
-                        Capsule().fill(tint(window, account: account))
-                            .frame(width: geometry.size.width * min(1, max(0, window.percent / 100)))
+    private func groupView(_ group: Overview.Group, focused: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let account = group.account {
+                groupHeading(account, remaining: group.remaining)
+                if !group.shown.isEmpty {
+                    ForEach(group.shown.indices, id: \.self) { index in
+                        let window = group.shown[index]
+                        HStack(spacing: 4) {
+                            limit(window, account: account, focused: focused)
+                        }
+                        if group.shown.count == 1 && !focused && !window.stale(at: date) { reset(window) }
                     }
-                }.frame(height: 4).accessibilityHidden(true)
+                } else if !account.wallets.isEmpty {
+                    ForEach(account.wallets.prefix(3).indices, id: \.self) { index in
+                        let wallet = account.wallets[index]
+                        HStack(spacing: 4) {
+                            Text(UsageWidgetWords.wallet(wallet, chinese: chinese)).foregroundStyle(.secondary)
+                            Spacer(minLength: 0)
+                            Text(wallet.currency + " " + wallet.amount).monospacedDigit()
+                        }.font(.caption)
+                    }
+                } else { nonQuota(account, large: false) }
+            } else {
+                Label(tr("No reading", "暂无读数"), systemImage: "minus.circle").font(.caption)
             }
-            reset(window)
         }
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func limit(_ window: UsageWidgetWindow, account: UsageWidgetAccount, focused: Bool, row: Bool = false) -> some View {
+        let stale = old(account) || window.stale(at: date) || window.expired(at: date)
+        let label = UsageWidgetWords.window(window, agent: account.agent, chinese: chinese)
+        HStack(spacing: 4) {
+            if !window.model.isEmpty && ["week-model", "session-model"].contains(window.kind) {
+                Text(window.model).truncationMode(.middle)
+                Text(window.kind == "week-model" ? tr("Week", "周") : "5h").fixedSize()
+            } else {
+                Text(label)
+            }
+        }
+        .font(.caption2).foregroundStyle(.primary.opacity(0.78)).accessibilityLabel(label)
+        if focused {
+            Spacer(minLength: 0)
+            if !stale && window.resetAt != nil { reset(window) }
+        } else if !row {
+            Spacer(minLength: 0)
+        }
+        Text(stale ? tr("Refresh", "待更新") : UsageWidgetWords.percent(window.percent))
+            .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(tint(window, account: account))
+            .fixedSize()
+            .accessibilityLabel(stale ? tr("Update needed", "等待更新") : UsageWidgetWords.percent(window.percent) + tr(" used", " 已用"))
+    }
+
+    @ViewBuilder private func compactReading(_ account: UsageWidgetAccount) -> some View {
+        if let wallet = account.wallets.first {
+            Text(UsageWidgetWords.wallet(wallet, chinese: chinese) + " " + wallet.currency + " " + wallet.amount)
+                .font(.caption).monospacedDigit()
+        } else if let output = account.output {
+            Text(UsageWidgetWords.outputDay(output, at: date, chinese: chinese) + " " +
+                 UsageWidgetWords.count(output.today) + " Token").font(.caption).monospacedDigit()
+        }
     }
 
     private func quota(_ window: UsageWidgetWindow, account: UsageWidgetAccount, large: Bool) -> some View {
@@ -241,7 +315,7 @@ public struct UsageWidgetContent: View {
         } else if let reset = window.resetAt {
             HStack(spacing: 3) {
                 Text(tr("Resets", "重置")).font(.caption2)
-                Text(Date(timeIntervalSince1970: reset), format: .dateTime.month(.abbreviated).day().hour().minute().locale(Locale(identifier: chinese ? "zh-Hans" : "en")))
+                Text(Date(timeIntervalSince1970: reset).formatted(.dateTime.month(.abbreviated).day().hour().minute().locale(Locale(identifier: chinese ? "zh-Hans" : "en"))))
                     .font(.caption2).monospacedDigit()
             }.foregroundStyle(.secondary).lineLimit(1)
         } else {
@@ -302,7 +376,7 @@ public struct UsageWidgetContent: View {
         let sameDay = Calendar.current.isDate(reading, inSameDayAs: date)
         let locale = Locale(identifier: chinese ? "zh-Hans" : "en")
         let format = Date.FormatStyle(date: sameDay ? .omitted : .abbreviated, time: .shortened).locale(locale)
-        return Text(reading, format: format)
+        return Text(reading.formatted(format))
     }
 
     #if os(iOS)
@@ -413,6 +487,12 @@ private struct UsageWidgetAgentMark: View {
     var body: some View {
         (usageWidgetImage("UsageAgent-" + agent) ?? Image(systemName: "terminal"))
             .renderingMode(.original).resizable().scaledToFit()
-            .frame(width: 18, height: 18).accessibilityHidden(true)
+            .frame(width: 18, height: 18)
+            .background {
+                if agent == "kimi" || agent == "cursor" {
+                    RoundedRectangle(cornerRadius: 4).fill(agent == "kimi" ? Color.black : Color.white)
+                }
+            }
+            .accessibilityHidden(true)
     }
 }
