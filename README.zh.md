@@ -63,11 +63,12 @@ gtmux doctor
 gtmux tunnel
 ```
 
-仅局域网使用时，改跑 `gtmux serve`，再在另一个终端执行 `gtmux pair` 打印一次性配对二维码和浏览器链接（5 分钟失效）。在 macOS 菜单栏 App 中也可以从 **偏好设置 → 远程访问 → 配对设备…** 直接操作。
+仅局域网使用时，改跑 `gtmux serve`，再在另一个终端执行 `gtmux pair` 打印一次性配对二维码和浏览器链接（5 分钟失效）。在 macOS 菜单栏 App 中也可以从 **gtmux → ⚙︎ → 让其他设备连接本机…** 直接操作。
 
 - **iPhone / iPad：** 在 [App Store](https://apps.apple.com/cn/app/gtmux/id6791144062) 安装 gtmux，点 **添加服务器 → 扫描配对二维码**。
 - **Android：** 见 [mobileapp/ANDROID.zh.md](mobileapp/ANDROID.zh.md)。
 - **浏览器：** 打开 `gtmux pair` 打印的链接，或直接点 Mac 菜单栏底部的 **打开本机工作台**（无需隧道）。
+- **另一台 Mac：** 在目标电脑复制配对链接，回到这台 Mac，点菜单栏 **gtmux → ⚙︎ → 添加服务器…**，粘贴并确认地址，再点 **连接**。
 
 网络环境、常驻服务与推送排障见 [docs/phone.zh.md](docs/phone.zh.md)。
 

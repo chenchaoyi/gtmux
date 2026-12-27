@@ -2,6 +2,61 @@ import AppKit
 import Foundation
 import SwiftUI
 
+/// The local owner API accepts #c= links. #code=, #g= and #t= grant guest
+/// access and must never be converted to owner credentials.
+struct RemotePairingLink: Equatable {
+    let address: String
+    let code: String
+
+    var target: String { address + "/#c=" + code }
+
+    static func address(_ text: String, allowBare: Bool = true) -> String? {
+        let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let bare = !raw.contains("://")
+        guard !raw.isEmpty, raw.count <= 512, !bare || allowBare,
+              !raw.contains(where: { $0.isWhitespace || $0 == "\\" }),
+              var parts = URLComponents(string: bare ? "http://" + raw : raw, encodingInvalidCharacters: false),
+              let scheme = parts.scheme?.lowercased(), ["https", "http"].contains(scheme),
+              let host = parts.host, !host.isEmpty, parts.percentEncodedHost?.contains("%") == false,
+              parts.user == nil, parts.password == nil, parts.query == nil, parts.fragment == nil,
+              parts.port.map({ (1...65535).contains($0) }) ?? true else { return nil }
+        guard let authority = raw.components(separatedBy: "://").last?.split(separator: "/").first,
+              !authority.hasSuffix(":") else { return nil }
+        parts.scheme = scheme
+        parts.host = host.lowercased()
+        if allowBare && scheme == "http" && !host.contains(":") && parts.port == nil { parts.port = 8765 }
+        var path = parts.percentEncodedPath
+        while path.last == "/" { path.removeLast() }
+        parts.percentEncodedPath = path
+        return parts.url?.absoluteString
+    }
+
+    init?(_ text: String) {
+        let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let parts = URLComponents(string: raw, encodingInvalidCharacters: false) else { return nil }
+        let base: String
+        let value: String
+        if parts.scheme?.lowercased() == "gtmux" {
+            guard parts.host == "pair", parts.user == nil, parts.password == nil, parts.port == nil,
+                  parts.fragment == nil, parts.path.isEmpty || parts.path == "/",
+                  let items = parts.queryItems, items.count == 2,
+                  let url = items.first(where: { $0.name == "url" })?.value,
+                  let c = items.first(where: { $0.name == "c" })?.value else { return nil }
+            base = url
+            value = c
+        } else {
+            guard let fragment = parts.percentEncodedFragment, fragment.hasPrefix("c=") else { return nil }
+            base = String(raw.prefix { $0 != "#" })
+            value = String(fragment.dropFirst(2))
+        }
+        guard let address = Self.address(base, allowBare: false),
+              RemoteServersStore.isLikelyPairingCode(value), value == value.trimmingCharacters(in: .whitespacesAndNewlines)
+        else { return nil }
+        self.address = address
+        code = value
+    }
+}
+
 struct RemoteServerSummary: Identifiable, Decodable, Equatable {
     let id: String
     let name: String
@@ -27,6 +82,7 @@ struct RemotesListPayload: Decodable, Equatable {
 enum AddRemoteError: Error, Equatable {
     case localServeUnavailable
     case invalidInput
+    case invalidCode, remoteUnavailable, accessDenied, saveFailed
     case serverError(String)
     case networkError
 
@@ -36,7 +92,19 @@ enum AddRemoteError: Error, Equatable {
             return l10n.tr("Local gtmux serve is not running.", "本机 gtmux serve 未运行。")
         case .invalidInput:
             return l10n.tr("Enter a pairing link, or a server address with a pairing code or token.",
-                           "请输入配对链接，或填写服务器地址与配对码 / Token。")
+                           "请粘贴配对链接，或填写服务器地址和配对码或令牌。")
+        case .invalidCode:
+            return l10n.tr("Code invalid or expired. Get a new pairing link on the other computer.",
+                           "配对码无效或已过期。请在另一台电脑上重新获取配对链接。")
+        case .remoteUnavailable:
+            return l10n.tr("Check the network and make sure gtmux is running on the other computer.",
+                           "请检查网络，并确认另一台电脑上的 gtmux 正在运行。")
+        case .accessDenied:
+            return l10n.tr("Use a new pairing link from the host. Guest access is not enough.",
+                           "请在目标电脑上获取新的配对链接，访客权限无法添加服务器。")
+        case .saveFailed:
+            return l10n.tr("Couldn’t save the server. Check local storage and get a fresh pairing link.",
+                           "未能保存服务器。请检查本机存储空间，再获取新的配对链接。")
         case .serverError(let msg):
             return msg
         case .networkError:
@@ -60,6 +128,7 @@ final class RemoteServersStore: ObservableObject {
     @Published var remoteError: String? = nil
 
     private var backgroundTimer: Timer?
+    private var listGeneration: UInt64 = 0
     private var remoteAgentsGeneration: UInt64 = 0
     private let endpointProvider: () -> (baseURL: URL, token: String)?
     private let asyncFetcher: (URLRequest) async -> Data?
@@ -140,35 +209,6 @@ final class RemoteServersStore: ObservableObject {
         return comps.url
     }
 
-    /// Returns true when the pasted target already embeds pairing credentials
-    /// (`#c=...`, `code=...`, or a `gtmux://` pairing link).
-    static func isCompletePairingLink(_ target: String) -> Bool {
-        let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return false }
-        let lower = trimmed.lowercased()
-        if lower.hasPrefix("gtmux://") {
-            return true
-        }
-        guard lower.hasPrefix("http://") || lower.hasPrefix("https://"),
-              let hashIndex = trimmed.firstIndex(of: "#") else {
-            return false
-        }
-        let fragment = String(trimmed[trimmed.index(after: hashIndex)...])
-        let parts = fragment.split(whereSeparator: { $0 == "&" || $0 == "?" })
-        for part in parts {
-            if let eq = part.firstIndex(of: "=") {
-                let key = part[..<eq]
-                let val = part[part.index(after: eq)...]
-                if (key == "c" || key == "code") && !val.isEmpty {
-                    return true
-                }
-            }
-        }
-        return false
-    }
-
-    /// Classifies an 8-character pairing/share code (with optional dash) or a
-    /// 16-hex enroll code minted by `gtmux pair` as a code rather than a bearer token.
     static func isLikelyPairingCode(_ secret: String) -> Bool {
         let trimmed = secret.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return false }
@@ -184,13 +224,14 @@ final class RemoteServersStore: ObservableObject {
     /// Builds the JSON payload for local `POST /api/remotes`. Complete pairing
     /// links omit the separate secret; otherwise short codes map to `code` and
     /// longer credentials map to `token`.
-    static func makeAddRemoteBody(target: String, secret: String, name: String) -> [String: String] {
+    static func makeAddRemoteBody(target: String, secret: String, name: String, useToken: Bool = false) -> [String: String] {
         let cleanTarget = target.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanSecret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        var body: [String: String] = ["target": cleanTarget]
-        if !isCompletePairingLink(cleanTarget), !cleanSecret.isEmpty {
-            if isLikelyPairingCode(cleanSecret) {
+        let link = RemotePairingLink(cleanTarget)
+        var body: [String: String] = ["target": link?.target ?? cleanTarget]
+        if link == nil, !cleanSecret.isEmpty {
+            if !useToken && isLikelyPairingCode(cleanSecret) {
                 body["code"] = cleanSecret
             } else {
                 body["token"] = cleanSecret
@@ -360,22 +401,22 @@ final class RemoteServersStore: ObservableObject {
         backgroundTimer = nil
     }
 
-    func refreshList(probe: Bool = true) {
-        DispatchQueue.global(qos: .utility).async {
-            guard let ep = RadarSnapshotReader.currentServeEndpoint() else { return }
+    @discardableResult
+    func refreshList(probe: Bool = true) -> Task<Void, Never> {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let generation = self.listGeneration
+            let endpoint = self.endpointProvider
+            guard let ep = await Task.detached(priority: .utility, operation: { endpoint() }).value else { return }
             let suffix = probe ? "/api/remotes?probe=1" : "/api/remotes"
             guard let url = URL(string: ep.baseURL.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + suffix) else { return }
             var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
             req.setValue("Bearer \(ep.token)", forHTTPHeaderField: "Authorization")
             req.setValue("menubar", forHTTPHeaderField: "X-Gtmux-Actor")
-            let data = Self.fetchSync(req, timeout: 9.5)
-            guard let data, let payload = Self.decodeRemotes(data) else { return }
-            DispatchQueue.main.async {
-                self.applyPayload(payload)
-                if self.selectedID != nil {
-                    self.refreshSelectedRemoteAgents()
-                }
-            }
+            guard let data = await self.asyncFetcher(req), let payload = Self.decodeRemotes(data),
+                  self.listGeneration == generation else { return }
+            self.applyPayload(payload)
+            if self.selectedID != nil { self.refreshSelectedRemoteAgents() }
         }
     }
 
@@ -514,13 +555,15 @@ final class RemoteServersStore: ObservableObject {
         let error: String?
     }
 
-    func addRemote(target: String, secret: String, name: String) async -> Result<RemoteServerSummary, AddRemoteError> {
-        let body = Self.makeAddRemoteBody(target: target, secret: secret, name: name)
+    func addRemote(target: String, secret: String, name: String, useToken: Bool = false) async -> Result<RemoteServerSummary, AddRemoteError> {
+        let body = Self.makeAddRemoteBody(target: RemotePairingLink.address(target) ?? target, secret: secret, name: name, useToken: useToken)
         guard let cleanTarget = body["target"], !cleanTarget.isEmpty else {
             return .failure(.invalidInput)
         }
-        if !Self.isCompletePairingLink(cleanTarget), body["code"] == nil, body["token"] == nil {
-            return .failure(.invalidInput)
+        if RemotePairingLink(cleanTarget) == nil {
+            guard RemotePairingLink.address(cleanTarget) != nil, body["code"] != nil || body["token"] != nil else {
+                return .failure(.invalidInput)
+            }
         }
         guard let ep = endpointProvider(),
               let url = Self.remotesURL(baseURL: ep.baseURL),
@@ -539,11 +582,29 @@ final class RemoteServersStore: ObservableObject {
         }
         let decoded = try? JSONDecoder().decode(AddRemoteEnvelope.self, from: data)
         if status == 200, let summary = decoded?.remote {
-            refreshList(probe: true)
+            await MainActor.run {
+                // A previous probe may still contain the pre-pairing list.
+                listGeneration &+= 1
+                if let index = remotes.firstIndex(where: { $0.id == summary.id }) {
+                    remotes[index] = summary
+                } else {
+                    remotes.append(summary)
+                }
+                refreshList(probe: true)
+            }
             return .success(summary)
         }
-        let msg = decoded?.error?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return .failure(.serverError(msg.isEmpty ? "HTTP \(status)" : msg))
+        // The current server wraps upstream enroll errors in HTTP 502. Never
+        // render the response text: it may include a URL or a credential.
+        if status == 502, decoded?.error?.hasPrefix("enroll: HTTP 401 ") == true {
+            return .failure(.invalidCode)
+        }
+        switch status {
+        case 400: return .failure(.invalidInput)
+        case 403: return .failure(.accessDenied)
+        case 500: return .failure(.saveFailed)
+        default: return .failure(.remoteUnavailable)
+        }
     }
 
     func removeRemote(id: String) async -> Result<Void, AddRemoteError> {
@@ -562,7 +623,10 @@ final class RemoteServersStore: ObservableObject {
             return .failure(.networkError)
         }
         if status == 200 {
-            refreshList(probe: true)
+            await MainActor.run {
+                listGeneration &+= 1
+                refreshList(probe: true)
+            }
             return .success(())
         }
         let decoded = try? JSONDecoder().decode(ErrorEnvelope.self, from: data)

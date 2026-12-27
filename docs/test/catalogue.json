@@ -85084,42 +85084,87 @@
       "cases": [
         {
           "id": "MAP-67215c8d6dc3",
-          "line": 7,
+          "line": 9,
           "kind": "reviewed-selector",
           "name": "testMakeAddRemoteBodySmartDetectionAndClassification",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
         },
         {
           "id": "MAP-2a6a8cfca072",
-          "line": 62,
+          "line": 64,
           "kind": "reviewed-selector",
           "name": "testAddRemoteHostStateValidationLinkDetectionAndOSGuides",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
         },
         {
           "id": "MAP-d78682b6ef57",
-          "line": 105,
+          "line": 108,
           "kind": "reviewed-selector",
           "name": "testAddAndRemoveRemotePostToLocalServe",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
         },
         {
           "id": "MAP-117212c0f2b8",
-          "line": 147,
+          "line": 151,
           "kind": "reviewed-selector",
           "name": "testPairingCodeContentUpdatedMobileHint",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+        },
+        {
+          "id": "MAP-f50bbee27ca8",
+          "line": 161,
+          "kind": "reviewed-selector",
+          "name": "testMBPAIR001OwnerLinkRequiresAnUnambiguousDestination",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+        },
+        {
+          "id": "MAP-4a9706d7dc61",
+          "line": 185,
+          "kind": "reviewed-selector",
+          "name": "testMBPAIR002SwitchingCredentialsClearsOldSecrets",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+        },
+        {
+          "id": "MAP-e8e191210bf3",
+          "line": 217,
+          "kind": "reviewed-selector",
+          "name": "testMBPAIR003DuplicateRetryAndSuccess",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+        },
+        {
+          "id": "MAP-36f3dfb3192c",
+          "line": 258,
+          "kind": "reviewed-selector",
+          "name": "testMBPAIR003DelayedListCannotUndoNewSelection",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+        },
+        {
+          "id": "MAP-c1f0096cc7d6",
+          "line": 282,
+          "kind": "reviewed-selector",
+          "name": "testMBPAIR004NativeSheetLayoutsAndViewAction",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
         }
       ],
-      "sha256": "265597ffb3da4cbdfcb358c9ed65b76198499bbd338234d3b15f13cea78506ec"
+      "sha256": "8de3c9335b9996e19b5afe8721ec4cf030cf826e2e39f4e9fc85d39d59026057"
     },
     "mobileapp/src/pairing/onboardingFlow.test.ts": {
       "layer": "L2",

@@ -2,11 +2,11 @@ import AppKit
 import SwiftUI
 
 enum MenuAction {
-    case localWorkspace, restore, newSession, environmentHealth, whatsNew, preferences, pairPhone, quit, startHQ, browsePanes, screenshot
+    case localWorkspace, restore, newSession, environmentHealth, whatsNew, preferences, addServer, pairPhone, quit, startHQ, browsePanes, screenshot
 
     var closesMenuAfterAction: Bool {
         switch self {
-        case .restore, .quit, .preferences, .pairPhone, .newSession, .browsePanes, .screenshot: return false
+        case .restore, .quit, .preferences, .addServer, .pairPhone, .newSession, .browsePanes, .screenshot: return false
         default: return true
         }
     }
@@ -1190,7 +1190,8 @@ struct MenuView: View {
                     Divider()
                     Button(l10n.tr("Settings…", "设置…")) { onAction(.preferences) }
                         .keyboardShortcut(",", modifiers: .command)
-                    Button(l10n.tr("Pair a device…", "配对设备…")) { onAction(.pairPhone) }
+                    Button(l10n.tr("Add Server…", "添加服务器…")) { onAction(.addServer) }
+                    Button(l10n.tr("Connect Devices to This Mac…", "让其他设备连接本机…")) { onAction(.pairPhone) }
                     Button(l10n.tr("Check for updates", "检查更新")) { updater.check() }
                     Divider()
                     Button(l10n.tr("Quit gtmux", "退出 gtmux")) { onAction(.quit) }

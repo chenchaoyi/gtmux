@@ -1,0 +1,69 @@
+{
+  "id": "simplify-menubar-pairing",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner (self-review)",
+    "date": "2026-12-27",
+    "decision": "Proceed after review",
+    "notes": "Checked owner vs guest parsing, duplicate path isolation, failure recovery and native layout. Mock transport and native renders do not prove physical two-host pairing."
+  },
+  "cases": [
+    {
+      "id": "MBPAIR-001",
+      "layer": "L1",
+      "description": "Validate the destination before enrollment",
+      "setup": "macOS GtmuxBarTests with isolated synthetic inputs and injected state.",
+      "action": "Paste HTTP, HTTPS tunnel and encoded custom links, then try guest, mixed, empty, malformed and userinfo variants.",
+      "expected": "Only valid owner links enable confirmation. The preview omits secrets, retains paths and the submitted custom link uses the server owner format.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift"
+      ],
+      "surfaces": [
+        "macOS menu bar"
+      ]
+    },
+    {
+      "id": "MBPAIR-002",
+      "layer": "L1",
+      "description": "Keep manual credentials separate",
+      "setup": "macOS GtmuxBarTests with isolated synthetic inputs and injected state.",
+      "action": "Start blank, switch between link, address, code and token, edit a name and toggle platform help.",
+      "expected": "Only one input is shown initially. Manual credentials never leak across modes. Busy and incomplete states cannot submit. Both help paths keep copyable commands.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift"
+      ],
+      "surfaces": [
+        "macOS menu bar"
+      ]
+    },
+    {
+      "id": "MBPAIR-003",
+      "layer": "L1",
+      "description": "Recover and route without implicit retries",
+      "setup": "macOS GtmuxBarTests with isolated synthetic inputs and injected state.",
+      "action": "Simulate known hosts, distinct tunnel paths, invalid credentials, network errors and success using synthetic local responses.",
+      "expected": "Existing hosts can open without POST. Re-pairing stays possible. Only rejected codes are cleared. Success clears credentials and view selects the returned host. Failure text never echoes a payload.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift"
+      ],
+      "surfaces": [
+        "macOS menu bar"
+      ]
+    },
+    {
+      "id": "MBPAIR-004",
+      "layer": "L2",
+      "description": "Render the native sheet",
+      "setup": "macOS GtmuxBarTests with isolated synthetic inputs and injected state.",
+      "action": "Render sample initial, confirmation, manual, help and outcome states in English and Chinese at compact and regular widths in both appearances.",
+      "expected": "Content fits the requested width with reachable actions. Capture native PNG evidence when requested. No real clipboard, network, credentials or device pairing.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift"
+      ],
+      "surfaces": [
+        "macOS menu bar"
+      ]
+    }
+  ],
+  "seal": "324cb806e841615cc1a7f4a5eee87c332df5028b8519dab68ca9bd230082f254"
+}

@@ -887,6 +887,7 @@ jobs:
           GTMUX_WORKSPACE_PREVIEW_DIR: ${{ runner.temp }}/hq-workspace-previews
           GTMUX_WIDGET_RENDER_DIR: ${{ runner.temp }}/mac-widget-previews
           GTMUX_BRAND_LOADING_RESULTS: ${{ runner.temp }}/brand-loading-mac-previews
+          GTMUX_PAIRING_PREVIEW_DIR: ${{ runner.temp }}/mac-pairing-previews
         run: |
           set -eo pipefail
           mkdir -p "$GTMUX_WORKSPACE_PREVIEW_DIR"
@@ -923,6 +924,15 @@ jobs:
           path: ${{ runner.temp }}/brand-loading-mac-previews/*.png
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: Mac pairing synthetic UI previews
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-pairing-previews
+          path: ${{ runner.temp }}/mac-pairing-previews/*.png
+          retention-days: 7
+          if-no-files-found: error
 
       - name: HQ synthetic UI previews
         if: always()

@@ -28,6 +28,14 @@ Complete [the three-step setup](../../README.md#get-connected) first. It covers 
 
 To add another device or browser, run `gtmux pair` on the host for a fresh code. Each code works once and expires after five minutes. Open its browser link to pair your own browser. Keep the host awake; use [connection troubleshooting](../phone.md#troubleshooting) if the radar cannot load.
 
+## Add a server in the Mac menu bar
+
+1. On the Mac you want to reach, choose **gtmux → gear → Connect Devices to This Mac…** and copy the pairing link. On Linux, run `gtmux pair` on the server and copy the browser link. Opening it in a browser uses up the code.
+2. On this Mac, choose **gtmux → gear → Add Server…** and paste the link. Check the address and click **Connect**. Pair only your own devices. Pairing grants full access to the host's gtmux sessions.
+3. Click **View Sessions** to switch to that server or **Done** to keep the current selection.
+
+If you have a separate code, choose **Use address and code**. Get a fresh code on the host if yours expires. Guest share links cannot add servers.
+
 ## Use the app
 
 If you lose the connection after sending, reopen the same session and check the terminal for your message or a reply. If the text is still in the prompt, check it and press Enter once. Avoid resending commands while delivery is uncertain.

@@ -7349,13 +7349,22 @@
   },
   "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift": {
     "cases": [
-      "ONB-005"
+      "ONB-005",
+      "MBPAIR-001",
+      "MBPAIR-002",
+      "MBPAIR-003",
+      "MBPAIR-004"
     ],
     "selectors": [
       "testMakeAddRemoteBodySmartDetectionAndClassification",
       "testAddRemoteHostStateValidationLinkDetectionAndOSGuides",
       "testAddAndRemoveRemotePostToLocalServe",
-      "testPairingCodeContentUpdatedMobileHint"
+      "testPairingCodeContentUpdatedMobileHint",
+      "testMBPAIR001OwnerLinkRequiresAnUnambiguousDestination",
+      "testMBPAIR002SwitchingCredentialsClearsOldSecrets",
+      "testMBPAIR003DuplicateRetryAndSuccess",
+      "testMBPAIR003DelayedListCannotUndoNewSelection",
+      "testMBPAIR004NativeSheetLayoutsAndViewAction"
     ]
   },
   "macapp/Tests/GtmuxBarTests/AgentIconLayoutTests.swift": {
