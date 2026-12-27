@@ -1,0 +1,46 @@
+{
+  "id": "release-test-map",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner, author self-review",
+    "date": "2026-12-27",
+    "decision": "Approve isolated inventory and profile checks before implementation",
+    "notes": "Use synthetic plans, CI rows and archives. Inspect actual release layout separately."
+  },
+  "cases": [
+    {
+      "id": "RTM-001",
+      "layer": "L2",
+      "description": "Release inventory distinguishes carryover and new checks",
+      "setup": "Two catalogues with changed and retained designs, legacy selectors and property tests",
+      "action": "Compare designs and correlate exact, ambiguous and skipped runner identities",
+      "expected": "Retain all files and show matched results separately from missing or ambiguous records. Missing history cannot imply new checks.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    },
+    {
+      "id": "RTM-002",
+      "layer": "L2",
+      "description": "Go statement coverage weights distinct source blocks",
+      "setup": "Synthetic atomic Go profiles with repeated ranges, zero hits and unequal blocks",
+      "action": "Aggregate module coverage and reject malformed or inconsistent data",
+      "expected": "Count distinct statements once, retain zero coverage and reject invalid input.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    },
+    {
+      "id": "RTM-003",
+      "layer": "L2",
+      "description": "Release coverage binds to the selected job attempt",
+      "setup": "Synthetic CI jobs with stale, expired and matching archives",
+      "action": "Choose coverage and render public release evidence",
+      "expected": "Never borrow an older attempt. Missing profiles stay unavailable. Markdown and HTML expose review sections.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    }
+  ],
+  "seal": "2f0adc6d7c4fa3d78460a825db99f959db9b73e0b869942f26412a6b3ca7c8ce"
+}
