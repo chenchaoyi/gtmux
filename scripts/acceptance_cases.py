@@ -15,11 +15,8 @@ def cases(kind, stream):
             if event.get('Test') and event['Action'] in ('pass', 'fail', 'skip'):
                 yield event['Package'].split('/')[-1], event['Test'], event['Action']
     elif kind == 'jest':
-        for suite in json.load(stream)['testResults']:
-            for case in suite['assertionResults']:
-                status = {'passed': 'pass', 'failed': 'fail', 'pending': 'skip',
-                          'skipped': 'skip', 'disabled': 'skip', 'todo': 'todo'}[case['status']]
-                yield Path(suite['name']).name, case['fullName'], status
+        for name, item, status in jest_cases(stream):
+            yield name, item['fullName'], status
     elif kind in ('swift', 'widgets'):
         for line in stream:
             match = re.search(r"Test Case '-\[([\w.]+) (\w+)\]' (passed|skipped|failed) \(", line)
@@ -33,12 +30,15 @@ def cases(kind, stream):
             if case.find('failure') is not None or case.find('error') is not None:
                 result = 'fail'
             yield case.get('classname', kind), case.attrib['name'], result
-    elif kind in ('web', 'browser'):
+    elif kind in ('web', 'browser', 'relay-worker', 'download-worker', 'tunnel-worker', 'tooling-js'):
         for line in stream:
             match = re.match(r'^\s*(not ok|ok) \d+ - (.*)', line)
             if match:
                 name, _, directive = match[2].partition(' # ')
-                status = ('skip' if directive.startswith('SKIP') else 'todo' if directive.startswith('TODO')
+                # Vitest TAP emits passing containers for files and nested describe blocks.
+                if kind == 'tunnel-worker' and directive.rstrip().endswith('{'):
+                    continue
+                status = ('skip' if directive.upper().startswith('SKIP') else 'todo' if directive.upper().startswith('TODO')
                           else 'pass' if match[1] == 'ok' else 'fail')
                 yield kind, name, status
     else:
@@ -61,6 +61,23 @@ def safe(value):
     return value
 
 
+def jest_cases(stream):
+    for suite in json.load(stream)['testResults']:
+        for item in suite['assertionResults']:
+            status = {'passed': 'pass', 'failed': 'fail', 'pending': 'skip',
+                      'skipped': 'skip', 'disabled': 'skip', 'todo': 'todo'}[item['status']]
+            yield Path(suite['name']).name, item, status
+
+
+def jest_rows(stream):
+    for name, item, status in jest_cases(stream):
+        row = record(name, item['fullName'], status)
+        line = (item.get('location') or {}).get('line')
+        if type(line) is int and line > 0:
+            row['location'] = record(name, str(line), status)['id']
+        yield row
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['console']:
         for line in sys.stdin:
@@ -73,7 +90,12 @@ if __name__ == '__main__':
     paths = sorted(Path(src).glob('TEST-*.xml')) if kind == 'android' else [Path(src)]
     for path in paths:
         with path.open(encoding='utf8', errors='replace') as stream:
-            rows.extend(record(*case) for case in cases(kind, stream))
+            if kind == 'jest':
+                rows.extend(jest_rows(stream))
+            elif kind in ('tooling', 'publisher'):
+                rows.extend(json.load(stream))
+            else:
+                rows.extend(record(*case) for case in cases(kind, stream))
     if not rows:
         raise SystemExit('Empty test result set')
     Path(dest).write_text(json.dumps(dict(source=os.environ['GITHUB_SHA'], run=int(os.environ['GITHUB_RUN_ID']),

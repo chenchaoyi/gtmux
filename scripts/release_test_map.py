@@ -1,0 +1,374 @@
+"""Link public test inventory to the product revision, never to the publishing checkout."""
+from collections import Counter, defaultdict
+import hashlib
+import io
+import json
+from pathlib import PurePosixPath
+import re
+import subprocess
+import tarfile
+import zipfile
+
+from acceptance_cases import safe
+from macos_release_source import REPO, SHA, TAG, require
+
+
+def snapshot(ref):
+    raw = subprocess.check_output(['git', 'archive', ref, 'docs/test'], stderr=subprocess.DEVNULL)
+    plans, retired = {}, {}
+    files = None
+    with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
+        for member in archive:
+            if not member.isfile():
+                continue
+            if member.name == 'docs/test/catalogue.json':
+                files = json.load(archive.extractfile(member))['files']
+            elif member.name == 'docs/test/retired.json':
+                retired = json.load(archive.extractfile(member))['cases']
+            elif re.fullmatch(r'docs/test/designs/[^/]+\.json', member.name):
+                for case in json.load(archive.extractfile(member))['cases']:
+                    require(case['id'] not in plans, 'Duplicate test design')
+                    plans[case['id']] = case
+    require(files and plans, 'Missing test inventory')
+    return files, {k: v for k, v in plans.items() if k not in retired}
+
+
+TRACKED = {'go', 'jest', 'web', 'browser', 'swift', 'widgets', 'android',
+           'tooling', 'publisher', 'tooling-js', 'relay-worker', 'tunnel-worker', 'download-worker'}
+
+
+def suite(path):
+    if path.startswith(('scripts/', 'mobileapp/scripts/')):
+        if path.endswith('_test.py'):
+            return 'publisher' if path.startswith('mobileapp/') else 'tooling'
+        if path.endswith('.test.mjs') and path.startswith('mobileapp/'):
+            return 'tooling-js'
+        return 'other'
+    if path.startswith('mobileapp/e2e/') and not path.startswith(('mobileapp/e2e/__tests__/', 'mobileapp/e2e/capture/', 'mobileapp/e2e/diagnostics/')):
+        return 'jest'
+    if path.endswith('_test.go'):
+        return 'go'
+    for prefix, kind in [('tests/web/', 'browser'), ('internal/server/web/', 'web'),
+                         ('shared/UsageWidgets/', 'widgets'), ('macapp/', 'swift'),
+                         ('mobileapp/android/', 'android'), ('mobileapp/src/', 'jest'),
+                         ('mobileapp/__tests__/', 'jest'), ('mobileapp/e2e/', 'mobile-e2e'),
+                         ('mobileapp/ios/', 'ios'), ('internal/', 'fixtures')]:
+        if path.startswith(prefix):
+            return kind
+    root = path.split('/')[0]
+    return root if root.endswith('-worker') else 'other'
+
+
+def identity(path, kind, name):
+    file = PurePosixPath(path)
+    if kind == 'go':
+        group = file.parent.name
+    elif kind in ('jest', 'tooling', 'publisher'):
+        group = file.name
+    elif kind in ('web', 'browser', 'tooling-js') or kind.endswith('-worker'):
+        group = kind
+    elif kind in ('swift', 'widgets') and 'Tests' in file.parts:
+        group = file.parts[file.parts.index('Tests')+1] + '.' + file.stem
+    elif kind == 'android' and 'java' in file.parts:
+        group = '.'.join(file.with_suffix('').parts[file.parts.index('java')+1:])
+    else:
+        return None
+    return hashlib.sha256((group + '\0' + name).encode()).hexdigest()[:20]
+
+
+def source_lines(ref, files):
+    # Read only tracked source blobs from the selected product, never the working tree.
+    paths = [p for p in files if suite(p) in ('jest', 'swift', 'widgets', 'go', 'browser')
+             and re.fullmatch(r'[\w./@+ -]+', p)]
+    result = {}
+    raw = subprocess.check_output(['git', 'cat-file', '--batch'],
+                                  input=''.join(ref + ':' + p + '\n' for p in paths).encode())
+    stream = io.BytesIO(raw)
+    for path in paths:
+        header = stream.readline().split()
+        if len(header) == 3 and header[1] == b'blob':
+            result[path] = stream.read(int(header[2])).decode('utf8', 'replace').splitlines()
+            stream.read(1)
+    return result
+
+
+def browser_matrix(case, lines):
+    """Expand only literal width loops with an unambiguous title expression."""
+    if not 0 < case['line'] <= len(lines):
+        return []
+    text = lines[case['line'] - 1]
+    match = re.match(r'\s*for\s*\(const width of \[([0-9, ]+)\]\)\s*scenario\(\s*'
+                     r"""(?:`([^`$]+)\$\{width\}`|(['"])([^'"]+)\3\s*\+\s*width)\s*,""", text)
+    if not match or case['name'] not in text:
+        return []
+    widths = [w.strip() for w in match[1].split(',')]
+    if not all(w.isdecimal() for w in widths):
+        return []
+    return [identity('', 'browser', (match[2] or match[4]) + w) for w in widths]
+
+
+def candidate(path, kind, case, lines):
+    name, line = case['name'], case['line']
+    if case.get('dynamic') and kind not in ('tooling', 'publisher'):
+        return None
+    if not lines:
+        return identity(path, kind, name)
+    # A stale catalogue line is not sufficient to identify an enclosing declaration.
+    if line > len(lines) or name not in lines[line-1]:
+        hits = [i for i, text in enumerate(lines, 1) if name in text]
+        if len(hits) != 1:
+            return identity(path, kind, name)
+        line = hits[0]
+    if kind == 'go' and case.get('kind') == 'subtest':
+        for text in reversed(lines[:line]):
+            match = re.match(r'func (\w+)\(', text)
+            if match:
+                name = match[1] + '/' + re.sub(r'\s', '_', name)
+                break
+    if kind in ('swift', 'widgets') and 'Tests' in PurePosixPath(path).parts:
+        for text in reversed(lines[:line]):
+            match = re.search(r'\b(?:class|extension) (\w+)', text)
+            if match:
+                path = str(PurePosixPath(path).with_name(match[1] + '.swift'))
+                break
+    if kind == 'jest':
+        # Historical reports contain full titles only. Never match a suffix or prefix.
+        groups = []
+        for text in lines[:line]:
+            if re.match(r'^\s*}\s*\)', text):
+                while groups and groups[-1][0] >= len(text)-len(text.lstrip()):
+                    groups.pop()
+            match = re.match(r"""^(\s*)describe\(\s*(['"])(.+?)\2\s*,""", text)
+            if match:
+                groups.append((len(match[1]), match[3]))
+        if groups:
+            name = ' '.join([g[1] for g in groups] + [name])
+    return identity(path, kind, name)
+
+
+CORE = {
+    ('internal/dispatch/deliver_test.go', 'TestDeliver_NoBlindReEnter_OnceDraftEmpty'),
+    ('internal/dispatch/deliver_test.go', 'TestDeliver_UnclearableDraft_FailsRatherThanDuplicate'),
+    ('internal/state/frame_test.go', 'TestFrameWorking'),
+    ('internal/hqnudge/hqnudge_test.go', 'TestDeliveredBatchJournalsPayloadOncePerBatch'),
+}
+
+
+def enforce(data):
+    require(data.get('baseline') and data.get('files'), 'Missing release test baseline or catalogue')
+    missing = list(data['missingCore'])
+    for file in data['files']:
+        for entry in file['entries']:
+            if entry.get('required') and entry['status'] != 'pass':
+                missing.append(file['path'] + '#' + entry['id'] + ' ' + entry['status'])
+    require(not missing, 'Required test evidence missing: ' + ', '.join(missing[:30]))
+
+
+def inventory(files, plans, previous, cases, lines=None, baseline=None):
+    by_id, locations = defaultdict(list), defaultdict(list)
+    for kind, rows in cases.items():
+        for pos, row in enumerate(rows, 1):
+            by_id[kind, row['id']].append((pos, row['result']))
+            if kind == 'jest' and row.get('location'):
+                locations[row['location']].append((pos, row['result']))
+    sources, counts, owners = [], Counter(), Counter()
+    missing_core = set(CORE)
+    for path, file in sorted(files.items()):
+        kind = suite(path)
+        entries = []
+        old = {c['id'] for c in (baseline or {}).get(path, {}).get('cases', [])}
+        text = (lines or {}).get(path, [])
+        for case in file['cases']:
+            name = case['name']
+            role = case.get('kind')
+            support = role in ('TestMain harness', 'Benchmark') or kind == 'fixtures'
+            matrix = browser_matrix(case, text) if kind == 'browser' else []
+            key = candidate(path, kind, case, text)
+            keys = matrix or ([key] if key else [])
+            groups = [by_id[kind, k] for k in keys]
+            if kind == 'jest' and 0 < case['line'] <= len(text):
+                declaration = text[case['line']-1]
+                if name in declaration and re.search(r'\b(?:it|test)(?:\.\w+)*\s*\(', declaration):
+                    location = identity(path, kind, str(case['line']))
+                    if location in locations:
+                        groups = [[row] for row in locations[location]]
+            matches = [row for group in groups for row in group]
+            for pos, _ in matches:
+                owners[kind, pos] += 1
+            refs = [ref for ref in case.get('design', '').split(',') if ref in plans]
+            direct = [ref for ref in refs if re.search(
+                r'(?<![A-Z])' + re.escape(ref).replace(r'\-', '[-_]?') + r'(?![0-9])', name)]
+            if not direct and len(refs) == 1 and len(file['cases']) == 1:
+                direct = refs
+            entry = dict(line=case['line'], groups=groups, id=case['id'], refs=direct)
+            if (path, name) in CORE:
+                entry['required'] = 'core'
+                missing_core.discard((path, name))
+            elif support:
+                entry['status'] = 'support'
+            elif baseline is not None and case['id'] not in old and kind in TRACKED:
+                entry['required'] = 'new'
+            entries.append(entry)
+        sources.append(dict(path=path, suite=kind, layer=file['layer'], entries=entries))
+    for source in sources:
+        for entry in source['entries']:
+            groups = entry.pop('groups')
+            matches = [row for group in groups for row in group]
+            status = entry.get('status', 'unknown')
+            if status == 'support':
+                pass
+            elif source['suite'] not in cases:
+                entry['reason'] = 'unexported'
+            elif not groups:
+                entry['reason'] = 'dynamic'
+            elif any(len(group) > 1 for group in groups) or any(
+                    owners[source['suite'], pos] > 1 for pos, _ in matches):
+                entry['reason'] = 'ambiguous'
+            elif not all(groups):
+                entry['reason'] = 'absent'
+            else:
+                entry['pos'] = matches[0][0]
+                if len(matches) > 1:
+                    entry['instances'] = [p for p, _ in matches]
+                status = next((s for _, s in matches if s != 'pass'), 'pass')
+            entry['status'] = status
+            counts[status] += 1
+    gaps = Counter(e['reason'] for f in sources for e in f['entries'] if 'reason' in e)
+    designs = []
+    for key, plan in sorted(plans.items()):
+        change = ('unknown' if previous is None else 'new' if key not in previous else
+                  'retained' if plan == previous[key] else 'changed')
+        designs.append(dict(id=key, layer=plan['layer'], change=change,
+                            files=plan['planned_files'], title=safe(plan['description']),
+                            property=key.startswith('PBT-') or bool(re.search(
+                                r'\bPBT\b|property[- ]based|rapid state machine',
+                                plan['description'], re.I))))
+    return dict(missingCore=sorted(p + "#" + n for p, n in missing_core), files=sources, matches=dict(counts), gaps=dict(gaps), designs=designs,
+                layers=dict(Counter(x['layer'] for x in designs)),
+                changes=dict(Counter(x['change'] for x in designs)),
+                removed=sorted(previous.keys()-plans.keys()) if previous is not None else [])
+
+
+def profile(data):
+    lines = data.decode('utf8').splitlines()
+    require(lines and lines[0] == 'mode: atomic', 'Invalid coverage mode')
+    blocks = {}
+    for line in lines[1:]:
+        match = re.fullmatch(r'github.com/' + re.escape(REPO) +
+                             r'/([\w/-]+)/[\w.-]+\.go:\d+\.\d+,\d+\.\d+ (\d+) (\d+)', line)
+        require(match, 'Invalid coverage block')
+        pkg, size, hits = match.groups()
+        require(all(part and part not in ('.', '..') for part in pkg.split('/')), 'Invalid package')
+        key = line.split()[0]
+        old = blocks.get(key)
+        require(not old or old[1] == int(size), 'Inconsistent statement count')
+        blocks[key] = (pkg, int(size), int(hits) > 0 or bool(old and old[2]))
+    packages = defaultdict(lambda: dict(covered=0, total=0))
+    for pkg, size, hit in blocks.values():
+        packages[pkg]['total'] += size
+        packages[pkg]['covered'] += size if hit else 0
+    total = sum(p['total'] for p in packages.values())
+    require(total, 'Empty coverage profile')
+    return dict(total=total, covered=sum(p['covered'] for p in packages.values()),
+                packages=dict(sorted(packages.items())))
+
+
+def coverage(ci, fetch):
+    jobs = [j for j in ci['jobs'] if j['name'] == 'test' and j['result'] == 'success']
+    if len(jobs) != 1:
+        return {'status': 'no-job'}
+    attempt = jobs[0]['attempt']
+    names = {f'go-coverage-{attempt}'}
+    if ci['attempt'] == attempt == 1:
+        names.add('go-coverage')
+    archives = [a for a in ci['artifacts'] if a['name'] in names]
+    if (len(archives) != 1 or archives[0]['expired'] or not archives[0]['digest']
+            or archives[0].get('size', 0) > 12_000_000):
+        return {'status': 'unavailable'}
+    artifact = archives[0]
+    try:
+        data = fetch(artifact)
+        require('sha256:' + hashlib.sha256(data).hexdigest() == artifact['digest'], 'Digest mismatch')
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            require(z.namelist() == ['coverage.out'] and z.infolist()[0].file_size <= 32_000_000,
+                    'Invalid profile archive')
+            return dict(status='measured', artifact=artifact['name'], attempt=attempt,
+                        **profile(z.read('coverage.out')))
+    except (ValueError, OSError, subprocess.SubprocessError, zipfile.BadZipFile, RuntimeError):
+        return {'status': 'unverified'}
+
+
+def fetch_profile(artifact):
+    aid = artifact['url'].rsplit('/', 1)[1]
+    require(aid.isdecimal(), 'Invalid profile ID')
+    return subprocess.check_output(['gh', 'api', f'repos/{REPO}/actions/artifacts/{aid}/zip'], timeout=60)
+
+
+def prior_tag(source):
+    tag = subprocess.check_output(['git', 'describe', '--tags', '--first-parent',
+                                   '--abbrev=0', '--match', 'v[0-9]*', '--exclude', '*-*',
+                                   source+'^'], text=True, stderr=subprocess.DEVNULL).strip()
+    require(TAG.fullmatch(tag), 'No stable release baseline')
+    return tag
+
+
+def release_suites(source):
+    files, _ = snapshot(source)
+    old, _ = snapshot(prior_tag(source))
+    required = {'go'}
+    for path, file in files.items():
+        previous = {c['id'] for c in old.get(path, {}).get('cases', [])}
+        if any(c['id'] not in previous for c in file['cases']):
+            required.add(suite(path))
+    return required & TRACKED
+
+
+def review(source, ci, fetch=fetch_profile):
+    require(SHA.fullmatch(source), 'Invalid product commit')
+    result = dict(go=coverage(ci, fetch), baseline=None)
+    try:
+        files, plans = snapshot(source)
+    except (subprocess.CalledProcessError, KeyError, ValueError):
+        return result
+    baseline = previous = None
+    try:
+        tag = prior_tag(source)
+        baseline, previous = snapshot(tag)
+        result['baseline'] = tag
+    except (subprocess.CalledProcessError, KeyError, ValueError):
+        pass
+    result.update(inventory(files, plans, previous, ci['cases'], source_lines(source, files), baseline))
+    return result
+
+
+def summary(review):
+    lines = ['', '## Test scope / 测试范围', '']
+    if 'files' in review:
+        changes = review['changes']
+        lines.append(f"Active designs / 有效设计 {len(review['designs'])} · Files / 文件 {len(review['files'])}")
+        if review['baseline']:
+            lines.append(f"- {review['baseline']} → New / 新增 {changes.get('new', 0)} · "
+                         f"Changed / 变更 {changes.get('changed', 0)} · Retained / 回归候选 {changes.get('retained', 0)}")
+        else:
+            lines.append('- No baseline / 无可比基线')
+        lines.append('- PBT ' + str(sum(x['property'] for x in review['designs'])))
+        lines.append('- Entries / 登记项 · ' + ' · '.join(f'{k} {v}' for k, v in sorted(review['matches'].items())))
+        for group in ('core', 'new'):
+            selected = [e for f in review['files'] for e in f['entries'] if e.get('required') == group]
+            passed = sum(e['status'] == 'pass' for e in selected)
+            total = len(selected) + (len(review['missingCore']) if group == 'core' else 0)
+            lines.append(f'- Required / 必验 {group} · {passed}/{total}')
+        lines.append('Retained does not imply executed. / 沿用不代表本次已执行。')
+    else:
+        lines.append('Inventory unavailable / 无法取得测试目录')
+    g = review['go']
+    lines.extend(['', '### Go statement coverage / Go 语句覆盖率', ''])
+    if not g.get('total'):
+        return lines + ['No verified profile / 无可验证的覆盖率文件']
+    lines.extend([f"{g['covered']} / {g['total']} · {100*g['covered']/g['total']:.1f}% · "
+                  "All profile blocks / 按全部覆盖块计算", '',
+                  '| Package / 包 | Hit / 命中 | Total / 总计 | % |', '|---|---:|---:|---:|'])
+    for name, pkg in g['packages'].items():
+        pct = f"{100*pkg['covered']/pkg['total']:.1f}" if pkg['total'] else '—'
+        lines.append(f"| `{name}` | {pkg['covered']} | {pkg['total']} | {pct} |")
+    return lines + ['']

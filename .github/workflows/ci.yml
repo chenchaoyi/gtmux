@@ -68,7 +68,35 @@ jobs:
         with:
           node-version: '24'
       - name: Scope, aggregation and scanner failure regression tests
-        run: make ci-test publisher-test
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            python3 scripts/acceptance_python.py scripts "$RUNNER_TEMP/tooling.raw"
+            python3 scripts/acceptance_python.py mobileapp/scripts "$RUNNER_TEMP/publisher.raw"
+          else
+            make ci-test publisher-test
+          fi
+      - name: Export acceptance tooling
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py tooling "$RUNNER_TEMP/tooling.raw" "$RUNNER_TEMP/tooling.json"
+      - name: Preserve acceptance tooling
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-tooling-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tooling.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Export acceptance publisher
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py publisher "$RUNNER_TEMP/publisher.raw" "$RUNNER_TEMP/publisher.json"
+      - name: Preserve acceptance publisher
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-publisher-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/publisher.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Validate every workflow (no signing secrets)
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck='' .github/workflows/*.yml
       - name: Source design, bilingual docs and strict specs
@@ -80,8 +108,20 @@ jobs:
         run: |
           python3 scripts/sync-release-feed.py --check
           bash -n bootstrap.sh install.sh
-          npm --prefix download-worker test
+          set -o pipefail
+          npm --prefix download-worker test | tee "$RUNNER_TEMP/download-worker.raw"
           npm --prefix download-worker run build
+      - name: Export acceptance download-worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py download-worker "$RUNNER_TEMP/download-worker.raw" "$RUNNER_TEMP/download-worker.json"
+      - name: Preserve acceptance download-worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-download-worker-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/download-worker.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Documentation examples against real builders
         run: go test ./internal/docs
 
@@ -188,7 +228,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: go-coverage
+          name: go-coverage-${{ github.run_attempt }}
           path: coverage.out
           retention-days: 7
 
@@ -269,7 +309,7 @@ jobs:
             cd mobileapp && npx jest --ci
             exit 0
           fi
-          cd mobileapp && npx jest --ci --json --outputFile="$RUNNER_TEMP/jest.raw"
+          cd mobileapp && npx jest --ci --testLocationInResults --json --outputFile="$RUNNER_TEMP/jest.raw"
       - name: Export acceptance jest
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: python3 scripts/acceptance_cases.py jest "$RUNNER_TEMP/jest.raw" "$RUNNER_TEMP/jest.json"
@@ -285,7 +325,19 @@ jobs:
       - name: test delivery helpers (synthetic credentials, no network)
         run: |
           python3 -m unittest discover -s mobileapp/scripts -p '*_test.py'
-          node --test mobileapp/scripts/creative-layout.test.mjs mobileapp/scripts/creative-output.test.mjs
+          set -o pipefail
+          node --test --test-reporter=tap mobileapp/scripts/creative-layout.test.mjs mobileapp/scripts/creative-output.test.mjs | tee "$RUNNER_TEMP/tooling-js.raw"
+      - name: Export acceptance tooling-js
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py tooling-js "$RUNNER_TEMP/tooling-js.raw" "$RUNNER_TEMP/tooling-js.json"
+      - name: Preserve acceptance tooling-js
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-tooling-js-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tooling-js.json
+          if-no-files-found: error
+          retention-days: 30
 
   android-native:
     name: Android QA build and native policies
@@ -716,7 +768,19 @@ jobs:
         run: cd relay-worker && npm run typecheck
 
       - name: golden payload test
-        run: cd relay-worker && npm test
+        shell: bash
+        run: cd relay-worker && npm test | tee "$RUNNER_TEMP/relay-worker.raw"
+      - name: Export acceptance relay-worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py relay-worker "$RUNNER_TEMP/relay-worker.raw" "$RUNNER_TEMP/relay-worker.json"
+      - name: Preserve acceptance relay-worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-relay-worker-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/relay-worker.json
+          if-no-files-found: error
+          retention-days: 30
 
   tunnel-worker:
     name: tunnel worker (typecheck + lifecycle tests)
@@ -743,7 +807,19 @@ jobs:
         run: cd tunnel-worker && npm run typecheck
 
       - name: lifecycle tests (unit + Workers runtime)
-        run: cd tunnel-worker && npm test
+        shell: bash
+        run: cd tunnel-worker && npm test | tee "$RUNNER_TEMP/tunnel-worker.raw"
+      - name: Export acceptance tunnel-worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py tunnel-worker "$RUNNER_TEMP/tunnel-worker.raw" "$RUNNER_TEMP/tunnel-worker.json"
+      - name: Preserve acceptance tunnel-worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-tunnel-worker-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tunnel-worker.json
+          if-no-files-found: error
+          retention-days: 30
 
   menubar:
     name: menu-bar app build (macOS)

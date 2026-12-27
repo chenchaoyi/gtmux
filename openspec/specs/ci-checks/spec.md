@@ -398,3 +398,18 @@ Maintainers SHALL be able to recover an unallocated hosted release on a capable 
 #### Scenario: Delivery evidence
 - **WHEN** a release is verified after publication
 - **THEN** expose source, allocation delay, notarization, mirror status and separately observed installation without disclosing private data
+
+### Requirement: Release test inventory and module coverage
+Release evidence SHALL separate test inventory from executed cases, show new and retained designs, identify property tests and report measured Go package statement coverage without treating missing evidence as a pass.
+#### Scenario: Version review
+- **WHEN** a release has a prior stable tag and a verified profile
+- **THEN** the report distinguishes changed designs and regression candidates, shows missing matches, and lists covered and total statements by package
+#### Scenario: Incomplete history
+- **WHEN** history or coverage is unavailable
+- **THEN** the affected comparison or metric is unavailable without weakening case validation
+
+### Requirement: Trace release case outcomes
+Release checks SHALL distinguish supporting selectors from executable cases and require attributable passes for designated core tests and new automated declarations in instrumented suites.
+#### Scenario: Evidence is missing
+- **WHEN** a required test has no attributable passing result
+- **THEN** release verification fails and identifies the affected source entry

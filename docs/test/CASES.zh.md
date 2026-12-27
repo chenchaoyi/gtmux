@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1914 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1915 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4667 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3193 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4668 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3200 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1229,6 +1229,9 @@
 | RLH-006 | Missing panes trigger 'pane <target> exited' only when backed by a verified non-nil LivePanes snapshot confirming absence (and location targets are not falsely marked exited by an ID-only map). Live panes present in LivePanes and unreachable/nil LivePanes fail safe without triggering; holdTriggerSweep probes tmux lazily only when a watched pane is missing from env.Agents. |
 | RAE-005 | Only the fast result records the tested run, while a skipped job forces the full gate without provenance. |
 | MRC-001 | Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError. |
+| RTM-001 | Retain all files and show matched results separately from missing or ambiguous records. Missing history cannot imply new checks. |
+| RTM-002 | Count distinct statements once, retain zero coverage and reject invalid input. |
+| RTM-003 | Never borrow an older attempt. Missing profiles stay unavailable. Markdown and HTML expose review sections. |
 | RWN-001 | Only annotated vX.Y.Z tags targeting the exact green-CI commit with non-empty, contiguous user: and user-zh: blocks pass; lightweight tags, missing language blocks, split/orphan bullets, and fenced-only markers fail closed before goreleaser or Mac builds run. |
 | RWN-002 | Selecting only macos_release_source guard scripts keeps full=False and selected=[], running unit tests in the mandatory policy job without unrelated mobile or desktop builds. |
 | RLR-001 | Both remote-link and tunnel-client invoke the Direct client handler and exit 1 immediately when unconfigured rather than returning unknown command (exit 2), and neither is required in public helpCommands. |
@@ -1464,6 +1467,10 @@
 | TSV-003 | Command is initial preview when static extraction is safe; one command has no redundant outline; parameter/raw data and original full-copy remain accessible; unknown/dynamic inputs retain original. Default Markdown code reader behavior unchanged Actual rendered DOM, no horizontal overflow or send mutation. |
 | TOM-001 | Mixed buckets containing user/assistant events preserve kind='mixed' and set dominant='user'/'assistant'; TraceModal renders distinct colors (never collapsing tool and mixed into one grey) and distinct heights per dominant kind. |
 | TOM-002 | Buckets expose dominant in user > assistant > tool > context priority while keeping kind='mixed', and .trace-mark nodes receive semantic user/assistant/tool classes instead of unstyled mixed. |
+| TRC-001 | Bind by stable source identity and retain every outcome without publishing raw logs. |
+| TRC-002 | Support entries stay distinct from executed tests and collisions remain unresolved. |
+| TRC-003 | Reject missing required evidence and accept attributable passes. |
+| TRC-004 | Retain existing jobs and add Go, Web and mobile only when required. |
 | TER-001 | turn-outcome is error, turn-error holds the clamped 404 summary, exactly one desktop attention request is enqueued for %7, and UserPromptSubmit clears both markers. |
 | TER-002 | Returned Pane has Status=idle, Errored=true, EndReason=error, ErrorText containing HTTP 404, and Latest=false. |
 | TER-003 | Hub emits Alert{Kind: 'error', ErrorText} once on fresh transition (not repeated on unchanged tick) and PushManager forwards PushIntent with kind='error' and options=0. |
