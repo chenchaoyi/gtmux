@@ -67,6 +67,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
+      - name: Check for reversed fixes and unbounded probes
+        env:
+          REPAIR_BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
+        run: |
+          python3 scripts/regression_guard.py --base "$REPAIR_BASE"
+          make probe-check
       - name: Scope, aggregation and scanner failure regression tests
         run: |
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
@@ -297,10 +303,10 @@ jobs:
           node mobileapp/scripts/gen-trace-web.cjs --check
 
       - name: typecheck (tsc)
-        run: cd mobileapp && npx tsc --noEmit
+        run: cd mobileapp && npm run typecheck
 
       - name: lint (eslint)
-        run: cd mobileapp && npx eslint .
+        run: cd mobileapp && npm run lint
 
       - name: jest
         run: |

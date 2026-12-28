@@ -87,7 +87,11 @@ test-design: ## Check reviewed designs, test sources and the case index
 design-check: ## Check source design, bilingual docs, OpenSpec specs and boundaries
 	./scripts/check-design.sh --source-only
 
-check: fmt test-design design-check vet lint publisher-test ci-test test ## Run the core gate locally; platform gates run separately
+.PHONY: probe-check
+probe-check: ## Reject unbounded synchronous probes in background polling
+	go run ./scripts/probeguard internal/resource internal/radar internal/hq internal/hqnudge internal/limits internal/usage
+
+check: fmt test-design design-check vet lint publisher-test ci-test probe-check test ## Run the core gate locally; platform gates run separately
 
 clean: ## Remove build artifacts
 	rm -f $(BIN) coverage.out

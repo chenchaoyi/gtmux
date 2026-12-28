@@ -11851,7 +11851,10 @@
       "test_rejects_missing_symlinked_or_bloated_instructions",
       "test_rejects_missing_or_empty_cross_harness_openspec_skills",
       "test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule",
-      "test_DPM_001_rejects_missing_or_buried_dual_platform_workflows"
+      "test_DPM_001_rejects_missing_or_buried_dual_platform_workflows",
+      "test_HRG_001_restored_code_and_forward_controls",
+      "test_HRG_002_incomplete_history_and_ambiguous_windows",
+      "test_HRG_003_workflow_and_unbounded_probes"
     ]
   },
   "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift": {

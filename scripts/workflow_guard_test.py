@@ -1,5 +1,9 @@
 """Tests for harness-agnostic AGENTS.md and cross-harness OpenSpec workflow guards."""
+import csv
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -111,6 +115,96 @@ class WorkflowGuardTests(unittest.TestCase):
             errs = workflow_guard.check_repo(root)
             for wf in workflow_guard.REQUIRED_MOBILE_WORKFLOWS:
                 self.assertTrue(any(wf in e and "first 80 lines" in e for e in errs), errs)
+
+
+class HistoricalGuardTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.repo = Path(scratch.name)
+        self.git("init", "-q")
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.invalid")
+        self.old = "async def store(client, value):\n    check(value)\n    client.send(value)\n    finish(value)\n"
+        self.fixed = self.old.replace("client.send", "await client.send")
+        self.first = self.commit(self.old, "Initial")
+        self.repair = self.commit(self.fixed, "fix(queue): await delivery")
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.repo, text=True).strip()
+
+    def commit(self, source, message, path="queue.py"):
+        target = self.repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(source)
+        self.git("add", path)
+        self.git("-c", "commit.gpgsign=false", "commit", "-qm", message)
+        return self.git("rev-parse", "HEAD")
+
+    def guard(self, base, *args, cwd=None):
+        return subprocess.run([sys.executable, ROOT / "scripts/regression_guard.py", "--base", base, *args],
+                              cwd=cwd or self.repo, text=True, capture_output=True)
+
+    def test_HRG_001_restored_code_and_forward_controls(self):
+        self.assertEqual(self.guard(self.first).returncode, 0)
+        unrelated = self.commit(self.fixed + "\nversion = 2\n", "Add version")
+        self.assertEqual(self.guard(self.repair).returncode, 0)
+        self.commit("version = 3\n" + self.old.replace("send(value)", "send( value )"), "Change queue")
+        result = self.guard(unrelated)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(self.repair, result.stdout)
+        self.assertIn("queue.py", result.stdout)
+        # Two independent changes in one repair. Undoing only the second
+        # must not require that the first change is also lost.
+        second = self.old.replace("store", "upload").replace("send", "write")
+        self.commit(self.old + second, "Another path")
+        fixed = self.commit(self.fixed + second.replace("client.write", "await client.write"),
+                            "Queue changes\n\nFix two missing awaits.")
+        self.commit(self.fixed + second, "Simplify")
+        result = self.guard(fixed)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(fixed, result.stdout)
+
+    def test_HRG_002_incomplete_history_and_ambiguous_windows(self):
+        self.assertNotEqual(self.guard("unknown").returncode, 0)
+        shallow = self.repo / "shallow"
+        self.git("clone", "-q", "--depth=1", self.repo.as_uri(), str(shallow))
+        self.assertNotEqual(self.guard("HEAD", cwd=shallow).returncode, 0)
+        self.commit(self.old, "fix: synthetic example", "fixtures/queue.py")
+        self.commit(self.old * 2, "Duplicate examples")
+        self.assertEqual(self.guard(self.repair).returncode, 0)
+        report = self.repo / "report.csv"
+        result = self.guard("HEAD", "--audit", str(report))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        with report.open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows[1]["paired_files"], "1")
+        self.assertEqual(rows[2]["paired_files"], "0")
+        self.assertTrue(all(not row["prior_alerts"] for row in rows))
+
+    def test_HRG_003_workflow_and_unbounded_probes(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text()
+        quality = ci.split("\n  quality:\n", 1)[1].split("\n  test:\n", 1)[0]
+        self.assertIn("fetch-depth: 0", quality)
+        self.assertIn('python3 scripts/regression_guard.py --base "$REPAIR_BASE"', quality)
+        self.assertIn("npm run typecheck", ci)
+        self.assertIn("npm run lint", ci)
+        scripts = json.loads((ROOT / "mobileapp/package.json").read_text())["scripts"]
+        self.assertIn("e2e/tsconfig.json", scripts["typecheck"])
+        self.assertIn("e2e", scripts["lint"])
+        self.assertIn("make probe-check", quality)
+        self.assertIn("npm run typecheck", scripts["check"])
+        self.assertIn("npm run lint", scripts["check"])
+        probe = self.repo / "sample.go"
+        cmd = ["go", "run", "./scripts/probeguard", str(self.repo)]
+        probe.write_text('package sample\nimport runner "os/exec"\n'
+                         'func run(){ job := runner.Command("tool"); job.CombinedOutput() }\n')
+        result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("synchronous probe", result.stderr)
+        probe.write_text(probe.read_text().replace('Command("tool")', 'CommandContext(ctx,"tool")'))
+        subprocess.run(cmd, cwd=ROOT, check=True)
 
 
 if __name__ == "__main__":

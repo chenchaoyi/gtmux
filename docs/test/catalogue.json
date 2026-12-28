@@ -75224,7 +75224,7 @@
       "cases": [
         {
           "id": "MAP-05e06432b6d4",
-          "line": 31,
+          "line": 35,
           "kind": "reviewed-selector",
           "name": "test_real_repo_passes_workflow_guard",
           "dynamic": false,
@@ -75233,7 +75233,7 @@
         },
         {
           "id": "MAP-767be48b9bde",
-          "line": 34,
+          "line": 38,
           "kind": "reviewed-selector",
           "name": "test_rejects_missing_symlinked_or_bloated_instructions",
           "dynamic": false,
@@ -75242,7 +75242,7 @@
         },
         {
           "id": "MAP-dacff1eecb4d",
-          "line": 60,
+          "line": 64,
           "kind": "reviewed-selector",
           "name": "test_rejects_missing_or_empty_cross_harness_openspec_skills",
           "dynamic": false,
@@ -75251,7 +75251,7 @@
         },
         {
           "id": "MAP-c390d7b5b37c",
-          "line": 70,
+          "line": 74,
           "kind": "reviewed-selector",
           "name": "test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule",
           "dynamic": false,
@@ -75260,15 +75260,42 @@
         },
         {
           "id": "MAP-bfded3710273",
-          "line": 89,
+          "line": 93,
           "kind": "reviewed-selector",
           "name": "test_DPM_001_rejects_missing_or_buried_dual_platform_workflows",
           "dynamic": false,
           "layer": "L1",
           "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
+        },
+        {
+          "id": "MAP-d146a7d6bb3a",
+          "line": 148,
+          "kind": "reviewed-selector",
+          "name": "test_HRG_001_restored_code_and_forward_controls",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
+        },
+        {
+          "id": "MAP-ae068ba7e083",
+          "line": 168,
+          "kind": "reviewed-selector",
+          "name": "test_HRG_002_incomplete_history_and_ambiguous_windows",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
+        },
+        {
+          "id": "MAP-65c7d067be77",
+          "line": 186,
+          "kind": "reviewed-selector",
+          "name": "test_HRG_003_workflow_and_unbounded_probes",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
         }
       ],
-      "sha256": "246f53f16012bb0775e3422a3816d7a5190b7a185fd25c6a24483f84ce83ba34"
+      "sha256": "fab4d29a67b675593211c3d6185fe94af1f9bc7cbf2257ebf51c369ecb6cc5ee"
     },
     "scripts/openspec_check.py": {
       "layer": "G",
@@ -84692,7 +84719,7 @@
       "cases": [
         {
           "id": "MAP-97119e8f9a9a",
-          "line": 12,
+          "line": 13,
           "kind": "reviewed-selector",
           "name": "TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts",
           "dynamic": false,
@@ -84700,7 +84727,7 @@
           "design": "C2GC-001,HRG-004"
         }
       ],
-      "sha256": "c2213b2e3d0a568eccca653bd83d3a9ef14a61d50cc8403b645dbaec5422dcdb"
+      "sha256": "9fbd135c6a1a0839d395ea81fc90b4591bac8cf78103a0579fb07f344a4cf17d"
     },
     "internal/routing/resolve_live_test.go": {
       "layer": "L2",

@@ -5,9 +5,9 @@
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
-    "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "check": "node scripts/gen-document-style.cjs --check && node scripts/gen-code-format.cjs --check && node scripts/gen-reading-web.cjs --check && tsc --noEmit && eslint . && jest --ci",
+    "lint": "eslint . && eslint --no-eslintrc --no-ignore --config .eslintrc.e2e.cjs \"e2e/**/*.ts\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e/tsconfig.json",
+    "check": "node scripts/gen-document-style.cjs --check && node scripts/gen-code-format.cjs --check && node scripts/gen-reading-web.cjs --check && npm run typecheck && npm run lint && jest --ci",
     "start": "react-native start",
     "test": "jest",
     "test:e2e": "jest --config e2e/jest.config.e2e.js --runInBand",

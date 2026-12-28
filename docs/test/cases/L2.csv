@@ -728,7 +728,7 @@ MAP-5ce76c76c48d,L2,reviewed implementation,internal/resume/frontend_first_root_
 MAP-3cee131e3a9d,L2,reviewed implementation,internal/resume/frontend_heartbeat_context_test.go,12,reviewed-selector,TestCBA006HeartbeatCanceledStrictProofCannotRebindOrRecoverIndex,False,CBA-006
 MAP-38c7cef4bfeb,L2,reviewed implementation,internal/resume/frontend_heartbeat_context_test.go,60,reviewed-selector,TestCBA006HeartbeatCanceledPartialWritesRetireOnlyExactOwnReceipt,False,CBA-006
 MAP-8b4dde286a90,L2,reviewed implementation,internal/resume/frontend_heartbeat_context_test.go,123,reviewed-selector,TestCBA006UncanceledHeartbeatKeepsSameThreadRecovery,False,CBA-006
-MAP-97119e8f9a9a,L2,go:internal,internal/resume/frontend_heartbeat_lease_test.go,12,reviewed-selector,TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts,False,"C2GC-001,HRG-004"
+MAP-97119e8f9a9a,L2,go:internal,internal/resume/frontend_heartbeat_lease_test.go,13,reviewed-selector,TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts,False,"C2GC-001,HRG-004"
 MAP-297e9f1c9c7e,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,38,reviewed-selector,TestDCA004CurrentProducerRecoversExpiredOwnMissingIndex,False,"DCA-004,DCA-005,DCA-006"
 MAP-208fe3206087,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,56,reviewed-selector,TestDCA005RecoveryRejectsConflictAndUnknownEvidence,False,"DCA-004,DCA-005,DCA-006"
 MAP-e75082da0277,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,166,reviewed-selector,TestDCA005OwnerReplacementDuringStrictVerification,False,"DCA-004,DCA-005,DCA-006"

@@ -8,7 +8,7 @@ validation without involving release credentials or deployment approval.
 
 ### Requirement: Conservative check selection
 
-PR and main-push CI SHALL always run policy/docs, strict specs, bilingual pairing, workflow validation and CI guard tests. Only recognized docs, `.openspec.yaml` metadata and policy-only guard scripts MAY omit platform suites. Known module and scoped Go package changes SHALL run complete corresponding suites and explicit downstream consumers; mixed changes SHALL use the union. Shared contracts/assets, dependencies, CI selector changes, symlinks or unknown/unreadable diffs SHALL run all suites and explain the selection.
+PR and main-push CI SHALL always run policy/docs, strict specs, bilingual pairing, workflow validation and CI guard tests. Only recognized docs, `.openspec.yaml` metadata and policy-only guard scripts MAY omit platform suites. Known module and scoped Go package changes SHALL run complete corresponding suites and explicit downstream consumers; mixed changes SHALL use the union.
 
 #### Scenario: Prose changes
 
@@ -29,6 +29,13 @@ PR and main-push CI SHALL always run policy/docs, strict specs, bilingual pairin
 
 - **WHEN** a PR changes menu-bar Swift code and Web styles
 - **THEN** Swift, complete Go and Web suites run, while unrelated phone/Worker suites can skip
+
+### Requirement: Uncertain impact triggers full validation
+Shared contracts/assets, dependencies, CI selector changes, symlinks or unknown/unreadable diffs SHALL run all suites and explain the selection.
+
+#### Scenario: Uncertain impact triggers full validation
+- **WHEN** the diff cannot be read
+- **THEN** run every suite and explain why
 
 ### Requirement: Stable result aggregation
 
@@ -54,14 +61,21 @@ Manual check cancellation SHALL NOT cancel the main-push check used by test deli
 Affected Web CI SHALL exercise real embedded assets against a synthetic loopback API
 in Chromium, covering enrollment/retry, private-content revocation, live Chat refresh,
 sidebar/restore controls and read-only narrow-screen layouts. Failure evidence SHALL
-be retained. Affected mobile CI SHALL compile the app and its extensions for iOS
-Simulator targeting ARM64 independently of the runner host architecture, without signing, provisioning, uploading or installing. Runner-space
-preflight SHALL fail before a native build with insufficient space.
+be retained.
 
 #### Scenario: A narrow toolbar overflows
 
 - **WHEN** a CSS change makes the plain-shell toolbar wider than a narrow viewport
 - **THEN** the rendered browser suite fails and retains a screenshot/trace
+
+### Requirement: Unsigned simulator products
+Affected mobile CI SHALL compile the app and its extensions for iOS
+Simulator targeting ARM64 independently of the runner host architecture, without signing, provisioning, uploading or installing. Runner-space
+preflight SHALL fail before a native build with insufficient space.
+
+#### Scenario: Unsigned simulator products
+- **WHEN** an iOS runner lacks build space
+- **THEN** fail before compiling the app or extensions
 
 ### Requirement: Incomplete scanner output is a failure
 
@@ -97,12 +111,6 @@ printing policy values or matched source content. Configured but missing, malfor
 or unreadable policy and source-read failures SHALL fail the check. The wrapper
 SHALL remove policy variables before starting unrelated build/spec helpers.
 
-Repository-owned PR, main-push and manual policy jobs SHALL require the private
-policy. Fork jobs SHALL NOT receive it and SHALL explicitly disclose skipped
-exact-term coverage; maintainers SHALL apply the private check before merging an
-outside contribution. The check SHALL NOT claim image-content, general-secret or
-historical-commit coverage.
-
 #### Scenario: A checker contains a private term
 
 - **WHEN** a tracked checker or fixture reintroduces a configured private identifier
@@ -113,6 +121,17 @@ historical-commit coverage.
 - **WHEN** a repository-owned policy job has no usable private policy
 - **THEN** it fails instead of claiming privacy coverage
 - **AND** a fork job without that policy explicitly reports its coverage gap
+
+### Requirement: Private policy availability
+Repository-owned PR, main-push and manual policy jobs SHALL require the private
+policy. Fork jobs SHALL NOT receive it and SHALL explicitly disclose skipped
+exact-term coverage; maintainers SHALL apply the private check before merging an
+outside contribution. The check SHALL NOT claim image-content, general-secret or
+historical-commit coverage.
+
+#### Scenario: Private policy availability
+- **WHEN** a fork runs checks without access to private terms
+- **THEN** report the coverage gap and require the private check before merge
 
 ### Requirement: Parallel Android checks preserve one build identity
 
@@ -125,7 +144,7 @@ The selected Android CI SHALL build and lint the QA APK once, record its source 
 
 ### Requirement: Early release preparation and bounded retrieval
 
-Maintainers SHALL be able to stamp an explicit stable version without creating a tag and preflight version and bilingual notes for every selected mobile platform before opening the release PR. Android notes SHALL remain independent of Apple notes. Retrieval SHALL require an exact successful source/run/attempt/workflow and a nonexpired encrypted artifact with a published digest. GET retries SHALL be bounded, credentials SHALL NOT cross an origin boundary, and corrupted or partial downloads SHALL NOT be exposed as verified results.
+Maintainers SHALL be able to stamp an explicit stable version without creating a tag and preflight version and bilingual notes for every selected mobile platform before opening the release PR. Android notes SHALL remain independent of Apple notes.
 
 #### Scenario: Android notes are missing
 
@@ -136,6 +155,13 @@ Maintainers SHALL be able to stamp an explicit stable version without creating a
 
 - **WHEN** an artifact GET fails before completion
 - **THEN** retrieval may retry within its bound, and only complete digest-verified encrypted bytes become output
+
+### Requirement: Exact delivery retrieval
+Retrieval SHALL require an exact successful source/run/attempt/workflow and a nonexpired encrypted artifact with a published digest. GET retries SHALL be bounded, credentials SHALL NOT cross an origin boundary, and corrupted or partial downloads SHALL NOT be exposed as verified results.
+
+#### Scenario: Exact delivery retrieval
+- **WHEN** a download has no matching trusted digest
+- **THEN** withhold the result
 
 ### Requirement: Verify actual native target coverage
 
@@ -162,9 +188,7 @@ at the same official source. The Mac build SHALL have read-only repository acces
 and SHALL NOT upload release assets or update casks. A separate publisher SHALL
 require both successful builds, consume only their run-scoped immutable Mac ZIP,
 and verify its source, ref, run, original build attempt, size and trusted SHA256
-before upload. It SHALL NOT rebuild or re-sign during transfer. The official signed
-mirror SHALL wait for successful Mac publication as well as both builds. Historical
-serial releases SHALL remain eligible for exact-source mirror validation.
+before upload. It SHALL NOT rebuild or re-sign during transfer.
 
 #### Scenario: CLI fails while Mac succeeds
 
@@ -177,15 +201,21 @@ serial releases SHALL remain eligible for exact-source mirror validation.
 - **THEN** it verifies the original successful build artifact ID and build attempt
 - **AND** a changed ZIP or artifact from another source/run is rejected
 
+### Requirement: Mirror publication ordering
+The official signedmirror SHALL wait for successful Mac publication as well as both builds. Historical
+serial releases SHALL remain eligible for exact-source mirror validation.
+
+#### Scenario: Mirror publication ordering
+- **WHEN** Mac publication fails
+- **THEN** leave the signed mirror unchanged
+
 ### Requirement: Mac host selection preserves universal product checks
 
 Mac native checks and signed release builds MAY use different qualified standard
 hosts. CI SHALL compile the app and Widget host/extension for arm64 and x86_64 and
 run every native unit suite and design check on its selected host. A host with
 native rendering failures SHALL NOT count as native UI acceptance, even if it
-compiles a universal artifact. Release artifacts SHALL retain existing universal,
-signing and notarization checks. iOS host selection and actual ARM64 product
-verification SHALL remain independent.
+compiles a universal artifact.
 
 #### Scenario: A Mac job changes hosted architecture
 
@@ -193,15 +223,21 @@ verification SHALL remain independent.
 - **THEN** both product architectures are compiled and every native check runs on the qualified CI host
 - **AND** official artifacts remain universal with the same publication gates
 
+### Requirement: Release architecture verification
+Release artifacts SHALL retain existing universal,
+signing and notarization checks. iOS host selection and actual ARM64 product
+verification SHALL remain independent.
+
+#### Scenario: Release architecture verification
+- **WHEN** a host changes
+- **THEN** retain universal, signing and notarization checks
+
 ### Requirement: Reviewed test design and traceable case catalogue
 
 Test additions, changes, moves and removals SHALL record observable expected behavior,
 layer and planned sources in a reviewed design before implementation. The review SHALL
 state its actual author/type and SHALL NOT fabricate independent or user approval.
 PR CI SHALL verify that the sealed case design precedes test implementation commits.
-Snapshot gates SHALL verify source hashes, case indexes and implementation selectors;
-a normal final squash SHALL retain the reviewed record and snapshot checks. Legacy
-inventory SHALL NOT be labelled retrospective approval or runtime passes.
 
 #### Scenario: Implementation and design arrive together
 
@@ -213,6 +249,15 @@ inventory SHALL NOT be labelled retrospective approval or runtime passes.
 - **WHEN** a test source changes without updating its reviewed mapping and catalogue
 - **THEN** validation fails instead of silently claiming coverage
 
+### Requirement: Test catalogue integrity
+Snapshot gates SHALL verify source hashes, case indexes and implementation selectors;
+a normal final squash SHALL retain the reviewed record and snapshot checks. Legacy
+inventory SHALL NOT be labelled retrospective approval or runtime passes.
+
+#### Scenario: Test catalogue integrity
+- **WHEN** an implementation selector no longer exists
+- **THEN** fail the snapshot gate
+
 ### Requirement: Separate native oracles and manual tools
 
 Affected iOS CI SHALL execute the production Foundation HTML and Markdown procedural
@@ -221,9 +266,6 @@ RN/Appium regression collection SHALL exclude the audited HQ-header/knowledge ca
 keyboard probe and send-reproduction tools. Existing separately gated Store/site/visual
 capture workflows MAY retain their dedicated entry points and SHALL NOT count as
 functional acceptance merely because capture completed.
-Explicit send diagnostics SHALL verify an owned loopback fake server and an exact,
-unambiguous pane before device access, and SHALL NOT choose the first live agent.
-Knowledge capture SHALL NOT perform knowledge promotion actions.
 
 #### Scenario: Native document behavior fails
 
@@ -234,6 +276,15 @@ Knowledge capture SHALL NOT perform knowledge promotion actions.
 
 - **WHEN** URL/token are supplied but the endpoint lacks the synthetic fixture identity or exact target
 - **THEN** the send diagnostic refuses before accessing a device
+
+### Requirement: Isolated diagnostic targets
+Explicit send diagnostics SHALL verify an owned loopback fake server and an exact,
+unambiguous pane before device access, and SHALL NOT choose the first live agent.
+Knowledge capture SHALL NOT perform knowledge promotion actions.
+
+#### Scenario: Isolated diagnostic targets
+- **WHEN** the target pane is ambiguous
+- **THEN** stop before accessing the device
 
 ### Requirement: Independent cross-client behavior assertions
 
@@ -426,3 +477,14 @@ Native CI and release jobs SHALL use the standard ARM64 xcode-27 image, verify X
 #### Scenario: A runner selects a different toolchain
 - **WHEN** the selected Xcode version or build differs
 - **THEN** preflight fails before compilation or signing
+
+### Requirement: Auditable regression checks
+CI SHALL check proposed changes for known regressions using trusted history and deterministic checks. Evaluation SHALL distinguish repeated historical edits from independently verified behavioral coverage and retain missed cases in its denominator.
+
+#### Scenario: A known unsafe change returns
+- **WHEN** a proposed edit restores a previously repaired code pattern
+- **THEN** report the affected location and the prior fix, with an actionable diagnostic
+
+#### Scenario: Invalid history
+- **WHEN** required history cannot be read
+- **THEN** fail the guard rather than reporting an empty successful scan
