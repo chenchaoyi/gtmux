@@ -5692,7 +5692,8 @@
   },
   "internal/resume/frontend_heartbeat_lease_test.go": {
     "cases": [
-      "C2GC-001"
+      "C2GC-001",
+      "HRG-004"
     ],
     "selectors": [
       "TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts"
@@ -11840,7 +11841,10 @@
       "WFG-002",
       "WFG-003",
       "MDH-002",
-      "DPM-001"
+      "DPM-001",
+      "HRG-001",
+      "HRG-002",
+      "HRG-003"
     ],
     "selectors": [
       "test_real_repo_passes_workflow_guard",

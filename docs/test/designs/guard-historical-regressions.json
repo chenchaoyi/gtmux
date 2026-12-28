@@ -1,0 +1,69 @@
+{
+  "id": "guard-historical-regressions",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-28",
+    "decision": "Proceed with separate positive and negative controls",
+    "notes": "Review the proposed tree against the trusted base. Never count a skipped check as a pass."
+  },
+  "cases": [
+    {
+      "id": "HRG-001",
+      "layer": "G",
+      "description": "Reintroduced source defect",
+      "setup": "Temporary synthetic repository and isolated text fixtures.",
+      "action": "Apply a repair in reverse and vary incidental whitespace and nearby lines.",
+      "expected": "Identify the prior fix and location. A forward repair and unrelated edit remain clean.",
+      "planned_files": [
+        "scripts/workflow_guard_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    },
+    {
+      "id": "HRG-002",
+      "layer": "G",
+      "description": "History and replay integrity",
+      "setup": "Temporary synthetic repository and isolated text fixtures.",
+      "action": "Use missing revisions, incomplete history and changes to fixtures. Exercise repeated and ambiguous contexts.",
+      "expected": "Reject invalid evidence. Keep unrelated changes out of blocking diagnostics. Preserve misses in the report.",
+      "planned_files": [
+        "scripts/workflow_guard_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    },
+    {
+      "id": "HRG-003",
+      "layer": "G",
+      "description": "Workflow guard contracts",
+      "setup": "Temporary synthetic repository and isolated text fixtures.",
+      "action": "Vary CI wiring and exercise independent bug patterns on new inputs.",
+      "expected": "Run checks for each review and reject the hazardous variants without relying on filenames alone.",
+      "planned_files": [
+        "scripts/workflow_guard_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    },
+    {
+      "id": "HRG-004",
+      "layer": "G",
+      "description": "Deterministic cancellation of a busy foreground lease",
+      "setup": "Use the lease fixture and Go virtual time.",
+      "action": "Exercise contention, release and deadline expiry while the scheduler is loaded.",
+      "expected": "Verify successful recovery, the actual attempt count on exhaustion, and cancellation at 20 ms before the 200 ms retry.",
+      "planned_files": [
+        "internal/resume/frontend_heartbeat_lease_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    }
+  ],
+  "seal": "d764748b749069bf6020175a4fe9aa63ab9f55560e34a0675668b95e65fc2e85"
+}

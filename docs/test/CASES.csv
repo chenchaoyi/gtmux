@@ -3425,7 +3425,7 @@ MAP-5ce76c76c48d,L2,reviewed implementation,internal/resume/frontend_first_root_
 MAP-3cee131e3a9d,L2,reviewed implementation,internal/resume/frontend_heartbeat_context_test.go,12,reviewed-selector,TestCBA006HeartbeatCanceledStrictProofCannotRebindOrRecoverIndex,False,CBA-006
 MAP-38c7cef4bfeb,L2,reviewed implementation,internal/resume/frontend_heartbeat_context_test.go,60,reviewed-selector,TestCBA006HeartbeatCanceledPartialWritesRetireOnlyExactOwnReceipt,False,CBA-006
 MAP-8b4dde286a90,L2,reviewed implementation,internal/resume/frontend_heartbeat_context_test.go,123,reviewed-selector,TestCBA006UncanceledHeartbeatKeepsSameThreadRecovery,False,CBA-006
-MAP-97119e8f9a9a,L2,go:internal,internal/resume/frontend_heartbeat_lease_test.go,12,reviewed-selector,TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts,False,C2GC-001
+MAP-97119e8f9a9a,L2,go:internal,internal/resume/frontend_heartbeat_lease_test.go,12,reviewed-selector,TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts,False,"C2GC-001,HRG-004"
 MAP-297e9f1c9c7e,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,38,reviewed-selector,TestDCA004CurrentProducerRecoversExpiredOwnMissingIndex,False,"DCA-004,DCA-005,DCA-006"
 MAP-208fe3206087,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,56,reviewed-selector,TestDCA005RecoveryRejectsConflictAndUnknownEvidence,False,"DCA-004,DCA-005,DCA-006"
 MAP-e75082da0277,L2,reviewed implementation,internal/resume/frontend_index_recovery_test.go,166,reviewed-selector,TestDCA005OwnerReplacementDuringStrictVerification,False,"DCA-004,DCA-005,DCA-006"
@@ -8488,11 +8488,11 @@ LEG-96cb2ba94045,G,CI / tooling,scripts/vulncheck_test.py,24,unittest,test_execu
 LEG-fecadf66518e,G,CI / tooling,scripts/vulncheck_test.py,31,unittest,test_empty_malformed_or_missing_protocol_fails,True,legacy-not-retrospectively-reviewed
 LEG-b709631fda46,G,CI / tooling,scripts/vulncheck_test.py,36,unittest,test_valid_scan_without_findings_passes,False,legacy-not-retrospectively-reviewed
 LEG-6da01b5b6548,G,CI / tooling,scripts/vulncheck_test.py,39,unittest,test_reachable_fixable_fails_unfixed_or_unreachable_passes,False,legacy-not-retrospectively-reviewed
-MAP-05e06432b6d4,L1,reviewed implementation,scripts/workflow_guard_test.py,31,reviewed-selector,test_real_repo_passes_workflow_guard,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
-MAP-767be48b9bde,L1,reviewed implementation,scripts/workflow_guard_test.py,34,reviewed-selector,test_rejects_missing_symlinked_or_bloated_instructions,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
-MAP-dacff1eecb4d,L1,reviewed implementation,scripts/workflow_guard_test.py,60,reviewed-selector,test_rejects_missing_or_empty_cross_harness_openspec_skills,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
-MAP-c390d7b5b37c,L1,reviewed implementation,scripts/workflow_guard_test.py,70,reviewed-selector,test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
-MAP-bfded3710273,L1,reviewed implementation,scripts/workflow_guard_test.py,89,reviewed-selector,test_DPM_001_rejects_missing_or_buried_dual_platform_workflows,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"
+MAP-05e06432b6d4,L1,reviewed implementation,scripts/workflow_guard_test.py,31,reviewed-selector,test_real_repo_passes_workflow_guard,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
+MAP-767be48b9bde,L1,reviewed implementation,scripts/workflow_guard_test.py,34,reviewed-selector,test_rejects_missing_symlinked_or_bloated_instructions,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
+MAP-dacff1eecb4d,L1,reviewed implementation,scripts/workflow_guard_test.py,60,reviewed-selector,test_rejects_missing_or_empty_cross_harness_openspec_skills,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
+MAP-c390d7b5b37c,L1,reviewed implementation,scripts/workflow_guard_test.py,70,reviewed-selector,test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
+MAP-bfded3710273,L1,reviewed implementation,scripts/workflow_guard_test.py,89,reviewed-selector,test_DPM_001_rejects_missing_or_buried_dual_platform_workflows,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
 LEG-f06b0e312018,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageHostTests.swift,7,XCTest,testSelectedPairingIsTheOnlyCredentialSource,False,legacy-not-retrospectively-reviewed
 LEG-e43243b2f533,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageHostTests.swift,22,XCTest,testScopeBeforeUsageAndRedirectNeverForwardsBearer,False,legacy-not-retrospectively-reviewed
 LEG-701e7fdff0f6,L1,macOS / Widgets Swift,shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageHostTests.swift,39,XCTest,testRefusalAndBodyBounds,False,legacy-not-retrospectively-reviewed

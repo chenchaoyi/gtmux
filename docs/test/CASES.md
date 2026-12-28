@@ -482,6 +482,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | GSS-017 | The new group inode and original group are retained, and the rollback stops before moving live stores or retiring the journal. |
 | GSS-018 | A genuine full disabled-services block establishes evidence, while truncated or ambiguous replies are refused. |
 | GSS-019 | Both failed attempts leave each original group and the journal available. The retry sync is required even when the marker is absent. The ordinary retry finishes with intact store identity and any staging retained. |
+| HRG-001 | Identify the prior fix and location. A forward repair and unrelated edit remain clean. |
+| HRG-002 | Reject invalid evidence. Keep unrelated changes out of blocking diagnostics. Preserve misses in the report. |
+| HRG-003 | Run checks for each review and reject the hazardous variants without relying on filenames alone. |
+| HRG-004 | Verify successful recovery, the actual attempt count on exhaustion, and cancellation at 20 ms before the 200 ms retry. |
 | GTS-001 | Block ambiguous writes and false receipts, preserve confirmed new submissions and shell sends |
 | GTS-002 | Keep edits inside draft, allow intact wake only |
 | GTS-003 | Only exact fresh proof qualifies |
