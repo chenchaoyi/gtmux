@@ -1229,6 +1229,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RLH-006 | Missing panes trigger 'pane <target> exited' only when backed by a verified non-nil LivePanes snapshot confirming absence (and location targets are not falsely marked exited by an ID-only map). Live panes present in LivePanes and unreachable/nil LivePanes fail safe without triggering; holdTriggerSweep probes tmux lazily only when a watched pane is missing from env.Agents. |
 | RAE-005 | Only the fast result records the tested run, while a skipped job forces the full gate without provenance. |
 | MRC-001 | Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError. |
+| RRC-001 | Use the original job URL and attempt once and keep genuine earlier failures. |
+| RRC-002 | Never borrow earlier artifacts for a fresh or unverifiable execution. |
 | RRE-001 | Parent passes cannot prove unmatched children. Preserve skipped outcomes. |
 | RRE-002 | Accept only complete unambiguous groups. |
 | RRE-003 | Report complete lanes independently. Reject stale, corrupted or mismatched archives. |

@@ -11678,7 +11678,9 @@
       "RAE-002",
       "RAE-003",
       "RAE-004",
-      "RAE-005"
+      "RAE-005",
+      "RRC-001",
+      "RRC-002"
     ],
     "selectors": [
       "test_RAE_001_exact",
