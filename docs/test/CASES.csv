@@ -5629,16 +5629,19 @@ LEG-4f90e4968cbd,L1,RN / mobile harness,mobileapp/e2e/fake-serve/verdict.test.ts
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-befb8569059f,G,reviewed implementation,mobileapp/e2e/jest.config.manual.js,2,reviewed-selector,manualMode(process.env),False,"DG-001,DG-002"
 MAP-a88b539daecf,G,reviewed implementation,mobileapp/e2e/jest.config.manual.js,3,reviewed-selector,sendTarget(process.env),False,"DG-001,DG-002"
-LEG-b6f73720d14b,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,8,test,manual handles nothing on the test’s behalf,False,legacy-not-retrospectively-reviewed
-LEG-7440419bbda7,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,14,test,"the default dismisses, and the older accept switch still accepts",False,legacy-not-retrospectively-reviewed
-LEG-9afe9479f18a,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,19,test,the explicit mode wins over the older switch,False,legacy-not-retrospectively-reviewed
-LEG-ff05befffbd7,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,23,test,a misspelt mode stops the run instead of falling back to dismiss,False,legacy-not-retrospectively-reviewed
-LEG-7201f98d96a5,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,28,test,headless capture is explicit and local GUI runs keep their behavior,False,legacy-not-retrospectively-reviewed
-LEG-16fab5a7cc96,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,34,test,only explicit hosted capture separates WDA build and readiness with one bounded connection,False,legacy-not-retrospectively-reviewed
-LEG-61bfa22d706f,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,50,test,only hosted multi-screen store captures receive the longer journey budget,False,legacy-not-retrospectively-reviewed
+LEG-b6f73720d14b,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,10,test,manual handles nothing on the test’s behalf,False,legacy-not-retrospectively-reviewed
+LEG-7440419bbda7,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,16,test,"the default dismisses, and the older accept switch still accepts",False,legacy-not-retrospectively-reviewed
+LEG-9afe9479f18a,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,21,test,the explicit mode wins over the older switch,False,legacy-not-retrospectively-reviewed
+LEG-ff05befffbd7,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,25,test,a misspelt mode stops the run instead of falling back to dismiss,False,legacy-not-retrospectively-reviewed
+LEG-7201f98d96a5,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,30,test,headless capture is explicit and local GUI runs keep their behavior,False,legacy-not-retrospectively-reviewed
+LEG-16fab5a7cc96,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,36,test,only explicit hosted capture separates WDA build and readiness with one bounded connection,False,legacy-not-retrospectively-reviewed
+LEG-61bfa22d706f,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,54,test,only hosted multi-screen store captures receive the longer journey budget,False,legacy-not-retrospectively-reviewed
+MAP-2c3af91f9404,G,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,75,reviewed-selector,waits for a slow hosted server and opens one session,False,ASG-001
+MAP-3b307d74f60c,G,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,88,reviewed-selector,bounds a stalled probe and reclaims the owned process group,False,ASG-001
+MAP-ea1c438bea1f,G,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,101,reviewed-selector,stops on early exit and cleans up failed session creation,False,ASG-001
 MAP-cb2da71006dd,G,reviewed implementation,mobileapp/e2e/setup/global-setup-manual.ts,6,reviewed-selector,"await setupManual(process.env, verifySendTarget, globalSetup)",False,DG-004
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011,ASG-002"
-MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011,ASG-002"
+MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,62,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011,ASG-002"
 MAP-c8767994a252,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,2,reviewed-selector,function manualMode(,False,"DG-001,DG-002,DG-003"
 MAP-64142db61c66,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,8,reviewed-selector,function sendTarget(,False,"DG-001,DG-002,DG-003"
 MAP-ad9860024fc0,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,19,reviewed-selector,async function verifySendTarget(,False,"DG-001,DG-002,DG-003"
@@ -8456,13 +8459,13 @@ LEG-3b2a0a11f0dd,G,CI / tooling,scripts/release_feed_test.py,128,unittest,test_p
 LEG-3ec2e6ea4c71,G,CI / tooling,scripts/release_feed_test.py,144,unittest,test_latest_failed_build_cannot_reuse_an_old_pass,False,legacy-not-retrospectively-reviewed
 LEG-f96cb8fa1137,G,CI / tooling,scripts/release_feed_test.py,154,unittest,test_frozen_recovery_source_requires_identical_current_installer_bytes,False,legacy-not-retrospectively-reviewed
 LEG-a773f7b44f33,G,CI / tooling,scripts/release_feed_test.py,167,unittest,test_slow_trickling_public_readback_stops_at_total_deadline,False,legacy-not-retrospectively-reviewed
-MAP-1ca9e93c0a7c,L2,scripts:python,scripts/release_test_map_test.py,29,reviewed-selector,test_RTM_001_inventory,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
-MAP-4615fe529dc3,L2,scripts:python,scripts/release_test_map_test.py,48,reviewed-selector,test_RTM_002_statements,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
-MAP-6b7cc9e3247f,L2,scripts:python,scripts/release_test_map_test.py,59,reviewed-selector,test_RTM_003_attempt,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
-MAP-c9f1018baa14,L2,scripts:python,scripts/release_test_map_test.py,76,reviewed-selector,test_TRC_001_lineage,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
-MAP-d4201de22dbe,L2,scripts:python,scripts/release_test_map_test.py,107,reviewed-selector,test_TRC_002_scope,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
-MAP-897fbf46e6e9,L2,scripts:python,scripts/release_test_map_test.py,121,reviewed-selector,test_TRC_003_gate,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
-MAP-f8311445a645,L2,scripts:python,scripts/release_test_map_test.py,141,reviewed-selector,test_TRC_004_plan,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-1ca9e93c0a7c,L2,scripts:python,scripts/release_test_map_test.py,45,reviewed-selector,test_RTM_001_inventory,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-4615fe529dc3,L2,scripts:python,scripts/release_test_map_test.py,64,reviewed-selector,test_RTM_002_statements,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-6b7cc9e3247f,L2,scripts:python,scripts/release_test_map_test.py,75,reviewed-selector,test_RTM_003_attempt,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-c9f1018baa14,L2,scripts:python,scripts/release_test_map_test.py,92,reviewed-selector,test_TRC_001_lineage,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-d4201de22dbe,L2,scripts:python,scripts/release_test_map_test.py,123,reviewed-selector,test_TRC_002_scope,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-897fbf46e6e9,L2,scripts:python,scripts/release_test_map_test.py,137,reviewed-selector,test_TRC_003_gate,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-f8311445a645,L2,scripts:python,scripts/release_test_map_test.py,157,reviewed-selector,test_TRC_004_plan,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
 MAP-bba020644171,G,scripts:python,scripts/release_test_map_test.py,13,reviewed-selector,test_VRJ_002_legacy_is_bound_to_source,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
 MAP-13ea82019b5c,L2,scripts:python,scripts/runner_evidence_test.py,28,reviewed-selector,test_RRE_001_go_context,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
 MAP-3010d35dc835,L2,scripts:python,scripts/runner_evidence_test.py,43,reviewed-selector,test_RRE_002_expansion,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"

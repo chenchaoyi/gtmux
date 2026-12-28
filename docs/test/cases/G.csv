@@ -240,6 +240,9 @@ LEG-6e50b6aefc3c,G,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,42
 LEG-1a72cb709a2f,G,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,101,test,is the Go registry's (internal/agents/registry.go),False,legacy-not-retrospectively-reviewed
 MAP-befb8569059f,G,reviewed implementation,mobileapp/e2e/jest.config.manual.js,2,reviewed-selector,manualMode(process.env),False,"DG-001,DG-002"
 MAP-a88b539daecf,G,reviewed implementation,mobileapp/e2e/jest.config.manual.js,3,reviewed-selector,sendTarget(process.env),False,"DG-001,DG-002"
+MAP-2c3af91f9404,G,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,75,reviewed-selector,waits for a slow hosted server and opens one session,False,ASG-001
+MAP-3b307d74f60c,G,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,88,reviewed-selector,bounds a stalled probe and reclaims the owned process group,False,ASG-001
+MAP-ea1c438bea1f,G,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,101,reviewed-selector,stops on early exit and cleans up failed session creation,False,ASG-001
 MAP-cb2da71006dd,G,reviewed implementation,mobileapp/e2e/setup/global-setup-manual.ts,6,reviewed-selector,"await setupManual(process.env, verifySendTarget, globalSetup)",False,DG-004
 MAP-c8767994a252,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,2,reviewed-selector,function manualMode(,False,"DG-001,DG-002,DG-003"
 MAP-64142db61c66,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,8,reviewed-selector,function sendTarget(,False,"DG-001,DG-002,DG-003"

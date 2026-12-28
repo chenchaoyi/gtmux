@@ -26,9 +26,9 @@ beforeEach(() => {
   delete process.env.GTMUX_E2E_OS;
   delete process.env.GTMUX_E2E_DEVICE;
   delete process.env.GTMUX_E2E_RESOLVED_UDID;
-  (spawn as jest.Mock).mockReturnValue({pid: 2147483647});
+  (spawn as jest.Mock).mockReturnValue({pid: 2147483647, once: jest.fn(), exitCode: null, signalCode: null});
   (remote as jest.Mock).mockResolvedValue({sessionId: 'synthetic-session'});
-  global.fetch = jest.fn().mockResolvedValue({ok: true});
+  global.fetch = jest.fn().mockResolvedValue({ok: true, json: async () => ({value: {ready: true}})});
 });
 
 afterEach(() => {
@@ -42,6 +42,11 @@ test('the actual E2E setup pins Appium and container access to the same discover
     devices: {[runtime]: [device]},
   })).mockReturnValue('/synthetic/container');
   await globalSetup();
+  expect(spawn).toHaveBeenCalledWith(
+    expect.stringMatching(/node_modules\/\.bin\/appium$/),
+    expect.arrayContaining(['--address', '127.0.0.1']),
+    expect.objectContaining({detached: true}),
+  );
   expect(process.env.GTMUX_E2E_UDID).toBeUndefined();
   expect(writeDebugFlags).toHaveBeenCalledWith({GTMUX_DEBUG_NO_PUSH: '1'});
   const containerLookup = ['simctl', 'get_app_container', 'real-duo-272', 'com.gtmux.app', 'data'];
