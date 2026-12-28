@@ -16,6 +16,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ScopeTests(unittest.TestCase):
+    def test_VRJ_003_simulator_receipt_contract(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        native = workflow.split('  ios-native:', 1)[1].split('  relay-worker:', 1)[0]
+        self.assertIn('Export acceptance mobile-e2e', native)
+        self.assertIn('acceptance-mobile-e2e-${{ github.run_attempt }}', native)
+        self.assertIn('ios-journeys-${{ github.run_attempt }}', native)
+        self.assertNotIn('continue-on-error', native)
+        self.assertIn('device_journeys.py android', (ROOT / '.github/actions/android-emulator/action.yml').read_text())
+        self.assertIn('device_journeys.py ios', (ROOT / 'scripts/run-device-journeys.sh').read_text())
+
     def test_unit_test_scope_requires_immutable_product_exclusion(self):
         path = "mobileapp/src/screens/HQ.test.tsx"
         self.assertIn("android-emulator", ci.classify([path])["selected"])
@@ -305,11 +315,10 @@ class ScopeTests(unittest.TestCase):
     def test_unsigned_ios_preserves_arm64_target_and_verifies_products(self):
         text = (ROOT / ".github/workflows/ci.yml").read_text()
         block = text.split("  ios-native:\n", 1)[1].split("  relay-worker:\n", 1)[0]
-        self.assertIn("github.run_attempt == 2 && 'macos-15-intel' || 'macos-15'", block)
-        self.assertIn("DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer", block)
-        self.assertIn('expected=arm64', block)
-        self.assertIn('if [ "$GITHUB_RUN_ATTEMPT" = 2 ]; then expected=x86_64; fi', block)
-        self.assertIn('test "$(uname -m)" = "$expected"', block)
+        self.assertIn("runs-on: xcode-27", block)
+        self.assertIn("DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer", block)
+        self.assertNotIn("macos-15-intel", block)
+        self.assertIn('test "$(uname -m)" = arm64', block)
         self.assertIn("Verify actual ARM64 app and extension products", block)
         self.assertIn("ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO", block)
         self.assertNotIn("ARCHS=\"$(uname -m)\"", block)
@@ -413,8 +422,8 @@ class MacHostContractTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github/workflows/ci.yml").read_text()
         block = workflow.split("  menubar:\n", 1)[1].split("\n  ci-required:", 1)[0]
-        self.assertIn("runs-on: macos-26", block)
-        self.assertIn("DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer", block)
+        self.assertIn("runs-on: xcode-27", block)
+        self.assertIn("DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer", block)
         self.assertIn('test "$(uname -m)" = arm64', block)
         self.assertNotIn("swift build -c release", block)
         self.assertIn("GTMUX_UNIVERSAL: '1'", block)
@@ -423,16 +432,16 @@ class MacHostContractTests(unittest.TestCase):
         self.assertIn("swift test --package-path shared/UsageWidgets", block)
         self.assertIn("swift test --parallel --num-workers 1", block)
         self.assertIn("./scripts/check-design.sh", block)
-        # Only the unsigned simulator build can switch host.
+        # Retries must keep the qualified ARM host.
         ios = workflow.split("  ios-native:\n", 1)[1].split("\n  relay-worker:", 1)[0]
-        self.assertIn("github.run_attempt == 2 && 'macos-15-intel' || 'macos-15'", ios)
+        self.assertIn("runs-on: xcode-27", ios)
 
     def test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions(self):
         root = Path(__file__).resolve().parents[1]
         text = (root / ".github/workflows/ios-test-delivery.yml").read_text()
         block = text.split("  delivery:\n", 1)[1]
-        self.assertIn("runs-on: macos-15\n", block)
-        self.assertIn("DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer", block)
+        self.assertIn("runs-on: xcode-27\n", block)
+        self.assertIn("DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer", block)
         self.assertIn('test "$(uname -m)" = arm64', block)
         self.assertIn("environment: ios-test-delivery", block)
         self.assertIn("hosted-signing.rb", block)
@@ -441,8 +450,8 @@ class MacHostContractTests(unittest.TestCase):
 
         store = (root / ".github/workflows/ios-store-assets.yml").read_text()
         self.assertNotIn("macos-latest", store)
-        self.assertIn("runs-on: macos-15\n", store)
-        self.assertIn("DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer", store)
+        self.assertIn("runs-on: xcode-27\n", store)
+        self.assertIn("DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer", store)
 
         # Every third-party action across workflows and composite actions must be SHA-pinned,
         # and Node setup steps must agree on Node 24 LTS.
@@ -561,7 +570,7 @@ class MacHostContractTests(unittest.TestCase):
             apps = Path(tmp) / "Applications"
             env_file = Path(tmp) / "github_env"
             # 1. Exact pinned path wins without emitting a warning.
-            exact = apps / "Xcode_26.6.app/Contents/Developer"
+            exact = apps / "Xcode_27.3.app/Contents/Developer"
             exact.mkdir(parents=True)
             env_file.write_text("", encoding="utf-8")
             env = {
@@ -576,10 +585,23 @@ class MacHostContractTests(unittest.TestCase):
             self.assertNotIn("::warning::", res.stdout)
             self.assertIn(f"DEVELOPER_DIR={exact}\n", env_file.read_text(encoding="utf-8"))
 
+            # Workflows must check the compiler itself even when the path exists.
+            probe = 'xcodebuild() { printf "%s\\n" "$FAKE_VERSION"; }; source "$RESOLVER"'
+            for version, valid in (("Xcode 27.3\nBuild version 27C47", True),
+                                   ("Xcode 27.3\nBuild version 27C46", False),
+                                   ("Xcode 27.1\nBuild version 27C47", False),
+                                   ("", False)):
+                with self.subTest(version=version):
+                    result = subprocess.run(["bash", "-c", probe],
+                                            env=dict(env, RESOLVER=str(resolver), FAKE_VERSION=version),
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode == 0, valid, result.stderr)
+                    self.assertIn(version, result.stdout)
+
             # 2. Missing exact path falls back to newest matching point release with ::warning::.
-            shutil.rmtree(apps / "Xcode_26.6.app")
-            p1 = apps / "Xcode_26.6.1.app/Contents/Developer"
-            p2 = apps / "Xcode_26.6.2.app/Contents/Developer"
+            shutil.rmtree(apps / "Xcode_27.3.app")
+            p1 = apps / "Xcode_27.3.1.app/Contents/Developer"
+            p2 = apps / "Xcode_27.3.2.app/Contents/Developer"
             other = apps / "Xcode_26.5.9.app/Contents/Developer"
             for d in (p1, p2, other):
                 d.mkdir(parents=True)
@@ -587,15 +609,15 @@ class MacHostContractTests(unittest.TestCase):
             res = subprocess.run(["bash", str(resolver)], env=env, capture_output=True, text=True)
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("::warning::", res.stdout)
-            self.assertIn("Xcode_26.6.2.app/Contents/Developer", res.stdout)
+            self.assertIn("Xcode_27.3.2.app/Contents/Developer", res.stdout)
             self.assertIn(f"DEVELOPER_DIR={p2}\n", env_file.read_text(encoding="utf-8"))
 
             # 3. Missing minor version fails closed.
-            shutil.rmtree(apps / "Xcode_26.6.1.app")
-            shutil.rmtree(apps / "Xcode_26.6.2.app")
+            shutil.rmtree(apps / "Xcode_27.3.1.app")
+            shutil.rmtree(apps / "Xcode_27.3.2.app")
             res = subprocess.run(["bash", str(resolver)], env=env, capture_output=True, text=True)
             self.assertNotEqual(res.returncode, 0)
-            self.assertIn("no Xcode matching 26.6.x found", res.stderr)
+            self.assertIn("no Xcode matching 27.3.x found", res.stderr)
 
         # 4. All macOS/iOS workflow jobs wire resolve-xcode.sh alongside pinned DEVELOPER_DIR.
         for wf_name, needle in (
@@ -606,7 +628,10 @@ class MacHostContractTests(unittest.TestCase):
         ):
             body = (root / wf_name).read_text(encoding="utf-8")
             with self.subTest(workflow=wf_name):
-                self.assertIn(needle, body)
+                expected = {"ci.yml": 2, "ios-store-assets.yml": 3}.get(Path(wf_name).name, 1)
+                self.assertEqual(body.count("runs-on: xcode-27"), expected)
+                self.assertEqual(body.count("DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer"), expected)
+                self.assertEqual(body.count(needle), expected)
 
 
 class CapacityTests(unittest.TestCase):
@@ -615,7 +640,7 @@ class CapacityTests(unittest.TestCase):
                              path=".github/workflows/ci.yml", head_repository={"full_name": "org/project"},
                              status="completed", conclusion="failure", run_attempt=1)
         self.job = dict(id=12, run_id=8, run_attempt=1, status="completed", conclusion="cancelled",
-                        name="iOS app and extensions compile (unsigned)", runner_id=0, steps=[], labels=["macos-15"])
+                        name="iOS app and extensions compile (unsigned)", runner_id=0, steps=[], labels=["xcode-27"])
         self.summary = dict(self.job, id=13, name="ci-required", conclusion="failure", labels=["ubuntu-latest"])
         self.notes = [dict(annotation_level="failure", message=ci_recovery.CAPACITY)]
         self.jobs = [self.job, self.summary]
@@ -649,7 +674,7 @@ class CapacityTests(unittest.TestCase):
     def test_CIRX_001_retry_only_current_unallocated_jobs(self):
         expected = ["actions/runs/8/rerun-failed-jobs"]
         self.assertEqual(self.simulate(), expected)
-        self.jobs.append(dict(self.job, id=14, name="menu-bar app build (macOS)", labels=["macos-26"]))
+        self.jobs.append(dict(self.job, id=14, name="menu-bar app build (macOS)", labels=["xcode-27"]))
         self.assertEqual(self.simulate(), expected)
         self.assertFalse(self.simulate(sha="b" * 40))
         self.assertFalse(self.simulate(total=101))
@@ -675,6 +700,8 @@ class CapacityTests(unittest.TestCase):
             self.assertFalse(self.simulate())
         self.notes[0]["message"] = ci_recovery.CAPACITY
         self.job["labels"] = ["macos-15-intel"]
+        self.assertFalse(self.simulate())
+        self.job["labels"] = ["xcode-27"]
         for attempt in (2, 3):
             self.job["run_attempt"] = self.summary["run_attempt"] = self.run_data["run_attempt"] = attempt
             self.assertEqual(bool(self.simulate()), attempt == 2)

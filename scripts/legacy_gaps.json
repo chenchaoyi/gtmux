@@ -1,0 +1,2546 @@
+{
+ "CP-001-f8c339": [
+  "dynamic",
+  "8857c346502f9fcae5e5"
+ ],
+ "CP-002-f8c339": [
+  "dynamic",
+  "3f8ccc74662adf742cae"
+ ],
+ "LEG-000ae331abbb": [
+  "dynamic",
+  "7eb8ea555a75f40f92f7"
+ ],
+ "LEG-006018049aa3": [
+  "dynamic",
+  "c3f2590fa64d490f1cfb"
+ ],
+ "LEG-00d7b33727c0": [
+  "device",
+  "cb846c73c4858ef147c8"
+ ],
+ "LEG-018a72b313eb": [
+  "device",
+  "cb49f28cc3334299f222"
+ ],
+ "LEG-018d4c52613d": [
+  "absent",
+  "00e482bfba3da5bf6ab1"
+ ],
+ "LEG-02a51784cab8": [
+  "device",
+  "607ae5b1cd2db5f5dc5f"
+ ],
+ "LEG-031820ed86eb": [
+  "dynamic",
+  "2b193aff57309b9470ab"
+ ],
+ "LEG-036292d6989b": [
+  "dynamic",
+  "e736b8ccfcb1e7dcad23"
+ ],
+ "LEG-037ef08d12a0": [
+  "dynamic",
+  "01c761862930122ce2be"
+ ],
+ "LEG-03b63117b1fe": [
+  "device",
+  "252370e82fddd89ba9b5"
+ ],
+ "LEG-053ee45ae83a": [
+  "dynamic",
+  "dcf7bf8f4fc29cc33310"
+ ],
+ "LEG-05fcf73b9996": [
+  "retired",
+  "a25756f6c9a7278c6059"
+ ],
+ "LEG-065285f5cbdb": [
+  "dynamic",
+  "910f9a42c020a8115291"
+ ],
+ "LEG-070f0322588b": [
+  "dynamic",
+  "00c9b2b62c464451e5c5"
+ ],
+ "LEG-076f7311de2c": [
+  "absent",
+  "73cdb0ec831fd31e6485"
+ ],
+ "LEG-07d49ef24147": [
+  "device",
+  "7a9c8744bc008b0de72c"
+ ],
+ "LEG-080bf0bab007": [
+  "dynamic",
+  "c59e90c773f8768b7b7e"
+ ],
+ "LEG-081c45c3897d": [
+  "dynamic",
+  "b637f4f6b7c55cf73c45"
+ ],
+ "LEG-0828f9339621": [
+  "dynamic",
+  "ce6a887531c2c0cff827"
+ ],
+ "LEG-086c5c5a6b44": [
+  "dynamic",
+  "3e11a3f0edcd95129d31"
+ ],
+ "LEG-08a4f58ab7c6": [
+  "absent",
+  "8e45003a5f90f0a41272"
+ ],
+ "LEG-094857d91ad5": [
+  "device",
+  "09eefbd1547b8e536892"
+ ],
+ "LEG-0954effc37e5": [
+  "dynamic",
+  "05108572738b1dd4b9d1"
+ ],
+ "LEG-096a5372e6f5": [
+  "dynamic",
+  "7f711ad08e2dcc36f9f6"
+ ],
+ "LEG-0a95c2908352": [
+  "dynamic",
+  "529b1e77d1e36aa635e2"
+ ],
+ "LEG-0af64689b2fb": [
+  "dynamic",
+  "42be84220616b56b351f"
+ ],
+ "LEG-0b04669acb97": [
+  "absent",
+  "17c99b09301980b574ac"
+ ],
+ "LEG-0b7be5c11ef2": [
+  "dynamic",
+  "85e214602b38a33890c8"
+ ],
+ "LEG-0ba7b988c386": [
+  "ambiguous",
+  "a583fcebf83932e164f8"
+ ],
+ "LEG-0c669bc678ef": [
+  "dynamic",
+  "7343f9d174093059ff26"
+ ],
+ "LEG-0c717f4e72ec": [
+  "platform",
+  "afcb6ddef32341d3e9ef"
+ ],
+ "LEG-0e25640ef30a": [
+  "absent",
+  "162f8cedb2d50b41b11f"
+ ],
+ "LEG-0e31e1b7b714": [
+  "dynamic",
+  "2f298741120e039aa610"
+ ],
+ "LEG-0e456762b112": [
+  "platform",
+  "c685188a4a8c3ebd2a38"
+ ],
+ "LEG-0e730211dd1f": [
+  "device",
+  "a5b087c422da04f92a39"
+ ],
+ "LEG-0f072ea2b339": [
+  "dynamic",
+  "1304f0299605366ced8a"
+ ],
+ "LEG-0fb797e55fbf": [
+  "device",
+  "99db4a5f2875678862e1"
+ ],
+ "LEG-0ff339c17b5d": [
+  "absent",
+  "1813208197888382e9ff"
+ ],
+ "LEG-1391fa70cc4d": [
+  "dynamic",
+  "994297add3b723a2c7f6"
+ ],
+ "LEG-142c6be0e70b": [
+  "platform",
+  "0f9f1cf4fa6966de74ee"
+ ],
+ "LEG-1435a1c4c478": [
+  "dynamic",
+  "916af008881355c9d0b6"
+ ],
+ "LEG-146596399a96": [
+  "absent",
+  "9f99eaed1bb8e96b0556"
+ ],
+ "LEG-1469cc1c3520": [
+  "dynamic",
+  "4b92774b8e93c7d5c1c8"
+ ],
+ "LEG-14bec81beee4": [
+  "absent",
+  "54c8fcd342571f8f93d8"
+ ],
+ "LEG-14f74ea7290d": [
+  "retired",
+  "bd99d342f19cef926695"
+ ],
+ "LEG-166630112cb9": [
+  "dynamic",
+  "263ff24faa59baaa0f1a"
+ ],
+ "LEG-16f0bc0c6fc3": [
+  "dynamic",
+  "78ac498dfdd599a9a2b3"
+ ],
+ "LEG-17582d0ba659": [
+  "dynamic",
+  "99738ae09b2e8f9ae826"
+ ],
+ "LEG-176e13692014": [
+  "absent",
+  "db5682da6439d1b4247c"
+ ],
+ "LEG-18a319e140a2": [
+  "dynamic",
+  "7675e33ce6fbfc224b72"
+ ],
+ "LEG-18bbe205ead8": [
+  "dynamic",
+  "18388301e1b93f1dc57c"
+ ],
+ "LEG-18da63326fe8": [
+  "retired",
+  "1d0e095f7f4146c09f81"
+ ],
+ "LEG-19fe9e140d3b": [
+  "dynamic",
+  "02fc55a72ea736bd1d50"
+ ],
+ "LEG-1a72cb709a2f": [
+  "absent",
+  "a81ec05a561d1f26ef00"
+ ],
+ "LEG-1b162166dec9": [
+  "device",
+  "6cdf9e2bec1aaf773194"
+ ],
+ "LEG-1c834aed07e9": [
+  "device",
+  "d90b463bf0355c1d5593"
+ ],
+ "LEG-1d04553f210e": [
+  "dynamic",
+  "5a57a0560fa7c685f1c5"
+ ],
+ "LEG-1edbdfb14040": [
+  "device",
+  "cef88ef0c8a2acb6b650"
+ ],
+ "LEG-203ef54cdfff": [
+  "dynamic",
+  "a2a36b66290e2bf3b5cc"
+ ],
+ "LEG-21e431b55aa9": [
+  "dynamic",
+  "32a58ff704547e7cfeb1"
+ ],
+ "LEG-226dd54b8ac9": [
+  "platform",
+  "40b2ab76ff87172db699"
+ ],
+ "LEG-22774ec096b4": [
+  "absent",
+  "54c8fcd342571f8f93d8"
+ ],
+ "LEG-2376c7d42fd0": [
+  "dynamic",
+  "5d39b05dd6423508281e"
+ ],
+ "LEG-242e71413ed1": [
+  "device",
+  "3b72e6b97607d9ec3980"
+ ],
+ "LEG-245fb0545893": [
+  "dynamic",
+  "204693de2f25a63ef2a9"
+ ],
+ "LEG-24bd5a1f6f81": [
+  "dynamic",
+  "e5f55ce4561ef8ed8e79"
+ ],
+ "LEG-2512799d5b01": [
+  "dynamic",
+  "d9cd9dea4e20c4a55325"
+ ],
+ "LEG-25ff00791f7b": [
+  "absent",
+  "e55d02860b90d6c350fc"
+ ],
+ "LEG-27bb0cdcad2a": [
+  "dynamic",
+  "1d2a7ac21818e308486c"
+ ],
+ "LEG-27cedb4bffb2": [
+  "dynamic",
+  "dcb0a8f35a62db7bc9aa"
+ ],
+ "LEG-27d2f0fd4093": [
+  "platform",
+  "82542a4a704f60efdbab"
+ ],
+ "LEG-2864e2fe7b64": [
+  "dynamic",
+  "304af8cd764eb4836ab5"
+ ],
+ "LEG-28f4d1551b14": [
+  "absent",
+  "128a185d8088fb4a0e40"
+ ],
+ "LEG-29cdd827c318": [
+  "absent",
+  "5d804913c0464f1a4229"
+ ],
+ "LEG-2ad2ffd06f58": [
+  "dynamic",
+  "a4b772c5c9ee66234f05"
+ ],
+ "LEG-2cc9caffde75": [
+  "absent",
+  "c083fdb66f607a86e426"
+ ],
+ "LEG-2d3a6b1e37ba": [
+  "device",
+  "fbfdce00bc2151c4161b"
+ ],
+ "LEG-2dc7e129222f": [
+  "platform",
+  "f60dea225ecc7a0b816d"
+ ],
+ "LEG-2e1f3eeb5351": [
+  "dynamic",
+  "b75bf1f9dcaa94f26885"
+ ],
+ "LEG-2e444dfc9c9d": [
+  "dynamic",
+  "f439cc70e704768157ef"
+ ],
+ "LEG-2ea04718154a": [
+  "dynamic",
+  "fb09fdaa1fbc67ac86c1"
+ ],
+ "LEG-308cc85648b7": [
+  "dynamic",
+  "9657b27725e3990f26f1"
+ ],
+ "LEG-31e32aaa4339": [
+  "dynamic",
+  "23253c246e3d18009755"
+ ],
+ "LEG-32d1c6b37c52": [
+  "dynamic",
+  "e65ed7f5d5b1a6d19c0f"
+ ],
+ "LEG-338a1654affd": [
+  "dynamic",
+  "49c32d112b282bb01f44"
+ ],
+ "LEG-33b6b494ed45": [
+  "device",
+  "f11e78daadc7cf638e6c"
+ ],
+ "LEG-3477972cf0a2": [
+  "dynamic",
+  "a63545e83e9fae1f4f10"
+ ],
+ "LEG-34ac5c02277a": [
+  "absent",
+  "cf8c817860586b871738"
+ ],
+ "LEG-34eb45b46408": [
+  "device",
+  "c719f056702a1be4f6bc"
+ ],
+ "LEG-3610ee514357": [
+  "dynamic",
+  "1d4ae1e2aa264b1f9484"
+ ],
+ "LEG-36b09543fbc8": [
+  "dynamic",
+  "f439cc70e704768157ef"
+ ],
+ "LEG-3704b1d44f57": [
+  "dynamic",
+  "ce6a887531c2c0cff827"
+ ],
+ "LEG-371dd21fe990": [
+  "dynamic",
+  "2e87a5b5dec8ff9ab430"
+ ],
+ "LEG-3791df07c7cd": [
+  "absent",
+  "30494849c5e21bad1880"
+ ],
+ "LEG-387d5b0c6c01": [
+  "dynamic",
+  "521101dcd3a03d793fc8"
+ ],
+ "LEG-398163bb0c32": [
+  "device",
+  "7e3b8ef96e09d311c8fd"
+ ],
+ "LEG-3a51a0889906": [
+  "dynamic",
+  "e9d7a81d141d6a5c86b2"
+ ],
+ "LEG-3a89845319c6": [
+  "dynamic",
+  "9a3bd01103fefea6b344"
+ ],
+ "LEG-3a8b9b641364": [
+  "absent",
+  "154cd21312c877c65622"
+ ],
+ "LEG-3cd0cdd5d25e": [
+  "dynamic",
+  "bfe8bd48354da54fefea"
+ ],
+ "LEG-3d885eebe66a": [
+  "dynamic",
+  "031329736a89132e783e"
+ ],
+ "LEG-3e69df16c208": [
+  "absent",
+  "eca47b7bb45da8fe97eb"
+ ],
+ "LEG-3e8dbc51d1ff": [
+  "device",
+  "5231a4ff9ecfb6548733"
+ ],
+ "LEG-3ea52d7d57f8": [
+  "absent",
+  "f3d8046dfeed45f5d372"
+ ],
+ "LEG-3ea9c0f2b6f9": [
+  "dynamic",
+  "1aa860d69e9bb02f6e23"
+ ],
+ "LEG-3ec195be9e35": [
+  "absent",
+  "a125c1f5b7fb092f5f92"
+ ],
+ "LEG-3ec89ce5d6e9": [
+  "dynamic",
+  "3cc7933eb37fa6ad284f"
+ ],
+ "LEG-3ef35845ce99": [
+  "dynamic",
+  "0176245cc5d3f2f9e2cf"
+ ],
+ "LEG-3f26c30e5e74": [
+  "absent",
+  "e4e3fb42627627578c2d"
+ ],
+ "LEG-4067639a8141": [
+  "dynamic",
+  "48e31359e1279f9a3698"
+ ],
+ "LEG-4137e784fd6a": [
+  "device",
+  "aa56b5758ba55bc082fb"
+ ],
+ "LEG-415c4c8a112b": [
+  "dynamic",
+  "9a3bd01103fefea6b344"
+ ],
+ "LEG-417fe3fb388f": [
+  "platform",
+  "0f3fc6abcb2b15b27211"
+ ],
+ "LEG-41e44a6a2e43": [
+  "absent",
+  "a2179d0933b31aeae647"
+ ],
+ "LEG-424a726caaae": [
+  "ambiguous",
+  "5823b50cbfe7c036432e"
+ ],
+ "LEG-436f6bf7b6e2": [
+  "dynamic",
+  "99738ae09b2e8f9ae826"
+ ],
+ "LEG-4463beacd55d": [
+  "platform",
+  "e07d285d738b3e3702cb"
+ ],
+ "LEG-448935afb4cf": [
+  "absent",
+  "8d022af6d410fd4ad819"
+ ],
+ "LEG-44c99ec2882a": [
+  "absent",
+  "4e40f2e28c635f32433c"
+ ],
+ "LEG-44cbc4463e5b": [
+  "retired",
+  "e8208fed5ea8a4b9c110"
+ ],
+ "LEG-46ccaa0a69bf": [
+  "platform",
+  "19b7436feb7b3261efbc"
+ ],
+ "LEG-47fbdb4ea576": [
+  "dynamic",
+  "80e10ef99dfa829764c0"
+ ],
+ "LEG-48c1050764f9": [
+  "dynamic",
+  "40db0fde077902ffcb7e"
+ ],
+ "LEG-48cc6a34e6d3": [
+  "device",
+  "9ced344e98f9fcbab755"
+ ],
+ "LEG-490318c4a70a": [
+  "device",
+  "b1d9066fd101841f9c92"
+ ],
+ "LEG-4939cf25c996": [
+  "dynamic",
+  "0c7ca77218856a6ceccf"
+ ],
+ "LEG-4a60279f32af": [
+  "dynamic",
+  "f02c50c521798974fde1"
+ ],
+ "LEG-4b2f36c6bd36": [
+  "dynamic",
+  "910f9a42c020a8115291"
+ ],
+ "LEG-4c38c12e6f90": [
+  "dynamic",
+  "44e63b668d50b677ca0b"
+ ],
+ "LEG-4c46e311242b": [
+  "absent",
+  "f142158c5ad53ee7e8a9"
+ ],
+ "LEG-4d12ca71d527": [
+  "dynamic",
+  "bfe8bd48354da54fefea"
+ ],
+ "LEG-4e020d8aee74": [
+  "dynamic",
+  "7e81eade51311363a31d"
+ ],
+ "LEG-4e20cdfc0709": [
+  "device",
+  "54e86cf8fdd48616840c"
+ ],
+ "LEG-4e6b696a9d4c": [
+  "ambiguous",
+  "2238a9f54448c220c9c6"
+ ],
+ "LEG-4ebd43c7f5b0": [
+  "absent",
+  "ef2a5ee54b88466662ba"
+ ],
+ "LEG-4f883a7e337f": [
+  "absent",
+  "dfba74adf86c5ce0c3e4"
+ ],
+ "LEG-4f9795790860": [
+  "dynamic",
+  "8528775f56e4687e71f5"
+ ],
+ "LEG-4fa83d304205": [
+  "retired",
+  "64f5539627a471ea7c45"
+ ],
+ "LEG-502caf9b17cd": [
+  "dynamic",
+  "6982166dfa989e9837c0"
+ ],
+ "LEG-50d7928d258f": [
+  "dynamic",
+  "be0fe1f6149beaf0205a"
+ ],
+ "LEG-50ee490d1022": [
+  "absent",
+  "f352d50f5aee6405ca15"
+ ],
+ "LEG-515bf986662a": [
+  "dynamic",
+  "f4b9e102da362ecd27a3"
+ ],
+ "LEG-52406ced4735": [
+  "dynamic",
+  "d6971daf6becc71c2a62"
+ ],
+ "LEG-5284f010821e": [
+  "retired",
+  "43d8ebffc77a94f8d54d"
+ ],
+ "LEG-52af0dcef215": [
+  "dynamic",
+  "ce2f2a0a1955aff365fe"
+ ],
+ "LEG-547d809fb2ad": [
+  "dynamic",
+  "dec2746418542999144f"
+ ],
+ "LEG-54b62a3b87af": [
+  "dynamic",
+  "205f325034b8108dfdd1"
+ ],
+ "LEG-54deec499e13": [
+  "absent",
+  "b30670977f570d7e1231"
+ ],
+ "LEG-5511fce16704": [
+  "device",
+  "eed6e4d53dedfa99ce12"
+ ],
+ "LEG-555d2c0eb97a": [
+  "platform",
+  "513b574b8b9f3c6013bb"
+ ],
+ "LEG-55aa0add9f74": [
+  "absent",
+  "dd6d03dab68721db8d01"
+ ],
+ "LEG-55f1d5bffbf6": [
+  "dynamic",
+  "47ab7f6c63727707fc6f"
+ ],
+ "LEG-56070872eabb": [
+  "device",
+  "91625e4d6936afe2f922"
+ ],
+ "LEG-56091c5b974d": [
+  "dynamic",
+  "5fff09a013ed998d9bae"
+ ],
+ "LEG-56d2349050bb": [
+  "dynamic",
+  "43521419114dcd7b7f47"
+ ],
+ "LEG-57e5740bdc48": [
+  "dynamic",
+  "faa49d57de15869fe0af"
+ ],
+ "LEG-5846fa60685e": [
+  "dynamic",
+  "4cb561ef3a06fefe1da7"
+ ],
+ "LEG-58f9e03c6e20": [
+  "absent",
+  "fd65d088dd4411529242"
+ ],
+ "LEG-59b26a7137fb": [
+  "dynamic",
+  "aa57a02b2c4373612a32"
+ ],
+ "LEG-5aa3406c3cf3": [
+  "dynamic",
+  "d5327598ada22c03183d"
+ ],
+ "LEG-5b5a7bc3c5eb": [
+  "platform",
+  "54151e5dfb78617efe7c"
+ ],
+ "LEG-5d9b553a6364": [
+  "device",
+  "ece87b8984de3f22ff6d"
+ ],
+ "LEG-5dcaaa613611": [
+  "platform",
+  "adc16d99037b6265863e"
+ ],
+ "LEG-5ddf99170929": [
+  "dynamic",
+  "43521419114dcd7b7f47"
+ ],
+ "LEG-5de7bad6281d": [
+  "absent",
+  "27c47c01832a4c3adfd9"
+ ],
+ "LEG-5e09c8438ca5": [
+  "dynamic",
+  "4855b4132232ff46d879"
+ ],
+ "LEG-5e902f8718c2": [
+  "dynamic",
+  "81f3140df30632cdfc18"
+ ],
+ "LEG-5eb3da408f2c": [
+  "dynamic",
+  "7d416475c6f27494fe6c"
+ ],
+ "LEG-5fdf91d47a66": [
+  "dynamic",
+  "2b5e6e8b602490777abc"
+ ],
+ "LEG-602aaa161849": [
+  "dynamic",
+  "4d2a8954a7c6ecc5dc85"
+ ],
+ "LEG-60562b19793e": [
+  "dynamic",
+  "7f8d059bf92655866f78"
+ ],
+ "LEG-60612dde836e": [
+  "dynamic",
+  "1bd49ff21cc5dfbe69d0"
+ ],
+ "LEG-60d56bbf8b66": [
+  "dynamic",
+  "77b1f0d06c59b77d0f79"
+ ],
+ "LEG-6180595d1128": [
+  "platform",
+  "21ddcb7b85c476b2c8a3"
+ ],
+ "LEG-61aeba6b5b90": [
+  "dynamic",
+  "2e0c65a5c2ae0f3bdfe6"
+ ],
+ "LEG-61fe529a5267": [
+  "device",
+  "bc1c512ed829878bac5a"
+ ],
+ "LEG-622a81fdc983": [
+  "dynamic",
+  "1f20e3fbac93370bed58"
+ ],
+ "LEG-62da14bfdb16": [
+  "absent",
+  "c753466b470e206ac01c"
+ ],
+ "LEG-6344e7ef51db": [
+  "dynamic",
+  "f42cb87bfb6556546176"
+ ],
+ "LEG-63869acd3e2a": [
+  "device",
+  "ecd9b6a53adb10c0d8da"
+ ],
+ "LEG-65a2f2c8a0f7": [
+  "dynamic",
+  "a682426f75014dbaf7d4"
+ ],
+ "LEG-65d8951e681b": [
+  "dynamic",
+  "024fccc7cedbf8f131fe"
+ ],
+ "LEG-676004ffc6bc": [
+  "dynamic",
+  "33c40aff3080a3fb8851"
+ ],
+ "LEG-6781c16bf8da": [
+  "dynamic",
+  "96d74b1fc768af06d6c4"
+ ],
+ "LEG-6788ed139f5d": [
+  "platform",
+  "afe347ef36d4db121e55"
+ ],
+ "LEG-67a8cc98647b": [
+  "dynamic",
+  "910f9a42c020a8115291"
+ ],
+ "LEG-67ed34e34554": [
+  "dynamic",
+  "4ca1734b09d6c7b4d6a7"
+ ],
+ "LEG-685819f9989a": [
+  "dynamic",
+  "822e54f9007a4fd38ebb"
+ ],
+ "LEG-687bdfba10fd": [
+  "dynamic",
+  "54f34c1b93bf74f4dee9"
+ ],
+ "LEG-688ae39269ce": [
+  "dynamic",
+  "49f8aec3dd0b6ac0c3bd"
+ ],
+ "LEG-68b20acb30a3": [
+  "dynamic",
+  "352dec011345c5b07560"
+ ],
+ "LEG-68e773245ca6": [
+  "device",
+  "09dac27307ea357841dc"
+ ],
+ "LEG-693aa5f1af64": [
+  "dynamic",
+  "1bd49ff21cc5dfbe69d0"
+ ],
+ "LEG-69a61f8b3ddb": [
+  "dynamic",
+  "97c804019a11b14f60ae"
+ ],
+ "LEG-6aa06fe97cdb": [
+  "device",
+  "87f737ca82380cade915"
+ ],
+ "LEG-6aca551c6ad4": [
+  "absent",
+  "ec106b643da796cd50e7"
+ ],
+ "LEG-6bd9ab2b1ecf": [
+  "dynamic",
+  "0176245cc5d3f2f9e2cf"
+ ],
+ "LEG-6c9ca5151ecb": [
+  "dynamic",
+  "9472da4b8ce7a1e72900"
+ ],
+ "LEG-6e093d1aa916": [
+  "dynamic",
+  "916af008881355c9d0b6"
+ ],
+ "LEG-6e25f30d9b2c": [
+  "dynamic",
+  "9e7337539282b4622991"
+ ],
+ "LEG-6e4751cbc433": [
+  "device",
+  "eb6520dc3af1d73dc6fd"
+ ],
+ "LEG-6eb4006aeda9": [
+  "dynamic",
+  "f5489e02aa7ae7448a7c"
+ ],
+ "LEG-6ec53014cf9b": [
+  "device",
+  "12993a327c52340c0297"
+ ],
+ "LEG-6f5d411e6e12": [
+  "dynamic",
+  "d9c15efa714748d86016"
+ ],
+ "LEG-6f6a0093c53a": [
+  "dynamic",
+  "9658eff0773ef3762c2b"
+ ],
+ "LEG-6f823110582b": [
+  "ambiguous",
+  "a583fcebf83932e164f8"
+ ],
+ "LEG-6fdd6525f4d5": [
+  "dynamic",
+  "43521419114dcd7b7f47"
+ ],
+ "LEG-70493de6794f": [
+  "dynamic",
+  "d40624fc5c49144fe0e2"
+ ],
+ "LEG-7077a415249e": [
+  "dynamic",
+  "0817688f495769d25c17"
+ ],
+ "LEG-709fda5f8777": [
+  "platform",
+  "e49549ca997dcad09a1e"
+ ],
+ "LEG-71168170aef1": [
+  "dynamic",
+  "c2231bdfa7b2819916c4"
+ ],
+ "LEG-71e30c5a3134": [
+  "dynamic",
+  "b09ff9e7c0b274118b65"
+ ],
+ "LEG-725d447f35f5": [
+  "dynamic",
+  "5760df4c03c58bece234"
+ ],
+ "LEG-72a48821547f": [
+  "dynamic",
+  "fffd031c74f6f690e792"
+ ],
+ "LEG-73929edea6bd": [
+  "absent",
+  "e6c32907454d2ea3b143"
+ ],
+ "LEG-73cc8e55a0c7": [
+  "absent",
+  "4d2efcbded51466860de"
+ ],
+ "LEG-73f4aa6313d1": [
+  "dynamic",
+  "2f9bc91fe5c6cd62c96d"
+ ],
+ "LEG-747c6a4a43ce": [
+  "dynamic",
+  "e736b8ccfcb1e7dcad23"
+ ],
+ "LEG-749c8a807a5d": [
+  "dynamic",
+  "cc5bb0b2a23f91e9cd23"
+ ],
+ "LEG-74e59986c177": [
+  "dynamic",
+  "f0db587812b2af81d3a9"
+ ],
+ "LEG-763c5ae68f6a": [
+  "device",
+  "fa6fb40cf2714687fe24"
+ ],
+ "LEG-76943d01e1a0": [
+  "dynamic",
+  "e736b8ccfcb1e7dcad23"
+ ],
+ "LEG-76a130aa8589": [
+  "dynamic",
+  "b43cb8f3b5b9bf4d98ab"
+ ],
+ "LEG-77d966ea9e47": [
+  "platform",
+  "8ee92ba4395fe7e983ea"
+ ],
+ "LEG-77fd897161bf": [
+  "retired",
+  "b39d188847dc72f02f96"
+ ],
+ "LEG-78a4cff70df2": [
+  "platform",
+  "742472dc11ed5a3a9cb0"
+ ],
+ "LEG-7afbb472a0b4": [
+  "dynamic",
+  "49fbea9638970c20a636"
+ ],
+ "LEG-7afdc80abc82": [
+  "absent",
+  "ed3d2a57bbb3d5245662"
+ ],
+ "LEG-7bb31319deb5": [
+  "retired",
+  "9996db6d489a9c86bf87"
+ ],
+ "LEG-7bb3f3a93504": [
+  "dynamic",
+  "0a9ddf3c71478c537bb8"
+ ],
+ "LEG-7c44bb4fb1eb": [
+  "dynamic",
+  "7d6076326e9b2ff694b6"
+ ],
+ "LEG-7c5f3f336bfd": [
+  "dynamic",
+  "30c925fb403807ccd746"
+ ],
+ "LEG-7d3babf243ae": [
+  "retired",
+  "a78c8d86be47f2720290"
+ ],
+ "LEG-7d7ce36e4772": [
+  "device",
+  "3c2b65e91054ff30133f"
+ ],
+ "LEG-7db151deb47d": [
+  "absent",
+  "60ada5f579019e82f5b9"
+ ],
+ "LEG-7de5684dab78": [
+  "dynamic",
+  "207aed56661e448a7bd1"
+ ],
+ "LEG-7e90de8212fb": [
+  "device",
+  "de7c94099fe8cca816cd"
+ ],
+ "LEG-7f8c7ebd96be": [
+  "absent",
+  "2687931cb42fcbfbb001"
+ ],
+ "LEG-7fa6f16cfb15": [
+  "dynamic",
+  "a2a4dfe1a5b811fabecd"
+ ],
+ "LEG-801ddcb495b4": [
+  "dynamic",
+  "c2cdab8c05cfae48303e"
+ ],
+ "LEG-8060489ef531": [
+  "dynamic",
+  "54f34c1b93bf74f4dee9"
+ ],
+ "LEG-8094dd3c9a7c": [
+  "device",
+  "86d7350d6edcc87a4aeb"
+ ],
+ "LEG-80969aefa99b": [
+  "retired",
+  "a6144a2fb96580d7fa84"
+ ],
+ "LEG-81ef60fa2949": [
+  "dynamic",
+  "9a3bd01103fefea6b344"
+ ],
+ "LEG-83ec5b2f6ec9": [
+  "dynamic",
+  "ac82543cbf76faa023af"
+ ],
+ "LEG-85dedbf72a57": [
+  "dynamic",
+  "dc5eaee3f9a72b4f97e5"
+ ],
+ "LEG-85e95df4dd27": [
+  "absent",
+  "c083fdb66f607a86e426"
+ ],
+ "LEG-8601b7c69e7e": [
+  "dynamic",
+  "bfeac1d00026dc0980f3"
+ ],
+ "LEG-869774f42060": [
+  "dynamic",
+  "fe87cf363edfc74aa468"
+ ],
+ "LEG-86b98fb1b6bd": [
+  "platform",
+  "9adf7f4300e04799642f"
+ ],
+ "LEG-8812c31ecba1": [
+  "dynamic",
+  "57a3b95e231b0ab2a64b"
+ ],
+ "LEG-88587d9a0028": [
+  "device",
+  "4a5bd02131dbd24d7732"
+ ],
+ "LEG-8a52a851928f": [
+  "dynamic",
+  "49fbea9638970c20a636"
+ ],
+ "LEG-8a79b39c6646": [
+  "dynamic",
+  "4149fb00f8e973c01a55"
+ ],
+ "LEG-8b48d11de015": [
+  "platform",
+  "e6dd284874f7252d8d4b"
+ ],
+ "LEG-8da92748c6ca": [
+  "device",
+  "eda9d25aadb6a338c25c"
+ ],
+ "LEG-8dd956a2c822": [
+  "dynamic",
+  "734f8e80c65b379d9d1f"
+ ],
+ "LEG-8e8abd5f0bff": [
+  "dynamic",
+  "821e99642813f4f27d91"
+ ],
+ "LEG-8f6b86220560": [
+  "absent",
+  "9aacc3ab2f67ee2d1438"
+ ],
+ "LEG-8f74c79b872c": [
+  "dynamic",
+  "1bd49ff21cc5dfbe69d0"
+ ],
+ "LEG-90a6dadd1995": [
+  "dynamic",
+  "8a0882aa7eee3dfce577"
+ ],
+ "LEG-90d6e9b0fcce": [
+  "device",
+  "1bb12d16f2531be2f46d"
+ ],
+ "LEG-9136f322f691": [
+  "dynamic",
+  "f7eff70cd7b638e97370"
+ ],
+ "LEG-91512a46ffa3": [
+  "device",
+  "25cc116e6c33afd9be8f"
+ ],
+ "LEG-916d7a641b4e": [
+  "absent",
+  "b9c46140449478549132"
+ ],
+ "LEG-923f4e5dc99f": [
+  "dynamic",
+  "87c2d3195ef1a38b42c5"
+ ],
+ "LEG-93a429e45901": [
+  "dynamic",
+  "1917b1629f4a1b83fc14"
+ ],
+ "LEG-94a3fbbbfa9d": [
+  "dynamic",
+  "9658eff0773ef3762c2b"
+ ],
+ "LEG-959ba47d00d3": [
+  "platform",
+  "6421c21774e9434a8015"
+ ],
+ "LEG-95b0bcda12ce": [
+  "device",
+  "885c0b7ca26d2fd81605"
+ ],
+ "LEG-962d4e6a08bb": [
+  "absent",
+  "cac0128532d83efe91a0"
+ ],
+ "LEG-977cda4f91de": [
+  "dynamic",
+  "e2d5b8c6785e209048db"
+ ],
+ "LEG-97ffae39a364": [
+  "dynamic",
+  "102d836b5aed4b200afc"
+ ],
+ "LEG-984f5b972235": [
+  "dynamic",
+  "d9508e076882e65891e9"
+ ],
+ "LEG-98b56f9859ca": [
+  "device",
+  "a24c888c29b18223f275"
+ ],
+ "LEG-98f2e91fbb71": [
+  "dynamic",
+  "9b0ede4ad5b39ade167a"
+ ],
+ "LEG-9907208fe7df": [
+  "dynamic",
+  "d8748d539496b051cf9e"
+ ],
+ "LEG-9912d4966a87": [
+  "absent",
+  "8618914ddf3ab0083f30"
+ ],
+ "LEG-999010f421b5": [
+  "absent",
+  "61ae53b7fa6ca8c12888"
+ ],
+ "LEG-9a26a295611d": [
+  "dynamic",
+  "d0ea0771184a9f2ce2bc"
+ ],
+ "LEG-9b0e0abee130": [
+  "dynamic",
+  "8e3697859b902cf36ccf"
+ ],
+ "LEG-9c272d9ca025": [
+  "device",
+  "40661573e8aff4636fe1"
+ ],
+ "LEG-9c5790923661": [
+  "dynamic",
+  "2c2d7bfa22aa6a629d4c"
+ ],
+ "LEG-9caf8d6aff3c": [
+  "platform",
+  "3d4fc4af7c6077f08e5f"
+ ],
+ "LEG-9d2138d1a1e7": [
+  "device",
+  "b6c9cc964bb85f60b336"
+ ],
+ "LEG-9d5e4971c9f6": [
+  "absent",
+  "58d5a053ee43d1817e51"
+ ],
+ "LEG-9df4e21ea3f0": [
+  "dynamic",
+  "b6959e91118aa173538d"
+ ],
+ "LEG-9e4393c54945": [
+  "dynamic",
+  "bb7e35e1903c61ed8352"
+ ],
+ "LEG-9f6338c3f65a": [
+  "dynamic",
+  "c51d7c8f214f653d922a"
+ ],
+ "LEG-9f961df44df5": [
+  "dynamic",
+  "8136746b771607e8e429"
+ ],
+ "LEG-a05453cae3da": [
+  "dynamic",
+  "5107c75c95b6f863bdba"
+ ],
+ "LEG-a0eba6f3f480": [
+  "dynamic",
+  "62d8cf793645c7720f6c"
+ ],
+ "LEG-a36e634d1bf3": [
+  "dynamic",
+  "90a9401de4bd95abbce6"
+ ],
+ "LEG-a371cf737ff5": [
+  "absent",
+  "3eccb132a4d12b811cb3"
+ ],
+ "LEG-a37c7d9d34e6": [
+  "dynamic",
+  "251bc08e16f8b1446392"
+ ],
+ "LEG-a442051903b1": [
+  "dynamic",
+  "323fd046a8807c37bb6b"
+ ],
+ "LEG-a584d8da0c4c": [
+  "dynamic",
+  "f5c4f3c22f5411741269"
+ ],
+ "LEG-a5d63af936be": [
+  "device",
+  "3c4cfffba8ac85db45a4"
+ ],
+ "LEG-a5dc77223605": [
+  "dynamic",
+  "e427ec16b25fdd78d3d9"
+ ],
+ "LEG-a62c91d0f9db": [
+  "dynamic",
+  "78ac498dfdd599a9a2b3"
+ ],
+ "LEG-a6e2885a179b": [
+  "dynamic",
+  "8528775f56e4687e71f5"
+ ],
+ "LEG-a839d9aac5bd": [
+  "dynamic",
+  "7e5a536a6ad949ae6d75"
+ ],
+ "LEG-a83d6d3351de": [
+  "absent",
+  "84dba70620972c17aa57"
+ ],
+ "LEG-a855670c355d": [
+  "retired",
+  "2b05c2ed40aa2bb990bb"
+ ],
+ "LEG-a9bdc1fc36bd": [
+  "ambiguous",
+  "4c84466af856072e2e73"
+ ],
+ "LEG-ab4513d5b0fc": [
+  "ambiguous",
+  "4c84466af856072e2e73"
+ ],
+ "LEG-ac7603c2bff5": [
+  "device",
+  "110aaba741c97e4203ac"
+ ],
+ "LEG-ad5520d103d2": [
+  "absent",
+  "1813208197888382e9ff"
+ ],
+ "LEG-ad5c16332b44": [
+  "platform",
+  "1f26a7815ccc3af7f879"
+ ],
+ "LEG-ad9ef8ebfc90": [
+  "retired",
+  "4a2909debf8c0c188c27"
+ ],
+ "LEG-ad9ff3d45771": [
+  "absent",
+  "3bb3e4cf479ee79a7383"
+ ],
+ "LEG-ae78d4f4c58b": [
+  "dynamic",
+  "23a305dcd48511f4bd45"
+ ],
+ "LEG-aed0fe12dbb0": [
+  "absent",
+  "6cdface7b0dd8248b31f"
+ ],
+ "LEG-af224381acc8": [
+  "platform",
+  "9381262366636266fa9a"
+ ],
+ "LEG-afa6f8e5d33c": [
+  "device",
+  "08fdea7758c0b79611e9"
+ ],
+ "LEG-afc1ffe41bfd": [
+  "dynamic",
+  "78ac498dfdd599a9a2b3"
+ ],
+ "LEG-b04b9d221814": [
+  "ambiguous",
+  "6b8980dc35af3e6c3666"
+ ],
+ "LEG-b19ff8d8d88c": [
+  "absent",
+  "c6326135f3dbebddcae7"
+ ],
+ "LEG-b1eacdb3c7e8": [
+  "dynamic",
+  "35c9fdb134a278f5c705"
+ ],
+ "LEG-b28df398091a": [
+  "device",
+  "0f267fc78c1bdc9a9942"
+ ],
+ "LEG-b298e746f141": [
+  "dynamic",
+  "47ab7f6c63727707fc6f"
+ ],
+ "LEG-b299aa1923fd": [
+  "device",
+  "cf3b4d8ebb4c146d69ee"
+ ],
+ "LEG-b47ff0797056": [
+  "absent",
+  "a2179d0933b31aeae647"
+ ],
+ "LEG-b484088c08c7": [
+  "dynamic",
+  "3482dba24d61fdd52c89"
+ ],
+ "LEG-b4b6c6365607": [
+  "dynamic",
+  "0a9ddf3c71478c537bb8"
+ ],
+ "LEG-b6eb0765a54f": [
+  "dynamic",
+  "a2a4dfe1a5b811fabecd"
+ ],
+ "LEG-b781e0d58f69": [
+  "dynamic",
+  "2f9bc91fe5c6cd62c96d"
+ ],
+ "LEG-b7b4e130b423": [
+  "dynamic",
+  "17e72a1893ea0858e658"
+ ],
+ "LEG-b945c9c2c6ea": [
+  "dynamic",
+  "16a9f8a84c291c5dc1f7"
+ ],
+ "LEG-b946e51a9044": [
+  "absent",
+  "6988e40d1895be311f17"
+ ],
+ "LEG-b971799f0864": [
+  "dynamic",
+  "c2cdab8c05cfae48303e"
+ ],
+ "LEG-b9739b2ffdfb": [
+  "absent",
+  "9aacc3ab2f67ee2d1438"
+ ],
+ "LEG-ba621f386840": [
+  "ambiguous",
+  "a583fcebf83932e164f8"
+ ],
+ "LEG-ba6f250a9431": [
+  "dynamic",
+  "b4f5681b3bf17c694ebb"
+ ],
+ "LEG-bbbb04445990": [
+  "dynamic",
+  "25257885ce7359289158"
+ ],
+ "LEG-bc2fc20ca59d": [
+  "retired",
+  "a5330a07f17925f3c8e7"
+ ],
+ "LEG-bd513f6e6bc5": [
+  "dynamic",
+  "3e164291290d21dae4f2"
+ ],
+ "LEG-bf031ea1de70": [
+  "dynamic",
+  "251bc08e16f8b1446392"
+ ],
+ "LEG-c040c8f50d05": [
+  "dynamic",
+  "2f9bc91fe5c6cd62c96d"
+ ],
+ "LEG-c1f7146e4236": [
+  "dynamic",
+  "bfe8bd48354da54fefea"
+ ],
+ "LEG-c29d2bbd9110": [
+  "absent",
+  "7a4799610fe207d8a76c"
+ ],
+ "LEG-c42d98b6784a": [
+  "absent",
+  "54c8fcd342571f8f93d8"
+ ],
+ "LEG-c466c9144365": [
+  "absent",
+  "d78dcb8666082004af00"
+ ],
+ "LEG-c57e7b8b4fae": [
+  "device",
+  "7884d66877a3ab09557f"
+ ],
+ "LEG-c5e1e3adb7c8": [
+  "dynamic",
+  "1d40ef2ebfbde201ad33"
+ ],
+ "LEG-c5edcaeff25f": [
+  "dynamic",
+  "39773de5e64d958aa9e6"
+ ],
+ "LEG-c658504eaa8c": [
+  "dynamic",
+  "351ea5f8f004c144cd59"
+ ],
+ "LEG-c66c03a0b2d4": [
+  "absent",
+  "de763440ec4bbeba19d1"
+ ],
+ "LEG-c7ceabc4e0f9": [
+  "device",
+  "01c8a65e28d1b776d444"
+ ],
+ "LEG-c7e731a2ecfd": [
+  "device",
+  "125cdf8b9a704a11d9d1"
+ ],
+ "LEG-c80d14946a66": [
+  "device",
+  "f32f0c89bc0f97eeb9b8"
+ ],
+ "LEG-c8529da6a00a": [
+  "dynamic",
+  "3a128688e91a1543de2f"
+ ],
+ "LEG-c93e0d283c40": [
+  "device",
+  "866830d9fd115433c214"
+ ],
+ "LEG-c97255b38f7c": [
+  "ambiguous",
+  "743b3cd70783e59c22a4"
+ ],
+ "LEG-c97bf0af5d50": [
+  "dynamic",
+  "102d836b5aed4b200afc"
+ ],
+ "LEG-ca6862d2e924": [
+  "absent",
+  "3a7f403fcf87a7e1ccd0"
+ ],
+ "LEG-ca6b3a4df0d0": [
+  "absent",
+  "09779f46675d031a1fcd"
+ ],
+ "LEG-cab695eef193": [
+  "dynamic",
+  "9c551f1361a3d18e3c04"
+ ],
+ "LEG-cb21d0627bd2": [
+  "device",
+  "c561d6c03954f549b3a9"
+ ],
+ "LEG-cb97845e257b": [
+  "dynamic",
+  "7352b18ee26b58e60126"
+ ],
+ "LEG-cc1cccdd73ac": [
+  "dynamic",
+  "78299975a3c0e6569642"
+ ],
+ "LEG-cca6fc710d75": [
+  "absent",
+  "51a51576c5d151d8573a"
+ ],
+ "LEG-ccdc8237974e": [
+  "dynamic",
+  "bb7e35e1903c61ed8352"
+ ],
+ "LEG-ccf4aec2a770": [
+  "ambiguous",
+  "fd2700f8e638a6fbbd77"
+ ],
+ "LEG-cd1af268c461": [
+  "retired",
+  "226ffd01dd698c3f66d0"
+ ],
+ "LEG-cd4b46200e5a": [
+  "absent",
+  "a9c51c592299ee8bdac3"
+ ],
+ "LEG-cda65c087377": [
+  "dynamic",
+  "f517671dc290ee3e8008"
+ ],
+ "LEG-cdb5a3f0bf72": [
+  "dynamic",
+  "b09ff9e7c0b274118b65"
+ ],
+ "LEG-ce8589d51a98": [
+  "device",
+  "31b094b64db1941047b0"
+ ],
+ "LEG-cf083bd826fc": [
+  "dynamic",
+  "969c921aa276800fc58c"
+ ],
+ "LEG-cf86761d8bc4": [
+  "retired",
+  "6d51fecaa9e1b3c706ed"
+ ],
+ "LEG-cfde954b60a5": [
+  "dynamic",
+  "5728b957d2f9521aa7a6"
+ ],
+ "LEG-d0dfd0e72453": [
+  "platform",
+  "b777fdc545ede0eb9ee0"
+ ],
+ "LEG-d0f1d2bc7756": [
+  "dynamic",
+  "bb20d144579b16783a23"
+ ],
+ "LEG-d1423a35ae7b": [
+  "device",
+  "94e4fff91c4315cfc540"
+ ],
+ "LEG-d15a6e279cec": [
+  "dynamic",
+  "86bce0e5d3ac3490f9de"
+ ],
+ "LEG-d1c3749c5489": [
+  "dynamic",
+  "7aeb2f499e6f39a35737"
+ ],
+ "LEG-d1d3726bc6e2": [
+  "dynamic",
+  "bb934282c9bc0822b358"
+ ],
+ "LEG-d1f5be4e6b74": [
+  "dynamic",
+  "8788df72da7cf7f54ce5"
+ ],
+ "LEG-d2761f0159c5": [
+  "device",
+  "a91f42592e642392096a"
+ ],
+ "LEG-d361c87ff22e": [
+  "dynamic",
+  "e58f10770e2646a179b4"
+ ],
+ "LEG-d3ac50963b39": [
+  "device",
+  "6927b519105d7ffc96c1"
+ ],
+ "LEG-d5140dc35e4a": [
+  "ambiguous",
+  "dadc2727fae34f35faf2"
+ ],
+ "LEG-d559987adf97": [
+  "absent",
+  "1813208197888382e9ff"
+ ],
+ "LEG-d71e8123fa8c": [
+  "dynamic",
+  "d5bc8869bcef6576fb25"
+ ],
+ "LEG-d733026fb802": [
+  "dynamic",
+  "5d197971cb1981854768"
+ ],
+ "LEG-d7710de65486": [
+  "device",
+  "34048febd8cfe8fc82e1"
+ ],
+ "LEG-d77115bf5f2a": [
+  "absent",
+  "1a57ab73c95340db34a5"
+ ],
+ "LEG-d83fdf79dade": [
+  "dynamic",
+  "44e63b668d50b677ca0b"
+ ],
+ "LEG-d86159318241": [
+  "dynamic",
+  "76d6f81742a382c3316f"
+ ],
+ "LEG-d89339294198": [
+  "device",
+  "c67868f150ac369b746c"
+ ],
+ "LEG-d96598b1f49d": [
+  "absent",
+  "f853053dc136599c5a4f"
+ ],
+ "LEG-d9b7b087ddbd": [
+  "platform",
+  "7deaa3de70d02b975b47"
+ ],
+ "LEG-dac7da7a380b": [
+  "absent",
+  "f509e99fb952c1b7e55e"
+ ],
+ "LEG-db55428bea73": [
+  "dynamic",
+  "304af8cd764eb4836ab5"
+ ],
+ "LEG-db849eebff5a": [
+  "absent",
+  "c083fdb66f607a86e426"
+ ],
+ "LEG-db8aed8f1fc2": [
+  "dynamic",
+  "79f2b4a1bd0fe8a8e966"
+ ],
+ "LEG-db98e85f761f": [
+  "dynamic",
+  "30c925fb403807ccd746"
+ ],
+ "LEG-dbdb28e524d8": [
+  "absent",
+  "28648a6a4ed269ab22f2"
+ ],
+ "LEG-dd62d73a080e": [
+  "dynamic",
+  "7138fc875bcafb5e1049"
+ ],
+ "LEG-de09a2af7303": [
+  "dynamic",
+  "51e4c9f8750765bd1b1c"
+ ],
+ "LEG-de409ba59130": [
+  "dynamic",
+  "f7eff70cd7b638e97370"
+ ],
+ "LEG-de8f4ceb1c81": [
+  "retired",
+  "8afb134cee779d2ca39f"
+ ],
+ "LEG-df21ce4f58ef": [
+  "device",
+  "0180dcb801f4432d1162"
+ ],
+ "LEG-dfbf21eb1f4e": [
+  "dynamic",
+  "54f34c1b93bf74f4dee9"
+ ],
+ "LEG-e05153603c92": [
+  "retired",
+  "ee957f025df5fa3decab"
+ ],
+ "LEG-e0e4e495f13b": [
+  "platform",
+  "2264fb6d38369144969b"
+ ],
+ "LEG-e14abe2e3c2f": [
+  "dynamic",
+  "bfeac1d00026dc0980f3"
+ ],
+ "LEG-e21568aa9129": [
+  "platform",
+  "aede7fd6fb46d9b172be"
+ ],
+ "LEG-e23b5ce26880": [
+  "device",
+  "49a140284f00886f7b31"
+ ],
+ "LEG-e24c4d62b6eb": [
+  "ambiguous",
+  "39eaa83de60305a4cad7"
+ ],
+ "LEG-e3123164a4d4": [
+  "dynamic",
+  "dda0d5e3017f0c625c9a"
+ ],
+ "LEG-e447f9a32c69": [
+  "dynamic",
+  "1e997b5970494f2d62f4"
+ ],
+ "LEG-e465e544353f": [
+  "dynamic",
+  "62fdd98b219f489fbe90"
+ ],
+ "LEG-e4868ecc3087": [
+  "absent",
+  "222ea18480755cb6f914"
+ ],
+ "LEG-e5abee20c5df": [
+  "dynamic",
+  "72880312a0b900f242cd"
+ ],
+ "LEG-e5dab57e1c21": [
+  "dynamic",
+  "284b8ba25f782e482498"
+ ],
+ "LEG-e678143327ea": [
+  "device",
+  "1c3cf4d92848ce2f9e77"
+ ],
+ "LEG-e67f909b7b75": [
+  "dynamic",
+  "4985c3101783a47c4ed3"
+ ],
+ "LEG-e694b8d31044": [
+  "dynamic",
+  "9896d3803c7b0333f328"
+ ],
+ "LEG-e6c3f79a5c55": [
+  "dynamic",
+  "4a1aee60f449f41fa588"
+ ],
+ "LEG-e70d42963c4f": [
+  "dynamic",
+  "dec2746418542999144f"
+ ],
+ "LEG-e731229baa6d": [
+  "device",
+  "162545e3c1f16f309a70"
+ ],
+ "LEG-e8347197939f": [
+  "dynamic",
+  "4d2a8954a7c6ecc5dc85"
+ ],
+ "LEG-e84922a05923": [
+  "device",
+  "dfbb1a98031c829e3688"
+ ],
+ "LEG-e87190413922": [
+  "platform",
+  "71b84f9c549dce5a5300"
+ ],
+ "LEG-ea742c06ec68": [
+  "dynamic",
+  "10bc6cb1352d6f2b0366"
+ ],
+ "LEG-eb2b52825e97": [
+  "absent",
+  "e4e3fb42627627578c2d"
+ ],
+ "LEG-eba390fdc701": [
+  "dynamic",
+  "d1005a11fe33aa30878a"
+ ],
+ "LEG-ebd13e33d004": [
+  "ambiguous",
+  "86761704792a60f6dcd6"
+ ],
+ "LEG-ec3e884cc14c": [
+  "dynamic",
+  "916af008881355c9d0b6"
+ ],
+ "LEG-ec8934c81bad": [
+  "absent",
+  "9826a8e99dc8f7e9f46a"
+ ],
+ "LEG-ecb9af49ab18": [
+  "absent",
+  "cd741d0639b459b2f8d2"
+ ],
+ "LEG-ecf828c0a4a6": [
+  "device",
+  "a730f42a1ddd24c48b4b"
+ ],
+ "LEG-ee15cf30ae3b": [
+  "dynamic",
+  "179dcca8fcc3dfa2d72b"
+ ],
+ "LEG-ee7e0c07fa5f": [
+  "absent",
+  "6cdface7b0dd8248b31f"
+ ],
+ "LEG-f061d6414bcf": [
+  "dynamic",
+  "4011b8b7e49adf17481c"
+ ],
+ "LEG-f0b92db135c4": [
+  "device",
+  "b8b391c8e5f51c0c599d"
+ ],
+ "LEG-f17f27ea8cb4": [
+  "device",
+  "facaadb9c560d851c82a"
+ ],
+ "LEG-f1a1d6bffc3e": [
+  "dynamic",
+  "10061be4b1f6b33ebef9"
+ ],
+ "LEG-f3196e5f4ce2": [
+  "device",
+  "ffd9e321d60cb1b87e5b"
+ ],
+ "LEG-f3f52b844518": [
+  "dynamic",
+  "9cb379bc00c85bd0fef0"
+ ],
+ "LEG-f5d787f6bb38": [
+  "absent",
+  "35755956fa7b63140f17"
+ ],
+ "LEG-f6a0e2f56933": [
+  "device",
+  "b4ebae363ad89b2cecb8"
+ ],
+ "LEG-f73131382504": [
+  "dynamic",
+  "013f3b203267adcd2d53"
+ ],
+ "LEG-f7adec12a02d": [
+  "dynamic",
+  "49fbea9638970c20a636"
+ ],
+ "LEG-f82c8b679084": [
+  "absent",
+  "54c8fcd342571f8f93d8"
+ ],
+ "LEG-f894c6031547": [
+  "dynamic",
+  "b425d1330cf0eeea9ba7"
+ ],
+ "LEG-f9a89ad5e3da": [
+  "absent",
+  "4d69f8871779e97d5e9e"
+ ],
+ "LEG-fa273c21ad5e": [
+  "retired",
+  "d0f6af9ea4eaa7101eca"
+ ],
+ "LEG-fbaa0fe75e31": [
+  "absent",
+  "322e3688af36b3faa1a0"
+ ],
+ "LEG-fbf2acbbcfad": [
+  "dynamic",
+  "4b92774b8e93c7d5c1c8"
+ ],
+ "LEG-fbfe933ba13b": [
+  "dynamic",
+  "bb7e35e1903c61ed8352"
+ ],
+ "LEG-fc98cfc74a9d": [
+  "dynamic",
+  "b00000b7d1e13d3a89e8"
+ ],
+ "LEG-fcc1a20ceb2b": [
+  "dynamic",
+  "5a3999231111e3724b43"
+ ],
+ "LEG-fce50043392e": [
+  "platform",
+  "17e75a7be385ab3605db"
+ ],
+ "LEG-fdc3ff52c3ac": [
+  "dynamic",
+  "c2cdab8c05cfae48303e"
+ ],
+ "LEG-fe68fca5f599": [
+  "device",
+  "b05ebf1b02e3f935085c"
+ ],
+ "LEG-feaa255051ed": [
+  "dynamic",
+  "0a9ddf3c71478c537bb8"
+ ],
+ "LEG-ff081e20fac0": [
+  "dynamic",
+  "323fd046a8807c37bb6b"
+ ],
+ "LEG-ff75bdd60aad": [
+  "absent",
+  "7a4799610fe207d8a76c"
+ ],
+ "LEG-ffd403c02851": [
+  "dynamic",
+  "5760df4c03c58bece234"
+ ],
+ "MAP-003c224cbc09": [
+  "support",
+  "67d0d9a0409c43f21887"
+ ],
+ "MAP-014c83fca2fe": [
+  "absent",
+  "ca1ce92acdbd736d4f02"
+ ],
+ "MAP-02c0e29eed4f": [
+  "absent",
+  "eeb202db02dcfa116dc7"
+ ],
+ "MAP-0543c982fe7c": [
+  "support",
+  "36157dda9433a80e31b4"
+ ],
+ "MAP-058769c23d4a": [
+  "absent",
+  "beeec6a1bfa82e0c437e"
+ ],
+ "MAP-0776a6d8933b": [
+  "support",
+  "4ae7e8a5b0ce4da5390c"
+ ],
+ "MAP-08c4a2d06abf": [
+  "absent",
+  "f13a9906ce970716c2ce"
+ ],
+ "MAP-0ba7c8f984ef": [
+  "absent",
+  "666c7600f51b56747f27"
+ ],
+ "MAP-0dae07a8d3da": [
+  "absent",
+  "1299e84783bdb920d816"
+ ],
+ "MAP-0e617a1fc9ab": [
+  "absent",
+  "e3e92318835fc3d470a7"
+ ],
+ "MAP-0fe56134bb6e": [
+  "support",
+  "a1b59332673f2bf10827"
+ ],
+ "MAP-11e6892b4e25": [
+  "support",
+  "ef2bcd45ba0c0d496d09"
+ ],
+ "MAP-1208c2119eb8": [
+  "support",
+  "4856d3ac0f747bf47202"
+ ],
+ "MAP-1209f616cdf8": [
+  "absent",
+  "e2969b8902dfadf70d32"
+ ],
+ "MAP-14a910e98b52": [
+  "absent",
+  "c7631e44b56cb27633da"
+ ],
+ "MAP-17453f21e47f": [
+  "support",
+  "3c058be21c6a0049b8aa"
+ ],
+ "MAP-176254a5b730": [
+  "support",
+  "18b3a68a6eec0c000365"
+ ],
+ "MAP-184f052913f1": [
+  "absent",
+  "b663c2729a18d481b08c"
+ ],
+ "MAP-18b153c61e83": [
+  "support",
+  "12d9d85d18d715ee04b6"
+ ],
+ "MAP-1a8675b4eded": [
+  "ambiguous",
+  "2f26f246abcf3546222e"
+ ],
+ "MAP-1d1a8964b720": [
+  "absent",
+  "2c4fd347a8344e3529d9"
+ ],
+ "MAP-1dab495821e2": [
+  "absent",
+  "34ba2e47e5a354137372"
+ ],
+ "MAP-1f10c526a0a9": [
+  "ambiguous",
+  "076b7b6ce277e0d97bf8"
+ ],
+ "MAP-20853857fc63": [
+  "absent",
+  "bc6fbfae7b3b77327530"
+ ],
+ "MAP-21bb64aa8761": [
+  "absent",
+  "edb51dab17d7b2506af9"
+ ],
+ "MAP-21d8f7a46a84": [
+  "support",
+  "75b60d34e6bbdbace910"
+ ],
+ "MAP-233816800d4e": [
+  "support",
+  "4a9363a304622fed27db"
+ ],
+ "MAP-24e2e19eeafe": [
+  "absent",
+  "9ed58e15da8f824f645a"
+ ],
+ "MAP-24f51091f511": [
+  "support",
+  "8a6ec7329ba8837d59e9"
+ ],
+ "MAP-253416f4c3f0": [
+  "ambiguous",
+  "e146c9052f888829c670"
+ ],
+ "MAP-253bbd74b924": [
+  "support",
+  "6536501c23ac707a0901"
+ ],
+ "MAP-263c02806069": [
+  "absent",
+  "687077239d3b4b7b4471"
+ ],
+ "MAP-28da3d8816ef": [
+  "support",
+  "4e72a63c40ac0c8f43e3"
+ ],
+ "MAP-2a8e1df3263e": [
+  "support",
+  "c7dbed2f16abf6e6dd4b"
+ ],
+ "MAP-2a94a1f857a8": [
+  "support",
+  "9dc6bd44fb5a2c05311f"
+ ],
+ "MAP-2e82555927c4": [
+  "absent",
+  "c0cbedb43383d58e0d40"
+ ],
+ "MAP-2ee5999d4b9d": [
+  "absent",
+  "775f01ce1b7196dfcdb7"
+ ],
+ "MAP-2fe59dbf8931": [
+  "absent",
+  "70bc32f2d739a2ce570a"
+ ],
+ "MAP-31ae43976a8b": [
+  "absent",
+  "db56dc5f4913c941d05b"
+ ],
+ "MAP-3522d769fcb9": [
+  "support",
+  "5022ad0df5fc22ff0fcb"
+ ],
+ "MAP-35c367e0ec36": [
+  "ambiguous",
+  "125bb88cb0def3372702"
+ ],
+ "MAP-36907fd16000": [
+  "absent",
+  "e69a59d4aa1ff8e0bd5f"
+ ],
+ "MAP-370c98c5b53c": [
+  "absent",
+  "a4d3f9da14c0a7dfa4c6"
+ ],
+ "MAP-38c67a93a00d": [
+  "device",
+  "e22413ec7e51b147fa47"
+ ],
+ "MAP-38dd12ab9f25": [
+  "support",
+  "8876cca9ae373750e511"
+ ],
+ "MAP-3a202730b407": [
+  "support",
+  "dca17f57f5e60be0ee9d"
+ ],
+ "MAP-3bd1a5cb9551": [
+  "absent",
+  "aeb6ae46b56133ecbe1a"
+ ],
+ "MAP-3e8719553f64": [
+  "absent",
+  "755b0619bed422ebdfe4"
+ ],
+ "MAP-3e9e7cfd2b21": [
+  "absent",
+  "6f6c378590404bd92633"
+ ],
+ "MAP-40893b89cbd9": [
+  "support",
+  "2be4b516cf46668f10a2"
+ ],
+ "MAP-43789bdd2f6f": [
+  "absent",
+  "dbfd89bd548ea328cc59"
+ ],
+ "MAP-44f608a7c4fa": [
+  "absent",
+  "2a0aa15e0cd81b3838d3"
+ ],
+ "MAP-47f4ffb1700f": [
+  "absent",
+  "155b27aaab4d02b8fd38"
+ ],
+ "MAP-481aba785a6c": [
+  "absent",
+  "ff4b479da5155333fde1"
+ ],
+ "MAP-4b4cdb04628b": [
+  "absent",
+  "4064312a704aa9b301e5"
+ ],
+ "MAP-515053c33d08": [
+  "support",
+  "dab289714266e30254fc"
+ ],
+ "MAP-517de42c0dfa": [
+  "absent",
+  "5392d2119656d1d9f94e"
+ ],
+ "MAP-5391c4745730": [
+  "absent",
+  "0a4f961de3f04f796cae"
+ ],
+ "MAP-5486c1ef2f82": [
+  "absent",
+  "323db8cd51247e3989ea"
+ ],
+ "MAP-55b741ab594f": [
+  "absent",
+  "8f855d4f7d1bc05637da"
+ ],
+ "MAP-56833c4f4204": [
+  "absent",
+  "4dd954471c2ebf690f7b"
+ ],
+ "MAP-57dbbd511453": [
+  "absent",
+  "0ae598d1f8355502b41f"
+ ],
+ "MAP-5b5110a4affc": [
+  "absent",
+  "a6bff4cee23fedb7a82f"
+ ],
+ "MAP-5c9f2b1f6d63": [
+  "absent",
+  "2f4615c3543587967fc6"
+ ],
+ "MAP-5f4f6823bb14": [
+  "absent",
+  "fdec8c017b9796133a93"
+ ],
+ "MAP-5fbffa59c8ad": [
+  "absent",
+  "da6ecc9ed2a401ff9c12"
+ ],
+ "MAP-60e68185ef5d": [
+  "ambiguous",
+  "922fba13c5b1926de1d5"
+ ],
+ "MAP-635d70afc09c": [
+  "absent",
+  "5dedbeb8d9938ac768c8"
+ ],
+ "MAP-64142db61c66": [
+  "support",
+  "9763321aa048479712ad"
+ ],
+ "MAP-652a636494ac": [
+  "ambiguous",
+  "4755498382f99c32294d"
+ ],
+ "MAP-6ee7f97ae93c": [
+  "absent",
+  "26e33d6ea53d0778576c"
+ ],
+ "MAP-700b6c8e3834": [
+  "absent",
+  "1d8f149bf2837612f179"
+ ],
+ "MAP-729f7647b285": [
+  "absent",
+  "8e9e69efac47ed4fb1e6"
+ ],
+ "MAP-75f2ed302427": [
+  "support",
+  "caccf0e37a120d832269"
+ ],
+ "MAP-76176b007f5e": [
+  "absent",
+  "d6df9f37c8f8be53b2f0"
+ ],
+ "MAP-775883bcc017": [
+  "support",
+  "39b044fa7102d81fddf8"
+ ],
+ "MAP-77d29c0e0d46": [
+  "absent",
+  "fb0505bcbed7777be5d8"
+ ],
+ "MAP-7aebf41b8cf3": [
+  "absent",
+  "349db94c6a3c4e84825c"
+ ],
+ "MAP-7c302e814600": [
+  "absent",
+  "a10780b8e030bb993ac3"
+ ],
+ "MAP-7c86821e8772": [
+  "support",
+  "9f484afb3fdac47c87b2"
+ ],
+ "MAP-7e6f95ec2173": [
+  "support",
+  "22022d83ed7d31da8ae5"
+ ],
+ "MAP-7f15f1e367d6": [
+  "absent",
+  "6c57ada4f423790238a8"
+ ],
+ "MAP-7f3cdd5056df": [
+  "absent",
+  "2f70de21886ee8f416cc"
+ ],
+ "MAP-7fb866f795f7": [
+  "absent",
+  "d33b633d76cb2631f8ca"
+ ],
+ "MAP-819912ba4c8b": [
+  "absent",
+  "e85042ba3a266619833e"
+ ],
+ "MAP-82ccdde7a852": [
+  "absent",
+  "4cfbc0a297d8de94ada8"
+ ],
+ "MAP-836da7d1fbb2": [
+  "device",
+  "be787e8ecd399f754a1a"
+ ],
+ "MAP-84d6257eec5e": [
+  "absent",
+  "69922f1b7f27d2633543"
+ ],
+ "MAP-878d29975287": [
+  "support",
+  "6a9fa436baef621ab809"
+ ],
+ "MAP-87d616e2f9f2": [
+  "support",
+  "150c91a7df191333fb60"
+ ],
+ "MAP-88aeb1cc998e": [
+  "support",
+  "55c96b36af15fe9898d7"
+ ],
+ "MAP-8a0c52a03bf4": [
+  "support",
+  "bcf6b013bdc8c9ba16f1"
+ ],
+ "MAP-8ebc469d56a6": [
+  "absent",
+  "0807e2db59abe03c9534"
+ ],
+ "MAP-8efcfafb478c": [
+  "absent",
+  "f8fdf01f00bcafad0ecd"
+ ],
+ "MAP-9027d26c2a63": [
+  "absent",
+  "47ed612d4c69311ddb11"
+ ],
+ "MAP-92676feada09": [
+  "absent",
+  "c4b3ea74a352cedf6956"
+ ],
+ "MAP-9565991f5715": [
+  "absent",
+  "1f9adeb813e04dbfbae3"
+ ],
+ "MAP-95b2d459c856": [
+  "support",
+  "0c252ae1e23b7e371b26"
+ ],
+ "MAP-95c6bb806702": [
+  "absent",
+  "502dac044eaf21b01763"
+ ],
+ "MAP-99e416c67e1f": [
+  "absent",
+  "771a4d2e3de2292c8976"
+ ],
+ "MAP-9a6a3a611b56": [
+  "support",
+  "f8c7d03139792783edb1"
+ ],
+ "MAP-9a7f2aab5da8": [
+  "absent",
+  "03990d1645efcb984ea2"
+ ],
+ "MAP-9a905305d060": [
+  "support",
+  "c9b8ecc36c163d084251"
+ ],
+ "MAP-9ae55673f21a": [
+  "absent",
+  "84c9c4d1039bcc9aeb8a"
+ ],
+ "MAP-9aff6c097646": [
+  "support",
+  "2b339377ac87370d02e7"
+ ],
+ "MAP-a23b8f6f0c71": [
+  "absent",
+  "f78e3177fb6a586a41b3"
+ ],
+ "MAP-a2be25f26b18": [
+  "absent",
+  "949532eb7c88ea58d1ec"
+ ],
+ "MAP-a4f326b77fc6": [
+  "support",
+  "e466bc5b4025b8442e1a"
+ ],
+ "MAP-a88b539daecf": [
+  "support",
+  "8b0715361221febae316"
+ ],
+ "MAP-a90a965a020e": [
+  "ambiguous",
+  "dc93fea9aba0e142cbe7"
+ ],
+ "MAP-a9687e083450": [
+  "absent",
+  "b121de02559569be28b0"
+ ],
+ "MAP-ab19978fc91f": [
+  "support",
+  "ac6cdb91efe08034fb0c"
+ ],
+ "MAP-acb5ed213eb0": [
+  "absent",
+  "015d3dcc1449ea56d549"
+ ],
+ "MAP-acd6da7f1bb1": [
+  "device",
+  "6945405f230607d2d174"
+ ],
+ "MAP-ad9860024fc0": [
+  "support",
+  "c2fc61fa27c0f8f3fad4"
+ ],
+ "MAP-aeaadc032b3b": [
+  "support",
+  "c4b5764761e6240e0e39"
+ ],
+ "MAP-b281c4b92bb3": [
+  "absent",
+  "4ce4986ee20bfda2ee20"
+ ],
+ "MAP-b7861a3a01d5": [
+  "device",
+  "54358e48cd9b2d254af6"
+ ],
+ "MAP-b9a18ce7b270": [
+  "absent",
+  "e5a34d826f30bc7996ce"
+ ],
+ "MAP-bba08ee5746b": [
+  "absent",
+  "74a797b4f085c8add41d"
+ ],
+ "MAP-bc30d081ec5f": [
+  "platform",
+  "494ec4a9781c50cbe9f4"
+ ],
+ "MAP-bc82a09365cb": [
+  "support",
+  "2b1977fe173663248c6a"
+ ],
+ "MAP-bcfc2c1a7874": [
+  "absent",
+  "0155ca6ebee988792fb9"
+ ],
+ "MAP-be17f88f3a1c": [
+  "absent",
+  "942668e0854fff59d4d0"
+ ],
+ "MAP-bebe2df3aaf1": [
+  "absent",
+  "67c72200c132020e1439"
+ ],
+ "MAP-befb8569059f": [
+  "support",
+  "d8061a6a74455aedc973"
+ ],
+ "MAP-bfb8f256385c": [
+  "absent",
+  "f82449f77802948c7f05"
+ ],
+ "MAP-c0e36db20d68": [
+  "device",
+  "df064895c9a52aee9857"
+ ],
+ "MAP-c416cc20e408": [
+  "support",
+  "127ce86e99367a69d923"
+ ],
+ "MAP-c6dfe48e744e": [
+  "support",
+  "524bfa796b5c9c89ac69"
+ ],
+ "MAP-c776e43e2879": [
+  "support",
+  "8749585f8ee3c1d1355d"
+ ],
+ "MAP-c7ca48106233": [
+  "absent",
+  "e5abda65f8503612e5e2"
+ ],
+ "MAP-c856d62bb0c7": [
+  "support",
+  "a7d2962d9887dc9f906d"
+ ],
+ "MAP-c8767994a252": [
+  "support",
+  "f5787f5ba70e8b021e73"
+ ],
+ "MAP-c8a2197482da": [
+  "support",
+  "7aed53d3c5d381d8238d"
+ ],
+ "MAP-c9140cad9575": [
+  "absent",
+  "1af50674758af0f6afd6"
+ ],
+ "MAP-c9d3762e7230": [
+  "support",
+  "b8a6a8a34714e941b582"
+ ],
+ "MAP-ca6228d2bf6a": [
+  "ambiguous",
+  "122d76062d7aa9f5e734"
+ ],
+ "MAP-cb2da71006dd": [
+  "support",
+  "2c8b48c10079e2c7c01a"
+ ],
+ "MAP-cb9b93421ab6": [
+  "device",
+  "0ddf3d396b771abe51b3"
+ ],
+ "MAP-cbe98067effa": [
+  "absent",
+  "95282870d671abca0ae5"
+ ],
+ "MAP-cc25f4911385": [
+  "absent",
+  "738ecc21b25281ecf0ec"
+ ],
+ "MAP-cd745e41cb20": [
+  "absent",
+  "b4f279e33e760bdff3ef"
+ ],
+ "MAP-cde3a006fd7b": [
+  "ambiguous",
+  "105af873e9bd946143c9"
+ ],
+ "MAP-d1428cf67e2d": [
+  "support",
+  "157506750f40e5507197"
+ ],
+ "MAP-d30f439538bd": [
+  "absent",
+  "1c1fa32f02435c7608ef"
+ ],
+ "MAP-d4637161f816": [
+  "support",
+  "723a8efd815c6bd43a1d"
+ ],
+ "MAP-d6fdd79aba67": [
+  "support",
+  "6a2216b6854cfad75673"
+ ],
+ "MAP-dc00e8d18017": [
+  "absent",
+  "43823ac6715f177c337e"
+ ],
+ "MAP-dc32bee72f1c": [
+  "ambiguous",
+  "6da785ce5079cdec4e41"
+ ],
+ "MAP-dd5d459111c6": [
+  "absent",
+  "63b61e9c972d8a3fb4b0"
+ ],
+ "MAP-e2db0c25a320": [
+  "absent",
+  "1dc2902693ce10217bd0"
+ ],
+ "MAP-e51f89ef8bda": [
+  "absent",
+  "de76133a0192a370ca1a"
+ ],
+ "MAP-e7b5f07e2603": [
+  "absent",
+  "772df697ad0192e013ce"
+ ],
+ "MAP-e9938e82864f": [
+  "device",
+  "8cb6da651bdead507163"
+ ],
+ "MAP-ea9a09cdf67e": [
+  "ambiguous",
+  "a27120a5d3ccaa22ff79"
+ ],
+ "MAP-ec276ea47d43": [
+  "absent",
+  "2348866c0706781564c7"
+ ],
+ "MAP-eda764da861f": [
+  "support",
+  "c990fdff96df139d5259"
+ ],
+ "MAP-f023f66b7dac": [
+  "absent",
+  "a744f53d7eb86c9168a9"
+ ],
+ "MAP-f0f013d1157d": [
+  "absent",
+  "76cb1adbe3a00e838014"
+ ],
+ "MAP-f2ed2637baa9": [
+  "support",
+  "94883f7f23082173a7cc"
+ ],
+ "MAP-f4f657590af5": [
+  "support",
+  "80e980001fc6cbe6c343"
+ ],
+ "MAP-f549f7750441": [
+  "absent",
+  "1fe44b819177d78674b9"
+ ],
+ "MAP-f83b75552847": [
+  "absent",
+  "aa6a454d79c95a34f37c"
+ ],
+ "MAP-f84810b94765": [
+  "support",
+  "01017fb7deb79fc48fd4"
+ ],
+ "MAP-fa13c1acffbc": [
+  "ambiguous",
+  "c5a677129cd88112da6b"
+ ],
+ "MAP-faa984b171bf": [
+  "absent",
+  "0c165805be4689fecbbf"
+ ],
+ "MAP-fb7c969e0888": [
+  "absent",
+  "6695d112b34972c66b10"
+ ],
+ "MAP-fcac16e78fa4": [
+  "support",
+  "26184a275f2b42f5adc6"
+ ],
+ "MAP-feb814ceb359": [
+  "absent",
+  "02aec9859a6716db1a99"
+ ],
+ "ND-001": [
+  "platform",
+  "b8f216e85456ed1461ce"
+ ],
+ "ND-002": [
+  "platform",
+  "7a4daadcc18dc65bf2cd"
+ ]
+}

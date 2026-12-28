@@ -94,7 +94,10 @@ describe('knowledge, remotely', () => {
     const before = await client.hqKnowledge();
     expect(before.promotions.pending).toBe(2);
 
-    const r = await client.hqKnowledgeAct({op: 'land', id: PENDING, ref: 'AGENTS.md'});
+    const r = await client.hqKnowledgeAct({op: 'land', id: PENDING, ref: 'AGENTS.md', revision: 'fixture-revision'});
+    expect(fake.world.writesTo('/api/hq/knowledge/act')).toEqual([
+      {op: 'land', id: PENDING, ref: 'AGENTS.md', revision: 'fixture-revision'},
+    ]);
     expect(r.ok).toBe(true);
 
     const after = await client.hqKnowledge();
@@ -103,7 +106,7 @@ describe('knowledge, remotely', () => {
   });
 
   test('landing something already landed is refused, with a message that says why', async () => {
-    const r = await client.hqKnowledgeAct({op: 'land', id: LANDED, ref: 'again.md'});
+    const r = await client.hqKnowledgeAct({op: 'land', id: LANDED, ref: 'again.md', revision: 'fixture-revision'});
     expect(r.ok).toBe(false);
     expect(String((r as {ok: false; error: string}).error)).toContain('no pending promotion');
   });

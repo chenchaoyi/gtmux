@@ -13,12 +13,16 @@ Define unified model, reasoning-effort, and named-preset routing across gtmux di
 #### Scenario: Claude, Codex, and Antigravity effort flags translate accurately
 
 - **WHEN** `routing` builds launch arguments for `claude`, `codex`, and `agy` with `effort: "high"`
-- **THEN** `claude` receives `--effort high`, `codex` receives `-c model_reasoning_effort="high"`, and `agy` receives `--effort high`
+- **THEN** `claude` receives `--effort high`, `codex` receives a compatible high-effort flag or isolated profile, and `agy` receives `--effort high`
 
 #### Scenario: Explicit unsupported or invalid effort is rejected
 
 - **WHEN** a caller explicitly requests `--effort high` for `kimi` or `--effort bogus` for `claude`
 - **THEN** resolution fails with an actionable error naming the agent and its supported values
+
+#### Scenario: Native effort without mutating user defaults
+- **WHEN** Codex advertises an effort option or layered file profiles
+- **THEN** the launcher SHALL prefer the supported invocation for that mode and preserve explicit user profiles, never overwriting configuration
 
 ### Requirement: Zero-config named presets with optional overrides and quota fallback
 

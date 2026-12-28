@@ -10,6 +10,22 @@ import release_acceptance as report
 
 
 class ReleaseMapTests(unittest.TestCase):
+    def test_VRJ_002_legacy_is_bound_to_source(self):
+        path = 'mobileapp/src/x.test.ts'
+        name = 'fresh'
+        src = {path: dict(layer='L1', cases=[dict(id='a', line=1, name=name)])}
+        debt = {'a': ['absent', record(path, name, 'pass')['id']]}
+        def result(rows):
+            return mapping.inventory(src, {}, {}, {'jest': rows}, legacy=debt)
+        self.assertEqual(result([])['blocking'], [])
+        src[path]['cases'][0]['name'] = 'replacement'
+        self.assertEqual(result([])['blocking'], [path+'#a'])
+        row = record('x.test.ts', 'replacement', 'pass')
+        self.assertEqual(result([row])['blocking'], [])
+        self.assertTrue(result([row, row])['blocking'])
+        with self.assertRaises(ValueError):
+            mapping.enforce(dict(result([]), baseline='v1.0.0', missingCore=[]))
+
     def test_RTM_001_inventory(self):
         path = 'internal/hq/example_test.go'
         old = dict(layer='L1', planned_files=[path], description='Property-based test')
@@ -142,5 +158,5 @@ class ReleaseMapTests(unittest.TestCase):
                 self.assertEqual(ci.main(), 0)
             jobs = {'cross-build'}
             if event == 'push':
-                jobs.update({'mobile', 'web', 'test'})
+                jobs.update(ci.JOBS)
             self.assertEqual(set(json.loads(output.getvalue())['selected']), jobs)

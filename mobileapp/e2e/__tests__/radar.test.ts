@@ -19,7 +19,7 @@ import {startFake, Fake} from '../fake-serve/server';
  */
 let fake: Fake;
 beforeAll(async () => {
-  fake = await startFake();
+  fake = await startFake({inputCatalog: true});
 });
 afterAll(async () => {
   await fake?.close();
@@ -63,6 +63,7 @@ describe('radar (debug-driven)', () => {
     const paths = net.map(e => String(e.path));
     expect(paths.some(p => p.startsWith('/api/agents'))).toBe(true);
     expect(paths.some(p => p.startsWith('/api/pane'))).toBe(true);
+    expect(net.some(e => String(e.path).startsWith('/api/input-capabilities?') && e.status === 200)).toBe(true);
     // None should be a client/server error — EXCEPT tolerated version skew: the
     // app probes optional endpoints that an older live serve may not have yet
     // (e.g. /api/awake shipped after 0.43.x; the client maps its 404 to "no

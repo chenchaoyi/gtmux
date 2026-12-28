@@ -62,10 +62,10 @@ jobs:
   build:
     if: inputs.stage != 'render-only'
     needs: source
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 35
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       STORE_TAG: ${{ inputs.release_tag }}
       STORE_COMMIT: ${{ needs.source.outputs.commit }}
     steps:
@@ -76,7 +76,6 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           source scripts/resolve-xcode.sh
-          xcodebuild -version
       - name: Reuse a validated build when available
         id: reuse
         env:
@@ -142,10 +141,10 @@ jobs:
 
   capture:
     needs: [source, build]
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       STORE_TAG: ${{ inputs.release_tag }}
       STORE_COMMIT: ${{ needs.source.outputs.commit }}
       WORKFLOW_COMMIT: ${{ github.sha }}
@@ -162,7 +161,6 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           source scripts/resolve-xcode.sh
-          xcodebuild -version
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -229,10 +227,10 @@ jobs:
   render:
     if: ${{ !cancelled() && needs.source.result == 'success' && (needs.capture.result == 'success' || inputs.stage == 'render-only') }}
     needs: [source, capture]
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 15
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -242,6 +240,10 @@ jobs:
           ref: ${{ needs.source.outputs.commit }}
           path: source
           persist-credentials: false
+      - name: Verify the rendering toolchain
+        run: |
+          test "$(uname -m)" = arm64
+          source scripts/resolve-xcode.sh
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'

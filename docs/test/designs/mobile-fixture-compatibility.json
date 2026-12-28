@@ -1,0 +1,38 @@
+{
+  "id": "mobile-fixture-compatibility",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-28",
+    "decision": "Check the standalone E2E project and current fixture contracts before relying on iOS results.",
+    "notes": "No live permissions or knowledge mutations. Simulator signing must not touch device signing or distribution. Type checks complement interaction evidence."
+  },
+  "cases": [
+    {
+      "id": "MFC-001",
+      "layer": "L2",
+      "description": "The fake backend consumes the current workspace detail and knowledge action types.",
+      "setup": "Use the synthetic contract and pending and already-landed knowledge records.",
+      "action": "Type-check the E2E project and run the backend contract and mutation suites, including land with an explicit revision.",
+      "expected": "Type checking includes both Android permission scripts and imported JSX. The HTTP contract, successful land, and repeat refusal still pass, with no type exclusions.",
+      "planned_files": [
+        "mobileapp/e2e/tsconfig.json",
+        "mobileapp/e2e/fake-serve/backend-contract.test.ts",
+        "mobileapp/e2e/fake-serve/mutations.test.ts"
+      ]
+    },
+    {
+      "id": "MFC-002",
+      "layer": "L4",
+      "description": "The simulator build can save a selected test server.",
+      "setup": "Use a dedicated iPhone Simulator with local Xcode signing and two fixture servers.",
+      "action": "Run the server switch suite with simulated notifications enabled.",
+      "expected": "Both direct and cold-start selections persist without a missing Keychain entitlement. No production identity is needed.",
+      "planned_files": [
+        "mobileapp/scripts/e2e-build-sim.sh",
+        "mobileapp/e2e/__tests__/server-switch.test.ts"
+      ]
+    }
+  ],
+  "seal": "11a7e03d6bf62a1bec086c8321c9f399649cf4b0297940251bfa0d1915c6db4e"
+}

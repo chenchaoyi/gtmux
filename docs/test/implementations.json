@@ -1820,7 +1820,8 @@
   },
   "internal/app/spawn_routing_test.go": {
     "cases": [
-      "MER-002"
+      "MER-002",
+      "VRJ-001"
     ],
     "selectors": [
       "TestMER002_SpawnLaunchAndOneshotEffortRouting"
@@ -2624,7 +2625,8 @@
   },
   "internal/driver/headless_test.go": {
     "cases": [
-      "MER-002"
+      "MER-002",
+      "VRJ-001"
     ],
     "selectors": [
       "TestMER002_HeadlessArgsForEffortAndOptions"
@@ -3085,7 +3087,8 @@
   },
   "internal/hq/gear_rotate_test.go": {
     "cases": [
-      "MER-003"
+      "MER-003",
+      "VRJ-001"
     ],
     "selectors": [
       "TestMER003_HQCruiseGearAndRelaunchRotation"
@@ -5841,11 +5844,13 @@
   },
   "internal/routing/routing_test.go": {
     "cases": [
-      "MER-001"
+      "MER-001",
+      "VRJ-001"
     ],
     "selectors": [
       "TestMER001_DialectTranslationAndValidation",
-      "TestMER001_ZeroConfigPresetsAndQuotaFallback"
+      "TestMER001_ZeroConfigPresetsAndQuotaFallback",
+      "TestVRJ001EffortCompatibility"
     ]
   },
   "internal/screenshot/artifact_test.go": {
@@ -8443,6 +8448,14 @@
     "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
     "removed": true
   },
+  "mobileapp/e2e/__tests__/ipad-demo.test.ts": {
+    "cases": [
+      "IHJ-001"
+    ],
+    "selectors": [
+      "is the regular shell over sample data"
+    ]
+  },
   "mobileapp/e2e/__tests__/ipad-keys-probe.test.ts": {
     "cases": [
       "DG-001"
@@ -8457,12 +8470,38 @@
     "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
     "removed": true
   },
+  "mobileapp/e2e/__tests__/radar.test.ts": {
+    "cases": [
+      "IRS-001"
+    ],
+    "selectors": [
+      "auto-pairs, opens a pane, and the network calls are recorded"
+    ]
+  },
+  "mobileapp/e2e/__tests__/send-feedback.test.ts": {
+    "cases": [
+      "IRS-002"
+    ],
+    "selectors": [
+      "a refusal names the pane someone is typing in"
+    ]
+  },
   "mobileapp/e2e/__tests__/send-repro.test.ts": {
     "cases": [
       "DG-001"
     ],
     "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
     "removed": true
+  },
+  "mobileapp/e2e/__tests__/server-switch.test.ts": {
+    "cases": [
+      "IRS-003",
+      "MFC-002"
+    ],
+    "selectors": [
+      "a launch from a notification does not pull a later server switch back",
+      "without a launch notification, a switch goes where it is pointed"
+    ]
   },
   "mobileapp/e2e/__tests__/settings-appearance-language.test.ts": {
     "cases": [
@@ -8610,7 +8649,8 @@
   },
   "mobileapp/e2e/fake-serve/backend-contract.test.ts": {
     "cases": [
-      "CT-HTTP"
+      "CT-HTTP",
+      "MFC-001"
     ],
     "selectors": [
       "RN fake / Go contract:",
@@ -8625,12 +8665,22 @@
       "DAG-002 over the demo world, with a directory that has all four marks, every agent row has one"
     ]
   },
+  "mobileapp/e2e/fake-serve/mutations.test.ts": {
+    "cases": [
+      "MFC-001"
+    ],
+    "selectors": [
+      "landing a pending promotion clears it from the queue",
+      "landing something already landed is refused, with a message that says why"
+    ]
+  },
   "mobileapp/e2e/fake-serve/server.ts": {
     "cases": [
       "CT-HTTP",
       "HITL-008",
       "DCC-005",
-      "UDC-003"
+      "UDC-003",
+      "IRS-001"
     ],
     "selectors": [
       "startFake"
@@ -11521,7 +11571,8 @@
       "CIH-001",
       "WODH-001",
       "CIRX-002",
-      "TRC-004"
+      "TRC-004",
+      "VRJ-003"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
@@ -11554,7 +11605,9 @@
       "XMF-001",
       "CIRX-001",
       "CIRX-002",
-      "CIRX-003"
+      "CIRX-003",
+      "VRJ-003",
+      "XCP-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11575,7 +11628,8 @@
       "test_CIRX_001_retry_only_current_unallocated_jobs",
       "test_CIRX_001_no_operator_or_code_retries",
       "test_CIRX_002_native_impact",
-      "test_CIRX_003_recovery_and_cache_boundaries"
+      "test_CIRX_003_recovery_and_cache_boundaries",
+      "test_VRJ_003_simulator_receipt_contract"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -11584,7 +11638,8 @@
       "VMF-002",
       "VMF-003",
       "VMF-004",
-      "VMF-005"
+      "VMF-005",
+      "XCP-003"
     ],
     "selectors": [
       "test_VMF_001_capacity",
@@ -11604,7 +11659,8 @@
   },
   "scripts/macos_release_artifact_test.py": {
     "cases": [
-      "STOR-005"
+      "STOR-005",
+      "XCP-002"
     ],
     "selectors": [
       "test_staging_refuses_managed_state_alias"
@@ -11680,7 +11736,8 @@
       "RAE-004",
       "RAE-005",
       "RRC-001",
-      "RRC-002"
+      "RRC-002",
+      "VRJ-003"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -11689,7 +11746,8 @@
       "test_RAE_004_assets",
       "test_RAE_005_reused_run",
       "test_RRC_001_carried_job_uses_original_archive",
-      "test_RRC_002_do_not_guess_reused_evidence"
+      "test_RRC_002_do_not_guess_reused_evidence",
+      "test_VRJ_003_journeys_and_comparison"
     ]
   },
   "scripts/release_test_map_test.py": {
@@ -11700,7 +11758,8 @@
       "TRC-001",
       "TRC-002",
       "TRC-003",
-      "TRC-004"
+      "TRC-004",
+      "VRJ-002"
     ],
     "selectors": [
       "test_RTM_001_inventory",
@@ -11709,7 +11768,8 @@
       "test_TRC_001_lineage",
       "test_TRC_002_scope",
       "test_TRC_003_gate",
-      "test_TRC_004_plan"
+      "test_TRC_004_plan",
+      "test_VRJ_002_legacy_is_bound_to_source"
     ]
   },
   "scripts/runner_evidence_test.py": {
@@ -11717,13 +11777,15 @@
       "RRE-001",
       "RRE-002",
       "RRE-003",
-      "RRE-004"
+      "RRE-004",
+      "VRJ-002"
     ],
     "selectors": [
       "test_RRE_001_go_context",
       "test_RRE_002_expansion",
       "test_RRE_003_receipts",
-      "test_RRE_004_platform"
+      "test_RRE_004_platform",
+      "test_VRJ_002_immediate_subtest_outcomes"
     ]
   },
   "scripts/test_design.py": {

@@ -7,12 +7,12 @@ import mac_fallback as m
 class RecoveryTests(unittest.TestCase):
     def test_VMF_001_capacity(self):
         job = dict(status='completed', conclusion='cancelled', runner_id=0, steps=[],
-                   labels=['macos-26'], created_at='2026-01-01T00:00:00Z',
+                   labels=['xcode-27'], created_at='2026-01-01T00:00:00Z',
                    completed_at='2026-01-01T00:15:00Z')
         notes = [dict(annotation_level='failure', message=m.CAPACITY)]
         self.assertTrue(m.capacity(job, notes))
         for change in [dict(runner_id=1), dict(steps=[{}]), dict(status='queued'),
-                       dict(conclusion='failure'), dict(labels=['self-hosted'])]:
+                       dict(conclusion='failure'), dict(labels=['macos-26']), dict(labels=['self-hosted'])]:
             self.assertFalse(m.capacity(dict(job, **change), notes))
         self.assertFalse(m.capacity(job, []))
         self.assertFalse(m.capacity(job, notes * 2))

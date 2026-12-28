@@ -8,8 +8,8 @@ from urllib.parse import urlencode
 
 CAPACITY = "The job was not acquired by Runner of type hosted even after multiple attempts"
 APPLE = {
-    "iOS app and extensions compile (unsigned)": {"macos-15", "macos-15-intel"},
-    "menu-bar app build (macOS)": {"macos-26"},
+    "iOS app and extensions compile (unsigned)": {"xcode-27"},
+    "menu-bar app build (macOS)": {"xcode-27"},
 }
 
 

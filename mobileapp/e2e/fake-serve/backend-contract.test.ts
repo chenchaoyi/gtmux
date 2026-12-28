@@ -19,15 +19,19 @@ beforeAll(async () => {
     w.transcriptMeta.set(s.pane, { etag: 'W/"contract-1"', dropped: 150 });
     w.workspace = s.workspace;
     const matter = s.workspace.matters[0];
-    w.matters.set(matter.id, {
-      schema: 1,
-      matter,
-      messages: [],
+    // Go also returns history fields outside the mobile detail projection.
+    const wireHistory = {
       turns: [],
       changes: [],
       events: [],
       transcript_earlier_available: false,
       earlier_available: false,
+    };
+    w.matters.set(matter.id, {
+      schema: 1,
+      matter,
+      messages: [],
+      ...wireHistory,
       message_earlier_available: false,
       warnings: [],
     });
@@ -43,7 +47,9 @@ afterAll(async () => {
   await owner?.close();
   await guest?.close();
 });
-test.each(contract.cases)('RN fake / Go contract: $name', async row => {
+type ContractCase = { name: string; role: string; capability?: string };
+const cases: ContractCase[] = contract.cases;
+test.each(cases)('RN fake / Go contract: $name', async row => {
   const fixture = row.role === 'guest' ? guest : owner;
   fixture.world.workspace =
     row.capability === 'no-workspace' ? undefined : contract.seed.workspace;

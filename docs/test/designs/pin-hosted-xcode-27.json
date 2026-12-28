@@ -1,0 +1,49 @@
+{
+  "change": "pin-hosted-xcode-27",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-28",
+    "decision": "Proceed with all three checks.",
+    "notes": "Verified the published image manifest and local compiler build. Preserve native target checks and reject incompatible runners."
+  },
+  "evidence_limits": [
+    "Local fixtures cannot prove hosted allocation, signing or device execution."
+  ],
+  "cases": [
+    {
+      "id": "XCP-001",
+      "layer": "G",
+      "description": "Native CI, iOS delivery, store tooling and retries",
+      "setup": "Use the actual workflows and deterministic local fixtures.",
+      "action": "Check the selected image and simulate matching, wrong and unavailable Xcode builds. Vary runner labels and attempts.",
+      "expected": "Require 27.3 build 27C47, preserve ARM64 and universal checks, reject mismatches and retry only verified capacity failures.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "XCP-002",
+      "layer": "G",
+      "description": "Regular and recovery signing",
+      "setup": "Use the actual workflows and deterministic local fixtures.",
+      "action": "Inspect the release job toolchain selection and provenance gates.",
+      "expected": "Both use the qualified ARM runner and matching compiler before signing.",
+      "planned_files": [
+        "scripts/macos_release_artifact_test.py"
+      ]
+    },
+    {
+      "id": "XCP-003",
+      "layer": "G",
+      "description": "Local recovery for a release without an assigned runner",
+      "setup": "Use the actual workflows and deterministic local fixtures.",
+      "action": "Vary the hosted image, runner assignment, steps and provider annotations.",
+      "expected": "Only a confirmed unassigned job on the qualified image is eligible.",
+      "planned_files": [
+        "scripts/mac_fallback_test.py"
+      ]
+    }
+  ],
+  "seal": "b7936ea4c71c279a6e0ede4340800ab6d387dfcf736947e2d3e75d81bd8f9a0f"
+}

@@ -6,12 +6,12 @@ The catalogue covers 1916 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4676 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3206 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4677 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3207 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 543 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 546 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -808,9 +808,13 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SIM272-009 | Reject nonunique/unavailable records |
 | SIM272-010 | The same exact UDID is used by the simctl container lookup and WebDriver; runtime and name match the inventory, noReset is true, and implicit discovery leaves the explicit override unset |
 | SIM272-011 | Reject before reclaimBefore, writeDebugFlags, Appium spawn or remote connection |
+| IRS-001 | Agents and pane requests occur and the capability request returns 200. Keep the existing non-success check, including failures from the capability route. |
+| IRS-002 | The current Mac draft warning appears alongside retry and the original unsent text. A successful or silent send fails the check. |
+| IRS-003 | The notification opens the target detail. Both paths show Alpha content before switching and Beta content afterwards. Merely finding either server name on the chooser is insufficient. |
 | ISL-001 | useWindowDimensions reports updated live width/height with original scale/fontScale; WorkspaceSurface mounts background immediately and mounts visual SafeAreaProvider once valid metrics arrive or fallback triggers. |
 | ISL-002 | Each (gtmuxResponseId, action) dispatches once; acknowledge is called only after async quick-reply settlement; aborted setup tears down listeners cleanly. |
 | ISL-003 | Owner sessions open UsageSheet and acknowledge each link once; guest/demo sessions consume initial link without reopening later; superseded server switch intents are discarded. |
+| IHJ-001 | HQ and task controls are visible, the selected pane opens in place and exit returns to pairing. |
 | LVP-001 | Initial frame mounts only the bounded tail window (<= 3 chunks) instead of all 600 lines; full scrollback hydrates cleanly while keeping every chunk <= 32 rows; ChatView turns body stays memoized across live pane updates. |
 | IPD-001 | The 2nd native session renders rather than jumping to the 1st; collapsed sidebar passes onShowSidebar in-flow into headers with no floating overlap on active views; compact<->regular transitions preserve the active session. |
 | IPD-002 | KnowledgeSheet keeps the Back button to index and topic title while an entry is open on the right and highlights the selected row; PaneBrowserView picks 1 col (<680), 2 cols (680-1100), and 3 cols (>=1100). |
@@ -1004,6 +1008,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MEX-006 | Empty/whitespace success is failed at both boundaries, never complete or sent; caption and both photos remain and no automatic retry occurs. An explicit double-tapped retry uses the existing in-flight guard and sends one valid message. Nonblank paths are preserved exactly and ordinary saved success remains complete only after response. |
 | MOB-AUD-001 | HQHeader maxHeight does not shrink below base under fontScale=2; ManageMacScreen shows retryable error instead of false-empty state; UsageWidgetBridge passes onRetry, failure, and unsupported; Composer displays sendError inside fullCompose. |
 | MOB-AUD-002 | UsageSheet renders without throwing; BoardSheet displays clean subtitle and empty text; HQHumanInputCard hides Scope and impact toggle; AgentRow renders chevron; RowSheet dark loud text uses #F59E0B; briefing/comparison copy avoids jargon and redundant /天. |
+| MFC-001 | Type checking includes both Android permission scripts and imported JSX. The HTTP contract, successful land, and repeat refusal still pass, with no type exclusions. |
+| MFC-002 | Both direct and cold-start selections persist without a missing Keychain entitlement. No production identity is needed. |
 | MEX-001 | Viewer contains existing OLD-NORMAL plus current green frame with trailing rows; verifiers exclude old history, retain current frame; history_size unchanged, invalid targets empty and names cannot inject commands |
 | MEX-002 | Old history and selection remain until reader returns; live-tail action flushes newest pending frame promptly; no timer silently replaces historical snapshot |
 | MEX-003 | Cached roster and successful-update timestamp retained; warning explains cached list; automatic read does not disable Retry or show user-action spinner; explicit retry busy only until its bounded completion; success removes warning, old-client results cannot leak and owner/guest access errors keep restrictions |
@@ -1134,6 +1140,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SPR-010 | Repeated Find calls inside 30s perform zero redundant last-seen-hq disk writes and CacheScope runs lister once; verified restore-closed hook checks run once per 5 minutes while failed checks retry immediately. |
 | SPR-011 | Empty store triggers zero batch process queries; five live exact-snapshot records trigger exactly one batched process query and preserve exact PID/Start/Comm liveness verdicts. |
 | SPR-012 | RadarSnapshotHTTP creates one URLSession across repeated reads while blocking redirects/errors/oversized bodies; RadarSnapshotReader decodes agents once and reads /api/resource and /api/awake with CLI fallback; unchanged polls emit zero redundant @Published updates; ServerModeStore stops/restarts its timer cleanly; awakeTimerInterval is 0.5s. |
+| XCP-001 | Require 27.3 build 27C47, preserve ARM64 and universal checks, reject mismatches and retry only verified capacity failures. |
+| XCP-002 | Both use the qualified ARM runner and matching compiler before signing. |
+| XCP-003 | Only a confirmed unassigned job on the qualified image is eligible. |
 | PHQ-001 | HQ consult returns the matching preference card within budget; generic worker consult excludes unscoped HQ preference entries. |
 | PHQ-002 | Only the noisy category (>=5 decided and <30% taken rate) sets ShouldThrottle=true; healthy and small-sample categories report ShouldThrottle=false; OpenOlderThan returns only open entries older than cutoff. |
 | PHQ-003 | Timestamps inside quiet hours or enabled weekend quiet resolve to critical; timestamps outside resolve to normal; explicit env overrides take precedence. |
@@ -1523,6 +1532,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | VMF-003 | Reject unrelated packages and reports. |
 | VMF-004 | Never replace a published Mac or advance a stale tag. |
 | VMF-005 | Keep missing checks explicit and retain only public evidence. |
+| VRJ-001 | Prefer native flags, keep the requested effort, never replace a user file and leave old clients usable. |
+| VRJ-002 | Reject new gaps and preserve missing or skipped status without inferring success. |
+| VRJ-003 | Reject incomplete required evidence, keep local probes separate and show only comparable deltas. |
 | W2H-001 | Stale v1 index resets cleanly to schema v2 without keeping legacy entries; shell variables inside code spans or bare single-word identifiers ($code, $id, $hammer, $RUN_ID) are excluded while real hyphenated/colon/path/tool skills are counted; GenerateReview produces English prose under en and Chinese prose under zh with no mixed-language headlines or cards. |
 | W2H-002 | verifyMemoryArchive accepts valid archives and rejects every unsafe, duplicate, unrecognized, oversized, file-vs-dir, or truncated gzip/tar archive identically to readMemoryArchive without buffering regular file bodies; KnowledgeHistory produces bit-for-bit identical revision IDs, revision hashes, sensitive flags, and bodies in linear time. |
 | W2H-003 | Board search preserves focus while filtering and wikilink opens KB entry detail; proposal approval posts to /api/hq/proposals/act and updates UI state; Coaching Review renders 3 columns and persists saved state; system wake renders as .system-wake-row (never a human bubble) while the real human message renders as a human bubble. |

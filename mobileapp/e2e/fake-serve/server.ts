@@ -134,7 +134,7 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
  * test checks that the app hides what a guest may not see rather than merely not asking
  * for it.
  */
-export async function startFake(opts: {guest?: boolean; port?: number; token?: string} = {}): Promise<Fake> {
+export async function startFake(opts: {guest?: boolean; port?: number; token?: string; inputCatalog?: boolean} = {}): Promise<Fake> {
   const world = new World();
   // A test that runs two Macs gives each its own token: one Mac's token is not another's.
   const token = opts.token ?? 'fake-token';
@@ -303,6 +303,20 @@ export async function startFake(opts: {guest?: boolean; port?: number; token?: s
           return json(res, 200, visible(world.agents));
         case '/api/panes':
           return json(res, 200, visible(world.panes()));
+        case '/api/input-capabilities': {
+          // Opt in per suite so legacy-server fixtures still exercise the fallback.
+          const id = q.get('id') ?? '';
+          if (!opts.inputCatalog || !owner || world.paneText(id) == null) {
+            return json(res, 404, {error: 'unavailable'});
+          }
+          res.setHeader('Cache-Control', 'no-store');
+          return json(res, 200, {
+            version: 1, can_input: true, retry_seconds: 120,
+            keys: [{key: 'Enter', label: 'Enter', label_zh: 'Enter', group: 'navigation', modifier_sets: [[]]}],
+            legacy_events: {Enter: {key: 'Enter', modifiers: []}}, actions: [],
+            context: {boot: 'fixture', pane_binding: id, expires_at: Math.floor(Date.now() / 1000) + 120, proof: 'fixture'},
+          });
+        }
         case '/api/pane': {
           const id = q.get('id') ?? '';
           if (!mayReach('view', id)) return json(res, 403, {error: 'forbidden: pane not shared'});

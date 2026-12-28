@@ -765,6 +765,7 @@ MAP-7f6fb4786814,L2,reviewed implementation,internal/resume/release_review_follo
 MAP-e0f0d6088eea,L2,reviewed implementation,internal/resume/state_publication_test.go,14,reviewed-selector,TestCSR003SavePublishesAnAtomicResumeSnapshot,False,CSR-003
 MAP-1808038b01b0,L2,reviewed implementation,internal/resume/state_publication_test.go,51,reviewed-selector,TestCSR003CodexSaveAndHeartbeatRespectBindingLease,False,CSR-003
 MAP-94fafb0307b0,L2,go:internal,internal/routing/resolve_live_test.go,14,reviewed-selector,TestC2GC005ResolveLiveIgnoresStaleAndExpiredLimitsAndUsesToolpath,False,C2GC-005
+MAP-ce74311a443e,L2,go:internal,internal/routing/routing_test.go,176,reviewed-selector,TestVRJ001EffortCompatibility,False,"MER-001,VRJ-001"
 MAP-fb260993ae4c,L2,reviewed implementation,internal/screenshot/artifact_test.go,45,reviewed-selector,TestASC001ArtifactPublicationIsAtomicAndPreservesExistingFiles,False,"ASC-001,ASC-003"
 MAP-6431b235fa37,L2,reviewed implementation,internal/screenshot/artifact_test.go,98,reviewed-selector,TestASC003CoordinatesAndEditableImagesStayBoundToExactBytes,False,"ASC-001,ASC-003"
 MAP-28e4c80d7a50,L2,reviewed implementation,internal/screenshot/host_readiness_test.go,10,reviewed-selector,TestASC007HostObservationCannotAuthorizeAfterCancellation,False,ASC-007
@@ -1389,10 +1390,10 @@ MAP-255b356248a5,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-04ea0e0d7ec3,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,76,reviewed-selector,ACP-002 registered journey cannot pass,False,ACP-002
 MAP-5c6662fed7bd,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,80,reviewed-selector,ACP-002 registered journey cannot click,False,ACP-002
 MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,85,reviewed-selector,ACP-002 registered journey preserves,False,ACP-002
-MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,46,reviewed-selector,RN fake / Go contract:,False,CT-HTTP
-MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,53,reviewed-selector,RN client consumes original ordinals,False,CT-HTTP
+MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,52,reviewed-selector,RN fake / Go contract:,False,"CT-HTTP,MFC-001"
+MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,59,reviewed-selector,RN client consumes original ordinals,False,"CT-HTTP,MFC-001"
 MAP-ce6389608028,L2,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,reviewed-selector,"DAG-002 over the demo world, with a directory that has all four marks, every agent row has one",False,DAG-002
-MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005,UDC-003"
+MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005,UDC-003,IRS-001"
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
 MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011"
@@ -3115,17 +3116,17 @@ LEG-72ab23403100,L2,Go core / CLI / server,relay/relay_test.go,197,Test,TestAPNS
 MAP-69f30d171c6b,L2,Go core / CLI / server,relay/relay_test.go,211,reviewed-selector,TestRelayParityAndAPNSTokenValidation,False,"WKH-004,WRH-003"
 MAP-7087d44de42a,L2,Go core / CLI / server,relay/relay_test.go,272,reviewed-selector,TestRelayUnconfiguredIOSAndHealthMethods,False,"WKH-004,WRH-003"
 MAP-cc2d322ce6d4,L2,CI / tooling,scripts/mac_widget_test.py,49,reviewed-selector,test_macs001_build_script_auto_detects_developer_id_outside_ci,False,MACS-001
-MAP-1ca9e93c0a7c,L2,scripts:python,scripts/release_test_map_test.py,13,reviewed-selector,test_RTM_001_inventory,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004"
-MAP-4615fe529dc3,L2,scripts:python,scripts/release_test_map_test.py,32,reviewed-selector,test_RTM_002_statements,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004"
-MAP-6b7cc9e3247f,L2,scripts:python,scripts/release_test_map_test.py,43,reviewed-selector,test_RTM_003_attempt,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004"
-MAP-c9f1018baa14,L2,scripts:python,scripts/release_test_map_test.py,60,reviewed-selector,test_TRC_001_lineage,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004"
-MAP-d4201de22dbe,L2,scripts:python,scripts/release_test_map_test.py,91,reviewed-selector,test_TRC_002_scope,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004"
-MAP-897fbf46e6e9,L2,scripts:python,scripts/release_test_map_test.py,105,reviewed-selector,test_TRC_003_gate,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004"
-MAP-f8311445a645,L2,scripts:python,scripts/release_test_map_test.py,125,reviewed-selector,test_TRC_004_plan,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004"
-MAP-13ea82019b5c,L2,scripts:python,scripts/runner_evidence_test.py,15,reviewed-selector,test_RRE_001_go_context,False,"RRE-001,RRE-002,RRE-003,RRE-004"
-MAP-3010d35dc835,L2,scripts:python,scripts/runner_evidence_test.py,30,reviewed-selector,test_RRE_002_expansion,False,"RRE-001,RRE-002,RRE-003,RRE-004"
-MAP-d36fe07a81c1,L2,scripts:python,scripts/runner_evidence_test.py,74,reviewed-selector,test_RRE_003_receipts,False,"RRE-001,RRE-002,RRE-003,RRE-004"
-MAP-957a15378fa2,L2,scripts:python,scripts/runner_evidence_test.py,87,reviewed-selector,test_RRE_004_platform,False,"RRE-001,RRE-002,RRE-003,RRE-004"
+MAP-1ca9e93c0a7c,L2,scripts:python,scripts/release_test_map_test.py,29,reviewed-selector,test_RTM_001_inventory,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+MAP-4615fe529dc3,L2,scripts:python,scripts/release_test_map_test.py,48,reviewed-selector,test_RTM_002_statements,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+MAP-6b7cc9e3247f,L2,scripts:python,scripts/release_test_map_test.py,59,reviewed-selector,test_RTM_003_attempt,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+MAP-c9f1018baa14,L2,scripts:python,scripts/release_test_map_test.py,76,reviewed-selector,test_TRC_001_lineage,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+MAP-d4201de22dbe,L2,scripts:python,scripts/release_test_map_test.py,107,reviewed-selector,test_TRC_002_scope,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+MAP-897fbf46e6e9,L2,scripts:python,scripts/release_test_map_test.py,121,reviewed-selector,test_TRC_003_gate,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+MAP-f8311445a645,L2,scripts:python,scripts/release_test_map_test.py,141,reviewed-selector,test_TRC_004_plan,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+MAP-13ea82019b5c,L2,scripts:python,scripts/runner_evidence_test.py,28,reviewed-selector,test_RRE_001_go_context,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
+MAP-3010d35dc835,L2,scripts:python,scripts/runner_evidence_test.py,43,reviewed-selector,test_RRE_002_expansion,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
+MAP-d36fe07a81c1,L2,scripts:python,scripts/runner_evidence_test.py,87,reviewed-selector,test_RRE_003_receipts,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
+MAP-957a15378fa2,L2,scripts:python,scripts/runner_evidence_test.py,100,reviewed-selector,test_RRE_004_platform,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
 MAP-2a8e1df3263e,L2,reviewed implementation,tests/contracts/http-contract.cjs,5,reviewed-selector,async function observe,False,CT-HTTP
 MAP-c856d62bb0c7,L2,reviewed implementation,tests/contracts/http-contract.cjs,36,reviewed-selector,function verify,False,CT-HTTP
 MAP-aeaadc032b3b,L2,reviewed implementation,tests/contracts/http-contract.json,307,reviewed-selector,"""hq-overview""",False,"HGD-007,HITL-008,UDC-003"

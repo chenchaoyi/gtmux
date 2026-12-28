@@ -1,6 +1,9 @@
 package driver
 
 import (
+	"os"
+	"path/filepath"
+
 	"strings"
 	"testing"
 
@@ -42,6 +45,14 @@ func TestHeadlessArgs(t *testing.T) {
 }
 
 func TestMER002_HeadlessArgsForEffortAndOptions(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	if err := os.WriteFile(filepath.Join(bin, "codex"), []byte(`#!/bin/sh
+if [ "$1" = exec ]; then echo '  --effort <LEVEL>'; else echo '  --profile <CONFIG_PROFILE_V2>'; fi
+`), 0700); err != nil {
+		t.Fatal(err)
+	}
 	cArgs, err := claudeHeadless.ArgsFor("audit diff", routing.Profile{
 		Agent:  "claude",
 		Model:  "opus",
@@ -65,7 +76,7 @@ func TestMER002_HeadlessArgsForEffortAndOptions(t *testing.T) {
 		t.Fatalf("codex ArgsFor failed: %v", err)
 	}
 	got := strings.Join(xArgs, " ")
-	for _, want := range []string{"-m gpt-5.4", `-c model_reasoning_effort="xhigh"`, "-p work", `-c service_tier="fast"`, "audit diff"} {
+	for _, want := range []string{"-m gpt-5.4", `--effort xhigh`, "-p work", `-c service_tier="fast"`, "audit diff"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("codex ArgsFor %q missing %q", got, want)
 		}

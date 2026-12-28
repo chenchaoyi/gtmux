@@ -12,6 +12,19 @@ from runner_evidence import ANDROID_RUNNER, android_devices
 
 
 class RunnerEvidenceTests(unittest.TestCase):
+    def test_VRJ_002_immediate_subtest_outcomes(self):
+        path = 'internal/a/a_test.go'
+        lines = ['func TestParent(t *testing.T) {', ' t.Run(k, fn)', '}']
+        files = {path: dict(layer='L1', cases=[dict(id='s', line=2, name='dynamic', kind='subtest', dynamic=True)])}
+        rows = [record('a', 'TestParent', 'pass'), dict(record('a', 'TestParent/x', 'pass'), depth=1)]
+        def read():
+            return inventory(files, {}, {}, {'go': rows}, {path: lines})['files'][0]['entries'][0]['status']
+        self.assertEqual(read(), 'pass')
+        rows.append(dict(record('a', 'TestParent/y', 'skip'), depth=1))
+        self.assertEqual(read(), 'skip')
+        rows[-1]['depth'] = 2
+        self.assertEqual(read(), 'unknown')
+
     def test_RRE_001_go_context(self):
         path = 'internal/a/a_test.go'
         lines = ['func TestParent(t *testing.T) {', ' t.Run(k, fn)', ' t.Run(v, fn)', '}']

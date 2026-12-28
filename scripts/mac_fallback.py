@@ -36,7 +36,7 @@ def digest(path):
 def capacity(job, notes):
     return (job['status'] == 'completed' and job['conclusion'] == 'cancelled'
             and job.get('runner_id') == 0 and job.get('steps') == []
-            and job['labels'] == ['macos-26'] and len(notes) < 100
+            and job['labels'] == ['xcode-27'] and len(notes) < 100
             and [n['message'] for n in notes if n['annotation_level'] != 'notice'] == [CAPACITY])
 
 

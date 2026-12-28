@@ -40,12 +40,14 @@ gated('the demo on an iPad', () => {
     const hqCard = driver.$('~radar-hq-card');
     await hqCard.waitForDisplayed({timeout: 8_000});
     await hqCard.click();
-    await driver.$('~hq-inspector').waitForDisplayed({timeout: 10_000});
+    // The overview is now the landing page. The inspector only exists at some widths.
+    await driver.$('~hq-overview').waitForDisplayed({timeout: 12_000});
+    await driver.$('~hq-overview-talk').click();
+    await driver.$('~running-row').waitForDisplayed({timeout: 12_000});
     await settle(1000);
     shot('13-demo-hq');
     // HQ is a separate page from DetailView on iPad. Its own task control must lead
     // to a real pane in the split shell, including in the App Review demo.
-    await driver.$('~running-row').waitForDisplayed({timeout: 8_000});
     await driver.$('~running-row').click();
     await driver.$('~task-d1').waitForDisplayed({timeout: 8_000});
     shot('13-demo-hq-tasks');
@@ -62,6 +64,10 @@ gated('the demo on an iPad', () => {
     const exit = driver.$('~Close demo');
     if (await exit.isExisting()) await exit.click();
     else await driver.$('~关闭演示').click();
-    await settle(800);
+    // Closing the demo restores the server list. Reopen pairing from there.
+    const add = driver.$(`~${TestIds.servers.add}`);
+    await add.waitForDisplayed({timeout: 12_000});
+    await add.click();
+    await driver.$(`~${TestIds.pairing.screen}`).waitForDisplayed({timeout: 12_000});
   });
 });

@@ -1,6 +1,6 @@
 import {execFileSync} from 'child_process';
 import {getDriver} from '../setup/driver';
-import {BUNDLE, launchWithFlags, settle, writeDebugFlags} from '../setup/app';
+import {BUNDLE, launchWithFlags, readDebugLog, settle, writeDebugFlags} from '../setup/app';
 import {screenshot} from '../setup/screenshot';
 import {startFake, Fake} from '../fake-serve/server';
 
@@ -56,10 +56,16 @@ async function source(): Promise<string> { return getDriver().getPageSource(); }
 
 run('a launch from a notification does not pull a later server switch back', async () => {
   const driver = getDriver();
+  const readPane = jest.spyOn(alpha.world, 'paneText');
   const pane = alpha.world.agents.find(a => a.role !== 'supervisor')!.pane_id;
   // First launch: grant notifications (the alert is accepted) and land on the server list.
-  await launchWithFlags({GTMUX_DEBUG_SERVERS: macs(), GTMUX_DEBUG_LANG: 'en'});
-  await settle(2500);
+  const started = Date.now();
+  await launchWithFlags({GTMUX_DEBUG_SERVERS: macs(), GTMUX_DEBUG_LANG: 'en', GTMUX_DEBUG_LOG_NET: '1'});
+  // A cold simulator can display the chooser before it finishes granting alerts.
+  await driver.waitUntil(() => readDebugLog().some(entry =>
+    (entry.event === 'push-permissions' || entry.event === 'push-permission-settings') &&
+    entry.alert === true && Number(entry.at) >= started,
+  ), {timeout: 30000, interval: 1000, timeoutMsg: 'Notification alerts were not authorized on this launch'});
   // Cold start from the notification: the app is not running when it is tapped.
   await driver.terminateApp(BUNDLE);
   writeDebugFlags({GTMUX_DEBUG_SERVERS: macs(), GTMUX_DEBUG_LANG: 'en'});
@@ -69,8 +75,12 @@ run('a launch from a notification does not pull a later server switch back', asy
   const banner = driver.$('-ios predicate string:label CONTAINS "Claude Code is waiting"');
   await banner.waitForDisplayed({timeout: 15000});
   await banner.click();
-  await settle(4000);
-  expect(await source()).toContain('alpha'); // the notified Mac's pane opened
+  // The header now shows the task title. Verify the destination on the server
+  // instead of depending on the session name appearing in accessibility text.
+  await driver.$('~detail-back').waitForDisplayed({timeout: 20000});
+  await driver.waitUntil(() => readPane.mock.calls.some(([id]) => id === pane), {
+    timeout: 10000, timeoutMsg: 'The notified Alpha pane was not read',
+  });
   await screenshot('server-switch-launched-from-notification');
 
   // Switch to Mac Beta: the app must stay there.
@@ -80,7 +90,7 @@ run('a launch from a notification does not pull a later server switch back', asy
   let now = await source();
   expect(now).toContain('beta');
   expect(now).not.toContain('alpha gtmux dev');
-  await screenshot('server-switch-stays-on-beta');
+  await screenshot('server-switch-after-notification');
 
   // Background and back: still Mac Beta, and nothing re-opened Alpha's pane.
   await driver.execute('mobile: backgroundApp', {seconds: 3});
@@ -88,17 +98,20 @@ run('a launch from a notification does not pull a later server switch back', asy
   now = await source();
   expect(now).toContain('beta');
   expect(now).not.toContain('alpha gtmux dev');
-  expect(alpha.world.recorded.filter(r => r.path === '/api/agents').length).toBeGreaterThan(0);
+  expect(await driver.$('~detail-back').isExisting()).toBe(false);
 });
 
 run('without a launch notification, a switch goes where it is pointed', async () => {
   const driver = getDriver();
   await launchWithFlags({GTMUX_DEBUG_SERVERS: macs(), GTMUX_DEBUG_LANG: 'en'});
-  await driver.$('-ios predicate string:label BEGINSWITH "Mac Alpha"').click();
+  const row = driver.$('-ios predicate string:label BEGINSWITH "Mac Alpha,"');
+  await row.waitForDisplayed({timeout: 15000});
+  await row.click();
   await settle(4000);
   expect(await source()).toContain('alpha');
   await openServers();
   await driver.$('-ios predicate string:label BEGINSWITH "Mac Beta"').click();
   await settle(6000);
   expect(await source()).toContain('beta');
+  await screenshot('server-switch-stays-on-beta');
 });

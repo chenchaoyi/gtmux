@@ -419,3 +419,10 @@ Release reports SHALL distinguish exact instance results from contextual evidenc
 #### Scenario: Partial evidence
 - **WHEN** a generated instance is ambiguous or a device receipt does not match its job
 - **THEN** the report withholds the corresponding pass and shows the missing evidence
+
+### Requirement: Verify the hosted Apple toolchain
+Native CI and release jobs SHALL use the standard ARM64 xcode-27 image, verify Xcode 27.3 build 27C47 before building and preserve all product architecture checks. Capacity retries SHALL stay on the same qualified image.
+
+#### Scenario: A runner selects a different toolchain
+- **WHEN** the selected Xcode version or build differs
+- **THEN** preflight fails before compilation or signing
