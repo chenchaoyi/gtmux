@@ -8757,7 +8757,10 @@
       "ASG-001"
     ],
     "selectors": [
-      "only explicit hosted capture separates WDA build and readiness with one bounded connection"
+      "only explicit hosted capture separates WDA build and readiness with one bounded connection",
+      "waits for a slow hosted server and opens one session",
+      "bounds a stalled probe and reclaims the owned process group",
+      "stops on early exit and cleans up failed session creation"
     ]
   },
   "mobileapp/e2e/setup/global-setup-manual.ts": {

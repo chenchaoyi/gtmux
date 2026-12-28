@@ -43803,13 +43803,13 @@
       "sha256": "563af7937735b01d1de6733f1ccca324ab625069cc0add0b97f06209cbddccdc"
     },
     "mobileapp/e2e/setup/capabilities.test.ts": {
-      "sha256": "ba3d68a275f7261a1c1a553ce1da526b28c8083f0122ae25f72fe38a7b5c5022",
+      "sha256": "4f552e22078b3e06ad32726cadd52e4420d06e80e88559deb66020962adb7119",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-b6f73720d14b",
-          "line": 8,
+          "line": 10,
           "kind": "test",
           "name": "manual handles nothing on the test’s behalf",
           "dynamic": false,
@@ -43817,7 +43817,7 @@
         },
         {
           "id": "LEG-7440419bbda7",
-          "line": 14,
+          "line": 16,
           "kind": "test",
           "name": "the default dismisses, and the older accept switch still accepts",
           "dynamic": false,
@@ -43825,7 +43825,7 @@
         },
         {
           "id": "LEG-9afe9479f18a",
-          "line": 19,
+          "line": 21,
           "kind": "test",
           "name": "the explicit mode wins over the older switch",
           "dynamic": false,
@@ -43833,7 +43833,7 @@
         },
         {
           "id": "LEG-ff05befffbd7",
-          "line": 23,
+          "line": 25,
           "kind": "test",
           "name": "a misspelt mode stops the run instead of falling back to dismiss",
           "dynamic": false,
@@ -43841,7 +43841,7 @@
         },
         {
           "id": "LEG-7201f98d96a5",
-          "line": 28,
+          "line": 30,
           "kind": "test",
           "name": "headless capture is explicit and local GUI runs keep their behavior",
           "dynamic": false,
@@ -43849,7 +43849,7 @@
         },
         {
           "id": "LEG-16fab5a7cc96",
-          "line": 34,
+          "line": 36,
           "kind": "test",
           "name": "only explicit hosted capture separates WDA build and readiness with one bounded connection",
           "dynamic": false,
@@ -43857,11 +43857,38 @@
         },
         {
           "id": "LEG-61bfa22d706f",
-          "line": 50,
+          "line": 54,
           "kind": "test",
           "name": "only hosted multi-screen store captures receive the longer journey budget",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-2c3af91f9404",
+          "line": 75,
+          "kind": "reviewed-selector",
+          "name": "waits for a slow hosted server and opens one session",
+          "dynamic": false,
+          "layer": "G",
+          "design": "ASG-001"
+        },
+        {
+          "id": "MAP-3b307d74f60c",
+          "line": 88,
+          "kind": "reviewed-selector",
+          "name": "bounds a stalled probe and reclaims the owned process group",
+          "dynamic": false,
+          "layer": "G",
+          "design": "ASG-001"
+        },
+        {
+          "id": "MAP-ea1c438bea1f",
+          "line": 101,
+          "kind": "reviewed-selector",
+          "name": "stops on early exit and cleans up failed session creation",
+          "dynamic": false,
+          "layer": "G",
+          "design": "ASG-001"
         }
       ]
     },
@@ -71418,7 +71445,7 @@
         },
         {
           "id": "MAP-effb65cbf6a7",
-          "line": 57,
+          "line": 62,
           "kind": "reviewed-selector",
           "name": "ambiguous default selection fails before reclaiming processes or touching app data",
           "dynamic": false,
@@ -71426,7 +71453,7 @@
           "design": "SIM272-010,SIM272-011,ASG-002"
         }
       ],
-      "sha256": "0622e57773b65e4dc2e65359020ffbf6320c9576365f7b23da94c08dcd53ed10"
+      "sha256": "b6ccc1866295637e1955c0df6f21ae52b9b1498456707faad59e2d960b268ac1"
     },
     "mobileapp/e2e/setup/simulator-target.test.ts": {
       "layer": "L1",
