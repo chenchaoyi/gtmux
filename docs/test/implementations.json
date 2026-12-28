@@ -11760,7 +11760,8 @@
       "test_RAE_005_reused_run",
       "test_RRC_001_carried_job_uses_original_archive",
       "test_RRC_002_do_not_guess_reused_evidence",
-      "test_VRJ_003_journeys_and_comparison"
+      "test_VRJ_003_journeys_and_comparison",
+      "test_SIR_001_simulator_install_read"
     ]
   },
   "scripts/release_test_map_test.py": {

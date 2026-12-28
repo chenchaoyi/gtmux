@@ -8438,14 +8438,15 @@ LEG-205e9ec99a67,G,CI / tooling,scripts/openspec_check_test.py,26,unittest,test_
 LEG-4d8ee0062b9e,G,CI / tooling,scripts/openspec_check_test.py,33,unittest,test_missing_or_timed_out_launcher_reports_tool_failure,True,legacy-not-retrospectively-reviewed
 LEG-63da1be523e5,G,CI / tooling,scripts/openspec_check_test.py,40,unittest,test_success_requires_complete_machine_output,False,legacy-not-retrospectively-reviewed
 MAP-6f348db72565,G,CI / tooling,scripts/openspec_check_test.py,44,reviewed-selector,test_v2_legacy_length_advisories_pass_while_other_warnings_fail,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"
-MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,127,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
-MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,138,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
-MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,157,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
-MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,187,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
-MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,173,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
-MAP-5e5e90206abd,L1,scripts:python,scripts/release_acceptance_test.py,90,reviewed-selector,test_RRC_001_carried_job_uses_original_archive,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
-MAP-305438276d81,L1,scripts:python,scripts/release_acceptance_test.py,113,reviewed-selector,test_RRC_002_do_not_guess_reused_evidence,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
-MAP-bd10ecc2bbcc,L1,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_VRJ_003_journeys_and_comparison,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,155,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,166,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,185,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,215,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,201,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-5e5e90206abd,L1,scripts:python,scripts/release_acceptance_test.py,118,reviewed-selector,test_RRC_001_carried_job_uses_original_archive,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-305438276d81,L1,scripts:python,scripts/release_acceptance_test.py,141,reviewed-selector,test_RRC_002_do_not_guess_reused_evidence,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-bd10ecc2bbcc,L1,scripts:python,scripts/release_acceptance_test.py,45,reviewed-selector,test_VRJ_003_journeys_and_comparison,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-900158b80011,L1,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_SIR_001_simulator_install_read,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
 LEG-f2ba1da83c9d,G,CI / tooling,scripts/release_feed_test.py,46,unittest,test_bytes_and_source_scope,False,legacy-not-retrospectively-reviewed
 LEG-3b7e3cd270e7,G,CI / tooling,scripts/release_feed_test.py,52,unittest,test_wrong_github_digest_and_incomplete_release_stop,False,legacy-not-retrospectively-reviewed
 LEG-eeace491320a,G,CI / tooling,scripts/release_feed_test.py,81,unittest,test_bootstrap_verifies_and_pins_exact_installer,True,legacy-not-retrospectively-reviewed
