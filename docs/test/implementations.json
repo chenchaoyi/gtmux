@@ -8447,6 +8447,14 @@
     "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
     "removed": true
   },
+  "mobileapp/e2e/__tests__/ipad-demo.test.ts": {
+    "cases": [
+      "IHJ-001"
+    ],
+    "selectors": [
+      "is the regular shell over sample data"
+    ]
+  },
   "mobileapp/e2e/__tests__/ipad-keys-probe.test.ts": {
     "cases": [
       "DG-001"
@@ -11597,7 +11605,8 @@
       "CIRX-001",
       "CIRX-002",
       "CIRX-003",
-      "VRJ-003"
+      "VRJ-003",
+      "XCP-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11627,7 +11636,8 @@
       "VMF-002",
       "VMF-003",
       "VMF-004",
-      "VMF-005"
+      "VMF-005",
+      "XCP-003"
     ],
     "selectors": [
       "test_VMF_001_capacity",
@@ -11647,7 +11657,8 @@
   },
   "scripts/macos_release_artifact_test.py": {
     "cases": [
-      "STOR-005"
+      "STOR-005",
+      "XCP-002"
     ],
     "selectors": [
       "test_staging_refuses_managed_state_alias"
