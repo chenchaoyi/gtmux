@@ -43701,7 +43701,7 @@
           "name": "startFake",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-HTTP,HITL-008,DCC-005,UDC-003"
+          "design": "CT-HTTP,HITL-008,DCC-005,UDC-003,IRS-001"
         }
       ],
       "sha256": "018b5fc55d4db9d5205f6dae68bd0165d20157c2b4dcafb4e742c19b7b3ab2cd"

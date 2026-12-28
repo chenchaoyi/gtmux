@@ -808,6 +808,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SIM272-009 | Reject nonunique/unavailable records |
 | SIM272-010 | The same exact UDID is used by the simctl container lookup and WebDriver; runtime and name match the inventory, noReset is true, and implicit discovery leaves the explicit override unset |
 | SIM272-011 | Reject before reclaimBefore, writeDebugFlags, Appium spawn or remote connection |
+| IRS-001 | Agents and pane requests occur and the capability request returns 200. Keep the existing non-success check, including failures from the capability route. |
+| IRS-002 | The current Mac draft warning appears alongside retry and the original unsent text. A successful or silent send fails the check. |
+| IRS-003 | The notification opens the target detail. Both paths show Alpha content before switching and Beta content afterwards. Merely finding either server name on the chooser is insufficient. |
 | ISL-001 | useWindowDimensions reports updated live width/height with original scale/fontScale; WorkspaceSurface mounts background immediately and mounts visual SafeAreaProvider once valid metrics arrive or fallback triggers. |
 | ISL-002 | Each (gtmuxResponseId, action) dispatches once; acknowledge is called only after async quick-reply settlement; aborted setup tears down listeners cleanly. |
 | ISL-003 | Owner sessions open UsageSheet and acknowledge each link once; guest/demo sessions consume initial link without reopening later; superseded server switch intents are discarded. |

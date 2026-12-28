@@ -8457,12 +8457,37 @@
     "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
     "removed": true
   },
+  "mobileapp/e2e/__tests__/radar.test.ts": {
+    "cases": [
+      "IRS-001"
+    ],
+    "selectors": [
+      "auto-pairs, opens a pane, and the network calls are recorded"
+    ]
+  },
+  "mobileapp/e2e/__tests__/send-feedback.test.ts": {
+    "cases": [
+      "IRS-002"
+    ],
+    "selectors": [
+      "a refusal names the pane someone is typing in"
+    ]
+  },
   "mobileapp/e2e/__tests__/send-repro.test.ts": {
     "cases": [
       "DG-001"
     ],
     "reason": "Moved intact to an explicit manual-only entry; screenshot/probe capability retained.",
     "removed": true
+  },
+  "mobileapp/e2e/__tests__/server-switch.test.ts": {
+    "cases": [
+      "IRS-003"
+    ],
+    "selectors": [
+      "a launch from a notification does not pull a later server switch back",
+      "without a launch notification, a switch goes where it is pointed"
+    ]
   },
   "mobileapp/e2e/__tests__/settings-appearance-language.test.ts": {
     "cases": [
@@ -8630,7 +8655,8 @@
       "CT-HTTP",
       "HITL-008",
       "DCC-005",
-      "UDC-003"
+      "UDC-003",
+      "IRS-001"
     ],
     "selectors": [
       "startFake"

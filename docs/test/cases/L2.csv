@@ -1392,7 +1392,7 @@ MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,46,reviewed-selector,RN fake / Go contract:,False,CT-HTTP
 MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,53,reviewed-selector,RN client consumes original ordinals,False,CT-HTTP
 MAP-ce6389608028,L2,RN / mobile harness,mobileapp/e2e/fake-serve/icons.test.ts,87,reviewed-selector,"DAG-002 over the demo world, with a directory that has all four marks, every agent row has one",False,DAG-002
-MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005,UDC-003"
+MAP-f2ed2637baa9,L2,reviewed implementation,mobileapp/e2e/fake-serve/server.ts,137,reviewed-selector,startFake,False,"CT-HTTP,HITL-008,DCC-005,UDC-003,IRS-001"
 MAP-f4f657590af5,L2,reviewed implementation,mobileapp/e2e/fake-serve/world.ts,111,reviewed-selector,export class World,False,CT-HTTP
 MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
 MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011"

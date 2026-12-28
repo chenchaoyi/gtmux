@@ -1,0 +1,47 @@
+{
+  "id": "ios-release-scenarios",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-28",
+    "decision": "Require explicit simulator observations for the affected release scenarios.",
+    "notes": "Synthetic servers and notification payloads only. Preserve first failures separately. Do not infer a pass from the build, a screenshot, or an absent request."
+  },
+  "cases": [
+    {
+      "id": "IRS-001",
+      "layer": "L4",
+      "description": "The iPhone radar can open a live fixture pane with an input capability response.",
+      "setup": "Start the owner fake with a pane-scoped input capability fixture and request recording.",
+      "action": "Launch the simulator app and open an agent detail from the radar.",
+      "expected": "Agents and pane requests occur and the capability request returns 200. Keep the existing non-success check, including failures from the capability route.",
+      "planned_files": [
+        "mobileapp/e2e/fake-serve/server.ts",
+        "mobileapp/e2e/__tests__/radar.test.ts"
+      ]
+    },
+    {
+      "id": "IRS-002",
+      "layer": "L4",
+      "description": "iPhone draft refusal preserves the message and offers a retry.",
+      "setup": "Open the composer for an agent with a Mac draft in the fake server.",
+      "action": "Send a known message into the occupied pane.",
+      "expected": "The current Mac draft warning appears alongside retry and the original unsent text. A successful or silent send fails the check.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/send-feedback.test.ts"
+      ]
+    },
+    {
+      "id": "IRS-003",
+      "layer": "L4",
+      "description": "An iPhone stays with the selected server after a cold notification or a direct launch.",
+      "setup": "Seed two distinct local servers in a dedicated simulator with notifications enabled.",
+      "action": "Enter Alpha from its notification and in a second case by tapping its server row. Switch to Beta and check the notification path again after backgrounding.",
+      "expected": "The notification opens the target detail. Both paths show Alpha content before switching and Beta content afterwards. Merely finding either server name on the chooser is insufficient.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/server-switch.test.ts"
+      ]
+    }
+  ],
+  "seal": "9cd75b4cb59018b70b489494eb65109055f4ec8bc5e0042a075f540c96f66992"
+}
