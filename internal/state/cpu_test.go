@@ -11,6 +11,9 @@ func TestCPUWorking(t *testing.T) {
 		wantWorking               bool
 	}{
 		{"no baseline", 100, 0, 0, -1, 5, 0, false},
+		{"repeat poll", 102, 102, 101, 10, 10, 101, true},
+		{"rounding noise", 102, 101, 101, 10, 9.9999, 101, true},
+		{"reset clears recent work", 102, 101, 101, 10, 1, 0, false},
 		{"stale baseline", 100, 50, 0, 1.0, 9.0, 0, false},
 		{"busy: ~1 core over 2s", 102, 100, 0, 10.0, 12.0, 102, true},
 		{"idle: no CPU rise", 102, 100, 0, 10.0, 10.0, 0, false},

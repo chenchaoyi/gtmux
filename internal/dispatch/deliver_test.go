@@ -1743,6 +1743,8 @@ func TestDeliver_QuotedMenuHintsAboveADraftAreNotAMenu(t *testing.T) {
 
 func TestMenuHints(t *testing.T) {
 	for draft, want := range map[string]bool{
+		"Allow once\n↑/↓ Navigate · Enter Confirm": true,
+		"Navigate to another tab":                  false,
 		"Chat about this\n\nEnter to select · ↑/↓ to navigate · n to add notes · Esc to cancel": true,
 		"Enter to select · Esc to cancel":  true,
 		"my half-typed note":               false,

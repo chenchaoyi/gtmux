@@ -3,6 +3,17 @@ package hook
 import "testing"
 
 func TestClassify(t *testing.T) {
+	for agent, overrides := range agentEventSemantics {
+		for event, fallback := range genericEventSemantics {
+			want, found := overrides[event]
+			if !found {
+				want = fallback
+			}
+			if got := eventSemantic(agent, event); got != want {
+				t.Errorf("%s event %s: got %v, want %v", agent, event, got, want)
+			}
+		}
+	}
 	w := func(k Kind) Class { return Class{Lifecycle: "Waiting", Kind: k, Actionable: true} }
 	tele := Class{}
 	resume := Class{Lifecycle: "Resumed"}
