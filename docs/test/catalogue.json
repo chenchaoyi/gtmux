@@ -42217,7 +42217,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/server-switch.test.ts": {
-      "sha256": "0b455aea17e2a921304efb2603732827761b38e515a82690cf7ee5b947bd4bd9",
+      "sha256": "85c61ef8a9bb3fa01cb3550cfef0ff75ae90be1e29f901f202443edeadd01568",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42231,7 +42231,7 @@
         },
         {
           "id": "LEG-91512a46ffa3",
-          "line": 99,
+          "line": 104,
           "kind": "run",
           "name": "without a launch notification, a switch goes where it is pointed",
           "dynamic": false,
