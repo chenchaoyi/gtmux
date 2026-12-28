@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4680 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4681 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3207 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
@@ -212,6 +212,7 @@
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |
 | CIS-004 | Shared/uncertain paths select all CI jobs and any non-success required job fails ci.verdict. |
+| JEC-001 | Only the current declaration owns the execution. Preserve ambiguity for genuine duplicates and fail on new missing evidence in CI. |
 | PEFX-001 | Mobile Codex profiles with a model SHALL show the reported effort or an explicit unavailable value. Global defaults and other models MUST NOT supply missing effort. |
 | CLI-AUD-001 | No prose on stdout for server-mode --json; agents hint omits empty PaneID; doctor distinguishes app > cli from app < cli and describes vault/charter rows; ZH month ruler stays within grid columns; limits age formats with humanize.Age; tasks uses canonical glyphs and help marks tasks/events as Writes; vault --help prints vault usage. |
 | MAC-AUD-001 | hqPlanLabel returns 'claude 5h' instead of leaking 'current session' in ZH; statusItemTooltip produces non-empty localized hover summaries. |
@@ -1308,6 +1309,7 @@
 | RRV-003 | User sees startup timeout and original unknown/send-failed distinctly; old responses without issue_state remain accepted; malformed optional values are rejected; no POST/send occurs |
 | RWC-001 | Cancellation returns cancelled, leaves both identities unclaimed and sends neither text nor Enter to either pane. In the control, both identities are claimed and receive exactly one literal and one Enter each. |
 | RCR-001 | A retired Codex record on a pane running a known non-Codex agent (such as agy, claude, or Claude semver) does not attach SubmitNative and does not suppress non-Codex hook events, whereas an unretired Codex record or a retired Codex record on a shell/codex/gtmux foreground keeps SubmitNative attached and fails closed. |
+| SIR-001 | No additional install. One bounded retry on timeout only. Reject malformed results and propagate failures. |
 | SSI-001 | Active eligible thread uses turn/steer with exact expectedTurnId; no queue/start, interrupt, full-history read or duplicate accepted input. Only explicitly unsupported read/steer methods can fall back to original queue behavior; generic errors/uncertain write never replay. Waiting flags and target/home/peer mismatch refuse before input. Byte/deadline bounds remain. |
 | SSI-002 | Only existing authorized image inputs request active submission; ordinary text stays existing queue. Exact target and image survive, accepted mode persists, retry does not resubmit, uncertain never enters queue or alternate pane; receipt mode backward compatible. |
 | SSI-003 | Queued never claims terminal receipt; active acceptance says current task, never task completion. Nonzero/unrecognized receipt cannot falsely succeed; accepted receipts keep existing fast-close semantics and failure preserves editable draft. Logs distinguish accepted queue from immediate input without content. |

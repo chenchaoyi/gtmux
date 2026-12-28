@@ -26,6 +26,22 @@ class ReleaseMapTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mapping.enforce(dict(result([]), baseline='v1.0.0', missingCore=[]))
 
+        # A renamed declaration may still share its line with the legacy title.
+        src[path]['cases'] = [dict(id='a', line=1, name=name), dict(id='b', line=1, name='fresh case')]
+        lines = {path: ["it('fresh case', () => {})"]}
+        def check(rows):
+            return mapping.inventory(src, {}, {}, {'jest': rows}, lines, legacy=debt)
+        for field, source in [('declaration', path), ('location', 'x.test.ts')]:
+            row = record('x.test.ts', 'suite fresh case', 'pass')
+            row[field] = record(source, '1', 'pass')['id']
+            data = check([row])
+            self.assertEqual(data['blocking'], [])
+            self.assertEqual([e['status'] for e in data['files'][0]['entries']], ['unknown', 'pass'])
+            self.assertEqual(check([row, row])['blocking'], [path+'#b'])
+            self.assertEqual(check([])['blocking'], [path+'#b'])
+        lines[path] = ["it('other', () => {})"]
+        self.assertEqual(check([row])['blocking'], [path+'#b'])
+
     def test_RTM_001_inventory(self):
         path = 'internal/hq/example_test.go'
         old = dict(layer='L1', planned_files=[path], description='Property-based test')

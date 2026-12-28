@@ -75,7 +75,14 @@ def prepare_simulator(udid, app, checkpoint):
     # Match the Store capture budget for the first install on a fresh device.
     sim('install', udid, app, timeout=900)
     checkpoint('verify-install')
-    installed = sim('get_app_container', udid, 'com.gtmux.app', 'app')
+    query = ('get_app_container', udid, 'com.gtmux.app', 'app')
+    try:
+        installed = sim(*query)
+    except subprocess.TimeoutExpired:
+        # A cold CoreSimulator service can stall after install. Only repeat
+        # the read, never the install, a failed assertion or a journey.
+        checkpoint('retry-verify-install')
+        installed = sim(*query, timeout=120)
     require(Path(installed).suffix == '.app', 'Simulator app was not installed')
 
 

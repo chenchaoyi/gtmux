@@ -1,0 +1,27 @@
+{
+  "id": "retry-simulator-install-read",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-29",
+    "decision": "Retry only the read-only query",
+    "notes": "Keep the same UDID and bundle. Check call counts, retry budget and error propagation without real devices."
+  },
+  "cases": [
+    {
+      "id": "SIR-001",
+      "layer": "G",
+      "description": "Bounded simulator install verification",
+      "setup": "Simulated successful boot and installation, mock simctl reads.",
+      "action": "Check initial success, transient and repeated timeouts, command failure and invalid installation paths.",
+      "expected": "No additional install. One bounded retry on timeout only. Reject malformed results and propagate failures.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    }
+  ],
+  "seal": "d92af63f5b9e08cfac3c5bcf465436fab267bb045efa8d3074cef758951f9e67"
+}
