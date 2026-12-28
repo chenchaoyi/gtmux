@@ -1,0 +1,52 @@
+{
+  "id": "verify-release-journeys",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2026-12-28",
+    "decision": "Require observable outcomes for launcher modes and for independent release evidence.",
+    "notes": "Use synthetic settings and fixtures. Missing execution, conflicting claims, expired evidence and unsupported environments never count as passes. No nightly schedule."
+  },
+  "cases": [
+    {
+      "id": "VRJ-001",
+      "layer": "L2",
+      "description": "Codex effort across interactive, exec and HQ relaunch",
+      "setup": "Isolated CLI help and profile directory with old, current and conflicting settings.",
+      "action": "Resolve, launch and rotate with an explicit effort and test protected provider profiles.",
+      "expected": "Prefer native flags, keep the requested effort, never replace a user file and leave old clients usable.",
+      "planned_files": [
+        "internal/routing/routing_test.go",
+        "internal/app/spawn_routing_test.go",
+        "internal/driver/headless_test.go",
+        "internal/hq/gear_rotate_test.go"
+      ]
+    },
+    {
+      "id": "VRJ-002",
+      "layer": "G",
+      "description": "Release inventory and dynamic instances",
+      "setup": "Use synthetic Go, Jest and browser cases and legacy debt.",
+      "action": "Map conditional, duplicate and nested cases, then add an unknown selector.",
+      "expected": "Reject new gaps and preserve missing or skipped status without inferring success.",
+      "planned_files": [
+        "scripts/release_test_map_test.py",
+        "scripts/runner_evidence_test.py"
+      ]
+    },
+    {
+      "id": "VRJ-003",
+      "layer": "G",
+      "description": "UI receipts, local replay, trends and release guards",
+      "setup": "Provide fixture outcomes for the two mobile families and desktop, duplicate records and a prior run.",
+      "action": "Check missing and skipped evidence, screenshots, invalid provenance, changed pixels and coverage. Check that version changes select every required device lane.",
+      "expected": "Reject incomplete required evidence, keep local probes separate and show only comparable deltas.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py",
+        "scripts/ci_test.py",
+        "scripts/ci.py"
+      ]
+    }
+  ],
+  "seal": "fd4ae3e9c3ae6518b825bd24e9c35f90e96598156e811675785a124d0414bdfe"
+}

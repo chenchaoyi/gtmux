@@ -1820,7 +1820,8 @@
   },
   "internal/app/spawn_routing_test.go": {
     "cases": [
-      "MER-002"
+      "MER-002",
+      "VRJ-001"
     ],
     "selectors": [
       "TestMER002_SpawnLaunchAndOneshotEffortRouting"
@@ -2624,7 +2625,8 @@
   },
   "internal/driver/headless_test.go": {
     "cases": [
-      "MER-002"
+      "MER-002",
+      "VRJ-001"
     ],
     "selectors": [
       "TestMER002_HeadlessArgsForEffortAndOptions"
@@ -3085,7 +3087,8 @@
   },
   "internal/hq/gear_rotate_test.go": {
     "cases": [
-      "MER-003"
+      "MER-003",
+      "VRJ-001"
     ],
     "selectors": [
       "TestMER003_HQCruiseGearAndRelaunchRotation"
@@ -5841,7 +5844,8 @@
   },
   "internal/routing/routing_test.go": {
     "cases": [
-      "MER-001"
+      "MER-001",
+      "VRJ-001"
     ],
     "selectors": [
       "TestMER001_DialectTranslationAndValidation",
@@ -11558,7 +11562,8 @@
       "CIH-001",
       "WODH-001",
       "CIRX-002",
-      "TRC-004"
+      "TRC-004",
+      "VRJ-003"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
@@ -11591,7 +11596,8 @@
       "XMF-001",
       "CIRX-001",
       "CIRX-002",
-      "CIRX-003"
+      "CIRX-003",
+      "VRJ-003"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11717,7 +11723,8 @@
       "RAE-004",
       "RAE-005",
       "RRC-001",
-      "RRC-002"
+      "RRC-002",
+      "VRJ-003"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -11737,7 +11744,8 @@
       "TRC-001",
       "TRC-002",
       "TRC-003",
-      "TRC-004"
+      "TRC-004",
+      "VRJ-002"
     ],
     "selectors": [
       "test_RTM_001_inventory",
@@ -11754,7 +11762,8 @@
       "RRE-001",
       "RRE-002",
       "RRE-003",
-      "RRE-004"
+      "RRE-004",
+      "VRJ-002"
     ],
     "selectors": [
       "test_RRE_001_go_context",
