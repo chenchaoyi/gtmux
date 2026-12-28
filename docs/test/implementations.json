@@ -11687,7 +11687,9 @@
       "test_RAE_002_fail_closed",
       "test_RAE_003_outputs",
       "test_RAE_004_assets",
-      "test_RAE_005_reused_run"
+      "test_RAE_005_reused_run",
+      "test_RRC_001_carried_job_uses_original_archive",
+      "test_RRC_002_do_not_guess_reused_evidence"
     ]
   },
   "scripts/release_test_map_test.py": {

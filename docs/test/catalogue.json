@@ -85900,7 +85900,7 @@
       "cases": [
         {
           "id": "MAP-be4d6e548f26",
-          "line": 46,
+          "line": 83,
           "kind": "reviewed-selector",
           "name": "test_RAE_001_exact",
           "dynamic": false,
@@ -85909,7 +85909,7 @@
         },
         {
           "id": "MAP-6095f3d6c044",
-          "line": 57,
+          "line": 94,
           "kind": "reviewed-selector",
           "name": "test_RAE_002_fail_closed",
           "dynamic": false,
@@ -85918,7 +85918,7 @@
         },
         {
           "id": "MAP-2990320c634f",
-          "line": 76,
+          "line": 113,
           "kind": "reviewed-selector",
           "name": "test_RAE_003_outputs",
           "dynamic": false,
@@ -85927,7 +85927,7 @@
         },
         {
           "id": "MAP-df0de7ee38cd",
-          "line": 106,
+          "line": 143,
           "kind": "reviewed-selector",
           "name": "test_RAE_004_assets",
           "dynamic": false,
@@ -85936,15 +85936,33 @@
         },
         {
           "id": "MAP-3998f9789cc9",
-          "line": 92,
+          "line": 129,
           "kind": "reviewed-selector",
           "name": "test_RAE_005_reused_run",
           "dynamic": false,
           "layer": "L1",
           "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002"
+        },
+        {
+          "id": "MAP-5e5e90206abd",
+          "line": 46,
+          "kind": "reviewed-selector",
+          "name": "test_RRC_001_carried_job_uses_original_archive",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002"
+        },
+        {
+          "id": "MAP-305438276d81",
+          "line": 69,
+          "kind": "reviewed-selector",
+          "name": "test_RRC_002_do_not_guess_reused_evidence",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002"
         }
       ],
-      "sha256": "56ab05467db17ac90d51e0f72d41cfddf943a40f996d54f1f521d81d5c84229c"
+      "sha256": "dd7330f9c90932fc3a75389b82a9049059e0e83275b773f199eac0411639c600"
     },
     "scripts/mac_fallback_test.py": {
       "layer": "L1",

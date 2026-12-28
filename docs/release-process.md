@@ -42,6 +42,8 @@ When the CLI is available but the Mac build fails or is cancelled, a separate
 job attempts to attach `incomplete-*` reports. A cancelled workflow or unavailable
 runners can prevent that job from starting. Check the release run in either case.
 
+A partial retry may assign a new ID to an earlier successful job. When completion predates creation of that ID, the report requires a unique original with the same run, commit, runner, start and end times, and steps. It reads artifacts from that execution. Screenshot bundles with multiple possible producers remain in the attachment list without per-test links.
+
 ### Reading scope and coverage
 
 The HTML inventory and JSON `ci.review` read the product revision. Designs are compared with the nearest stable first-parent release. Retired IDs leave the active set. A new design becomes a regression candidate when the next version retains it unchanged. A changed definition is listed separately. PBT spans layers, so do not add its count to the design total.
