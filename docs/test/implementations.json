@@ -8752,6 +8752,14 @@
       "sendTarget(process.env)"
     ]
   },
+  "mobileapp/e2e/setup/capabilities.test.ts": {
+    "cases": [
+      "ASG-001"
+    ],
+    "selectors": [
+      "only explicit hosted capture separates WDA build and readiness with one bounded connection"
+    ]
+  },
   "mobileapp/e2e/setup/global-setup-manual.ts": {
     "cases": [
       "DG-004"
