@@ -1,0 +1,24 @@
+{
+  "id": "ipad-hq-journey",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent self-review",
+    "date": "2026-12-28",
+    "decision": "Exercise HQ navigation on a dedicated iPad with the adaptive layout.",
+    "notes": "The conditional inspector can be hidden. Require observable HQ controls, task navigation, pane search and demo exit. No real account or server."
+  },
+  "cases": [
+    {
+      "id": "IHJ-001",
+      "layer": "L4",
+      "description": "iPad sample workspace navigates through HQ and opens a task in the split shell",
+      "setup": "Fresh iPad simulator with the sample workspace in landscape.",
+      "action": "Open HQ from the sidebar, inspect running tasks, open a sample task, search panes and exit.",
+      "expected": "HQ and task controls are visible, the selected pane opens in place and exit returns to pairing.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/ipad-demo.test.ts"
+      ]
+    }
+  ],
+  "seal": "1d628f1e0fdc95804a08b8f8d7e823e63a95db7d4539f4f31b8c21c27cd2e3cb"
+}
