@@ -8704,6 +8704,14 @@
       "sendTarget(process.env)"
     ]
   },
+  "mobileapp/e2e/setup/capabilities.test.ts": {
+    "cases": [
+      "ASG-001"
+    ],
+    "selectors": [
+      "only explicit hosted capture separates WDA build and readiness with one bounded connection"
+    ]
+  },
   "mobileapp/e2e/setup/global-setup-manual.ts": {
     "cases": [
       "DG-004"
@@ -8715,7 +8723,8 @@
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
     "cases": [
       "SIM272-010",
-      "SIM272-011"
+      "SIM272-011",
+      "ASG-002"
     ],
     "selectors": [
       "the actual E2E setup pins Appium and container access to the same discovered simulator",
@@ -11759,7 +11768,8 @@
       "TRC-002",
       "TRC-003",
       "TRC-004",
-      "VRJ-002"
+      "VRJ-002",
+      "JEC-001"
     ],
     "selectors": [
       "test_RTM_001_inventory",

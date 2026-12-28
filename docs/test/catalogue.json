@@ -71414,7 +71414,7 @@
           "name": "the actual E2E setup pins Appium and container access to the same discovered simulator",
           "dynamic": false,
           "layer": "L2",
-          "design": "SIM272-010,SIM272-011"
+          "design": "SIM272-010,SIM272-011,ASG-002"
         },
         {
           "id": "MAP-effb65cbf6a7",
@@ -71423,7 +71423,7 @@
           "name": "ambiguous default selection fails before reclaiming processes or touching app data",
           "dynamic": false,
           "layer": "L2",
-          "design": "SIM272-010,SIM272-011"
+          "design": "SIM272-010,SIM272-011,ASG-002"
         }
       ],
       "sha256": "0622e57773b65e4dc2e65359020ffbf6320c9576365f7b23da94c08dcd53ed10"
@@ -86054,7 +86054,7 @@
           "name": "test_RTM_001_inventory",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-4615fe529dc3",
@@ -86063,7 +86063,7 @@
           "name": "test_RTM_002_statements",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-6b7cc9e3247f",
@@ -86072,7 +86072,7 @@
           "name": "test_RTM_003_attempt",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-c9f1018baa14",
@@ -86081,7 +86081,7 @@
           "name": "test_TRC_001_lineage",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-d4201de22dbe",
@@ -86090,7 +86090,7 @@
           "name": "test_TRC_002_scope",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-897fbf46e6e9",
@@ -86099,7 +86099,7 @@
           "name": "test_TRC_003_gate",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-f8311445a645",
@@ -86108,7 +86108,7 @@
           "name": "test_TRC_004_plan",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-bba020644171",
@@ -86117,7 +86117,7 @@
           "name": "test_VRJ_002_legacy_is_bound_to_source",
           "dynamic": false,
           "layer": "G",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         }
       ],
       "sha256": "7f85dc69f8c52bbb8b96625d553fceb25c03f4238190a2a41bdb9d69dec55926"

@@ -122,6 +122,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | BG-SUB-006 | Avatar badge uses amber #F59E0B hourglass SVG instead of green checkmark; Chat live panel displays subagent-aware heading and renders all 3 bg_items labels and details. |
 | BRU-001 | Matching sections, children, and ask items are returned with auto-expand keys; unmatched items are dropped; live panes are deduplicated, omit closed panes, and sort waiting before working before idle. |
 | BRU-002 | Search auto-expands matches and restores prior open state on clear; live pane chips invoke onOpenPane with waiting panes first; expand/collapse-all toggles all ### entries in a section; boardMdColors uses high-contrast reading link color and forwards file/localhost taps. |
+| ASG-001 | Only a ready response starts a session. Stop on early exit or a bounded deadline and clean up the owned startup on failure. Local mode keeps its shorter budget. |
 | STOR-004 | At most 256 new lock files outside the data root top level. Old per-session lock and profile bytes are untouched by new writes. New observations stay isolated during contention, mixed reads retain independent facts, stale model options or cleared mode do not reappear, and a new identity is never attached to foreign data. |
 | STOR-005 | Refuse before writing or verifying/downloading. Reuse existing successful task-owned staging tests and preserve old output on rejection. |
 | AOP-004 | Restore button belongs to tile header and precedes its other children, never floats over the title or terminal. Header grid reserves its column; narrow layout shows a named return icon and leaves title/actions usable. Only one restore control exists. Restoring removes it and restores prior tile dimensions; other tiles and existing terminal-fit/Escape behavior are unchanged. No real user session or service is driven. |
@@ -211,6 +212,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |
 | CIS-004 | Shared/uncertain paths select all CI jobs and any non-success required job fails ci.verdict. |
+| JEC-001 | Only the current declaration owns the execution. Preserve ambiguity for genuine duplicates and fail on new missing evidence in CI. |
 | PEFX-001 | Mobile Codex profiles with a model SHALL show the reported effort or an explicit unavailable value. Global defaults and other models MUST NOT supply missing effort. |
 | CLI-AUD-001 | No prose on stdout for server-mode --json; agents hint omits empty PaneID; doctor distinguishes app > cli from app < cli and describes vault/charter rows; ZH month ruler stays within grid columns; limits age formats with humanize.Age; tasks uses canonical glyphs and help marks tasks/events as Writes; vault --help prints vault usage. |
 | MAC-AUD-001 | hqPlanLabel returns 'claude 5h' instead of leaking 'current session' in ZH; statusItemTooltip produces non-empty localized hover summaries. |
@@ -1532,6 +1534,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | VMF-003 | Reject unrelated packages and reports. |
 | VMF-004 | Never replace a published Mac or advance a stale tag. |
 | VMF-005 | Keep missing checks explicit and retain only public evidence. |
+| ASG-002 | Spawn only the installed Appium binary on loopback and open the selected simulator after readiness. |
 | VRJ-001 | Prefer native flags, keep the requested effort, never replace a user file and leave old clients usable. |
 | VRJ-002 | Reject new gaps and preserve missing or skipped status without inferring success. |
 | VRJ-003 | Reject incomplete required evidence, keep local probes separate and show only comparable deltas. |

@@ -5637,8 +5637,8 @@ LEG-7201f98d96a5,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts
 LEG-16fab5a7cc96,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,34,test,only explicit hosted capture separates WDA build and readiness with one bounded connection,False,legacy-not-retrospectively-reviewed
 LEG-61bfa22d706f,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,50,test,only hosted multi-screen store captures receive the longer journey budget,False,legacy-not-retrospectively-reviewed
 MAP-cb2da71006dd,G,reviewed implementation,mobileapp/e2e/setup/global-setup-manual.ts,6,reviewed-selector,"await setupManual(process.env, verifySendTarget, globalSetup)",False,DG-004
-MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011"
-MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011"
+MAP-b46b9e14b098,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,39,reviewed-selector,the actual E2E setup pins Appium and container access to the same discovered simulator,False,"SIM272-010,SIM272-011,ASG-002"
+MAP-effb65cbf6a7,L2,reviewed implementation,mobileapp/e2e/setup/global-setup-target.test.ts,57,reviewed-selector,ambiguous default selection fails before reclaiming processes or touching app data,False,"SIM272-010,SIM272-011,ASG-002"
 MAP-c8767994a252,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,2,reviewed-selector,function manualMode(,False,"DG-001,DG-002,DG-003"
 MAP-64142db61c66,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,8,reviewed-selector,function sendTarget(,False,"DG-001,DG-002,DG-003"
 MAP-ad9860024fc0,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,19,reviewed-selector,async function verifySendTarget(,False,"DG-001,DG-002,DG-003"
@@ -8456,14 +8456,14 @@ LEG-3b2a0a11f0dd,G,CI / tooling,scripts/release_feed_test.py,128,unittest,test_p
 LEG-3ec2e6ea4c71,G,CI / tooling,scripts/release_feed_test.py,144,unittest,test_latest_failed_build_cannot_reuse_an_old_pass,False,legacy-not-retrospectively-reviewed
 LEG-f96cb8fa1137,G,CI / tooling,scripts/release_feed_test.py,154,unittest,test_frozen_recovery_source_requires_identical_current_installer_bytes,False,legacy-not-retrospectively-reviewed
 LEG-a773f7b44f33,G,CI / tooling,scripts/release_feed_test.py,167,unittest,test_slow_trickling_public_readback_stops_at_total_deadline,False,legacy-not-retrospectively-reviewed
-MAP-1ca9e93c0a7c,L2,scripts:python,scripts/release_test_map_test.py,29,reviewed-selector,test_RTM_001_inventory,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
-MAP-4615fe529dc3,L2,scripts:python,scripts/release_test_map_test.py,48,reviewed-selector,test_RTM_002_statements,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
-MAP-6b7cc9e3247f,L2,scripts:python,scripts/release_test_map_test.py,59,reviewed-selector,test_RTM_003_attempt,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
-MAP-c9f1018baa14,L2,scripts:python,scripts/release_test_map_test.py,76,reviewed-selector,test_TRC_001_lineage,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
-MAP-d4201de22dbe,L2,scripts:python,scripts/release_test_map_test.py,107,reviewed-selector,test_TRC_002_scope,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
-MAP-897fbf46e6e9,L2,scripts:python,scripts/release_test_map_test.py,121,reviewed-selector,test_TRC_003_gate,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
-MAP-f8311445a645,L2,scripts:python,scripts/release_test_map_test.py,141,reviewed-selector,test_TRC_004_plan,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
-MAP-bba020644171,G,scripts:python,scripts/release_test_map_test.py,13,reviewed-selector,test_VRJ_002_legacy_is_bound_to_source,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+MAP-1ca9e93c0a7c,L2,scripts:python,scripts/release_test_map_test.py,29,reviewed-selector,test_RTM_001_inventory,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-4615fe529dc3,L2,scripts:python,scripts/release_test_map_test.py,48,reviewed-selector,test_RTM_002_statements,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-6b7cc9e3247f,L2,scripts:python,scripts/release_test_map_test.py,59,reviewed-selector,test_RTM_003_attempt,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-c9f1018baa14,L2,scripts:python,scripts/release_test_map_test.py,76,reviewed-selector,test_TRC_001_lineage,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-d4201de22dbe,L2,scripts:python,scripts/release_test_map_test.py,107,reviewed-selector,test_TRC_002_scope,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-897fbf46e6e9,L2,scripts:python,scripts/release_test_map_test.py,121,reviewed-selector,test_TRC_003_gate,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-f8311445a645,L2,scripts:python,scripts/release_test_map_test.py,141,reviewed-selector,test_TRC_004_plan,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+MAP-bba020644171,G,scripts:python,scripts/release_test_map_test.py,13,reviewed-selector,test_VRJ_002_legacy_is_bound_to_source,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
 MAP-13ea82019b5c,L2,scripts:python,scripts/runner_evidence_test.py,28,reviewed-selector,test_RRE_001_go_context,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
 MAP-3010d35dc835,L2,scripts:python,scripts/runner_evidence_test.py,43,reviewed-selector,test_RRE_002_expansion,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
 MAP-d36fe07a81c1,L2,scripts:python,scripts/runner_evidence_test.py,87,reviewed-selector,test_RRE_003_receipts,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
