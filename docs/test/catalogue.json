@@ -11267,7 +11267,7 @@
           "name": "TestDeliverRefusesInlineSurveyAsWaitingNotDraft",
           "dynamic": false,
           "layer": "L1",
-          "design": "HTR-002,GTS-001"
+          "design": "HTR-002,GTS-001,ERB-002"
         },
         {
           "id": "MAP-773aadbd6dd8",
@@ -11276,7 +11276,7 @@
           "name": "TestGTS001SubmissionProof",
           "dynamic": false,
           "layer": "L2",
-          "design": "HTR-002,GTS-001"
+          "design": "HTR-002,GTS-001,ERB-002"
         }
       ]
     },
@@ -12915,7 +12915,7 @@
           "name": "TestAuditHQSelfHealAndSurveyEvents",
           "dynamic": false,
           "layer": "L2",
-          "design": "HSH-005"
+          "design": "HSH-005,ERB-005"
         }
       ]
     },
@@ -18954,7 +18954,7 @@
           "name": "TestDrain_PasteErrorRetainsUnknownWithoutReplay",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-007,DCC-003"
+          "design": "HWA-007,DCC-003,ERB-004"
         },
         {
           "id": "MAP-fa9443bacf5a",
@@ -18963,7 +18963,7 @@
           "name": "TestDrain_EnterErrorKeepsExactDraftForRepair",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-007,DCC-003"
+          "design": "HWA-007,DCC-003,ERB-004"
         },
         {
           "id": "MAP-975da3db68ae",
@@ -18972,7 +18972,7 @@
           "name": "TestDrain_UnconfirmedAckNeverRepastes",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-007,DCC-003"
+          "design": "HWA-007,DCC-003,ERB-004"
         },
         {
           "id": "MAP-e7ca4c936963",
@@ -18981,7 +18981,7 @@
           "name": "TestDrain_UnconfirmedEntryPreservesItsHealthEvidence",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-007,DCC-003"
+          "design": "HWA-007,DCC-003,ERB-004"
         },
         {
           "id": "MAP-3176df767224",
@@ -18990,7 +18990,7 @@
           "name": "TestDrain_SendErrorDoesNotBlockUnrelatedWork",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-007,DCC-003"
+          "design": "HWA-007,DCC-003,ERB-004"
         },
         {
           "id": "MAP-db9ce206f907",
@@ -18999,7 +18999,7 @@
           "name": "TestReclaim_StrandedClaimHoldsWithoutReplaying",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-007,DCC-003"
+          "design": "HWA-007,DCC-003,ERB-004"
         },
         {
           "id": "MAP-71a6c19d9a3d",
@@ -19008,7 +19008,7 @@
           "name": "TestUnackableClaimIsRetainedWithoutFalseAudit",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-007,DCC-003"
+          "design": "HWA-007,DCC-003,ERB-004"
         },
         {
           "id": "MAP-ac4800759c12",
@@ -19017,7 +19017,7 @@
           "name": "TestDrain_NewWakeDoesNotReplayUnconfirmedOldEntry",
           "dynamic": false,
           "layer": "L2",
-          "design": "HWA-007,DCC-003"
+          "design": "HWA-007,DCC-003,ERB-004"
         }
       ]
     },
@@ -34622,7 +34622,7 @@
         },
         {
           "id": "LEG-e9d3130259b0",
-          "line": 741,
+          "line": 466,
           "kind": "Test",
           "name": "TestLoadCodex",
           "dynamic": false,
@@ -34654,7 +34654,7 @@
         },
         {
           "id": "LEG-aea0232b24b5",
-          "line": 848,
+          "line": 845,
           "kind": "Test",
           "name": "TestLastMessageTime",
           "dynamic": false,
@@ -34662,7 +34662,7 @@
         },
         {
           "id": "LEG-c765eb3ea216",
-          "line": 875,
+          "line": 870,
           "kind": "Test",
           "name": "TestFirstMessageTime",
           "dynamic": false,
@@ -78627,7 +78627,7 @@
           "name": "TestMER001_DialectTranslationAndValidation",
           "dynamic": false,
           "layer": "L1",
-          "design": "MER-001,VRJ-001"
+          "design": "MER-001,VRJ-001,ERB-001"
         },
         {
           "id": "MAP-a0ed3f89762b",
@@ -78636,7 +78636,7 @@
           "name": "TestMER001_ZeroConfigPresetsAndQuotaFallback",
           "dynamic": false,
           "layer": "L1",
-          "design": "MER-001,VRJ-001"
+          "design": "MER-001,VRJ-001,ERB-001"
         },
         {
           "id": "MAP-ce74311a443e",
@@ -78645,7 +78645,7 @@
           "name": "TestVRJ001EffortCompatibility",
           "dynamic": false,
           "layer": "L2",
-          "design": "MER-001,VRJ-001"
+          "design": "MER-001,VRJ-001,ERB-001"
         }
       ],
       "sha256": "5d0fcdc9949984ff9f8d2cd4bffca8cdb84904e207101a65c5066aa6186f918d"

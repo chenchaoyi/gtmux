@@ -1017,7 +1017,7 @@ LEG-0555e7a31458,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,171
 LEG-3cd0cdd5d25e,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1723,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-41d45180c444,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1731,Test,TestDeliver_QuotedMenuHintsAboveADraftAreNotAMenu,False,legacy-not-retrospectively-reviewed
 LEG-1c2bd69294e7,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1744,Test,TestMenuHints,False,legacy-not-retrospectively-reviewed
-MAP-f672498c2691,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1759,reviewed-selector,TestDeliverRefusesInlineSurveyAsWaitingNotDraft,False,"HTR-002,GTS-001"
+MAP-f672498c2691,L1,Go core / CLI / server,internal/dispatch/deliver_test.go,1759,reviewed-selector,TestDeliverRefusesInlineSurveyAsWaitingNotDraft,False,"HTR-002,GTS-001,ERB-002"
 LEG-d68f9cd38b7a,L1,Go core / CLI / server,internal/dispatch/enter_error_test.go,8,Test,TestDeliveryDoesNotIgnoreNativeSubmissionRefusal,False,legacy-not-retrospectively-reviewed
 LEG-b24abd5f2113,L1,Go core / CLI / server,internal/dispatch/exact_test.go,5,Test,TestDraftIsExactly,False,legacy-not-retrospectively-reviewed
 LEG-cecd37693bf7,L1,Go core / CLI / server,internal/dispatch/git_test.go,13,Test,TestWorktreeContext,False,legacy-not-retrospectively-reviewed
@@ -2513,8 +2513,8 @@ LEG-ae717c54896f,L1,Go core / CLI / server,internal/resume/resume_test.go,95,Tes
 LEG-8901edae106c,L1,Go core / CLI / server,internal/resume/resume_test.go,107,Test,TestCommandQuoteEscape,False,legacy-not-retrospectively-reviewed
 LEG-0c7cae9aa015,L1,Go core / CLI / server,internal/resume/resume_test.go,117,Test,TestAllLocatedRecoversLocator,False,legacy-not-retrospectively-reviewed
 MAP-1fdb0f6d5d28,L1,go:internal,internal/routing/pbt_test.go,12,reviewed-selector,TestPBT018_QuotaRoutingDominanceStaleImmunityAndDetailParity,False,PBT-018
-MAP-6ed2050f3d4e,L1,go:internal,internal/routing/routing_test.go,27,reviewed-selector,TestMER001_DialectTranslationAndValidation,False,"MER-001,VRJ-001"
-MAP-a0ed3f89762b,L1,go:internal,internal/routing/routing_test.go,83,reviewed-selector,TestMER001_ZeroConfigPresetsAndQuotaFallback,False,"MER-001,VRJ-001"
+MAP-6ed2050f3d4e,L1,go:internal,internal/routing/routing_test.go,27,reviewed-selector,TestMER001_DialectTranslationAndValidation,False,"MER-001,VRJ-001,ERB-001"
+MAP-a0ed3f89762b,L1,go:internal,internal/routing/routing_test.go,83,reviewed-selector,TestMER001_ZeroConfigPresetsAndQuotaFallback,False,"MER-001,VRJ-001,ERB-001"
 MAP-027d5981ea6a,L1,go:internal,internal/screenshot/protocol_extended_test.go,8,reviewed-selector,TestSMU004_ExtendedAnnotateProtocolHighlightCounterCropAndColors,False,SMU-004
 MAP-c9367c77c8a3,L1,reviewed implementation,internal/screenshot/transport_test.go,181,reviewed-selector,TestMSH001NativeTimeoutAllowsThirtySecondsForScroll,False,"ASC-002,MSH-001"
 MAP-ddf40fe1f64b,L1,go:internal,internal/server/clients_perf_guard_test.go,10,reviewed-selector,TestPerfGuardHubClientsHeartbeatThrottledAndResourceEndpointOwnerOnly,False,SPR-008
@@ -2951,11 +2951,11 @@ LEG-f87e066e83e5,L1,Go core / CLI / server,internal/transcript/transcript_test.g
 LEG-b11d21a7fa72,L1,Go core / CLI / server,internal/transcript/transcript_test.go,636,Test,TestLoadClaudePlainRejectionNotATurn,False,legacy-not-retrospectively-reviewed
 LEG-e44c4d89e435,L1,Go core / CLI / server,internal/transcript/transcript_test.go,660,Test,TestLoadClaudeMaxTurns,False,legacy-not-retrospectively-reviewed
 LEG-e946692afacd,L1,Go core / CLI / server,internal/transcript/transcript_test.go,698,Test,TestLoadClaudeIncrementalGrowth,False,legacy-not-retrospectively-reviewed
-LEG-e9d3130259b0,L1,Go core / CLI / server,internal/transcript/transcript_test.go,741,Test,TestLoadCodex,False,legacy-not-retrospectively-reviewed
+LEG-e9d3130259b0,L1,Go core / CLI / server,internal/transcript/transcript_test.go,466,Test,TestLoadCodex,False,legacy-not-retrospectively-reviewed
 LEG-5d60f7fea5db,L1,Go core / CLI / server,internal/transcript/transcript_test.go,775,Test,TestLoadUnknownAgentOrMissing,False,legacy-not-retrospectively-reviewed
 LEG-01ec890b7cda,L1,Go core / CLI / server,internal/transcript/transcript_test.go,789,Test,TestLoadCodexResponseItemUserInput,False,legacy-not-retrospectively-reviewed
-LEG-aea0232b24b5,L1,Go core / CLI / server,internal/transcript/transcript_test.go,848,Test,TestLastMessageTime,False,legacy-not-retrospectively-reviewed
-LEG-c765eb3ea216,L1,Go core / CLI / server,internal/transcript/transcript_test.go,875,Test,TestFirstMessageTime,False,legacy-not-retrospectively-reviewed
+LEG-aea0232b24b5,L1,Go core / CLI / server,internal/transcript/transcript_test.go,845,Test,TestLastMessageTime,False,legacy-not-retrospectively-reviewed
+LEG-c765eb3ea216,L1,Go core / CLI / server,internal/transcript/transcript_test.go,870,Test,TestFirstMessageTime,False,legacy-not-retrospectively-reviewed
 LEG-81f24e79a80e,L1,Go core / CLI / server,internal/transcript/transcript_test.go,902,Test,TestLastMessageError,False,legacy-not-retrospectively-reviewed
 LEG-e70d42963c4f,L1,Go core / CLI / server,internal/transcript/transcript_test.go,922,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-2d515cd88f4b,L1,Go core / CLI / server,internal/transcript/transcript_test.go,938,Test,TestLastMessageErrorMissingLog,False,legacy-not-retrospectively-reviewed

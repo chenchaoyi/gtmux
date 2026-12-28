@@ -455,6 +455,15 @@
 | ESN-003 | Fresh Direct pairing saves name='bwh' instead of 'tunnel'; older server without serverName falls back to QR name or 'tunnel'; re-pairing a renamed server keeps user alias name and updates macName to 'bwh'. |
 | ESN-004 | saveTimer is cancelled on clear() and store.setItem('gtmux.diag.v1', ...) is never called after clear(). |
 | EFT-001 | Every follower goroutine terminates cleanly before t.Setenv restores HOME, eliminating post-teardown state.home() panics under repeated -race runs. |
+| ERB-001 | Preserve a selected profile exactly once and append the configured value only when absent. |
+| ERB-002 | Only supported selection hints count as a menu. |
+| ERB-003 | Read only the fixture, including both commentary messages, with or without an inherited home. |
+| ERB-004 | Use the entire number before the key, and the default when missing or invalid. |
+| ERB-005 | Accepted, dropped and delivered wakes never count as work. |
+| ERB-006 | An interrupt clears activity and failure still reports a crash. |
+| ERB-007 | Only visible characters occupy columns. |
+| ERB-008 | Preserve recent activity at equal timestamps, clear stale activity after a reset and tolerate sub-centisecond noise. |
+| ERB-009 | Retain explicit overrides while inheriting each unlisted event. |
 | FCR-001 | Only the row separators and the normal footer remain. |
 | FCR-002 | Both idle frames produce an empty structured draft. Both lines of the real draft survive exactly, excluding its ghost text and the status footer. |
 | SSW-001 | Returns true for startup when IsStartupGate is false and no actionable menu is visible (even when pre-turn idle), true for draft when DraftOfColored reports an empty structured composer, true for permission on screen-only agents (agy/kiro) when no actionable menu is visible, and false whenever an active gate, approval menu, real user draft, unreadable capture, or hook-driven Claude/Codex wait is present. |

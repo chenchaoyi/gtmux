@@ -2392,11 +2392,13 @@
   "internal/dispatch/deliver_test.go": {
     "cases": [
       "HTR-002",
-      "GTS-001"
+      "GTS-001",
+      "ERB-002"
     ],
     "selectors": [
       "TestDeliverRefusesInlineSurveyAsWaitingNotDraft",
-      "TestGTS001SubmissionProof"
+      "TestGTS001SubmissionProof",
+      "TestMenuHints"
     ]
   },
   "internal/dispatch/hardening_test.go": {
@@ -2676,10 +2678,12 @@
   },
   "internal/events/audit_test.go": {
     "cases": [
-      "HSH-005"
+      "HSH-005",
+      "ERB-005"
     ],
     "selectors": [
-      "TestAuditHQSelfHealAndSurveyEvents"
+      "TestAuditHQSelfHealAndSurveyEvents",
+      "TestIsSupervisorAct"
     ]
   },
   "internal/events/events_test.go": {
@@ -2753,6 +2757,14 @@
       "TestPBI002_AgySubagentLastUserInputAndMarkerCleanup"
     ]
   },
+  "internal/hook/classify_test.go": {
+    "cases": [
+      "ERB-009"
+    ],
+    "selectors": [
+      "TestClassify"
+    ]
+  },
   "internal/hook/codex_completed_turn_test.go": {
     "cases": [
       "CET-004",
@@ -2802,6 +2814,14 @@
     ],
     "selectors": [
       "TestHQClaudeHookFollowsForegroundShellChild"
+    ]
+  },
+  "internal/hook/lifecycle_test.go": {
+    "cases": [
+      "ERB-006"
+    ],
+    "selectors": [
+      "TestInterruptedTurnClearsStateWithoutFinishingAndLateToolCannotReviveIt"
     ]
   },
   "internal/hook/notifyicon_test.go": {
@@ -3810,7 +3830,8 @@
   "internal/hqnudge/hqnudge_test.go": {
     "cases": [
       "HWA-007",
-      "DCC-003"
+      "DCC-003",
+      "ERB-004"
     ],
     "selectors": [
       "TestDrain_PasteErrorRetainsUnknownWithoutReplay",
@@ -3825,7 +3846,8 @@
       "TestRepair_ExactBatch_IsSubmitted",
       "TestDegraded_AfterConsecutiveFailures",
       "TestDegraded_OnAStuckQueue",
-      "TestDegraded_UndueEntryIsNotStuck"
+      "TestDegraded_UndueEntryIsNotStuck",
+      "TestEvict_DropsTheLowestPriorityOldest"
     ]
   },
   "internal/hqnudge/native_generation_test.go": {
@@ -4493,6 +4515,14 @@
     ],
     "selectors": [
       "TestCIH003AgeShortBoundaries"
+    ]
+  },
+  "internal/i18n/i18n_test.go": {
+    "cases": [
+      "ERB-007"
+    ],
+    "selectors": [
+      "TestDispWidth"
     ]
   },
   "internal/insights/atomic_write_test.go": {
@@ -5846,7 +5876,8 @@
   "internal/routing/routing_test.go": {
     "cases": [
       "MER-001",
-      "VRJ-001"
+      "VRJ-001",
+      "ERB-001"
     ],
     "selectors": [
       "TestMER001_DialectTranslationAndValidation",
@@ -6829,6 +6860,14 @@
       "TestCSR005RepeatedPollRequiresValidPriorEvidence"
     ]
   },
+  "internal/state/cpu_test.go": {
+    "cases": [
+      "ERB-008"
+    ],
+    "selectors": [
+      "TestCPUWorking"
+    ]
+  },
   "internal/state/hardening_test.go": {
     "cases": [
       "CHH-002",
@@ -7235,6 +7274,14 @@
       "TestNativeCallDetailsAreLazyScopedAndRedacted",
       "TestNativeCallMirrorPreservesOriginalInputAndResultReference",
       "TestNativeCallMissingResultIsNotAnEmptyResult"
+    ]
+  },
+  "internal/transcript/transcript_test.go": {
+    "cases": [
+      "ERB-003"
+    ],
+    "selectors": [
+      "TestLoadCodexShowsCommentaryBeforeTurnCompletes"
     ]
   },
   "internal/transcript/wake_evidence_test.go": {
