@@ -8482,7 +8482,8 @@
   },
   "mobileapp/e2e/__tests__/server-switch.test.ts": {
     "cases": [
-      "IRS-003"
+      "IRS-003",
+      "MFC-002"
     ],
     "selectors": [
       "a launch from a notification does not pull a later server switch back",
@@ -8635,7 +8636,8 @@
   },
   "mobileapp/e2e/fake-serve/backend-contract.test.ts": {
     "cases": [
-      "CT-HTTP"
+      "CT-HTTP",
+      "MFC-001"
     ],
     "selectors": [
       "RN fake / Go contract:",
@@ -8648,6 +8650,15 @@
     ],
     "selectors": [
       "DAG-002 over the demo world, with a directory that has all four marks, every agent row has one"
+    ]
+  },
+  "mobileapp/e2e/fake-serve/mutations.test.ts": {
+    "cases": [
+      "MFC-001"
+    ],
+    "selectors": [
+      "landing a pending promotion clears it from the queue",
+      "landing something already landed is refused, with a message that says why"
     ]
   },
   "mobileapp/e2e/fake-serve/server.ts": {

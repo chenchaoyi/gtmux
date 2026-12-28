@@ -43169,7 +43169,7 @@
           "name": "RN fake / Go contract:",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-HTTP"
+          "design": "CT-HTTP,MFC-001"
         },
         {
           "id": "MAP-01cd8c62d09e",
@@ -43178,7 +43178,7 @@
           "name": "RN client consumes original ordinals",
           "dynamic": false,
           "layer": "L2",
-          "design": "CT-HTTP"
+          "design": "CT-HTTP,MFC-001"
         }
       ],
       "sha256": "111c3c26ceb13c0cc7a2226f2600aea6c9dc39cca14aaeb5574dc93c985be9fe"
