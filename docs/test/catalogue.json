@@ -71414,7 +71414,7 @@
           "name": "the actual E2E setup pins Appium and container access to the same discovered simulator",
           "dynamic": false,
           "layer": "L2",
-          "design": "SIM272-010,SIM272-011"
+          "design": "SIM272-010,SIM272-011,ASG-002"
         },
         {
           "id": "MAP-effb65cbf6a7",
@@ -71423,7 +71423,7 @@
           "name": "ambiguous default selection fails before reclaiming processes or touching app data",
           "dynamic": false,
           "layer": "L2",
-          "design": "SIM272-010,SIM272-011"
+          "design": "SIM272-010,SIM272-011,ASG-002"
         }
       ],
       "sha256": "0622e57773b65e4dc2e65359020ffbf6320c9576365f7b23da94c08dcd53ed10"

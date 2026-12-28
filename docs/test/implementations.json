@@ -8771,7 +8771,8 @@
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
     "cases": [
       "SIM272-010",
-      "SIM272-011"
+      "SIM272-011",
+      "ASG-002"
     ],
     "selectors": [
       "the actual E2E setup pins Appium and container access to the same discovered simulator",

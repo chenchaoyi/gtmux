@@ -1546,6 +1546,7 @@
 | VMF-003 | Reject unrelated packages and reports. |
 | VMF-004 | Never replace a published Mac or advance a stale tag. |
 | VMF-005 | Keep missing checks explicit and retain only public evidence. |
+| ASG-002 | Spawn only the installed Appium binary on loopback and open the selected simulator after readiness. |
 | VRJ-001 | Prefer native flags, keep the requested effort, never replace a user file and leave old clients usable. |
 | VRJ-002 | Reject new gaps and preserve missing or skipped status without inferring success. |
 | VRJ-003 | Reject incomplete required evidence, keep local probes separate and show only comparable deltas. |
