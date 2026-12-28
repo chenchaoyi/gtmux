@@ -1,6 +1,8 @@
 package hq
 
 import (
+	"path/filepath"
+
 	"os"
 	"strings"
 	"testing"
@@ -10,6 +12,14 @@ import (
 )
 
 func TestMER003_HQCruiseGearAndRelaunchRotation(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	if err := os.WriteFile(filepath.Join(bin, "codex"), []byte(`#!/bin/sh
+if [ "$1" = exec ]; then echo '  --effort <LEVEL>'; else echo '  --profile <CONFIG_PROFILE_V2>'; fi
+`), 0700); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("GTMUX_HQ_BRIEF", "off")
 	t.Setenv("GTMUX_HQ_AGENT", "")
@@ -22,7 +32,7 @@ func TestMER003_HQCruiseGearAndRelaunchRotation(t *testing.T) {
 	if preset != "cruise" || prof.Agent != "codex" || prof.Effort != "medium" {
 		t.Fatalf("unexpected default HQ cruise gear: preset=%q prof=%+v", preset, prof)
 	}
-	if !strings.Contains(cmd, `model_reasoning_effort="medium"`) || !strings.Contains(cmd, "--approve-for-me") {
+	if !strings.Contains(cmd, `--profile gtmux-effort-medium`) || !strings.Contains(cmd, "--approve-for-me") {
 		t.Fatalf("HQ launch cmd missing cruise effort or codex options: %q", cmd)
 	}
 
@@ -90,7 +100,7 @@ func TestMER003_HQCruiseGearAndRelaunchRotation(t *testing.T) {
 	advanceHQRotationWithClock(saved, "%6", "codex", "old-sess", cleanPane.io(), func(string) (string, time.Time) {
 		return "task_complete", now.Add(-10 * time.Second)
 	}, func() time.Time { return t1 })
-	if len(launched) != 1 || !strings.Contains(launched[0], `model_reasoning_effort="high"`) {
+	if len(launched) != 1 || !strings.Contains(launched[0], `--profile gtmux-effort-high`) {
 		t.Fatalf("expected single relaunch with effort=high, got %v", launched)
 	}
 
@@ -111,7 +121,7 @@ func TestMER003_HQCruiseGearAndRelaunchRotation(t *testing.T) {
 	if !ok || held != "" {
 		t.Fatalf("expected auto-revert queue to succeed, ok=%v held=%q", ok, held)
 	}
-	if rev.Mode != rotationModeRelaunch || rev.Temporary || rev.TargetEffort != "medium" || !strings.Contains(rev.TargetCmd, `model_reasoning_effort="medium"`) {
+	if rev.Mode != rotationModeRelaunch || rev.Temporary || rev.TargetEffort != "medium" || !strings.Contains(rev.TargetCmd, `--profile gtmux-effort-medium`) {
 		t.Fatalf("expected auto-revert relaunch to cruise medium, got %+v", rev)
 	}
 

@@ -87,7 +87,7 @@ test-design: ## Check reviewed designs, test sources and the case index
 design-check: ## Check source design, bilingual docs, OpenSpec specs and boundaries
 	./scripts/check-design.sh --source-only
 
-check: fmt vet lint test publisher-test ci-test test-design design-check ## Run the core gate locally; platform gates run separately
+check: fmt test-design design-check vet lint publisher-test ci-test test ## Run the core gate locally; platform gates run separately
 
 clean: ## Remove build artifacts
 	rm -f $(BIN) coverage.out

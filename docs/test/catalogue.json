@@ -12547,13 +12547,13 @@
       ]
     },
     "internal/driver/headless_test.go": {
-      "sha256": "eff0de2d71eeb148ad90039aa90f06a28951773042ccf9c056f95d08fd8c42f9",
+      "sha256": "2e678f860a0c06bcb7f7e52f2570de2343e1a40796b0c4323d2d63da7bb134ed",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
         {
           "id": "LEG-f9b18d726438",
-          "line": 10,
+          "line": 13,
           "kind": "Test",
           "name": "TestHeadlessRegistration",
           "dynamic": false,
@@ -12561,7 +12561,7 @@
         },
         {
           "id": "LEG-16cdaca087fa",
-          "line": 32,
+          "line": 35,
           "kind": "Test",
           "name": "TestHeadlessArgs",
           "dynamic": false,
@@ -12569,7 +12569,7 @@
         },
         {
           "id": "LEG-75d79bdb29fa",
-          "line": 81,
+          "line": 92,
           "kind": "Test",
           "name": "TestClaudeHeadlessParse",
           "dynamic": false,
@@ -12577,7 +12577,7 @@
         },
         {
           "id": "LEG-14f62527942e",
-          "line": 108,
+          "line": 119,
           "kind": "Test",
           "name": "TestCodexHeadlessParse",
           "dynamic": false,
@@ -12585,7 +12585,7 @@
         },
         {
           "id": "MAP-6df49885a021",
-          "line": 44,
+          "line": 47,
           "kind": "reviewed-selector",
           "name": "TestMER002_HeadlessArgsForEffortAndOptions",
           "dynamic": false,
@@ -41937,7 +41937,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/ipad-demo.test.ts": {
-      "sha256": "73669d2b61afcae6ea51d5f639a3d22263e0a023f1e62976fe4030b1b42f6f12",
+      "sha256": "24f456ab5bc213226ee8e50eff1cc1240027a6a56cc5d6864464a4d56070cdd9",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -64689,16 +64689,16 @@
           "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001,CIRX-002,TRC-004,VRJ-003"
         }
       ],
-      "sha256": "55839167f31a7a1fd30530ee4b790abda54b99e357ba68609e2c5de25d0d97fb"
+      "sha256": "0a712a2416a2e3fd63d64bc709229bce0c6b17d94d6ef13bef95bea8c82afb5d"
     },
     "scripts/ci_test.py": {
-      "sha256": "65edbb165c6f2904d7cc2addee0bca31474b3c9f9b87cd020acd6550957b482a",
+      "sha256": "7a03ea46b032ba56d577d45110c186b659d819a40d450013c73ee642f75829cd",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
         {
           "id": "LEG-bb0f4dd7bc8b",
-          "line": 37,
+          "line": 47,
           "kind": "unittest",
           "name": "test_docs_only_and_mixed_changes",
           "dynamic": false,
@@ -64706,7 +64706,7 @@
         },
         {
           "id": "LEG-5e8793132c96",
-          "line": 217,
+          "line": 227,
           "kind": "unittest",
           "name": "test_shared_or_unknown_impact_is_full",
           "dynamic": true,
@@ -64714,7 +64714,7 @@
         },
         {
           "id": "LEG-7bbcfe8992be",
-          "line": 228,
+          "line": 238,
           "kind": "unittest",
           "name": "test_recognized_modules_include_consumers",
           "dynamic": false,
@@ -64722,7 +64722,7 @@
         },
         {
           "id": "LEG-bbdfd85a9000",
-          "line": 247,
+          "line": 257,
           "kind": "unittest",
           "name": "test_nul_parser_preserves_names_and_old_rename_path",
           "dynamic": true,
@@ -64730,7 +64730,7 @@
         },
         {
           "id": "LEG-30f2f4661935",
-          "line": 256,
+          "line": 266,
           "kind": "unittest",
           "name": "test_actual_git_rename_deletion_and_symlink",
           "dynamic": false,
@@ -64738,7 +64738,7 @@
         },
         {
           "id": "LEG-a0a184955335",
-          "line": 282,
+          "line": 292,
           "kind": "unittest",
           "name": "test_missing_refs_force_full_cli_outputs",
           "dynamic": false,
@@ -64746,7 +64746,7 @@
         },
         {
           "id": "LEG-513d57a7489a",
-          "line": 293,
+          "line": 303,
           "kind": "unittest",
           "name": "test_workflow_jobs_cannot_grow_outside_aggregation",
           "dynamic": false,
@@ -64754,7 +64754,7 @@
         },
         {
           "id": "LEG-1f71c99fb4dc",
-          "line": 305,
+          "line": 315,
           "kind": "unittest",
           "name": "test_unsigned_ios_preserves_arm64_target_and_verifies_products",
           "dynamic": false,
@@ -64762,7 +64762,7 @@
         },
         {
           "id": "LEG-2514a184abce",
-          "line": 319,
+          "line": 328,
           "kind": "unittest",
           "name": "test_android_package_is_built_once_and_both_devices_use_its_output",
           "dynamic": false,
@@ -64770,7 +64770,7 @@
         },
         {
           "id": "LEG-76200ceafcf2",
-          "line": 377,
+          "line": 386,
           "kind": "unittest",
           "name": "test_docs_can_skip_heavy_jobs_but_require_quality",
           "dynamic": false,
@@ -64778,7 +64778,7 @@
         },
         {
           "id": "LEG-ecfb4bf818ba",
-          "line": 383,
+          "line": 392,
           "kind": "unittest",
           "name": "test_missing_skipped_failed_cancelled_required_job_never_green",
           "dynamic": true,
@@ -64786,7 +64786,7 @@
         },
         {
           "id": "LEG-252965413bf3",
-          "line": 402,
+          "line": 411,
           "kind": "unittest",
           "name": "test_bad_plans_or_unselected_failure_are_rejected",
           "dynamic": false,
@@ -64794,7 +64794,7 @@
         },
         {
           "id": "LEG-8a6a845c7484",
-          "line": 412,
+          "line": 421,
           "kind": "unittest",
           "name": "test_mac_host_keeps_both_architectures_and_native_checks",
           "dynamic": false,
@@ -64810,7 +64810,7 @@
         },
         {
           "id": "MAP-1897df85f0b4",
-          "line": 53,
+          "line": 63,
           "kind": "reviewed-selector",
           "name": "test_harness_instructions_and_openspec_skills_are_policy_only",
           "dynamic": false,
@@ -64819,7 +64819,7 @@
         },
         {
           "id": "MAP-abc39513e700",
-          "line": 93,
+          "line": 103,
           "kind": "reviewed-selector",
           "name": "test_WFH_002_mobile_release_metadata_and_web_shared_boundaries",
           "dynamic": false,
@@ -64828,7 +64828,7 @@
         },
         {
           "id": "MAP-871c9155622c",
-          "line": 430,
+          "line": 439,
           "kind": "reviewed-selector",
           "name": "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
           "dynamic": false,
@@ -64837,7 +64837,7 @@
         },
         {
           "id": "MAP-9986bcf32af7",
-          "line": 80,
+          "line": 90,
           "kind": "reviewed-selector",
           "name": "test_RWN_002_release_source_guard_scripts_are_policy_only",
           "dynamic": false,
@@ -64846,7 +64846,7 @@
         },
         {
           "id": "MAP-a24f6708dac6",
-          "line": 85,
+          "line": 95,
           "kind": "reviewed-selector",
           "name": "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
           "dynamic": false,
@@ -64855,7 +64855,7 @@
         },
         {
           "id": "MAP-3aa7ae8dc30b",
-          "line": 462,
+          "line": 471,
           "kind": "reviewed-selector",
           "name": "test_ENG_001_workflow_timeouts_and_design_gates",
           "dynamic": false,
@@ -64864,7 +64864,7 @@
         },
         {
           "id": "MAP-658dfd5b9c96",
-          "line": 108,
+          "line": 118,
           "kind": "reviewed-selector",
           "name": "test_ARP_001_release_metadata_only_scope_and_fail_closed",
           "dynamic": false,
@@ -64873,7 +64873,7 @@
         },
         {
           "id": "MAP-27216ed77723",
-          "line": 490,
+          "line": 499,
           "kind": "reviewed-selector",
           "name": "test_ARP_003_release_and_ios_workflow_speedup_contracts",
           "dynamic": false,
@@ -64882,7 +64882,7 @@
         },
         {
           "id": "MAP-dd033e17e761",
-          "line": 510,
+          "line": 519,
           "kind": "reviewed-selector",
           "name": "test_CIH_001_web_shared_generators_and_workflow_hardening",
           "dynamic": false,
@@ -64891,7 +64891,7 @@
         },
         {
           "id": "MAP-4b42b673e1f3",
-          "line": 555,
+          "line": 564,
           "kind": "reviewed-selector",
           "name": "test_XMF_001_resolve_xcode_minor_fallback_and_workflow_wiring",
           "dynamic": false,
@@ -64900,7 +64900,7 @@
         },
         {
           "id": "MAP-81f97ba926d3",
-          "line": 649,
+          "line": 674,
           "kind": "reviewed-selector",
           "name": "test_CIRX_001_retry_only_current_unallocated_jobs",
           "dynamic": false,
@@ -64909,7 +64909,7 @@
         },
         {
           "id": "MAP-27fb223277cb",
-          "line": 664,
+          "line": 689,
           "kind": "reviewed-selector",
           "name": "test_CIRX_001_no_operator_or_code_retries",
           "dynamic": false,
@@ -64918,7 +64918,7 @@
         },
         {
           "id": "MAP-cb828ffd388c",
-          "line": 682,
+          "line": 709,
           "kind": "reviewed-selector",
           "name": "test_CIRX_002_native_impact",
           "dynamic": false,
@@ -64927,11 +64927,20 @@
         },
         {
           "id": "MAP-5cd555053ac3",
-          "line": 693,
+          "line": 720,
           "kind": "reviewed-selector",
           "name": "test_CIRX_003_recovery_and_cache_boundaries",
           "dynamic": false,
           "layer": "L1",
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001"
+        },
+        {
+          "id": "MAP-84a849affb24",
+          "line": 19,
+          "kind": "reviewed-selector",
+          "name": "test_VRJ_003_simulator_receipt_contract",
+          "dynamic": false,
+          "layer": "G",
           "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001"
         }
       ]
@@ -65134,7 +65143,7 @@
       ]
     },
     "scripts/macos_release_artifact_test.py": {
-      "sha256": "8b9ec0f884fd434aeffea8c2c2a110fb75fc1370e895e843d81f8e4bfe924d41",
+      "sha256": "a1b3b02c42ec931751964973f71c590f548a2cbb32b2a47217aec0c308f5a582",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
@@ -78554,7 +78563,7 @@
       "cases": [
         {
           "id": "MAP-3b3ce3a89529",
-          "line": 10,
+          "line": 13,
           "kind": "reviewed-selector",
           "name": "TestMER002_SpawnLaunchAndOneshotEffortRouting",
           "dynamic": false,
@@ -78562,7 +78571,7 @@
           "design": "MER-002,VRJ-001"
         }
       ],
-      "sha256": "9671204415b0126e64d47d468e4e0ebc97aa8dcbdb8f24f1d99a60e0a6889eed"
+      "sha256": "d17700807cbc4f6211a5ca4db7773ad49a7e275fac71f0b34b989babab41571b"
     },
     "internal/hq/gear_rotate_test.go": {
       "layer": "L1",
@@ -78570,7 +78579,7 @@
       "cases": [
         {
           "id": "MAP-6d19e3a490c6",
-          "line": 12,
+          "line": 14,
           "kind": "reviewed-selector",
           "name": "TestMER003_HQCruiseGearAndRelaunchRotation",
           "dynamic": false,
@@ -78578,7 +78587,7 @@
           "design": "MER-003,VRJ-001"
         }
       ],
-      "sha256": "976d6209e67c44f4e7aa02ffd413d4506e52ef6e061172dad73b206a98e9f3e6"
+      "sha256": "f5d6c3b0823a5347a052d1cbb8b1b690ffaab26bfa18a60e03b588712c1a8d21"
     },
     "internal/routing/routing_test.go": {
       "layer": "L1",
@@ -78586,7 +78595,7 @@
       "cases": [
         {
           "id": "MAP-6ed2050f3d4e",
-          "line": 24,
+          "line": 27,
           "kind": "reviewed-selector",
           "name": "TestMER001_DialectTranslationAndValidation",
           "dynamic": false,
@@ -78595,15 +78604,24 @@
         },
         {
           "id": "MAP-a0ed3f89762b",
-          "line": 80,
+          "line": 83,
           "kind": "reviewed-selector",
           "name": "TestMER001_ZeroConfigPresetsAndQuotaFallback",
           "dynamic": false,
           "layer": "L1",
           "design": "MER-001,VRJ-001"
+        },
+        {
+          "id": "MAP-ce74311a443e",
+          "line": 176,
+          "kind": "reviewed-selector",
+          "name": "TestVRJ001EffortCompatibility",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MER-001,VRJ-001"
         }
       ],
-      "sha256": "07827b98eec2c40c5c36bef9aa70eb2ac14cd129d1ae3d08291c3ecfb52245a8"
+      "sha256": "5d0fcdc9949984ff9f8d2cd4bffca8cdb84904e207101a65c5066aa6186f918d"
     },
     "internal/app/push_overhaul_test.go": {
       "layer": "L1",
@@ -85900,7 +85918,7 @@
       "cases": [
         {
           "id": "MAP-be4d6e548f26",
-          "line": 83,
+          "line": 127,
           "kind": "reviewed-selector",
           "name": "test_RAE_001_exact",
           "dynamic": false,
@@ -85909,7 +85927,7 @@
         },
         {
           "id": "MAP-6095f3d6c044",
-          "line": 94,
+          "line": 138,
           "kind": "reviewed-selector",
           "name": "test_RAE_002_fail_closed",
           "dynamic": false,
@@ -85918,7 +85936,7 @@
         },
         {
           "id": "MAP-2990320c634f",
-          "line": 113,
+          "line": 157,
           "kind": "reviewed-selector",
           "name": "test_RAE_003_outputs",
           "dynamic": false,
@@ -85927,7 +85945,7 @@
         },
         {
           "id": "MAP-df0de7ee38cd",
-          "line": 143,
+          "line": 187,
           "kind": "reviewed-selector",
           "name": "test_RAE_004_assets",
           "dynamic": false,
@@ -85936,7 +85954,7 @@
         },
         {
           "id": "MAP-3998f9789cc9",
-          "line": 129,
+          "line": 173,
           "kind": "reviewed-selector",
           "name": "test_RAE_005_reused_run",
           "dynamic": false,
@@ -85945,7 +85963,7 @@
         },
         {
           "id": "MAP-5e5e90206abd",
-          "line": 46,
+          "line": 90,
           "kind": "reviewed-selector",
           "name": "test_RRC_001_carried_job_uses_original_archive",
           "dynamic": false,
@@ -85954,15 +85972,24 @@
         },
         {
           "id": "MAP-305438276d81",
-          "line": 69,
+          "line": 113,
           "kind": "reviewed-selector",
           "name": "test_RRC_002_do_not_guess_reused_evidence",
           "dynamic": false,
           "layer": "L1",
           "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+        },
+        {
+          "id": "MAP-bd10ecc2bbcc",
+          "line": 17,
+          "kind": "reviewed-selector",
+          "name": "test_VRJ_003_journeys_and_comparison",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
         }
       ],
-      "sha256": "dd7330f9c90932fc3a75389b82a9049059e0e83275b773f199eac0411639c600"
+      "sha256": "54649359ad00ce8a5fed0b12662e1a81344f54caf9004feafc08e8baa20a45ee"
     },
     "scripts/mac_fallback_test.py": {
       "layer": "L1",
@@ -86014,7 +86041,7 @@
           "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,XCP-003"
         }
       ],
-      "sha256": "95e5dc82b67000bb22f52591ed1e07cfb165b60024bfd6978eef5b58fd2263d7"
+      "sha256": "45ca449baf505611c8f176e19daf5f60144899598898778d37642095339d0fef"
     },
     "scripts/release_test_map_test.py": {
       "layer": "L2",
@@ -86022,7 +86049,7 @@
       "cases": [
         {
           "id": "MAP-1ca9e93c0a7c",
-          "line": 13,
+          "line": 29,
           "kind": "reviewed-selector",
           "name": "test_RTM_001_inventory",
           "dynamic": false,
@@ -86031,7 +86058,7 @@
         },
         {
           "id": "MAP-4615fe529dc3",
-          "line": 32,
+          "line": 48,
           "kind": "reviewed-selector",
           "name": "test_RTM_002_statements",
           "dynamic": false,
@@ -86040,7 +86067,7 @@
         },
         {
           "id": "MAP-6b7cc9e3247f",
-          "line": 43,
+          "line": 59,
           "kind": "reviewed-selector",
           "name": "test_RTM_003_attempt",
           "dynamic": false,
@@ -86049,7 +86076,7 @@
         },
         {
           "id": "MAP-c9f1018baa14",
-          "line": 60,
+          "line": 76,
           "kind": "reviewed-selector",
           "name": "test_TRC_001_lineage",
           "dynamic": false,
@@ -86058,7 +86085,7 @@
         },
         {
           "id": "MAP-d4201de22dbe",
-          "line": 91,
+          "line": 107,
           "kind": "reviewed-selector",
           "name": "test_TRC_002_scope",
           "dynamic": false,
@@ -86067,7 +86094,7 @@
         },
         {
           "id": "MAP-897fbf46e6e9",
-          "line": 105,
+          "line": 121,
           "kind": "reviewed-selector",
           "name": "test_TRC_003_gate",
           "dynamic": false,
@@ -86076,15 +86103,24 @@
         },
         {
           "id": "MAP-f8311445a645",
-          "line": 125,
+          "line": 141,
           "kind": "reviewed-selector",
           "name": "test_TRC_004_plan",
           "dynamic": false,
           "layer": "L2",
           "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+        },
+        {
+          "id": "MAP-bba020644171",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "test_VRJ_002_legacy_is_bound_to_source",
+          "dynamic": false,
+          "layer": "G",
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
         }
       ],
-      "sha256": "cf15b135341e2e591498a18232933cda52c99947db1785a934a7f62180d5ad0f"
+      "sha256": "7f85dc69f8c52bbb8b96625d553fceb25c03f4238190a2a41bdb9d69dec55926"
     },
     "scripts/runner_evidence_test.py": {
       "layer": "L2",
@@ -86092,7 +86128,7 @@
       "cases": [
         {
           "id": "MAP-13ea82019b5c",
-          "line": 15,
+          "line": 28,
           "kind": "reviewed-selector",
           "name": "test_RRE_001_go_context",
           "dynamic": false,
@@ -86101,7 +86137,7 @@
         },
         {
           "id": "MAP-3010d35dc835",
-          "line": 30,
+          "line": 43,
           "kind": "reviewed-selector",
           "name": "test_RRE_002_expansion",
           "dynamic": false,
@@ -86110,7 +86146,7 @@
         },
         {
           "id": "MAP-d36fe07a81c1",
-          "line": 74,
+          "line": 87,
           "kind": "reviewed-selector",
           "name": "test_RRE_003_receipts",
           "dynamic": false,
@@ -86119,15 +86155,24 @@
         },
         {
           "id": "MAP-957a15378fa2",
-          "line": 87,
+          "line": 100,
           "kind": "reviewed-selector",
           "name": "test_RRE_004_platform",
           "dynamic": false,
           "layer": "L2",
           "design": "RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
+        },
+        {
+          "id": "MAP-500e17b76db5",
+          "line": 15,
+          "kind": "reviewed-selector",
+          "name": "test_VRJ_002_immediate_subtest_outcomes",
+          "dynamic": false,
+          "layer": "G",
+          "design": "RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
         }
       ],
-      "sha256": "7c5bed7622cf86d82e91ab0e9a147d9d5da91e80881c6cbd23bdc87b414d677e"
+      "sha256": "5d6dea365426d6dcbe91453ce4ee535a683d8ccd1dbfdbe8d51f21738fe6b154"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

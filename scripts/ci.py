@@ -423,16 +423,8 @@ def main():
             if args.event == 'push' and 'mobileapp/src/version.ts' in paths and not plan['full']:
                 from release_test_map import release_suites
                 suites = release_suites(args.head)
-                jobs = {'test'}
-                for suite, job in [('jest', 'mobile'), ('tooling-js', 'mobile'), ('web', 'web'),
-                                   ('browser', 'web'), ('swift', 'menubar'), ('widgets', 'menubar'),
-                                   ('relay-worker', 'relay-worker'), ('tunnel-worker', 'tunnel-worker')]:
-                    if suite in suites:
-                        jobs.add(job)
-                if 'android' in suites:
-                    jobs.update(ANDROID_JOBS)
-                plan['selected'] = sorted(set(plan['selected']) | jobs)
-                plan['reasons'].append('Release evidence for core and newly registered tests')
+                plan.update(full=True, selected=sorted(JOBS))
+                plan['reasons'].append('Full release verification. Updated suites ' + ', '.join(sorted(suites)))
     except (ValueError, UnicodeError, OSError, subprocess.CalledProcessError) as error:
         plan = classify([], "Cannot confirm diff; run everything (" + type(error).__name__ + ").")
     print(json.dumps(plan, indent=2))

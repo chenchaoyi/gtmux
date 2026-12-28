@@ -1,5 +1,6 @@
 """Build public, attempt-specific release evidence without copying logs."""
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import json
@@ -18,6 +19,7 @@ from delivery_source import latest_main_push_run
 
 BASE = f'https://github.com/{REPO}'
 SUITES = {
+    'mobile-e2e': 'iOS app and extensions compile (unsigned)',
     'tooling': 'policy, docs and CI guards', 'publisher': 'policy, docs and CI guards',
     'download-worker': 'policy, docs and CI guards',
     'tooling-js': 'mobile app (tsc + eslint + jest)',
@@ -83,9 +85,30 @@ def validate_cases(body, source, run, attempt, kind):
         require(re.fullmatch('[0-9a-f]{20}', row['id']) and row['result'] in ('pass', 'skip', 'todo'),
                 'Unexpected test result')
         rows.append(dict(id=row['id'], suite=safe(row['suite']), test=safe(row['test']), result=row['result']))
+        if kind == 'mobile-e2e':
+            require(body.get('origin') == 'actions' and row['device'] in ('iphone', 'ipad')
+                    and type(row['duration']) is int and 0 <= row['duration'] <= 3600000,
+                    'Invalid simulator receipt')
+            require(all(re.fullmatch(r'com\.apple\.CoreSimulator\.[A-Za-z0-9.-]{1,100}', row[k])
+                        for k in ('model', 'runtime')), 'Invalid simulator environment')
+            rows[-1].update(device=row['device'], duration=row['duration'], model=row['model'], runtime=row['runtime'])
+            if 'capture' in row:
+                require(re.fullmatch(r'[a-zA-Z0-9-]{1,80}\.png', row['capture']) and
+                        re.fullmatch(r'[0-9a-f]{64}', row['sha256']), 'Invalid capture')
+                require(re.fullmatch('[0-9a-f]{1536}', row['sample']), 'Invalid visual sample')
+                rows[-1].update(capture=row['capture'], sha256=row['sha256'], sample=row['sample'])
+        if 'depth' in row:
+            require(kind == 'go' and type(row['depth']) is int and row['depth'] >= 0, 'Invalid subtest depth')
+            rows[-1]['depth'] = row['depth']
+        if 'declaration' in row:
+            require(kind == 'jest' and re.fullmatch('[0-9a-f]{20}', row['declaration']), 'Invalid declaration')
+            rows[-1]['declaration'] = row['declaration']
         if 'location' in row:
             require(kind == 'jest' and re.fullmatch('[0-9a-f]{20}', row['location']), 'Invalid case location')
             rows[-1]['location'] = row['location']
+    if kind == 'mobile-e2e':
+        from device_journeys import verify
+        verify(rows)
     require(rows, 'Empty evidence')
     return rows
 
@@ -134,6 +157,7 @@ def collect(source, api=gh, fetch=download, legacy=False):
             and all(j['result'] in ('success', 'skipped') for j in records), 'Missing or failed CI gate')
     artifacts = pages(api, run, 'artifacts')
     reports = {}
+    selected = {}
     for job in jobs:
         for step in job.get('steps', []):
             if step['name'].startswith('Export acceptance '):
@@ -154,7 +178,12 @@ def collect(source, api=gh, fetch=download, legacy=False):
         attempt = number(job['run_attempt'])
         matches = [a for a in artifacts if a['name'] == f'acceptance-{kind}-{attempt}']
         require(exported and len(matches) == 1, 'Missing selected case evidence')
-        reports[kind] = validate_cases(fetch(matches[0], kind), source, run, attempt, kind)
+        selected[kind] = matches[0], attempt
+    # Overlap only transport. Validate against the selected job in stable suite order.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        pending = {k: pool.submit(fetch, a, k) for k, (a, _) in selected.items()}
+        for kind, future in pending.items():
+            reports[kind] = validate_cases(future.result(), source, run, selected[kind][1], kind)
     evidence = []
     for a in artifacts:
         digest = a.get('digest') or ''
@@ -164,6 +193,9 @@ def collect(source, api=gh, fetch=download, legacy=False):
     result = dict(run=run, attempt=number(ci['run_attempt']), jobs=records, earlier_jobs=prior,
                   artifacts=evidence, cases=reports)
     result['review'] = release_test_map.review(source, result)
+    if result['review'].get('baseline') and 'mobile-e2e' in reports:
+        from journey_review import trend
+        result['review']['trend'] = trend(result)
     return result
 
 
@@ -181,6 +213,13 @@ def markdown(report):
              f"Go gate · {report['go_gate']}"]
     if ci.get('review'):
         lines.extend(release_test_map.summary(ci['review']))
+        review = ci['review']
+        if 'blocking' in review:
+            lines.append('- New gaps or missing device evidence / 新增缺口或设备证据缺失 · ' + str(len(review['blocking'])))
+        if 'screens' in review:
+            lines.append('- iPhone + iPad · ' + str(len(review['screens'])) + ' verified images / 张已核验截图')
+        if 'coverage' in review.get('trend', {}):
+            lines.append(f"- Go coverage / 覆盖率变化 · {review['trend']['coverage']:+.2f} pp")
     if report.get('delivery'):
         lines.extend(['', '## Delivery / 交付验收', ''])
         lines.extend(f'- {en} / {zh} · {value}' for en, zh, value in report['delivery'])

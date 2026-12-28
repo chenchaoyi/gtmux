@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Resolve the pinned Xcode DEVELOPER_DIR on GitHub macOS runners.
 # Prefer the exact pinned DEVELOPER_DIR; if a runner image rolls a point release
-# (e.g. Xcode_26.6.1.app replacing Xcode_26.6.app), fall back to the newest matching
+# (e.g. Xcode_27.3.1.app replacing Xcode_27.3.app), fall back to the newest matching
 # major.minor app bundle, emit a GitHub Actions ::warning::, and export DEVELOPER_DIR
 # to the current shell and GITHUB_ENV. Fail closed if no matching minor exists.
 #
+# Sourced workflows also verify the compiler build, even for a point-release alias.
 # Usage (source inside workflow steps so DEVELOPER_DIR updates in-place):
 #   source scripts/resolve-xcode.sh
 # Or execute directly:
-#   bash scripts/resolve-xcode.sh [/Applications/Xcode_26.6.app/Contents/Developer]
+#   bash scripts/resolve-xcode.sh [/Applications/Xcode_27.3.app/Contents/Developer]
 
 _gtmux_resolve_xcode() {
   local preferred="${1:-${DEVELOPER_DIR:-}}"
@@ -66,7 +67,15 @@ _gtmux_resolve_xcode "${1:-}"
 _gtmux_rc=$?
 unset -f _gtmux_resolve_xcode
 if [ "${BASH_SOURCE[0]}" != "$0" ]; then
-  return "$_gtmux_rc"
+  if [ "$_gtmux_rc" -ne 0 ]; then return "$_gtmux_rc"; fi
+  _gtmux_version=$(xcodebuild -version) || return 1
+  printf '%s\n' "$_gtmux_version"
+  if [ "$_gtmux_version" != $'Xcode 27.3\nBuild version 27C47' ]; then
+    echo "::error::Expected Xcode 27.3 build 27C47. Check the runner image and DEVELOPER_DIR." >&2
+    return 1
+  fi
+  unset _gtmux_version
+  return 0
 fi
 if [ "$_gtmux_rc" -ne 0 ]; then
   exit "$_gtmux_rc"

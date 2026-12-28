@@ -100,11 +100,11 @@ jobs:
   delivery:
     needs: trusted-source
     if: needs.trusted-source.outputs.build_required == 'true'
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 90
     environment: ios-test-delivery
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       PURPOSE: ${{ inputs.purpose }}
       COMMIT: ${{ needs.trusted-source.outputs.commit }}
       VERSION: ${{ needs.trusted-source.outputs.version }}
@@ -124,7 +124,6 @@ jobs:
       - name: Verify pinned Mac toolchain
         run: |
           source workflow/scripts/resolve-xcode.sh
-          xcodebuild -version
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.trusted-source.outputs.commit }}

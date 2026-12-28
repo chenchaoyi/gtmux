@@ -1,0 +1,1 @@
+- Maintenance release. Release checks now cover iPhone and iPad navigation, connection errors and message feedback.

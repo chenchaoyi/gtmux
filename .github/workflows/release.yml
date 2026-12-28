@@ -193,13 +193,13 @@ jobs:
   app:
     name: menu-bar app (macOS)
     needs: source
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     defaults:
       run:
         working-directory: product
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       PRODUCT_TAG: ${{ needs.source.outputs.tag }}
       IS_RELEASE: ${{ needs.source.outputs.release }}
     permissions:
@@ -222,8 +222,8 @@ jobs:
 
       - name: Verify pinned Mac toolchain
         run: |
+          test "$(uname -m)" = arm64
           source ../workflow/scripts/resolve-xcode.sh
-          xcodebuild -version
           xcrun swift --version
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0

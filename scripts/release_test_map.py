@@ -39,6 +39,8 @@ TRACKED = {'go', 'jest', 'web', 'browser', 'swift', 'widgets', 'android',
 
 
 def suite(path):
+    if path == 'mobileapp/scripts/test-boundary.test.ts':
+        return 'jest'
     if path == ANDROID_RUNNER:
         return 'android-emulator'
     if path.startswith(('scripts/', 'mobileapp/scripts/')):
@@ -66,7 +68,7 @@ def identity(path, kind, name):
     file = PurePosixPath(path)
     if kind == 'go':
         group = file.parent.name
-    elif kind in ('jest', 'tooling', 'publisher'):
+    elif kind in ('jest', 'mobile-e2e', 'tooling', 'publisher'):
         group = file.name
     elif kind in ('web', 'browser', 'tooling-js') or kind.endswith('-worker'):
         group = kind
@@ -81,7 +83,7 @@ def identity(path, kind, name):
 
 def source_lines(ref, files):
     # Read only tracked source blobs from the selected product, never the working tree.
-    paths = [p for p in files if suite(p) in ('jest', 'swift', 'widgets', 'go', 'browser', 'android-emulator')
+    paths = [p for p in files if suite(p) in ('jest', 'mobile-e2e', 'swift', 'widgets', 'go', 'browser', 'android-emulator')
              and re.fullmatch(r'[\w./@+ -]+', p)]
     result = {}
     raw = subprocess.check_output(['git', 'cat-file', '--batch'],
@@ -93,6 +95,13 @@ def source_lines(ref, files):
             result[path] = stream.read(int(header[2])).decode('utf8', 'replace').splitlines()
             stream.read(1)
     return result
+
+
+def browser_title(lines, name):
+    if any("previewScenario(name.startsWith('LAP-006') ? name : 'LAP-004 ' + name," in text
+           for text in lines) and not name.startswith('LAP-006'):
+        return 'LAP-004 ' + name
+    return name
 
 
 def browser_matrix(case, lines):
@@ -107,7 +116,7 @@ def browser_matrix(case, lines):
     widths = [w.strip() for w in match[1].split(',')]
     if not all(w.isdecimal() for w in widths):
         return []
-    return [identity('', 'browser', (match[2] or match[4]) + w) for w in widths]
+    return [identity('', 'browser', browser_title(lines, (match[2] or match[4]) + w)) for w in widths]
 
 
 def candidate(path, kind, case, lines, expanded=None):
@@ -134,6 +143,15 @@ def candidate(path, kind, case, lines, expanded=None):
             if match:
                 path = str(PurePosixPath(path).with_name(match[1] + '.swift'))
                 break
+    if kind == 'browser':
+        name = browser_title(lines, name)
+    if kind == 'mobile-e2e':
+        from device_journeys import MATRIX
+        titles = [title for suites in MATRIX.values()
+                  for title in suites.get(PurePosixPath(path).name[:-8], {})
+                  if title == name or title.endswith(' ' + name)]
+        if len(titles) == 1:
+            return identity(path, kind, titles[0])
     if kind == 'jest':
         # Historical reports contain full titles only. Never match a suffix or prefix.
         groups = []
@@ -160,7 +178,7 @@ CORE = {
 
 def enforce(data):
     require(data.get('baseline') and data.get('files'), 'Missing release test baseline or catalogue')
-    missing = list(data['missingCore'])
+    missing = list(data['missingCore']) + data.get('blocking', [])
     for file in data['files']:
         for entry in file['entries']:
             if entry.get('required') and entry['status'] != 'pass':
@@ -168,7 +186,7 @@ def enforce(data):
     require(not missing, 'Required test evidence missing: ' + ', '.join(missing[:30]))
 
 
-def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=None):
+def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=None, legacy=None):
     children = defaultdict(list)
     by_id, locations = defaultdict(list), defaultdict(list)
     for kind, rows in cases.items():
@@ -180,6 +198,13 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
                 locations[row['location']].append((pos, row['result']))
     sources, counts, owners = [], Counter(), Counter()
     missing_core = set(CORE)
+    legacy = legacy or {}
+    blocking = []
+    source_ids = defaultdict(list)
+    for kind, rows in cases.items():
+        for pos, row in enumerate(rows, 1):
+            if row.get('declaration'):
+                source_ids[kind, row['declaration']].append((pos, row['result']))
     for path, file in sorted(files.items()):
         kind = suite(path)
         entries = []
@@ -196,12 +221,21 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
             key = candidate(path, kind, case, text)
             keys = matrix or ([key] if key else [])
             groups = [by_id[kind, k] for k in keys]
+            if kind == 'mobile-e2e' and path.endswith('/usage-clarity.test.ts') and name.startswith('`keeps historical capacity'):
+                from device_journeys import IPHONE
+                groups = [by_id[kind, identity(path, kind, title)] for title in IPHONE['usage-clarity']]
             if kind == 'jest' and 0 < case['line'] <= len(text):
                 declaration = text[case['line']-1]
                 if name in declaration and re.search(r'\b(?:it|test)(?:\.\w+)*\s*\(', declaration):
                     location = identity(path, kind, str(case['line']))
                     if not matrix and location in locations:
                         groups = [[row] for row in locations[location]]
+            if kind == 'jest':
+                token = hashlib.sha256((path + '\0' + str(case['line'])).encode()).hexdigest()[:20]
+                if source_ids[kind, token] and 0 < case['line'] <= len(text) and not matrix:
+                    matches_at = source_ids[kind, token]
+                    if len(matches_at) == 1 or case.get('dynamic'):
+                        groups = [[row] for row in matches_at]
             matches = [row for group in groups for row in group]
             for pos, _ in matches:
                 owners[kind, pos] += 1
@@ -211,19 +245,45 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
             if not direct and len(refs) == 1 and len(file['cases']) == 1:
                 direct = refs
             entry = dict(line=case['line'], groups=groups, id=case['id'], refs=direct)
+            signature = hashlib.sha256((path + '\0' + name).encode()).hexdigest()[:20]
+            reason, digest = legacy.get(case['id'], (None, None))
+            if signature == digest:
+                entry['legacy'] = reason
+                if reason == 'support' and role == 'reviewed-selector':
+                    support = True
             if kind == 'go' and role == 'subtest' and not keys:
                 parent = go_parent(text, case['line'])
                 if parent and len(by_id[kind, identity(path, kind, parent)]) == 1:
                     related = children[PurePosixPath(path).parent.name, parent]
                     if related:
                         entry.update(parent=parent, related=related)
+                        # A sole Run site owns only its immediate children. Nested,
+                        # helper, or colliding subtests remain unresolved.
+                        start = next(i for i, ln in enumerate(text) if re.match(
+                            r'func ' + re.escape(parent) + r'\(', ln))
+                        end = next((i for i in range(start+1, len(text))
+                                    if text[i].startswith('}')), len(text))
+                        child_rows = [cases['go'][i-1] for i in related]
+                        if (sum(ln.count('.Run(') for ln in text[start:end]) == 1
+                                and all(row.get('depth') == 1 for row in child_rows)
+                                and len({row['id'] for row in child_rows}) == len(related)
+                                and not any(re.search(r'(?<!\.)\bt\b(?!\s*\.)', ln)
+                                            for ln in text[start+1:case['line']-1])):
+                            entry['groups'] = [[(i, row['result'])] for i, row in zip(related, child_rows)]
+                            entry.pop('related')
+                            for i in related:
+                                owners[kind, i] += 1
             if kind == 'go' and role == 'Test' and text and name not in symbols:
-                entry['reason'] = 'stale'
+                entry['reason'] = 'retired' if entry.get('legacy') == 'retired' else 'stale'
             if kind == 'android-emulator' and role == 'check':
                 entry['scenario'] = safe(name)
                 if devices and all(name in devices.get(k, {}).get('names', [])
                                    for k in ('phone', 'tablet')):
                     entry['status'] = 'pass'
+            if kind == 'mobile-e2e':
+                from device_journeys import required
+                if key in required() or (path.endswith('/usage-clarity.test.ts') and groups and len(groups) == 4):
+                    entry['required'] = 'core'
             if (path, name) in CORE:
                 entry['required'] = 'core'
                 missing_core.discard((path, name))
@@ -238,7 +298,7 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
             groups = entry.pop('groups')
             matches = [row for group in groups for row in group]
             status = entry.get('status', 'unknown')
-            if status in ('support', 'pass') or entry.get('reason') == 'stale':
+            if status in ('support', 'pass') or entry.get('reason') in ('retired', 'stale'):
                 pass
             elif source['suite'] not in cases:
                 entry['reason'] = 'unexported'
@@ -254,6 +314,8 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
                 if len(matches) > 1:
                     entry['instances'] = [p for p, _ in matches]
                 status = next((s for _, s in matches if s != 'pass'), 'pass')
+            if status == 'unknown' and legacy and not entry.get('legacy'):
+                blocking.append(source['path'] + '#' + entry['id'])
             entry['status'] = status
             counts[status] += 1
     gaps = Counter(e['reason'] for f in sources for e in f['entries'] if 'reason' in e)
@@ -266,7 +328,9 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
                             property=key.startswith('PBT-') or bool(re.search(
                                 r'\bPBT\b|property[- ]based|rapid state machine',
                                 plan['description'], re.I))))
-    return dict(missingCore=sorted(p + "#" + n for p, n in missing_core), files=sources, matches=dict(counts), gaps=dict(gaps), designs=designs,
+    disposition = Counter(e.get('legacy', 'new') for f in sources for e in f['entries']
+                          if e['status'] == 'unknown')
+    return dict(blocking=blocking, disposition=dict(disposition), missingCore=sorted(p + "#" + n for p, n in missing_core), files=sources, matches=dict(counts), gaps=dict(gaps), designs=designs,
                 layers=dict(Counter(x['layer'] for x in designs)),
                 changes=dict(Counter(x['change'] for x in designs)),
                 removed=sorted(previous.keys()-plans.keys()) if previous is not None else [])
@@ -363,7 +427,28 @@ def review(source, ci, fetch=fetch_profile):
     lines = source_lines(source, files)
     devices = android_devices(source, ci, fetch, lines.get(ANDROID_RUNNER, []))
     result['devices'] = devices
-    result.update(inventory(files, plans, previous, ci['cases'], lines, baseline, devices))
+    legacy = None
+    if subprocess.check_output(['git', 'ls-tree', '--name-only', source, '--',
+                                'scripts/legacy_gaps.json', 'scripts/device_journeys.py']):
+        raw = subprocess.check_output(['git', 'show', source + ':scripts/legacy_gaps.json'])
+        legacy = json.loads(raw)
+        require(isinstance(legacy, dict) and len(legacy) == 636 and
+                hashlib.sha256(raw).hexdigest() == "8238b130cf93c488141e578a0b83175920427fb1eb61c3965b732e18b339e1df",
+                'Unexpected historical gap baseline')
+    result.update(inventory(files, plans, previous, ci['cases'], lines, baseline, devices, legacy))
+    if legacy:
+        from device_journeys import verify
+        try:
+            rows = ci['cases'].get('mobile-e2e', [])
+            verify(rows)
+            from journey_review import screenshots
+            result['screens'] = screenshots(ci, rows, fetch)
+        except (ValueError, KeyError, RuntimeError, OSError, subprocess.SubprocessError, zipfile.BadZipFile):
+            result['blocking'].append('iOS simulator evidence')
+        for name in ('phone', 'tablet'):
+            if devices.get(name, {}).get('status') != 'verified':
+                result['blocking'].append('Android ' + name)
+
     return result
 
 

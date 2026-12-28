@@ -3,4 +3,4 @@
 # https://docs.github.com/en/actions/reference/runners/github-hosted-runners
 self-hosted-runner:
   labels:
-    - macos-26
+    - xcode-27

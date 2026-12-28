@@ -1,6 +1,9 @@
 package routing
 
 import (
+	"os"
+	"path/filepath"
+
 	"errors"
 	"strings"
 	"testing"
@@ -167,5 +170,51 @@ func TestMER001_ZeroConfigPresetsAndQuotaFallback(t *testing.T) {
 	// Unknown preset is rejected clearly.
 	if _, err := Resolve(Request{Preset: "nonexistent"}, Env{LookPath: fakeLookPath("claude")}); err == nil {
 		t.Fatal("expected error for unknown preset")
+	}
+}
+
+func TestVRJ001EffortCompatibility(t *testing.T) {
+	home, bin := t.TempDir(), t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	t.Setenv("PATH", bin)
+	mock := func(help string) {
+		if err := os.WriteFile(filepath.Join(bin, "codex"), []byte("#!/bin/sh\necho '"+help+"'\n"), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p := Profile{Agent: "codex", Effort: "medium"}
+	check := func(want string) {
+		t.Helper()
+		cmd, err := ApplyLaunchCommand("codex", p)
+		if err != nil || !strings.Contains(cmd, want) {
+			t.Fatalf("want %s, got %q, %v", want, cmd, err)
+		}
+	}
+	mock("--profile <CONFIG_PROFILE_V2>")
+	path := filepath.Join(home, "gtmux-effort-medium.config.toml")
+	if _, err := launchCommand("codex", p, false, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("preview wrote profile")
+	}
+	check("--profile gtmux-effort-medium")
+	check("--profile gtmux-effort-medium")
+	if b, err := os.ReadFile(path); err != nil || string(b) != "model_reasoning_effort = \"medium\"\n" {
+		t.Fatalf("bad profile %q", b)
+	}
+	if err := os.WriteFile(path, []byte("existing"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check("model_reasoning_effort=")
+	if b, _ := os.ReadFile(path); string(b) != "existing" {
+		t.Fatal("overwrote user profile")
+	}
+	mock("--effort <LEVEL>")
+	check("--effort medium")
+	mock("--profile <PROFILE>")
+	check("model_reasoning_effort=")
+	if _, err := os.Stat(filepath.Join(home, "config.toml")); !os.IsNotExist(err) {
+		t.Fatal("changed user defaults")
 	}
 }

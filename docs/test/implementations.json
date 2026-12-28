@@ -5849,7 +5849,8 @@
     ],
     "selectors": [
       "TestMER001_DialectTranslationAndValidation",
-      "TestMER001_ZeroConfigPresetsAndQuotaFallback"
+      "TestMER001_ZeroConfigPresetsAndQuotaFallback",
+      "TestVRJ001EffortCompatibility"
     ]
   },
   "internal/screenshot/artifact_test.go": {
@@ -11627,7 +11628,8 @@
       "test_CIRX_001_retry_only_current_unallocated_jobs",
       "test_CIRX_001_no_operator_or_code_retries",
       "test_CIRX_002_native_impact",
-      "test_CIRX_003_recovery_and_cache_boundaries"
+      "test_CIRX_003_recovery_and_cache_boundaries",
+      "test_VRJ_003_simulator_receipt_contract"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -11744,7 +11746,8 @@
       "test_RAE_004_assets",
       "test_RAE_005_reused_run",
       "test_RRC_001_carried_job_uses_original_archive",
-      "test_RRC_002_do_not_guess_reused_evidence"
+      "test_RRC_002_do_not_guess_reused_evidence",
+      "test_VRJ_003_journeys_and_comparison"
     ]
   },
   "scripts/release_test_map_test.py": {
@@ -11765,7 +11768,8 @@
       "test_TRC_001_lineage",
       "test_TRC_002_scope",
       "test_TRC_003_gate",
-      "test_TRC_004_plan"
+      "test_TRC_004_plan",
+      "test_VRJ_002_legacy_is_bound_to_source"
     ]
   },
   "scripts/runner_evidence_test.py": {
@@ -11780,7 +11784,8 @@
       "test_RRE_001_go_context",
       "test_RRE_002_expansion",
       "test_RRE_003_receipts",
-      "test_RRE_004_platform"
+      "test_RRE_004_platform",
+      "test_VRJ_002_immediate_subtest_outcomes"
     ]
   },
   "scripts/test_design.py": {

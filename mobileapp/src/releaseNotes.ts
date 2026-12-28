@@ -12,6 +12,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.272',
+    en: [
+      '- Maintenance release. Release checks now cover iPhone and iPad navigation, connection errors and message feedback.',
+    ],
+    zh: [
+      '- 维护更新。发版前新增 iPhone 和 iPad 导航、连接失败与消息发送反馈检查。',
+    ],
+  },
+  {
     version: '1.0.271',
     en: [
       '- See the model and period for each usage limit. The widget flags full limits outside the current view.',

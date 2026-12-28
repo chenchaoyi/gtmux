@@ -125,11 +125,10 @@ main CI and latest successful CLI job. It waits up to fifteen minutes with GETs
 only if CLI is still building, and stops without uploading on failure. The original
 IPA/archive and failure diagnostics still go to encrypted recovery. No new tag,
 release, mobile build or Store submission is authorized by this optimization.
-Unsigned iOS CI starts on standard ARM `macos-15`. Attempt two uses standard
-`macos-15-intel` for that job, including manual reruns. Later attempts use ARM.
-Both hosts require Xcode 26.3, compile explicitly for the ARM64 Simulator and
-check the app and embedded extensions. Intel may take longer than 40 minutes.
-Protected delivery, Store and Mac UI jobs keep their original ARM hosts.
+All Apple jobs use the standard ARM64 `xcode-27` image, including retries,
+signed delivery and Store assets. Each job prints the selected Xcode version
+and stops unless it matches 27.3 build 27C47. Unsigned iOS CI checks the ARM64
+Simulator binaries for the app and both embedded extensions.
 
 ## Recovering unallocated CI jobs
 
@@ -281,13 +280,9 @@ Before opening the first PR, audit both current user guides and design documents
 
 ## Mac runner availability
 
-Native Mac CI uses the standard ARM `macos-26` image with explicit Xcode 26.6.
-The Intel trial compiled and signed universal artifacts, but its SwiftUI render
-suite aborted in Metal; it is not an accepted native UI test host. CI still
-compiles the app and Widget host/extension for both arm64 and x86_64 and runs every
-native test, design and bundled-resource check. Signed release builds also use
-`macos-26` with explicit Xcode 26.6, retaining universal artifacts and the same
-signature/notarization gates. Signed iOS delivery remains ARM on `macos-15` and Xcode 26.3.
+Native Mac CI and signed releases use the same verified Apple toolchain.
+CI builds the app and Widget host/extension for arm64 and x86_64 and runs
+the native tests, design and resource checks. Signing and notarization remain required.
 Host availability does not guarantee queue time; report actual next-release
 measurements separately from build work and failed experiments.
 
@@ -303,7 +298,7 @@ for both the product source and the workflow definition, the most recent failed
 release run for that tag and its successful CLI record, and the published CLI asset
 digests. Other repositories, operators, branches, superseded versions or releases
 that already published a Mac package are refused. Recovery builds the original
-product source in an isolated clean directory on `macos-26` / Xcode 26.6, the same
+product source in an isolated clean directory on `xcode-27` / Xcode 27.3 (27C47), the same
 host verified for universal compilation in ordinary releases.
 [Upstream reproduced the Intel runner ticket-connection failure](https://github.com/actions/runner-images/issues/14924),
 so the host changed; actual signing, notarization and stapling on the run remain the
@@ -355,8 +350,27 @@ exported ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID together.
 
 ### Required test evidence
 
-Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. A release version push selects Go and the jobs needed for those entries. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
+Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. A release version push on main selects all test jobs. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
 
 Use the source entry ID and the job link to investigate gaps. An entry may have multiple runner rows. A literal browser width loop needs every declared width. Jest groups instances at the reported source line and cannot prove parameters that the runner never enumerated. Source selectors can refer to helpers. Register the executable test title or method in the reviewed mapping for new automated checks. Benchmarks, harnesses and fixtures are listed separately. Manual and device-only checks without a supported exporter still require separate review. Replays show what the current checks would require, without changing historical results.
 
 **Device results.** Expand Android emulator runs to inspect each phone and tablet shard. Attribution requires the selected successful jobs, matching archive digests, product and attempt, the same APK and complete non-overlapping scenario sets. A phone result cannot satisfy a tablet or iOS check. Go parent records are context only when the dynamic subtest cannot be identified. A missing declaration flags a source index that needs review.
+
+### Device regressions and gaps
+
+iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. All 12 required journeys must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
+
+HTML embeds synthetic screenshots. The previous stable acceptance asset supplies Go statement coverage deltas in percentage points and recovered job counts. Compare captures only across identical models and runtimes. Review the mean absolute RGB difference on a 16 × 16 sample manually. Unavailable comparisons remain blank.
+
+The 636 historical gaps at 1.0.271 are bounded by ID, source path and name. Helpers and retired declarations never count as passes. New unmatched entries, unpassed mandatory scenarios and missing device evidence block publication.
+
+Local reruns require a dedicated temporary output location, the matching simulator build and installed Appium drivers. The macOS check operates only on the running app at the supplied path with existing Accessibility permission. Local results are supplemental and cannot replace the hosted gate. Keep local logs and real user surfaces private.
+
+```bash
+out=$(mktemp -d)
+python3 scripts/device_journeys.py ios --app "$SIM_APP" --output "$out/ios"
+ANDROID_SERIAL=emulator-5554 python3 scripts/device_journeys.py android --app "$QA_APK" --output "$out/android"
+python3 scripts/device_journeys.py macos --app "$HOME/Applications/Gtmux.app" --output "$out/mac"
+```
+
+The report shows wall time from first job start to last completion, including retry gaps, and the longest job. Overlapping jobs count once. Device lanes check project-local drivers against the lockfile. The collector downloads at most four case archives at once and validates every selected attempt.

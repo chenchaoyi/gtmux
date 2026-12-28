@@ -666,23 +666,19 @@ jobs:
     name: iOS app and extensions compile (unsigned)
     needs: scope
     if: needs.scope.outputs.ios == 'true'
-    # First retry uses a different standard host. Always cross-compile for ARM64.
-    runs-on: ${{ github.run_attempt == 2 && 'macos-15-intel' || 'macos-15' }}
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Runner space and SDK preflight
         run: |
-          expected=arm64
-          if [ "$GITHUB_RUN_ATTEMPT" = 2 ]; then expected=x86_64; fi
-          test "$(uname -m)" = "$expected"
+          test "$(uname -m)" = arm64
           source scripts/resolve-xcode.sh
           python3 -c 'import shutil; n=shutil.disk_usage(".").free; print(f"Available: {n/1024**3:.1f} GiB"); assert n >= 25*1024**3, "Insufficient space for native CI build"'
-          xcodebuild -version
           xcodebuild -showsdks
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -734,12 +730,31 @@ jobs:
               assert architectures == ['arm64'], 'Native product target differs from ARM64'
           print('Unsigned app and both embedded extensions verified as ARM64')
           PY
+      - name: Export acceptance mobile-e2e
+        run: bash scripts/run-device-journeys.sh
+      - name: Preserve verified iOS results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-mobile-e2e-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/journeys/mobile-e2e.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Synthetic iPhone and iPad captures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-journeys-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/journeys/screens/*.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Native build failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-native-build-log
-          path: ${{ runner.temp }}/gtmux-ios-build.log
+          path: |
+            ${{ runner.temp }}/gtmux-ios-build.log
+            ${{ runner.temp }}/journeys/wda-build-*.log
+            ${{ runner.temp }}/journeys/progress.jsonl
           retention-days: 7
 
   relay-worker:
@@ -825,10 +840,10 @@ jobs:
     name: menu-bar app build (macOS)
     needs: scope
     if: needs.scope.outputs.menubar == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 25
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -836,7 +851,6 @@ jobs:
         run: |
           test "$(uname -m)" = arm64
           source scripts/resolve-xcode.sh
-          xcodebuild -version
           xcrun swift --version
 
       - name: Usage widget snapshot and bounded native transport
