@@ -1550,6 +1550,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | VRJ-001 | Prefer native flags, keep the requested effort, never replace a user file and leave old clients usable. |
 | VRJ-002 | Reject new gaps and preserve missing or skipped status without inferring success. |
 | VRJ-003 | Reject incomplete required evidence, keep local probes separate and show only comparable deltas. |
+| WKR-001 | Recognize only the exact session including the optional command suffix. |
+| WKR-002 | The live record gains exactly one hit. Unknown keys are ignored. |
 | W2H-001 | Stale v1 index resets cleanly to schema v2 without keeping legacy entries; shell variables inside code spans or bare single-word identifiers ($code, $id, $hammer, $RUN_ID) are excluded while real hyphenated/colon/path/tool skills are counted; GenerateReview produces English prose under en and Chinese prose under zh with no mixed-language headlines or cards. |
 | W2H-002 | verifyMemoryArchive accepts valid archives and rejects every unsafe, duplicate, unrecognized, oversized, file-vs-dir, or truncated gzip/tar archive identically to readMemoryArchive without buffering regular file bodies; KnowledgeHistory produces bit-for-bit identical revision IDs, revision hashes, sensitive flags, and bodies in linear time. |
 | W2H-003 | Board search preserves focus while filtering and wikilink opens KB entry detail; proposal approval posts to /api/hq/proposals/act and updates UI state; Coaching Review renders 3 columns and persists saved state; system wake renders as .system-wake-row (never a human bubble) while the real human message renders as a human bubble. |

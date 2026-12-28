@@ -4593,10 +4593,12 @@
   },
   "internal/knowledge/axes_test.go": {
     "cases": [
-      "PHQ-001"
+      "PHQ-001",
+      "WKR-002"
     ],
     "selectors": [
-      "TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping"
+      "TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping",
+      "TestHitByCaptureKeyFindsTheFiledEntry"
     ]
   },
   "internal/knowledge/c2_hardening_test.go": {
@@ -7051,6 +7053,14 @@
     ],
     "selectors": [
       "TestPurposeCleanVerifiedScaffold"
+    ]
+  },
+  "internal/terminal/warp_test.go": {
+    "cases": [
+      "WKR-001"
+    ],
+    "selectors": [
+      "TestWarpViewingMatch"
     ]
   },
   "internal/tmux/capture_boundary_test.go": {

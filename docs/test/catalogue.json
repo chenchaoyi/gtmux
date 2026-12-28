@@ -20153,7 +20153,7 @@
           "name": "TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping",
           "dynamic": false,
           "layer": "L1",
-          "design": "PHQ-001"
+          "design": "PHQ-001,WKR-002"
         }
       ]
     },

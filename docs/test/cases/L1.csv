@@ -1925,7 +1925,7 @@ LEG-d7534982a977,L1,Go core / CLI / server,internal/knowledge/axes_test.go,72,Te
 LEG-570adc66bbc0,L1,Go core / CLI / server,internal/knowledge/axes_test.go,95,Test,TestAddFromMinedCandidatesCountsTheObservations,False,legacy-not-retrospectively-reviewed
 LEG-a66c40187d45,L1,Go core / CLI / server,internal/knowledge/axes_test.go,199,Test,TestHitByCaptureKeyFindsTheFiledEntry,False,legacy-not-retrospectively-reviewed
 LEG-2085b7b5d8c5,L1,Go core / CLI / server,internal/knowledge/axes_test.go,217,Test,TestIndexRowsCarryTheAxes,False,legacy-not-retrospectively-reviewed
-MAP-f8ec6fd22263,L1,Go core / CLI / server,internal/knowledge/axes_test.go,230,reviewed-selector,TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping,False,PHQ-001
+MAP-f8ec6fd22263,L1,Go core / CLI / server,internal/knowledge/axes_test.go,230,reviewed-selector,TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping,False,"PHQ-001,WKR-002"
 LEG-7c666c75cb1f,L1,Go core / CLI / server,internal/knowledge/boundaries_test.go,15,Test,TestImportBoundaries,False,legacy-not-retrospectively-reviewed
 LEG-34e35d25278f,L1,Go core / CLI / server,internal/knowledge/capturecmd_test.go,13,Test,TestCaptureWritesSpoolLine,False,legacy-not-retrospectively-reviewed
 LEG-844eba622204,L1,Go core / CLI / server,internal/knowledge/capturecmd_test.go,45,Test,TestCaptureRejectsBadTopic,False,legacy-not-retrospectively-reviewed

@@ -2674,7 +2674,7 @@ LEG-3c53d4af8a67,G,Go core / CLI / server,internal/knowledge/axes_test.go,148,Te
 LEG-a14d376fc38b,G,Go core / CLI / server,internal/knowledge/axes_test.go,179,Test,TestFirstV2WriteBacksUpTheV1Ledger,False,legacy-not-retrospectively-reviewed
 LEG-a66c40187d45,L1,Go core / CLI / server,internal/knowledge/axes_test.go,199,Test,TestHitByCaptureKeyFindsTheFiledEntry,False,legacy-not-retrospectively-reviewed
 LEG-2085b7b5d8c5,L1,Go core / CLI / server,internal/knowledge/axes_test.go,217,Test,TestIndexRowsCarryTheAxes,False,legacy-not-retrospectively-reviewed
-MAP-f8ec6fd22263,L1,Go core / CLI / server,internal/knowledge/axes_test.go,230,reviewed-selector,TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping,False,PHQ-001
+MAP-f8ec6fd22263,L1,Go core / CLI / server,internal/knowledge/axes_test.go,230,reviewed-selector,TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping,False,"PHQ-001,WKR-002"
 LEG-7c666c75cb1f,L1,Go core / CLI / server,internal/knowledge/boundaries_test.go,15,Test,TestImportBoundaries,False,legacy-not-retrospectively-reviewed
 MAP-06ff19402513,L2,go:internal,internal/knowledge/c2_hardening_test.go,16,reviewed-selector,TestC2HQ005_InitVaultFailClosedGuards,False,"C2HQ-005,C2HQ-008"
 MAP-deae5bf61ccb,L2,go:internal,internal/knowledge/c2_hardening_test.go,137,reviewed-selector,TestC2HQ008_SensitiveMetadataMaskingAndDetachedClipboardSetsid,False,"C2HQ-005,C2HQ-008"
