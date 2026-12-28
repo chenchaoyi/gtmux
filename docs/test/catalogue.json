@@ -43803,13 +43803,13 @@
       "sha256": "563af7937735b01d1de6733f1ccca324ab625069cc0add0b97f06209cbddccdc"
     },
     "mobileapp/e2e/setup/capabilities.test.ts": {
-      "sha256": "ba3d68a275f7261a1c1a553ce1da526b28c8083f0122ae25f72fe38a7b5c5022",
+      "sha256": "4f552e22078b3e06ad32726cadd52e4420d06e80e88559deb66020962adb7119",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-b6f73720d14b",
-          "line": 8,
+          "line": 10,
           "kind": "test",
           "name": "manual handles nothing on the test’s behalf",
           "dynamic": false,
@@ -43817,7 +43817,7 @@
         },
         {
           "id": "LEG-7440419bbda7",
-          "line": 14,
+          "line": 16,
           "kind": "test",
           "name": "the default dismisses, and the older accept switch still accepts",
           "dynamic": false,
@@ -43825,7 +43825,7 @@
         },
         {
           "id": "LEG-9afe9479f18a",
-          "line": 19,
+          "line": 21,
           "kind": "test",
           "name": "the explicit mode wins over the older switch",
           "dynamic": false,
@@ -43833,7 +43833,7 @@
         },
         {
           "id": "LEG-ff05befffbd7",
-          "line": 23,
+          "line": 25,
           "kind": "test",
           "name": "a misspelt mode stops the run instead of falling back to dismiss",
           "dynamic": false,
@@ -43841,7 +43841,7 @@
         },
         {
           "id": "LEG-7201f98d96a5",
-          "line": 28,
+          "line": 30,
           "kind": "test",
           "name": "headless capture is explicit and local GUI runs keep their behavior",
           "dynamic": false,
@@ -43849,7 +43849,7 @@
         },
         {
           "id": "LEG-16fab5a7cc96",
-          "line": 34,
+          "line": 36,
           "kind": "test",
           "name": "only explicit hosted capture separates WDA build and readiness with one bounded connection",
           "dynamic": false,
@@ -43857,11 +43857,38 @@
         },
         {
           "id": "LEG-61bfa22d706f",
-          "line": 50,
+          "line": 54,
           "kind": "test",
           "name": "only hosted multi-screen store captures receive the longer journey budget",
           "dynamic": false,
           "layer": "L1"
+        },
+        {
+          "id": "MAP-2c3af91f9404",
+          "line": 75,
+          "kind": "reviewed-selector",
+          "name": "waits for a slow hosted server and opens one session",
+          "dynamic": false,
+          "layer": "G",
+          "design": "ASG-001"
+        },
+        {
+          "id": "MAP-3b307d74f60c",
+          "line": 88,
+          "kind": "reviewed-selector",
+          "name": "bounds a stalled probe and reclaims the owned process group",
+          "dynamic": false,
+          "layer": "G",
+          "design": "ASG-001"
+        },
+        {
+          "id": "MAP-ea1c438bea1f",
+          "line": 101,
+          "kind": "reviewed-selector",
+          "name": "stops on early exit and cleans up failed session creation",
+          "dynamic": false,
+          "layer": "G",
+          "design": "ASG-001"
         }
       ]
     },
@@ -71414,19 +71441,19 @@
           "name": "the actual E2E setup pins Appium and container access to the same discovered simulator",
           "dynamic": false,
           "layer": "L2",
-          "design": "SIM272-010,SIM272-011"
+          "design": "SIM272-010,SIM272-011,ASG-002"
         },
         {
           "id": "MAP-effb65cbf6a7",
-          "line": 57,
+          "line": 62,
           "kind": "reviewed-selector",
           "name": "ambiguous default selection fails before reclaiming processes or touching app data",
           "dynamic": false,
           "layer": "L2",
-          "design": "SIM272-010,SIM272-011"
+          "design": "SIM272-010,SIM272-011,ASG-002"
         }
       ],
-      "sha256": "0622e57773b65e4dc2e65359020ffbf6320c9576365f7b23da94c08dcd53ed10"
+      "sha256": "b6ccc1866295637e1955c0df6f21ae52b9b1498456707faad59e2d960b268ac1"
     },
     "mobileapp/e2e/setup/simulator-target.test.ts": {
       "layer": "L1",
@@ -85918,78 +85945,87 @@
       "cases": [
         {
           "id": "MAP-be4d6e548f26",
-          "line": 127,
+          "line": 155,
           "kind": "reviewed-selector",
           "name": "test_RAE_001_exact",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
         },
         {
           "id": "MAP-6095f3d6c044",
-          "line": 138,
+          "line": 166,
           "kind": "reviewed-selector",
           "name": "test_RAE_002_fail_closed",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
         },
         {
           "id": "MAP-2990320c634f",
-          "line": 157,
+          "line": 185,
           "kind": "reviewed-selector",
           "name": "test_RAE_003_outputs",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
         },
         {
           "id": "MAP-df0de7ee38cd",
-          "line": 187,
+          "line": 215,
           "kind": "reviewed-selector",
           "name": "test_RAE_004_assets",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
         },
         {
           "id": "MAP-3998f9789cc9",
-          "line": 173,
+          "line": 201,
           "kind": "reviewed-selector",
           "name": "test_RAE_005_reused_run",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
         },
         {
           "id": "MAP-5e5e90206abd",
-          "line": 90,
+          "line": 118,
           "kind": "reviewed-selector",
           "name": "test_RRC_001_carried_job_uses_original_archive",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
         },
         {
           "id": "MAP-305438276d81",
-          "line": 113,
+          "line": 141,
           "kind": "reviewed-selector",
           "name": "test_RRC_002_do_not_guess_reused_evidence",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
         },
         {
           "id": "MAP-bd10ecc2bbcc",
-          "line": 17,
+          "line": 45,
           "kind": "reviewed-selector",
           "name": "test_VRJ_003_journeys_and_comparison",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+        },
+        {
+          "id": "MAP-900158b80011",
+          "line": 17,
+          "kind": "reviewed-selector",
+          "name": "test_SIR_001_simulator_install_read",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
         }
       ],
-      "sha256": "54649359ad00ce8a5fed0b12662e1a81344f54caf9004feafc08e8baa20a45ee"
+      "sha256": "b03bdf375709d1047515afc8f8c3e6a67aaf6e59a50200238ee8b3cafbd861a3"
     },
     "scripts/mac_fallback_test.py": {
       "layer": "L1",
@@ -86049,66 +86085,66 @@
       "cases": [
         {
           "id": "MAP-1ca9e93c0a7c",
-          "line": 29,
+          "line": 45,
           "kind": "reviewed-selector",
           "name": "test_RTM_001_inventory",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-4615fe529dc3",
-          "line": 48,
+          "line": 64,
           "kind": "reviewed-selector",
           "name": "test_RTM_002_statements",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-6b7cc9e3247f",
-          "line": 59,
+          "line": 75,
           "kind": "reviewed-selector",
           "name": "test_RTM_003_attempt",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-c9f1018baa14",
-          "line": 76,
+          "line": 92,
           "kind": "reviewed-selector",
           "name": "test_TRC_001_lineage",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-d4201de22dbe",
-          "line": 107,
+          "line": 123,
           "kind": "reviewed-selector",
           "name": "test_TRC_002_scope",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-897fbf46e6e9",
-          "line": 121,
+          "line": 137,
           "kind": "reviewed-selector",
           "name": "test_TRC_003_gate",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-f8311445a645",
-          "line": 141,
+          "line": 157,
           "kind": "reviewed-selector",
           "name": "test_TRC_004_plan",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         },
         {
           "id": "MAP-bba020644171",
@@ -86117,10 +86153,10 @@
           "name": "test_VRJ_002_legacy_is_bound_to_source",
           "dynamic": false,
           "layer": "G",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
         }
       ],
-      "sha256": "7f85dc69f8c52bbb8b96625d553fceb25c03f4238190a2a41bdb9d69dec55926"
+      "sha256": "7c0ed74d6098b507d5644e68c80f45e8369cc04b958706d76256f476c37366ef"
     },
     "scripts/runner_evidence_test.py": {
       "layer": "L2",

@@ -14,6 +14,34 @@ from delivery_source import DeliveryError
 
 
 class AcceptanceTests(unittest.TestCase):
+    def test_SIR_001_simulator_install_read(self):
+        import device_journeys as devices
+        from unittest.mock import call
+        timeout = subprocess.TimeoutExpired
+        failed = subprocess.CalledProcessError
+        for reads, error in [
+            (['/app/gtmux.app'], None),
+            ([timeout('read', 240), '/app/gtmux.app'], None),
+            ([timeout('read', 240), timeout('read', 120)], timeout),
+            ([failed(1, 'read')], failed),
+            ([''], ValueError),
+            ([timeout('read', 240), 'unexpected'], ValueError),
+        ]:
+            phases = []
+            with self.subTest(reads=reads), patch.object(devices, 'command', side_effect=['', '', *reads]) as cmd:
+                if error:
+                    with self.assertRaises(error):
+                        devices.prepare_simulator('device', 'fixture.app', phases.append)
+                else:
+                    devices.prepare_simulator('device', 'fixture.app', phases.append)
+                query = ('xcrun', 'simctl', 'get_app_container', 'device', 'com.gtmux.app', 'app')
+                self.assertEqual(cmd.call_args_list, [
+                    call('xcrun', 'simctl', 'bootstatus', 'device', '-b', timeout=600),
+                    call('xcrun', 'simctl', 'install', 'device', 'fixture.app', timeout=900),
+                    call(*query, timeout=240),
+                ] + ([call(*query, timeout=120)] if len(reads) == 2 else []))
+                self.assertEqual(phases.count('retry-verify-install'), len(reads) - 1)
+
     def test_VRJ_003_journeys_and_comparison(self):
         import device_journeys as devices
         from journey_review import compare, screenshots

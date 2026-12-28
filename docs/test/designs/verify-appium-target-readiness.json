@@ -1,0 +1,27 @@
+{
+  "id": "verify-appium-target-readiness",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-28",
+    "decision": "Proceed with separate positive and negative controls",
+    "notes": "Check the target integration using the actual status contract and a simulated child process. Assert the local server binding before opening a session."
+  },
+  "cases": [
+    {
+      "id": "ASG-002",
+      "layer": "G",
+      "description": "Simulator startup with the local pinned Appium server",
+      "setup": "Synthetic status endpoint, process and clock. No device.",
+      "action": "Resolve the configured simulator and provide a ready Appium status through the setup entry point.",
+      "expected": "Spawn only the installed Appium binary on loopback and open the selected simulator after readiness.",
+      "planned_files": [
+        "mobileapp/e2e/setup/global-setup-target.test.ts"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    }
+  ],
+  "seal": "67b4115f26cbb9b41a9e887ac39303af0404b38c59a115eb16ce626f7ca8d4c9"
+}

@@ -8704,6 +8704,17 @@
       "sendTarget(process.env)"
     ]
   },
+  "mobileapp/e2e/setup/capabilities.test.ts": {
+    "cases": [
+      "ASG-001"
+    ],
+    "selectors": [
+      "only explicit hosted capture separates WDA build and readiness with one bounded connection",
+      "waits for a slow hosted server and opens one session",
+      "bounds a stalled probe and reclaims the owned process group",
+      "stops on early exit and cleans up failed session creation"
+    ]
+  },
   "mobileapp/e2e/setup/global-setup-manual.ts": {
     "cases": [
       "DG-004"
@@ -8715,7 +8726,8 @@
   "mobileapp/e2e/setup/global-setup-target.test.ts": {
     "cases": [
       "SIM272-010",
-      "SIM272-011"
+      "SIM272-011",
+      "ASG-002"
     ],
     "selectors": [
       "the actual E2E setup pins Appium and container access to the same discovered simulator",
@@ -11737,7 +11749,8 @@
       "RAE-005",
       "RRC-001",
       "RRC-002",
-      "VRJ-003"
+      "VRJ-003",
+      "SIR-001"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -11747,7 +11760,8 @@
       "test_RAE_005_reused_run",
       "test_RRC_001_carried_job_uses_original_archive",
       "test_RRC_002_do_not_guess_reused_evidence",
-      "test_VRJ_003_journeys_and_comparison"
+      "test_VRJ_003_journeys_and_comparison",
+      "test_SIR_001_simulator_install_read"
     ]
   },
   "scripts/release_test_map_test.py": {
@@ -11759,7 +11773,8 @@
       "TRC-002",
       "TRC-003",
       "TRC-004",
-      "VRJ-002"
+      "VRJ-002",
+      "JEC-001"
     ],
     "selectors": [
       "test_RTM_001_inventory",

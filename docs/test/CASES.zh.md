@@ -6,12 +6,12 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4677 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4678 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3207 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 546 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 549 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -122,6 +122,7 @@
 | BG-SUB-006 | Avatar badge uses amber #F59E0B hourglass SVG instead of green checkmark; Chat live panel displays subagent-aware heading and renders all 3 bg_items labels and details. |
 | BRU-001 | Matching sections, children, and ask items are returned with auto-expand keys; unmatched items are dropped; live panes are deduplicated, omit closed panes, and sort waiting before working before idle. |
 | BRU-002 | Search auto-expands matches and restores prior open state on clear; live pane chips invoke onOpenPane with waiting panes first; expand/collapse-all toggles all ### entries in a section; boardMdColors uses high-contrast reading link color and forwards file/localhost taps. |
+| ASG-001 | Only a ready response starts a session. Stop on early exit or a bounded deadline and clean up the owned startup on failure. Local mode keeps its shorter budget. |
 | STOR-004 | At most 256 new lock files outside the data root top level. Old per-session lock and profile bytes are untouched by new writes. New observations stay isolated during contention, mixed reads retain independent facts, stale model options or cleared mode do not reappear, and a new identity is never attached to foreign data. |
 | STOR-005 | Refuse before writing or verifying/downloading. Reuse existing successful task-owned staging tests and preserve old output on rejection. |
 | AOP-004 | Restore button belongs to tile header and precedes its other children, never floats over the title or terminal. Header grid reserves its column; narrow layout shows a named return icon and leaves title/actions usable. Only one restore control exists. Restoring removes it and restores prior tile dimensions; other tiles and existing terminal-fit/Escape behavior are unchanged. No real user session or service is driven. |
@@ -211,6 +212,7 @@
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |
 | CIS-004 | Shared/uncertain paths select all CI jobs and any non-success required job fails ci.verdict. |
+| JEC-001 | Only the current declaration owns the execution. Preserve ambiguity for genuine duplicates and fail on new missing evidence in CI. |
 | PEFX-001 | Mobile Codex profiles with a model SHALL show the reported effort or an explicit unavailable value. Global defaults and other models MUST NOT supply missing effort. |
 | CLI-AUD-001 | No prose on stdout for server-mode --json; agents hint omits empty PaneID; doctor distinguishes app > cli from app < cli and describes vault/charter rows; ZH month ruler stays within grid columns; limits age formats with humanize.Age; tasks uses canonical glyphs and help marks tasks/events as Writes; vault --help prints vault usage. |
 | MAC-AUD-001 | hqPlanLabel returns 'claude 5h' instead of leaking 'current session' in ZH; statusItemTooltip produces non-empty localized hover summaries. |
@@ -1294,6 +1296,7 @@
 | RRV-003 | User sees startup timeout and original unknown/send-failed distinctly; old responses without issue_state remain accepted; malformed optional values are rejected; no POST/send occurs |
 | RWC-001 | Cancellation returns cancelled, leaves both identities unclaimed and sends neither text nor Enter to either pane. In the control, both identities are claimed and receive exactly one literal and one Enter each. |
 | RCR-001 | A retired Codex record on a pane running a known non-Codex agent (such as agy, claude, or Claude semver) does not attach SubmitNative and does not suppress non-Codex hook events, whereas an unretired Codex record or a retired Codex record on a shell/codex/gtmux foreground keeps SubmitNative attached and fails closed. |
+| SIR-001 | No additional install. One bounded retry on timeout only. Reject malformed results and propagate failures. |
 | SSI-001 | Active eligible thread uses turn/steer with exact expectedTurnId; no queue/start, interrupt, full-history read or duplicate accepted input. Only explicitly unsupported read/steer methods can fall back to original queue behavior; generic errors/uncertain write never replay. Waiting flags and target/home/peer mismatch refuse before input. Byte/deadline bounds remain. |
 | SSI-002 | Only existing authorized image inputs request active submission; ordinary text stays existing queue. Exact target and image survive, accepted mode persists, retry does not resubmit, uncertain never enters queue or alternate pane; receipt mode backward compatible. |
 | SSI-003 | Queued never claims terminal receipt; active acceptance says current task, never task completion. Nonzero/unrecognized receipt cannot falsely succeed; accepted receipts keep existing fast-close semantics and failure preserves editable draft. Logs distinguish accepted queue from immediate input without content. |
@@ -1532,6 +1535,7 @@
 | VMF-003 | Reject unrelated packages and reports. |
 | VMF-004 | Never replace a published Mac or advance a stale tag. |
 | VMF-005 | Keep missing checks explicit and retain only public evidence. |
+| ASG-002 | Spawn only the installed Appium binary on loopback and open the selected simulator after readiness. |
 | VRJ-001 | Prefer native flags, keep the requested effort, never replace a user file and leave old clients usable. |
 | VRJ-002 | Reject new gaps and preserve missing or skipped status without inferring success. |
 | VRJ-003 | Reject incomplete required evidence, keep local probes separate and show only comparable deltas. |

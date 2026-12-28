@@ -1,0 +1,27 @@
+{
+  "id": "bound-appium-startup",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-28",
+    "decision": "Proceed with separate positive and negative controls",
+    "notes": "Reproduce delayed hosted readiness without sleeping. Check local behavior, early exits and ownership of cleanup. Never retry a test assertion."
+  },
+  "cases": [
+    {
+      "id": "ASG-001",
+      "layer": "G",
+      "description": "Bound Appium readiness and fail closed",
+      "setup": "Synthetic status endpoint, process and clock. No device.",
+      "action": "Wait beyond a minute in hosted mode, return a non-ready payload and check early exits and timeout cleanup.",
+      "expected": "Only a ready response starts a session. Stop on early exit or a bounded deadline and clean up the owned startup on failure. Local mode keeps its shorter budget.",
+      "planned_files": [
+        "mobileapp/e2e/setup/capabilities.test.ts"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    }
+  ],
+  "seal": "ad522783476d516028753eb4ffc9a801a5fcf99e7695163e6918290671c51c5b"
+}

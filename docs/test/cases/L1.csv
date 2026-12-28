@@ -3838,13 +3838,13 @@ LEG-5d182318c546,L1,RN / mobile harness,mobileapp/e2e/fake-serve/verdict.test.ts
 LEG-9491a40f6875,L1,RN / mobile harness,mobileapp/e2e/fake-serve/verdict.test.ts,33,test,"a suite can still pin one, and a reset unpins it",False,legacy-not-retrospectively-reviewed
 LEG-62967d6ba432,L1,RN / mobile harness,mobileapp/e2e/fake-serve/verdict.test.ts,41,test,"no supervisor, no verdict",False,legacy-not-retrospectively-reviewed
 LEG-4f90e4968cbd,L1,RN / mobile harness,mobileapp/e2e/fake-serve/verdict.test.ts,47,test,GET /api/digest carries it on the supervisor row,False,legacy-not-retrospectively-reviewed
-LEG-b6f73720d14b,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,8,test,manual handles nothing on the test’s behalf,False,legacy-not-retrospectively-reviewed
-LEG-7440419bbda7,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,14,test,"the default dismisses, and the older accept switch still accepts",False,legacy-not-retrospectively-reviewed
-LEG-9afe9479f18a,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,19,test,the explicit mode wins over the older switch,False,legacy-not-retrospectively-reviewed
-LEG-ff05befffbd7,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,23,test,a misspelt mode stops the run instead of falling back to dismiss,False,legacy-not-retrospectively-reviewed
-LEG-7201f98d96a5,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,28,test,headless capture is explicit and local GUI runs keep their behavior,False,legacy-not-retrospectively-reviewed
-LEG-16fab5a7cc96,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,34,test,only explicit hosted capture separates WDA build and readiness with one bounded connection,False,legacy-not-retrospectively-reviewed
-LEG-61bfa22d706f,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,50,test,only hosted multi-screen store captures receive the longer journey budget,False,legacy-not-retrospectively-reviewed
+LEG-b6f73720d14b,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,10,test,manual handles nothing on the test’s behalf,False,legacy-not-retrospectively-reviewed
+LEG-7440419bbda7,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,16,test,"the default dismisses, and the older accept switch still accepts",False,legacy-not-retrospectively-reviewed
+LEG-9afe9479f18a,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,21,test,the explicit mode wins over the older switch,False,legacy-not-retrospectively-reviewed
+LEG-ff05befffbd7,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,25,test,a misspelt mode stops the run instead of falling back to dismiss,False,legacy-not-retrospectively-reviewed
+LEG-7201f98d96a5,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,30,test,headless capture is explicit and local GUI runs keep their behavior,False,legacy-not-retrospectively-reviewed
+LEG-16fab5a7cc96,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,36,test,only explicit hosted capture separates WDA build and readiness with one bounded connection,False,legacy-not-retrospectively-reviewed
+LEG-61bfa22d706f,L1,RN / mobile harness,mobileapp/e2e/setup/capabilities.test.ts,54,test,only hosted multi-screen store captures receive the longer journey budget,False,legacy-not-retrospectively-reviewed
 DG-001-f069a0,L1,RN / mobile harness,mobileapp/e2e/setup/manual-tools.test.ts,6,test,DG-001 ordinary discovery,False,DG-001
 DG-002-f069a0,L1,RN / mobile harness,mobileapp/e2e/setup/manual-tools.test.ts,19,test,DG-002 rejects missing target,False,DG-002
 DG-003-f069a0,L1,RN / mobile harness,mobileapp/e2e/setup/manual-tools.test.ts,39,test,DG-003 confirms one exact fixture pane,False,DG-003
@@ -4631,14 +4631,15 @@ MAP-2a94a1f857a8,L1,reviewed implementation,scripts/macos_release_source.py,104,
 MAP-11e6892b4e25,L1,reviewed implementation,scripts/macos_release_source.py,184,reviewed-selector,evidence['tested_run'] = str(int(run_id)),False,"RWN-001,ARP-002,MRC-001,RAE-005"
 MAP-cd2504b93931,L1,CI / tooling,scripts/macos_release_source_test.py,69,reviewed-selector,test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs,False,"RWN-001,ARP-002,MRC-001"
 MAP-91ee4d829409,L1,CI / tooling,scripts/macos_release_source_test.py,218,reviewed-selector,test_MRC_001_recovery_accepts_cancelled_mac_queue_timeout_and_startup_failure,False,"RWN-001,ARP-002,MRC-001"
-MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,127,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,138,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,157,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,187,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,173,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-5e5e90206abd,L1,scripts:python,scripts/release_acceptance_test.py,90,reviewed-selector,test_RRC_001_carried_job_uses_original_archive,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-305438276d81,L1,scripts:python,scripts/release_acceptance_test.py,113,reviewed-selector,test_RRC_002_do_not_guess_reused_evidence,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-bd10ecc2bbcc,L1,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_VRJ_003_journeys_and_comparison,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,155,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,166,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,185,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,215,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,201,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-5e5e90206abd,L1,scripts:python,scripts/release_acceptance_test.py,118,reviewed-selector,test_RRC_001_carried_job_uses_original_archive,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-305438276d81,L1,scripts:python,scripts/release_acceptance_test.py,141,reviewed-selector,test_RRC_002_do_not_guess_reused_evidence,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-bd10ecc2bbcc,L1,scripts:python,scripts/release_acceptance_test.py,45,reviewed-selector,test_VRJ_003_journeys_and_comparison,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+MAP-900158b80011,L1,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_SIR_001_simulator_install_read,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
 MAP-1208c2119eb8,L1,reviewed implementation,scripts/test_design.py,268,reviewed-selector,def infer_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
 MAP-832186a00fd3,L1,CI / tooling,scripts/test_design_test.py,187,reviewed-selector,test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
 MAP-05e06432b6d4,L1,reviewed implementation,scripts/workflow_guard_test.py,31,reviewed-selector,test_real_repo_passes_workflow_guard,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"

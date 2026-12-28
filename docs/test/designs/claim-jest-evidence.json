@@ -1,0 +1,27 @@
+{
+  "id": "claim-jest-evidence",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-28",
+    "decision": "Proceed with separate positive and negative controls",
+    "notes": "Check renamed titles, duplicate results and fresh unresolved declarations before publishing. Keep the historical debt ledger immutable."
+  },
+  "cases": [
+    {
+      "id": "JEC-001",
+      "layer": "G",
+      "description": "Jest result ownership after a test is renamed",
+      "setup": "Synthetic status endpoint, process and clock. No device.",
+      "action": "Put old and current titles on the same line. Check qualified and legacy location metadata, duplicate records, missing results and a changed title.",
+      "expected": "Only the current declaration owns the execution. Preserve ambiguity for genuine duplicates and fail on new missing evidence in CI.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    }
+  ],
+  "seal": "41ffc98180d4bc964c739ed3cf2e66dbd3fa80ad0d67eda25ac61cb009b47ac8"
+}

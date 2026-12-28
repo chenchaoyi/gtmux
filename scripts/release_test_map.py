@@ -194,7 +194,7 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
             by_id[kind, row['id']].append((pos, row['result']))
             if kind == 'go' and row['id'] != record(row['suite'], row['test'], row['result'])['id']:
                 children[row['suite'], row['test']].append(pos)
-            if kind == 'jest' and row.get('location'):
+            if kind == 'jest' and row.get('location') and not row.get('declaration'):
                 locations[row['location']].append((pos, row['result']))
     sources, counts, owners = [], Counter(), Counter()
     missing_core = set(CORE)
@@ -211,6 +211,10 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
         old = {c['id'] for c in (baseline or {}).get(path, {}).get('cases', [])}
         text = (lines or {}).get(path, [])
         symbols = {m[1] for ln in text if (m := re.match(r'func (Test\w+)\(', ln))} if kind == 'go' else set()
+        titles = defaultdict(set)
+        if kind == 'jest':
+            for item in file['cases']:
+                titles[item['line']].add(item['name'])
         for case in file['cases']:
             name = case['name']
             role = case.get('kind')
@@ -224,18 +228,30 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
             if kind == 'mobile-e2e' and path.endswith('/usage-clarity.test.ts') and name.startswith('`keeps historical capacity'):
                 from device_journeys import IPHONE
                 groups = [by_id[kind, identity(path, kind, title)] for title in IPHONE['usage-clarity']]
-            if kind == 'jest' and 0 < case['line'] <= len(text):
+            if kind == 'jest' and not matrix and 0 < case['line'] <= len(text):
+                # Path/line evidence belongs to the current declaration only.
+                # A retired title may still occupy this line in the catalogue.
                 declaration = text[case['line']-1]
-                if name in declaration and re.search(r'\b(?:it|test)(?:\.\w+)*\s*\(', declaration):
-                    location = identity(path, kind, str(case['line']))
-                    if not matrix and location in locations:
-                        groups = [[row] for row in locations[location]]
-            if kind == 'jest':
-                token = hashlib.sha256((path + '\0' + str(case['line'])).encode()).hexdigest()[:20]
-                if source_ids[kind, token] and 0 < case['line'] <= len(text) and not matrix:
-                    matches_at = source_ids[kind, token]
-                    if len(matches_at) == 1 or case.get('dynamic'):
-                        groups = [[row] for row in matches_at]
+                literal = re.search(r"""\b(?:it|test)(?:\.\w+)*\s*\(\s*(['"`])(.+?)\1\s*,""", declaration)
+                if literal:
+                    # Prefer exact titles over historical fragments. Some reviewed
+                    # selectors contain only a stable prefix of a longer test title.
+                    current = (name == literal[2] or
+                               (literal[2] not in titles[case['line']] and name in literal[0]))
+                else:
+                    current = name in declaration or (case.get('dynamic') and len(titles[case['line']]) == 1)
+                if current:
+                    token = identity(path, kind, str(case['line']))
+                    qualified = hashlib.sha256((path + '\0' + str(case['line'])).encode()).hexdigest()[:20]
+                    rows_at_line = source_ids[kind, qualified] or locations[token]
+                    if rows_at_line:
+                        # Parameterized declarations can emit several distinct full names.
+                        instances = defaultdict(list)
+                        for pos, outcome in rows_at_line:
+                            # .each tables without placeholders repeat the same title.
+                            key = pos if '.each(' in declaration else cases[kind][pos-1]['id']
+                            instances[key].append((pos, outcome))
+                        groups = list(instances.values())
             matches = [row for group in groups for row in group]
             for pos, _ in matches:
                 owners[kind, pos] += 1
@@ -410,6 +426,18 @@ def release_suites(source):
     return required & TRACKED
 
 
+def legacy_gaps(source):
+    legacy = None
+    if subprocess.check_output(['git', 'ls-tree', '--name-only', source, '--',
+                                'scripts/legacy_gaps.json', 'scripts/device_journeys.py']):
+        raw = subprocess.check_output(['git', 'show', source + ':scripts/legacy_gaps.json'])
+        legacy = json.loads(raw)
+        require(isinstance(legacy, dict) and len(legacy) == 636 and
+                hashlib.sha256(raw).hexdigest() == "8238b130cf93c488141e578a0b83175920427fb1eb61c3965b732e18b339e1df",
+                'Unexpected historical gap baseline')
+    return legacy
+
+
 def review(source, ci, fetch=fetch_profile):
     require(SHA.fullmatch(source), 'Invalid product commit')
     result = dict(go=coverage(ci, fetch), baseline=None)
@@ -427,14 +455,7 @@ def review(source, ci, fetch=fetch_profile):
     lines = source_lines(source, files)
     devices = android_devices(source, ci, fetch, lines.get(ANDROID_RUNNER, []))
     result['devices'] = devices
-    legacy = None
-    if subprocess.check_output(['git', 'ls-tree', '--name-only', source, '--',
-                                'scripts/legacy_gaps.json', 'scripts/device_journeys.py']):
-        raw = subprocess.check_output(['git', 'show', source + ':scripts/legacy_gaps.json'])
-        legacy = json.loads(raw)
-        require(isinstance(legacy, dict) and len(legacy) == 636 and
-                hashlib.sha256(raw).hexdigest() == "8238b130cf93c488141e578a0b83175920427fb1eb61c3965b732e18b339e1df",
-                'Unexpected historical gap baseline')
+    legacy = legacy_gaps(source)
     result.update(inventory(files, plans, previous, ci['cases'], lines, baseline, devices, legacy))
     if legacy:
         from device_journeys import verify
@@ -486,3 +507,20 @@ def summary(review):
         pct = f"{100*pkg['covered']/pkg['total']:.1f}" if pkg['total'] else '—'
         lines.append(f"| `{name}` | {pkg['covered']} | {pkg['total']} | {pct} |")
     return lines + ['']
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--check-jest', required=True, type=argparse.FileType('r'))
+    args = parser.parse_args()
+    source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    doc = json.load(args.check_jest)
+    require(doc['source'] == source and doc['kind'] == 'jest' and doc['cases'], 'Wrong Jest evidence')
+    files, plans = snapshot(source)
+    files = {p: f for p, f in files.items() if suite(p) == 'jest'}
+    legacy = legacy_gaps(source)
+    require(files and legacy, 'Missing test inventory or historical gap baseline')
+    check = inventory(files, plans, {}, {'jest': doc['cases']}, source_lines(source, files), legacy=legacy)
+    require(not check['blocking'], 'Unresolved Jest results ' + ', '.join(check['blocking'][:30]))
+    print('Jest inventory', check['matches'])

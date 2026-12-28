@@ -2,7 +2,8 @@ import {spawn, ChildProcess} from 'child_process';
 import {existsSync, mkdirSync, symlinkSync, unlinkSync, writeFileSync} from 'fs';
 import {join, resolve} from 'path';
 import {remote} from 'webdriverio';
-import {alertMode, appiumPort, appiumServerUrl, iosCapabilities, sessionConnectionOptions} from './capabilities';
+import {alertMode, appiumPort, iosCapabilities, sessionConnectionOptions} from './capabilities';
+import {startSession} from './appium-startup';
 import {writeDebugFlags} from './app';
 import {reclaimBefore} from './reclaim';
 import {currentSimulatorTarget} from './simulator-target';
@@ -64,31 +65,28 @@ export default async function globalSetup(): Promise<void> {
   // eslint-disable-next-line no-console
   console.log(`[e2e] Spawning Appium server, log → ${appiumLogPath}`);
   const server: ChildProcess = spawn(
-    'npx',
-    ['appium', '--port', String(appiumPort), '--log', appiumLogPath, '--log-level', 'info'],
+    join(appRoot, 'node_modules', '.bin', 'appium'),
+    ['--port', String(appiumPort), '--address', '127.0.0.1', '--log', appiumLogPath, '--log-level', 'info'],
     {cwd: appRoot, detached: true, stdio: 'ignore'},
   );
-  if (server.pid == null) throw new Error('[e2e] Appium failed to spawn (no PID)');
-  writeFileSync(join(runDir, 'server.pid'), String(server.pid), 'utf8');
-  globalThis.__E2E_SERVER_PID__ = server.pid;
+  const driver = await startSession(server, pid => {
+    writeFileSync(join(runDir, 'server.pid'), String(pid), 'utf8');
+    globalThis.__E2E_SERVER_PID__ = pid;
+  }, async () => {
+    // eslint-disable-next-line no-console
+    console.log('[e2e] Appium ready; opening session…');
 
-  await waitForServerReady(60_000);
-  // eslint-disable-next-line no-console
-  console.log('[e2e] Appium ready; opening session…');
+    // Baseline debug flags BEFORE the session's first app launch, so even that
+    // launch has NO_PUSH — otherwise it requests notification permission and the
+    // pending system prompt haunts every later launch, blocking UI interaction.
+    // Requires the app already installed (npm run e2e:build). Best-effort.
+    try {
+      writeDebugFlags({GTMUX_DEBUG_NO_PUSH: '1'});
+    } catch {
+      /* app not installed yet — tests will surface it */
+    }
 
-  // Baseline debug flags BEFORE the session's first app launch, so even that
-  // launch has NO_PUSH — otherwise it requests notification permission and the
-  // pending system prompt haunts every later launch, blocking UI interaction.
-  // Requires the app already installed (npm run e2e:build). Best-effort.
-  try {
-    writeDebugFlags({GTMUX_DEBUG_NO_PUSH: '1'});
-  } catch {
-    /* app not installed yet — tests will surface it */
-  }
-
-  let driver;
-  try {
-    driver = await remote({
+    return remote({
       hostname: '127.0.0.1',
       port: appiumPort,
       path: '/',
@@ -96,34 +94,8 @@ export default async function globalSetup(): Promise<void> {
       logLevel: 'warn',
       ...sessionConnectionOptions(),
     });
-  } catch (err) {
-    // If opening the session fails, jest SKIPS globalTeardown — so the Appium
-    // server we just spawned would leak and hold :4723, breaking the next run.
-    // Kill its process group before rethrowing.
-    try {
-      if (server.pid) process.kill(-server.pid, 'SIGKILL');
-    } catch {
-      /* already gone */
-    }
-    throw err;
-  }
+  });
   globalThis.__E2E_DRIVER__ = driver;
   // eslint-disable-next-line no-console
   console.log('[e2e] Session ready:', driver.sessionId, `(alerts: ${alertMode()})`);
-}
-
-async function waitForServerReady(timeoutMs: number): Promise<void> {
-  const start = Date.now();
-  let lastErr: unknown;
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const res = await fetch(`${appiumServerUrl}/status`);
-      if (res.ok) return;
-      lastErr = new Error(`HTTP ${res.status}`);
-    } catch (err) {
-      lastErr = err;
-    }
-    await new Promise(r => setTimeout(r, 250));
-  }
-  throw new Error(`[e2e] Appium not ready after ${timeoutMs}ms (last: ${lastErr})`);
 }
