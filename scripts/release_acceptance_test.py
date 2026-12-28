@@ -43,6 +43,43 @@ class AcceptanceTests(unittest.TestCase):
     def collect(self):
         return report.collect(self.source, self.api, lambda *_: self.body)
 
+    def test_RRC_001_carried_job_uses_original_archive(self):
+        self.run['run_attempt'] = 3
+        current = self.jobs[1]
+        current.update(runner_id=7, run_attempt=3, created_at='2026-01-03T12:00:00Z',
+                       started_at='2026-01-01T12:00:01Z', completed_at='2026-01-01T12:00:08Z')
+        original = dict(current, id=501, run_attempt=1, created_at='2026-01-01T12:00:00Z')
+        copy = dict(current, id=502, run_attempt=2, created_at='2026-01-02T12:00:00Z')
+        self.body['attempt'] = 1
+        self.artifacts[0]['name'] = 'acceptance-go-1'
+
+        def api(route):
+            response = self.api(route)
+            if 'filter=all' in route:
+                response['jobs'].extend([original, copy])
+                response['total_count'] += 2
+            return response
+
+        result = report.collect(self.source, api, lambda *_: self.body)
+        self.assertEqual(result['jobs'][1]['attempt'], 1)
+        self.assertTrue(result['jobs'][1]['url'].endswith('/job/501'))
+        self.assertEqual([j['result'] for j in result['earlier_jobs']], ['failure'])
+        self.assertEqual(result['cases']['go'][0]['result'], 'pass')
+
+    def test_RRC_002_do_not_guess_reused_evidence(self):
+        current = dict(self.jobs[1], runner_id=7, created_at='2026-01-02T12:00:00Z',
+                       started_at='2026-01-01T12:00:01Z', completed_at='2026-01-01T12:00:08Z')
+        original = dict(current, id=501, run_attempt=1, created_at='2026-01-01T12:00:00Z')
+        for changes in [dict(started_at='2026-01-01T12:00:02Z'), dict(runner_id=8), dict(run_id=30),
+                        dict(head_sha='b'*40), dict(steps=[]), dict(conclusion='failure')]:
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                report.producing_jobs([current], [dict(original, **changes)], 10, self.source)
+        with self.assertRaises(ValueError):
+            report.producing_jobs([current], [original, dict(original, id=502)], 10, self.source)
+        fresh = dict(current, created_at='2026-01-01T12:00:00Z')
+        selected, prior = report.producing_jobs([fresh], [original, fresh], 10, self.source)
+        self.assertEqual((selected, prior), ([fresh], [original]))
+
     def test_RAE_001_exact(self):
         self.jobs.extend(dict(self.jobs[0], name='other', id=i) for i in range(10, 111))
         result = self.collect()

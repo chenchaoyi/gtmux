@@ -81,9 +81,9 @@ function jobs(title,items){
   }
 }
 // A preview archive covers a fixture group, not every test in the suite.
-// Static preview names do not identify the producing retry.
+// Static names are usable only when a single job could have uploaded the bundle.
 function preview(parent,suite,record){
-  if(!record||record.result!=='pass'||ci.attempt!==1)return;
+  if(!record||record.result!=='pass')return;
   const name=record.test;
   let archive;
   if(suite==='swift'){
@@ -93,6 +93,11 @@ function preview(parent,suite,record){
   }
   if(suite==='browser'&&/^WBL-00[12] /.test(name))archive='brand-loading-web-previews';
   if(!archive)return;
+  const step={'mac-pairing-previews':'Mac pairing synthetic UI previews',
+    'mac-widget-previews':'Native Mac widget synthetic previews',
+    'brand-loading-web-previews':'Branded loading synthetic render evidence'}[archive];
+  const producers=ci.jobs.filter(j=>j.steps.some(s=>s.name===step&&s.result==='success'));
+  if(producers.length!==1||(ci.earlier_jobs||[]).some(j=>j.steps.some(s=>s.name===step&&s.result!=='skipped')))return;
   const match=(ci.artifacts||[]).filter(a=>a.name===archive&&!a.expired);
   if(match.length===1){
     const label=suite==='swift'?t('Native renders','原生渲染图'):t('Browser screenshots','浏览器截图');

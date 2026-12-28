@@ -6,7 +6,7 @@ The catalogue covers 1916 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4674 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4676 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 3206 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
@@ -1229,6 +1229,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RLH-006 | Missing panes trigger 'pane <target> exited' only when backed by a verified non-nil LivePanes snapshot confirming absence (and location targets are not falsely marked exited by an ID-only map). Live panes present in LivePanes and unreachable/nil LivePanes fail safe without triggering; holdTriggerSweep probes tmux lazily only when a watched pane is missing from env.Agents. |
 | RAE-005 | Only the fast result records the tested run, while a skipped job forces the full gate without provenance. |
 | MRC-001 | Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError. |
+| RRC-001 | Use the original job URL and attempt once and keep genuine earlier failures. |
+| RRC-002 | Never borrow earlier artifacts for a fresh or unverifiable execution. |
 | RRE-001 | Parent passes cannot prove unmatched children. Preserve skipped outcomes. |
 | RRE-002 | Accept only complete unambiguous groups. |
 | RRE-003 | Report complete lanes independently. Reject stale, corrupted or mismatched archives. |

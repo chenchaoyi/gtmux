@@ -90,11 +90,45 @@ def validate_cases(body, source, run, attempt, kind):
     return rows
 
 
+def producing_jobs(jobs, history, run, source):
+    """A partial rerun can copy a completed job under a new ID and attempt."""
+    def carried(job):
+        return (job['conclusion'] == 'success' and job.get('created_at') and
+                job.get('completed_at') and job['completed_at'] < job['created_at'])
+
+    def signature(job):
+        return (job['name'], job.get('runner_id'), job.get('started_at'),
+                job.get('completed_at'), job['steps'])
+
+    for job in history + jobs:
+        job_record(job, run, source)
+    originals = [job for job in history if not carried(job)]
+    selected = []
+    for job in jobs:
+        if carried(job):
+            require(job.get('runner_id') and job.get('started_at') and job['steps'],
+                    'Incomplete reused job identity')
+            matches = [prior for prior in originals if prior['conclusion'] == 'success'
+                       and prior['run_attempt'] < job['run_attempt']
+                       and signature(prior) == signature(job)
+                       and prior.get('created_at') and prior['created_at'] <= prior['started_at']]
+            require(len(matches) == 1, 'Missing or ambiguous producing job')
+            job = matches[0]
+        selected.append(job)
+    current = {job['id'] for job in selected}
+    require(len(current) == len(selected), 'Repeated producing job')
+    return selected, [job for job in originals if job['id'] not in current]
+
+
 def collect(source, api=gh, fetch=download, legacy=False):
     runs = api(f'actions/workflows/ci.yml/runs?head_sha={source}&event=push&per_page=100')['workflow_runs']
     ci = latest_main_push_run(source, runs)
     run = number(ci['id'])
     jobs = pages(api, run, 'jobs', 'filter=latest&')
+    prior = []
+    if ci['run_attempt'] > 1:
+        jobs, earlier = producing_jobs(jobs, pages(api, run, 'jobs', 'filter=all&'), run, source)
+        prior = [job_record(j, run, source) for j in earlier]
     records = [job_record(j, run, source) for j in jobs]
     require(any(j['name'] == 'ci-required' and j['result'] == 'success' for j in records)
             and all(j['result'] in ('success', 'skipped') for j in records), 'Missing or failed CI gate')
@@ -121,10 +155,6 @@ def collect(source, api=gh, fetch=download, legacy=False):
         matches = [a for a in artifacts if a['name'] == f'acceptance-{kind}-{attempt}']
         require(exported and len(matches) == 1, 'Missing selected case evidence')
         reports[kind] = validate_cases(fetch(matches[0], kind), source, run, attempt, kind)
-    prior = []
-    if ci['run_attempt'] > 1:
-        current = {j['id'] for j in jobs}
-        prior = [job_record(j, run, source) for j in pages(api, run, 'jobs', 'filter=all&') if j['id'] not in current]
     evidence = []
     for a in artifacts:
         digest = a.get('digest') or ''

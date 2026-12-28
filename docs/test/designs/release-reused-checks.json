@@ -1,0 +1,41 @@
+{
+  "id": "release-reused-checks",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner (self-review)",
+    "date": "2026-12-28",
+    "decision": "Proceed after review",
+    "notes": "Check repeated successes against original job timing, immutable run identity, artifacts and truly re-executed jobs."
+  },
+  "cases": [
+    {
+      "id": "RRC-001",
+      "layer": "G",
+      "description": "Resolve a carried CI job to its producing attempt",
+      "setup": "Synthetic CI jobs, exact source and attempt-specific test archives.",
+      "action": "Repeat the first successful job under a new job ID across two partial retries.",
+      "expected": "Use the original job URL and attempt once and keep genuine earlier failures.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    },
+    {
+      "id": "RRC-002",
+      "layer": "G",
+      "description": "Reject ambiguous or stale evidence",
+      "setup": "Synthetic CI jobs, exact source and attempt-specific test archives.",
+      "action": "Vary timing, steps, runner, run and source, duplicate the original or re-execute in a later attempt.",
+      "expected": "Never borrow earlier artifacts for a fresh or unverifiable execution.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    }
+  ],
+  "seal": "05d835c1b742f43bc3f0ffc181ffbe343685b16e4dc62a52bb006f0df3550973"
+}
