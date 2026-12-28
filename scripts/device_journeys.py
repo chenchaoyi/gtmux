@@ -62,8 +62,21 @@ def command(*args, **kwargs):
     return subprocess.check_output(list(map(str, args)), text=True, **kwargs).strip()
 
 
-def sim(*args):
-    return command('xcrun', 'simctl', *args, timeout=240)
+def sim(*args, timeout=240):
+    return command('xcrun', 'simctl', *args, timeout=timeout)
+
+
+def prepare_simulator(udid, app, checkpoint):
+    # Boot and monitor in one call. The simulator can still be provisioning
+    # services when a separate boot command returns on a cold runner.
+    checkpoint('boot')
+    sim('bootstatus', udid, '-b', timeout=600)
+    checkpoint('install')
+    # Match the Store capture budget for the first install on a fresh device.
+    sim('install', udid, app, timeout=900)
+    checkpoint('verify-install')
+    installed = sim('get_app_container', udid, 'com.gtmux.app', 'app')
+    require(Path(installed).suffix == '.app', 'Simulator app was not installed')
 
 
 def target(device):
@@ -80,15 +93,21 @@ def target(device):
 
 def ios_lane(device, app, out, built_runtime=None):
     runtime, kind, version = target(device)
+    harness = runpy.run_path(str(MOBILE / 'scripts/capture-store-assets.py'))
+    start = time.monotonic()
+
+    def checkpoint(phase):
+        harness['progress'](out, phase, slot=device, model=kind, runtime=version,
+                            elapsedSeconds=round(time.monotonic() - start, 1),
+                            freeMiB=shutil.disk_usage(out).free // 1024**2)
+
+    checkpoint('create')
     udid = sim('create', 'gtmux-qa-' + device, kind, runtime)
     try:
-        sim('boot', udid)
-        subprocess.run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], check=True, timeout=600)
-        sim('install', udid, app)
+        prepare_simulator(udid, app, checkpoint)
         # Compile outside the Appium session deadline. The next device can reuse
         # this build only for the identical runtime in this fresh run directory.
         if built_runtime != runtime:
-            harness = runpy.run_path(str(MOBILE / 'scripts/capture-store-assets.py'))
             home = (MOBILE / 'node_modules').resolve(strict=True).parent
             harness['prebuild_wda'](home, udid, out, device, version)
         env = {k: v for k, v in os.environ.items() if not k.startswith('GTMUX_E2E_')}
@@ -97,6 +116,7 @@ def ios_lane(device, app, out, built_runtime=None):
                    GTMUX_E2E_SOFT_KEYBOARD='1', GTMUX_E2E_HEADLESS='1', GTMUX_E2E_ACCEPT_ALERTS='1',
                    GTMUX_E2E_WDA_DERIVED=str(out / 'wda'), GTMUX_E2E_APPIUM_PORT='14721',
                    GTMUX_E2E_WDA_PORT='18471')
+        checkpoint('appium')
         result = out / (device + '.json')
         args = ['npm', 'run', 'test:e2e', '--', '--runTestsByPath']
         args.extend('e2e/__tests__/' + f + '.test.ts' for f in MATRIX[device])
@@ -109,6 +129,7 @@ def ios_lane(device, app, out, built_runtime=None):
         rows = extract(device, json.loads(result.read_text()), shots, out, started)
         for row in rows:
             row.update(model=kind, runtime=runtime)
+        checkpoint('verified')
         return rows
     finally:
         # Delete only the disposable simulator allocated by this invocation.
