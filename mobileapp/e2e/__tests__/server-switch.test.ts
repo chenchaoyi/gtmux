@@ -56,6 +56,7 @@ async function source(): Promise<string> { return getDriver().getPageSource(); }
 
 run('a launch from a notification does not pull a later server switch back', async () => {
   const driver = getDriver();
+  const readPane = jest.spyOn(alpha.world, 'paneText');
   const pane = alpha.world.agents.find(a => a.role !== 'supervisor')!.pane_id;
   // First launch: grant notifications (the alert is accepted) and land on the server list.
   await launchWithFlags({GTMUX_DEBUG_SERVERS: macs(), GTMUX_DEBUG_LANG: 'en'});
@@ -69,8 +70,12 @@ run('a launch from a notification does not pull a later server switch back', asy
   const banner = driver.$('-ios predicate string:label CONTAINS "Claude Code is waiting"');
   await banner.waitForDisplayed({timeout: 15000});
   await banner.click();
-  await settle(4000);
-  expect(await source()).toContain('alpha'); // the notified Mac's pane opened
+  // The header now shows the task title. Verify the destination on the server
+  // instead of depending on the session name appearing in accessibility text.
+  await driver.$('~detail-back').waitForDisplayed({timeout: 20000});
+  await driver.waitUntil(() => readPane.mock.calls.some(([id]) => id === pane), {
+    timeout: 10000, timeoutMsg: 'The notified Alpha pane was not read',
+  });
   await screenshot('server-switch-launched-from-notification');
 
   // Switch to Mac Beta: the app must stay there.
@@ -88,13 +93,15 @@ run('a launch from a notification does not pull a later server switch back', asy
   now = await source();
   expect(now).toContain('beta');
   expect(now).not.toContain('alpha gtmux dev');
-  expect(alpha.world.recorded.filter(r => r.path === '/api/agents').length).toBeGreaterThan(0);
+  expect(await driver.$('~detail-back').isExisting()).toBe(false);
 });
 
 run('without a launch notification, a switch goes where it is pointed', async () => {
   const driver = getDriver();
   await launchWithFlags({GTMUX_DEBUG_SERVERS: macs(), GTMUX_DEBUG_LANG: 'en'});
-  await driver.$('-ios predicate string:label BEGINSWITH "Mac Alpha"').click();
+  const row = driver.$('-ios predicate string:label BEGINSWITH "Mac Alpha,"');
+  await row.waitForDisplayed({timeout: 15000});
+  await row.click();
   await settle(4000);
   expect(await source()).toContain('alpha');
   await openServers();

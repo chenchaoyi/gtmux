@@ -5469,7 +5469,7 @@ LEG-ce8589d51a98,M,RN / mobile harness,mobileapp/e2e/__tests__/screenshots.test.
 LEG-9d2138d1a1e7,L4,RN / mobile harness,mobileapp/e2e/__tests__/send-feedback.test.ts,38,it,a refusal names the pane someone is typing in,False,legacy-not-retrospectively-reviewed
 LEG-90d6e9b0fcce,L4,RN / mobile harness,mobileapp/e2e/__tests__/send-feedback.test.ts,61,it,"a send into a running session says it went, and that the agent may finish first",False,legacy-not-retrospectively-reviewed
 LEG-5511fce16704,L4,RN / mobile harness,mobileapp/e2e/__tests__/server-switch.test.ts,57,run,a launch from a notification does not pull a later server switch back,False,legacy-not-retrospectively-reviewed
-LEG-91512a46ffa3,L4,RN / mobile harness,mobileapp/e2e/__tests__/server-switch.test.ts,94,run,"without a launch notification, a switch goes where it is pointed",False,legacy-not-retrospectively-reviewed
+LEG-91512a46ffa3,L4,RN / mobile harness,mobileapp/e2e/__tests__/server-switch.test.ts,99,run,"without a launch notification, a switch goes where it is pointed",False,legacy-not-retrospectively-reviewed
 LEG-398163bb0c32,L4,RN / mobile harness,mobileapp/e2e/__tests__/settings-appearance-language.test.ts,72,it,Dark and 中文 apply at once and survive a relaunch,False,legacy-not-retrospectively-reviewed
 LEG-88587d9a0028,L4,RN / mobile harness,mobileapp/e2e/__tests__/share-delivery-shot.test.ts,84,it,"shows the link and the command, in English",False,legacy-not-retrospectively-reviewed
 LEG-c80d14946a66,L4,RN / mobile harness,mobileapp/e2e/__tests__/share-delivery-shot.test.ts,101,it,still fits when the link is a long one,False,legacy-not-retrospectively-reviewed
@@ -5558,8 +5558,8 @@ LEG-34eb45b46408,M,RN / mobile harness,mobileapp/e2e/diagnostics/ipad-keys-probe
 MAP-836da7d1fbb2,G,RN / mobile harness,mobileapp/e2e/diagnostics/ipad-keys-probe.test.ts,11,reviewed-selector,gated(,False,DG-001
 LEG-f17f27ea8cb4,M,RN / mobile harness,mobileapp/e2e/diagnostics/send-repro.test.ts,15,it,types + sends 继续 and reports whether a failed-send bar appears,False,legacy-not-retrospectively-reviewed
 MAP-e9938e82864f,L1,RN / mobile harness,mobileapp/e2e/diagnostics/send-repro.test.ts,14,reviewed-selector,gated(,False,"DG-002,DG-003"
-MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,46,reviewed-selector,RN fake / Go contract:,False,"CT-HTTP,MFC-001"
-MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,53,reviewed-selector,RN client consumes original ordinals,False,"CT-HTTP,MFC-001"
+MAP-2fd3cafb008c,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,52,reviewed-selector,RN fake / Go contract:,False,"CT-HTTP,MFC-001"
+MAP-01cd8c62d09e,L2,reviewed implementation,mobileapp/e2e/fake-serve/backend-contract.test.ts,59,reviewed-selector,RN client consumes original ordinals,False,"CT-HTTP,MFC-001"
 LEG-d05c42b92e77,L1,RN / mobile harness,mobileapp/e2e/fake-serve/contract.test.ts,93,test,`${path} ${what} carries what the app reads`,True,legacy-not-retrospectively-reviewed
 LEG-a66a8e0a7be6,L1,RN / mobile harness,mobileapp/e2e/fake-serve/contract.test.ts,104,test,`${path} carries what the app reads`,True,legacy-not-retrospectively-reviewed
 LEG-53ec5bfce43b,L1,RN / mobile harness,mobileapp/e2e/fake-serve/contract.test.ts,120,test,an owner-only surface refuses a guest,False,legacy-not-retrospectively-reviewed
@@ -5592,14 +5592,14 @@ LEG-1354127f0250,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.
 LEG-526ddfab8819,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,76,test,"a success carries the pane, not a reason",False,legacy-not-retrospectively-reviewed
 LEG-91ca691cb8cf,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,81,test,"the old shape is unchanged, so no caller behaves differently",False,legacy-not-retrospectively-reviewed
 LEG-f248d9d28be3,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,93,test,landing a pending promotion clears it from the queue,False,legacy-not-retrospectively-reviewed
-LEG-f1e183b6c220,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,105,test,"landing something already landed is refused, with a message that says why",False,legacy-not-retrospectively-reviewed
-LEG-cbbabb95865b,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,111,test,retiring removes the entry from the live set,False,legacy-not-retrospectively-reviewed
-LEG-0e688f3c732e,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,118,test,an unknown id changes nothing,False,legacy-not-retrospectively-reviewed
-LEG-d989be7f2023,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,125,test,a guest is refused the whole surface,False,legacy-not-retrospectively-reviewed
-LEG-bd3b5eb44399,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,141,test,"the radar is filtered to the allowlist, not merely styled differently",False,legacy-not-retrospectively-reviewed
-LEG-2947a72dc560,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,161,test,"a waiting pane offers its own words, an idle one offers nothing",False,legacy-not-retrospectively-reviewed
-LEG-c2fd7392e61c,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,181,test,"both arrive, in order, each with its own idempotency token",False,legacy-not-retrospectively-reviewed
-LEG-a15118380df4,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,189,test,"a retry of the SAME send reuses its token, which is what makes it a retry",False,legacy-not-retrospectively-reviewed
+LEG-f1e183b6c220,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,108,test,"landing something already landed is refused, with a message that says why",False,legacy-not-retrospectively-reviewed
+LEG-cbbabb95865b,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,114,test,retiring removes the entry from the live set,False,legacy-not-retrospectively-reviewed
+LEG-0e688f3c732e,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,121,test,an unknown id changes nothing,False,legacy-not-retrospectively-reviewed
+LEG-d989be7f2023,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,128,test,a guest is refused the whole surface,False,legacy-not-retrospectively-reviewed
+LEG-bd3b5eb44399,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,144,test,"the radar is filtered to the allowlist, not merely styled differently",False,legacy-not-retrospectively-reviewed
+LEG-2947a72dc560,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,164,test,"a waiting pane offers its own words, an idle one offers nothing",False,legacy-not-retrospectively-reviewed
+LEG-c2fd7392e61c,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,184,test,"both arrive, in order, each with its own idempotency token",False,legacy-not-retrospectively-reviewed
+LEG-a15118380df4,L1,RN / mobile harness,mobileapp/e2e/fake-serve/mutations.test.ts,192,test,"a retry of the SAME send reuses its token, which is what makes it a retry",False,legacy-not-retrospectively-reviewed
 LEG-e900a8017f31,L1,RN / mobile harness,mobileapp/e2e/fake-serve/seeds.test.ts,27,test,"/api/addresses answers an empty list, not a 404",False,legacy-not-retrospectively-reviewed
 LEG-91d47fdea0cb,L1,RN / mobile harness,mobileapp/e2e/fake-serve/seeds.test.ts,33,test,/api/tasks answers the owner with nothing in flight,False,legacy-not-retrospectively-reviewed
 LEG-67b548dee742,L1,RN / mobile harness,mobileapp/e2e/fake-serve/seeds.test.ts,41,test,"every row is tiered, located and named the way PaneRow says",False,legacy-not-retrospectively-reviewed

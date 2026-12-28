@@ -5,6 +5,8 @@
       "node"
     ],
     "module": "commonjs",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,

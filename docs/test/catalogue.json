@@ -42141,7 +42141,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/radar.test.ts": {
-      "sha256": "b5c402fd4f0a43bc3e4ee892079c6e22b6c43ea30671e6e6a33c56140990fc0d",
+      "sha256": "3671bfc1902e9b6a8accb125577a338ca82858e403bc0a0bc5e843c8c88cabfb",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42194,7 +42194,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/send-feedback.test.ts": {
-      "sha256": "3b83b981d76388a49287842c43fdc64106cbc7381b99c20b36f3a2546fb756bc",
+      "sha256": "346ce2e39abc298843e3cf5791be8c3f27742df774535e30b2772218899194ae",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42217,7 +42217,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/server-switch.test.ts": {
-      "sha256": "c5a6e90ce9fe3ff431f20288080b0461b8c54e2a3a1790c7f8c3c21c4fc03185",
+      "sha256": "0b455aea17e2a921304efb2603732827761b38e515a82690cf7ee5b947bd4bd9",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42231,7 +42231,7 @@
         },
         {
           "id": "LEG-91512a46ffa3",
-          "line": 94,
+          "line": 99,
           "kind": "run",
           "name": "without a launch notification, a switch goes where it is pointed",
           "dynamic": false,
@@ -43164,7 +43164,7 @@
       "cases": [
         {
           "id": "MAP-2fd3cafb008c",
-          "line": 46,
+          "line": 52,
           "kind": "reviewed-selector",
           "name": "RN fake / Go contract:",
           "dynamic": false,
@@ -43173,7 +43173,7 @@
         },
         {
           "id": "MAP-01cd8c62d09e",
-          "line": 53,
+          "line": 59,
           "kind": "reviewed-selector",
           "name": "RN client consumes original ordinals",
           "dynamic": false,
@@ -43181,7 +43181,7 @@
           "design": "CT-HTTP,MFC-001"
         }
       ],
-      "sha256": "111c3c26ceb13c0cc7a2226f2600aea6c9dc39cca14aaeb5574dc93c985be9fe"
+      "sha256": "1a27cbefa720828835d680ba00d254e7cf3871de736f7c054f5b159355fc1150"
     },
     "mobileapp/e2e/fake-serve/contract.test.ts": {
       "sha256": "b5f337c03dc1a01a397f941966a20fce4fda829829411a50be6996f313a12d29",
@@ -43405,7 +43405,7 @@
       ]
     },
     "mobileapp/e2e/fake-serve/mutations.test.ts": {
-      "sha256": "28a9d18402b77ac2b1b39697a37a624114e167e6ed2be5afc4a12636138bba9e",
+      "sha256": "63310cf75c5ceafaec861718e36ec27ff30459e463d3f51319bad8d9f4afca77",
       "layer": "L1",
       "stack": "RN / mobile harness",
       "cases": [
@@ -43475,7 +43475,7 @@
         },
         {
           "id": "LEG-f1e183b6c220",
-          "line": 105,
+          "line": 108,
           "kind": "test",
           "name": "landing something already landed is refused, with a message that says why",
           "dynamic": false,
@@ -43483,7 +43483,7 @@
         },
         {
           "id": "LEG-cbbabb95865b",
-          "line": 111,
+          "line": 114,
           "kind": "test",
           "name": "retiring removes the entry from the live set",
           "dynamic": false,
@@ -43491,7 +43491,7 @@
         },
         {
           "id": "LEG-0e688f3c732e",
-          "line": 118,
+          "line": 121,
           "kind": "test",
           "name": "an unknown id changes nothing",
           "dynamic": false,
@@ -43499,7 +43499,7 @@
         },
         {
           "id": "LEG-d989be7f2023",
-          "line": 125,
+          "line": 128,
           "kind": "test",
           "name": "a guest is refused the whole surface",
           "dynamic": false,
@@ -43507,7 +43507,7 @@
         },
         {
           "id": "LEG-bd3b5eb44399",
-          "line": 141,
+          "line": 144,
           "kind": "test",
           "name": "the radar is filtered to the allowlist, not merely styled differently",
           "dynamic": false,
@@ -43515,7 +43515,7 @@
         },
         {
           "id": "LEG-2947a72dc560",
-          "line": 161,
+          "line": 164,
           "kind": "test",
           "name": "a waiting pane offers its own words, an idle one offers nothing",
           "dynamic": false,
@@ -43523,7 +43523,7 @@
         },
         {
           "id": "LEG-c2fd7392e61c",
-          "line": 181,
+          "line": 184,
           "kind": "test",
           "name": "both arrive, in order, each with its own idempotency token",
           "dynamic": false,
@@ -43531,7 +43531,7 @@
         },
         {
           "id": "LEG-a15118380df4",
-          "line": 189,
+          "line": 192,
           "kind": "test",
           "name": "a retry of the SAME send reuses its token, which is what makes it a retry",
           "dynamic": false,
@@ -43704,7 +43704,7 @@
           "design": "CT-HTTP,HITL-008,DCC-005,UDC-003,IRS-001"
         }
       ],
-      "sha256": "018b5fc55d4db9d5205f6dae68bd0165d20157c2b4dcafb4e742c19b7b3ab2cd"
+      "sha256": "563c9216066d440a99586f11eb2d7c3b52054dae52c254e9d449b4e695edb891"
     },
     "mobileapp/e2e/fake-serve/verdict.test.ts": {
       "sha256": "466b40dc8d9f58a6ea36925cb8403906250465356cddcd05a89dae55b77f5f12",

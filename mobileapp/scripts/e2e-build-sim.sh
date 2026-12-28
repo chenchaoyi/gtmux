@@ -19,11 +19,12 @@ UDID="${GTMUX_E2E_UDID:-$(xcrun simctl list devices booted | grep -oE '[0-9A-Fa-
 echo "[e2e-build] target sim: $UDID"
 
 echo "[e2e-build] building Release for the simulator…"
+# Let Xcode supply the Keychain application identifier with simulator-only ad hoc signing.
 arch -arm64 xcodebuild \
   -workspace "$APP_DIR/ios/GtmuxMobile.xcworkspace" -scheme GtmuxMobile \
   -configuration Release -sdk iphonesimulator \
   -destination "platform=iOS Simulator,id=$UDID" \
-  -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO build \
+  -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build \
   > "$APP_DIR/ios/build-e2e.log" 2>&1 \
   || { echo "[e2e-build] BUILD FAILED — tail of log:"; tail -25 "$APP_DIR/ios/build-e2e.log"; exit 1; }
 
