@@ -19,7 +19,7 @@ xcodebuild -workspace ios/GtmuxMobile.xcworkspace -scheme GtmuxMobile \
   -derivedDataPath "$dd" ARCHS="$arch" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
 app="$dd/Build/Products/Release-iphonesimulator/gtmux.app"
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
-lipo -verify_arch "$arch" "$app/$executable"
+lipo "$app/$executable" -verify_arch "$arch"
 cd ..
 python3 scripts/device_journeys.py ios --output "$RUNNER_TEMP/journeys" \
   --app "$app"
