@@ -1924,8 +1924,8 @@ MAP-fcaf6d89c535,L1,go:internal,internal/insights/wave2_test.go,101,reviewed-sel
 LEG-d7534982a977,L1,Go core / CLI / server,internal/knowledge/axes_test.go,72,Test,TestAddCarriesTheAxes,False,legacy-not-retrospectively-reviewed
 LEG-570adc66bbc0,L1,Go core / CLI / server,internal/knowledge/axes_test.go,95,Test,TestAddFromMinedCandidatesCountsTheObservations,False,legacy-not-retrospectively-reviewed
 LEG-a66c40187d45,L1,Go core / CLI / server,internal/knowledge/axes_test.go,199,Test,TestHitByCaptureKeyFindsTheFiledEntry,False,legacy-not-retrospectively-reviewed
-LEG-2085b7b5d8c5,L1,Go core / CLI / server,internal/knowledge/axes_test.go,217,Test,TestIndexRowsCarryTheAxes,False,legacy-not-retrospectively-reviewed
-MAP-f8ec6fd22263,L1,Go core / CLI / server,internal/knowledge/axes_test.go,230,reviewed-selector,TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping,False,"PHQ-001,WKR-002"
+LEG-2085b7b5d8c5,L1,Go core / CLI / server,internal/knowledge/axes_test.go,224,Test,TestIndexRowsCarryTheAxes,False,legacy-not-retrospectively-reviewed
+MAP-f8ec6fd22263,L1,Go core / CLI / server,internal/knowledge/axes_test.go,237,reviewed-selector,TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping,False,"PHQ-001,WKR-002"
 LEG-7c666c75cb1f,L1,Go core / CLI / server,internal/knowledge/boundaries_test.go,15,Test,TestImportBoundaries,False,legacy-not-retrospectively-reviewed
 LEG-34e35d25278f,L1,Go core / CLI / server,internal/knowledge/capturecmd_test.go,13,Test,TestCaptureWritesSpoolLine,False,legacy-not-retrospectively-reviewed
 LEG-844eba622204,L1,Go core / CLI / server,internal/knowledge/capturecmd_test.go,45,Test,TestCaptureRejectsBadTopic,False,legacy-not-retrospectively-reviewed
@@ -2794,8 +2794,8 @@ LEG-f418f448a2e8,L1,Go core / CLI / server,internal/terminal/warp_test.go,13,Tes
 LEG-d1dadf353a41,L1,Go core / CLI / server,internal/terminal/warp_test.go,24,Test,TestWarpDetection,False,legacy-not-retrospectively-reviewed
 LEG-6bbf81da7221,L1,Go core / CLI / server,internal/terminal/warp_test.go,35,Test,TestHostAppNameDisplay,False,legacy-not-retrospectively-reviewed
 LEG-a47b1884661f,L1,Go core / CLI / server,internal/terminal/warp_test.go,46,Test,TestWarpViewingMatch,False,legacy-not-retrospectively-reviewed
-LEG-e97a9bba9527,L1,Go core / CLI / server,internal/terminal/warp_test.go,67,Test,TestWarpLaunchYAML,False,legacy-not-retrospectively-reviewed
-LEG-3995bd5e68fb,L1,Go core / CLI / server,internal/terminal/warp_test.go,172,Test,TestWarpTabOrderNil,False,legacy-not-retrospectively-reviewed
+LEG-e97a9bba9527,L1,Go core / CLI / server,internal/terminal/warp_test.go,70,Test,TestWarpLaunchYAML,False,legacy-not-retrospectively-reviewed
+LEG-3995bd5e68fb,L1,Go core / CLI / server,internal/terminal/warp_test.go,175,Test,TestWarpTabOrderNil,False,legacy-not-retrospectively-reviewed
 LEG-27f0a022e3e1,L1,Go core / CLI / server,internal/terminalkeys/keys_test.go,11,Test,TestEncoding,False,legacy-not-retrospectively-reviewed
 LEG-ebbd2332bc31,L1,Go core / CLI / server,internal/terminalkeys/keys_test.go,29,Test,TestInvalidAndAmbiguousEvents,False,legacy-not-retrospectively-reviewed
 LEG-415f8437f826,L1,Go core / CLI / server,internal/terminalkeys/keys_test.go,41,Test,TestCatalogIsDerivedFromEncoder,False,legacy-not-retrospectively-reviewed

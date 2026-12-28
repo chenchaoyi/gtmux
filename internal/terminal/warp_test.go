@@ -49,6 +49,9 @@ func TestWarpViewingMatch(t *testing.T) {
 		want               bool
 	}{
 		{"warp frontmost, exact title", "stable\nmysess", "mysess", true},
+		{"alerted session", "stable\n● mysess", "mysess", true},
+		{"alerted tab with command", "stable\n● mysess — vim", "mysess", true},
+		{"alerted sibling session", "stable\n● mysess2 — vim", "mysess", false},
 		{"warp frontmost, titled tab", "stable\nmysess — vim", "mysess", true},
 		{"future process name", "Warp\nmysess — 0", "mysess", true},
 		{"other app frontmost", "ghostty\nmysess — vim", "mysess", false},

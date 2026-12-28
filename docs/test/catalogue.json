@@ -20078,7 +20078,7 @@
       ]
     },
     "internal/knowledge/axes_test.go": {
-      "sha256": "cbebbb7d6b7ad778a5f82d904a5feaaa2005e98c677ee1795c596f5004bd9758",
+      "sha256": "c9cc7d19a3919b14eed52349a5d38f728475bb70011eb76c7972a3e9ebedcb99",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -20140,7 +20140,7 @@
         },
         {
           "id": "LEG-2085b7b5d8c5",
-          "line": 217,
+          "line": 224,
           "kind": "Test",
           "name": "TestIndexRowsCarryTheAxes",
           "dynamic": false,
@@ -20148,7 +20148,7 @@
         },
         {
           "id": "MAP-f8ec6fd22263",
-          "line": 230,
+          "line": 237,
           "kind": "reviewed-selector",
           "name": "TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping",
           "dynamic": false,
@@ -32961,7 +32961,7 @@
       ]
     },
     "internal/terminal/warp_test.go": {
-      "sha256": "c9442732fbb8cfeec77e3808a825277ac2ff85bdc346582a9322b8c2940d028a",
+      "sha256": "7f724deb8f872fdfc065a112d812f3aafcf2452bb4552b630f2662ee11c6c7cd",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -32999,7 +32999,7 @@
         },
         {
           "id": "LEG-e97a9bba9527",
-          "line": 67,
+          "line": 70,
           "kind": "Test",
           "name": "TestWarpLaunchYAML",
           "dynamic": false,
@@ -33007,7 +33007,7 @@
         },
         {
           "id": "LEG-adaf991c144d",
-          "line": 99,
+          "line": 102,
           "kind": "Test",
           "name": "TestWarpSpawnTabs",
           "dynamic": false,
@@ -33015,7 +33015,7 @@
         },
         {
           "id": "LEG-90260c4d8bcf",
-          "line": 143,
+          "line": 146,
           "kind": "Test",
           "name": "TestWarpOpenWindow",
           "dynamic": false,
@@ -33023,7 +33023,7 @@
         },
         {
           "id": "LEG-3995bd5e68fb",
-          "line": 172,
+          "line": 175,
           "kind": "Test",
           "name": "TestWarpTabOrderNil",
           "dynamic": false,
