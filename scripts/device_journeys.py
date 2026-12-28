@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -73,19 +74,26 @@ def target(device):
                  if v['name'].lower().startswith(device)]
         if types:
             kind = next((t for t in types if t['name'] in ['iPhone 17 Pro', 'iPad Pro 13-inch (M5)']), types[0])
-            return runtime['identifier'], kind['identifier']
+            return runtime['identifier'], kind['identifier'], runtime['version']
     raise RuntimeError('No compatible simulator runtime for ' + device)
 
 
-def ios_lane(device, app, out):
-    runtime, kind = target(device)
+def ios_lane(device, app, out, built_runtime=None):
+    runtime, kind, version = target(device)
     udid = sim('create', 'gtmux-qa-' + device, kind, runtime)
     try:
         sim('boot', udid)
         subprocess.run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], check=True, timeout=600)
         sim('install', udid, app)
+        # Compile outside the Appium session deadline. The next device can reuse
+        # this build only for the identical runtime in this fresh run directory.
+        if built_runtime != runtime:
+            harness = runpy.run_path(str(MOBILE / 'scripts/capture-store-assets.py'))
+            home = (MOBILE / 'node_modules').resolve(strict=True).parent
+            harness['prebuild_wda'](home, udid, out, device, version)
         env = {k: v for k, v in os.environ.items() if not k.startswith('GTMUX_E2E_')}
-        env.update(GTMUX_E2E_UDID=udid, GTMUX_E2E_DEVICE='gtmux-qa-' + device,
+        env.update(GTMUX_E2E_CAPTURE_CI='1', GTMUX_E2E_OS=version,
+                   GTMUX_E2E_UDID=udid, GTMUX_E2E_DEVICE='gtmux-qa-' + device,
                    GTMUX_E2E_SOFT_KEYBOARD='1', GTMUX_E2E_HEADLESS='1', GTMUX_E2E_ACCEPT_ALERTS='1',
                    GTMUX_E2E_WDA_DERIVED=str(out / 'wda'), GTMUX_E2E_APPIUM_PORT='14721',
                    GTMUX_E2E_WDA_PORT='18471')
@@ -180,7 +188,7 @@ def main():
         require(shutil.disk_usage(out).free >= 8*1024**3, 'Need 8 GiB available for a disposable simulator')
         rows = []
         for device in MATRIX:
-            rows += ios_lane(device, app, out)
+            rows += ios_lane(device, app, out, rows[-1]['runtime'] if rows else None)
         verify(rows)
         receipt.update(kind='mobile-e2e', cases=rows)
     if not hosted:
