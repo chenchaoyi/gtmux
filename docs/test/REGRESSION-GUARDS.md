@@ -9,6 +9,7 @@ make probe-check
 python3 scripts/regression_guard.py --base origin/main --audit /tmp/gtmux-history.csv
 ```
 
+- The Go race job requires an explicit pass for each tracked issue (#1109, #1156, #1160, #1542). Missing, skipped and duplicate results fail. When renaming a test, update its package and name in `scripts/acceptance_cases.py` and verify it still catches the defect.
 - The Go syntax check covers synchronous process calls in background probes on all platforms. Use a deadline or the existing bounded helper. It does not infer deadlines from context values or follow arbitrary aliases.
 - Mobile checks compile the app and the automation project separately. Typed ESLint rules reject unhandled promises and async callbacks passed to synchronous APIs in automation.
 - A history alert gives the file, line and prior repair. Inspect that change and reproduce its failure before deciding how to keep the behavior. Intentional reversals can also trigger this check. Add a focused behavior test and refine a noisy rule with a negative control.

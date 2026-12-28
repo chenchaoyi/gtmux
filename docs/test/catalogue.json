@@ -75224,7 +75224,7 @@
       "cases": [
         {
           "id": "MAP-05e06432b6d4",
-          "line": 35,
+          "line": 37,
           "kind": "reviewed-selector",
           "name": "test_real_repo_passes_workflow_guard",
           "dynamic": false,
@@ -75233,7 +75233,7 @@
         },
         {
           "id": "MAP-767be48b9bde",
-          "line": 38,
+          "line": 40,
           "kind": "reviewed-selector",
           "name": "test_rejects_missing_symlinked_or_bloated_instructions",
           "dynamic": false,
@@ -75242,7 +75242,7 @@
         },
         {
           "id": "MAP-dacff1eecb4d",
-          "line": 64,
+          "line": 66,
           "kind": "reviewed-selector",
           "name": "test_rejects_missing_or_empty_cross_harness_openspec_skills",
           "dynamic": false,
@@ -75251,7 +75251,7 @@
         },
         {
           "id": "MAP-c390d7b5b37c",
-          "line": 74,
+          "line": 76,
           "kind": "reviewed-selector",
           "name": "test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule",
           "dynamic": false,
@@ -75260,7 +75260,7 @@
         },
         {
           "id": "MAP-bfded3710273",
-          "line": 93,
+          "line": 95,
           "kind": "reviewed-selector",
           "name": "test_DPM_001_rejects_missing_or_buried_dual_platform_workflows",
           "dynamic": false,
@@ -75269,7 +75269,7 @@
         },
         {
           "id": "MAP-d146a7d6bb3a",
-          "line": 148,
+          "line": 150,
           "kind": "reviewed-selector",
           "name": "test_HRG_001_restored_code_and_forward_controls",
           "dynamic": false,
@@ -75278,7 +75278,7 @@
         },
         {
           "id": "MAP-ae068ba7e083",
-          "line": 168,
+          "line": 170,
           "kind": "reviewed-selector",
           "name": "test_HRG_002_incomplete_history_and_ambiguous_windows",
           "dynamic": false,
@@ -75287,7 +75287,7 @@
         },
         {
           "id": "MAP-65c7d067be77",
-          "line": 186,
+          "line": 188,
           "kind": "reviewed-selector",
           "name": "test_HRG_003_workflow_and_unbounded_probes",
           "dynamic": false,
@@ -75295,7 +75295,7 @@
           "design": "WFG-001,WFG-002,WFG-003,MDH-002,DPM-001,HRG-001,HRG-002,HRG-003"
         }
       ],
-      "sha256": "fab4d29a67b675593211c3d6185fe94af1f9bc7cbf2257ebf51c369ecb6cc5ee"
+      "sha256": "fe389d409dbf22ec01d01bc110ea52b8866addbd75d1fa3b0ac419a3b569be52"
     },
     "scripts/openspec_check.py": {
       "layer": "G",

@@ -1,5 +1,6 @@
 """Tests for harness-agnostic AGENTS.md and cross-harness OpenSpec workflow guards."""
 import csv
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -7,6 +8,7 @@ import sys
 import tempfile
 import unittest
 
+import acceptance_cases
 import workflow_guard
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -196,6 +198,22 @@ class HistoricalGuardTests(unittest.TestCase):
         self.assertIn("make probe-check", quality)
         self.assertIn("npm run typecheck", scripts["check"])
         self.assertIn("npm run lint", scripts["check"])
+        race = ci.split("      - name: go test (race + coverage)", 1)[1].split("      - name:", 1)[0]
+        self.assertIn('acceptance_cases.py regressions "$RUNNER_TEMP/go.raw"', race)
+        self.assertNotIn('exit 0', race)
+        rows = [dict(Package="github.com/chenchaoyi/gtmux/internal/" + pkg, Test=name, Action="pass")
+                for pkg, name in acceptance_cases.REGRESSIONS]
+        self.assertTrue({1542, 1160, 1156, 1109} <= set(acceptance_cases.REGRESSIONS.values()))
+
+        def check(events):
+            acceptance_cases.require_regressions(io.StringIO("\n".join(map(json.dumps, events))))
+
+        check(rows)
+        for invalid in ([], [rows[0], rows[0]], [dict(rows[0], Action="skip")],
+                        [dict(rows[0], Package="example.org/internal/terminal")],
+                        [dict(rows[0], Test=rows[0]["Test"] + "/child")]):
+            with self.assertRaisesRegex(SystemExit, rows[0]["Test"]):
+                check(invalid + rows[1:])
         probe = self.repo / "sample.go"
         cmd = ["go", "run", "./scripts/probeguard", str(self.repo)]
         probe.write_text('package sample\nimport runner "os/exec"\n'

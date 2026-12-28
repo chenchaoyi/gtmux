@@ -169,11 +169,8 @@ jobs:
       - name: go test (race + coverage)
         run: |
           set -eo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ]]; then
-            go test -race -coverprofile=coverage.out ./...
-            exit 0
-          fi
           go test -race -coverprofile=coverage.out -json ./... | tee "$RUNNER_TEMP/go.raw" | python3 scripts/acceptance_cases.py console
+          python3 scripts/acceptance_cases.py regressions "$RUNNER_TEMP/go.raw"
       - name: Export acceptance go
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: python3 scripts/acceptance_cases.py go "$RUNNER_TEMP/go.raw" "$RUNNER_TEMP/go.json"
