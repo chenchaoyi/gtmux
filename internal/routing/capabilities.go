@@ -178,8 +178,8 @@ func ValidateProfile(p Profile, explicitEffort bool) error {
 	return nil
 }
 
-// EffortArgs returns the native CLI argv tokens for setting reasoning effort
-// on an agent. Shared by interactive launchers, oneshot runners, and dreamexec.
+// EffortArgs returns the portable dialect without running a CLI probe.
+// Live Codex launches prefer a supported mode-specific argument.
 func EffortArgs(agent, effort string) ([]string, error) {
 	effort = strings.ToLower(strings.TrimSpace(effort))
 	if effort == "" {
@@ -259,6 +259,10 @@ func BaseInteractiveCommand(agent string) string {
 // extra_args tokens to an interactive launch command without duplicating flags
 // already explicitly present in baseCmd.
 func ApplyLaunchCommand(baseCmd string, p Profile) (string, error) {
+	return launchCommand(baseCmd, p, true, true)
+}
+
+func launchCommand(baseCmd string, p Profile, prepare, probe bool) (string, error) {
 	cmd := strings.TrimSpace(baseCmd)
 	if cmd == "" {
 		cmd = BaseInteractiveCommand(p.Agent)
@@ -281,8 +285,11 @@ func ApplyLaunchCommand(baseCmd string, p Profile) (string, error) {
 		}
 		extra = append(extra, args...)
 	}
-	if e := strings.ToLower(strings.TrimSpace(p.Effort)); e != "" && !hasEffortFlag(cmd) {
+	if e := strings.ToLower(strings.TrimSpace(p.Effort)); e != "" && !hasEffortFlag(cmd+" "+strings.Join(p.ExtraArgs, " ")) {
 		args, err := EffortArgs(key, e)
+		if probe && key == "codex" {
+			args, err = interactiveEffort(cmd, p, e, prepare)
+		}
 		if err != nil {
 			return "", err
 		}
@@ -354,7 +361,7 @@ func hasEffortFlag(cmd string) bool {
 
 func hasProviderProfileFlag(key, cmd string) bool {
 	for _, f := range strings.Fields(cmd) {
-		if key == "codex" && (f == "-p" || f == "--profile" || strings.HasPrefix(f, "--profile=")) {
+		if key == "codex" && (f == "-p" || strings.HasPrefix(f, "-p=") || f == "--profile" || strings.HasPrefix(f, "--profile=")) {
 			return true
 		}
 		if key == "kimi" && (f == "--agent" || strings.HasPrefix(f, "--agent=")) {

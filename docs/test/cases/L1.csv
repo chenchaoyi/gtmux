@@ -692,7 +692,7 @@ LEG-63fdd04c4c02,L1,Go core / CLI / server,internal/app/spawn_quarantine_test.go
 LEG-fc33e35288ff,L1,Go core / CLI / server,internal/app/spawn_quarantine_test.go,47,Test,TestSpawnDir_NormalProjectAllowed,False,legacy-not-retrospectively-reviewed
 LEG-71f7f4684381,L1,Go core / CLI / server,internal/app/spawn_readytimeout_test.go,19,Test,TestReadyTimeoutEvidence,False,legacy-not-retrospectively-reviewed
 LEG-446850d2971d,L1,Go core / CLI / server,internal/app/spawn_readytimeout_test.go,50,Test,TestDigestBucket_UndeliveredNeedsYou,False,legacy-not-retrospectively-reviewed
-MAP-3b3ce3a89529,L1,go:internal,internal/app/spawn_routing_test.go,10,reviewed-selector,TestMER002_SpawnLaunchAndOneshotEffortRouting,False,"MER-002,VRJ-001"
+MAP-3b3ce3a89529,L1,go:internal,internal/app/spawn_routing_test.go,13,reviewed-selector,TestMER002_SpawnLaunchAndOneshotEffortRouting,False,"MER-002,VRJ-001"
 LEG-20f85373e2a9,L1,Go core / CLI / server,internal/app/spawn_slug_test.go,5,Test,TestSlugify,False,legacy-not-retrospectively-reviewed
 LEG-67760e1afe0c,L1,Go core / CLI / server,internal/app/spawn_slug_test.go,23,Test,TestWindowName,False,legacy-not-retrospectively-reviewed
 LEG-4fa336a7aff0,L1,Go core / CLI / server,internal/app/spawn_slug_test.go,36,Test,TestSpawnSlug,False,legacy-not-retrospectively-reviewed
@@ -1135,11 +1135,11 @@ LEG-660a75789461,L1,Go core / CLI / server,internal/driver/driver_test.go,76,Tes
 LEG-923f4e5dc99f,L1,Go core / CLI / server,internal/driver/driver_test.go,91,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 LEG-cbb1ef3d5f05,L1,Go core / CLI / server,internal/driver/driver_test.go,124,Test,TestContentRegistration,False,legacy-not-retrospectively-reviewed
 LEG-57d8000bef1d,L1,Go core / CLI / server,internal/driver/driver_test.go,146,Test,TestScopedContentRespectsSwitchAndCustomReader,False,legacy-not-retrospectively-reviewed
-LEG-f9b18d726438,L1,Go core / CLI / server,internal/driver/headless_test.go,10,Test,TestHeadlessRegistration,False,legacy-not-retrospectively-reviewed
-LEG-16cdaca087fa,L1,Go core / CLI / server,internal/driver/headless_test.go,32,Test,TestHeadlessArgs,False,legacy-not-retrospectively-reviewed
-LEG-75d79bdb29fa,L1,Go core / CLI / server,internal/driver/headless_test.go,81,Test,TestClaudeHeadlessParse,False,legacy-not-retrospectively-reviewed
-LEG-14f62527942e,L1,Go core / CLI / server,internal/driver/headless_test.go,108,Test,TestCodexHeadlessParse,False,legacy-not-retrospectively-reviewed
-MAP-6df49885a021,L1,Go core / CLI / server,internal/driver/headless_test.go,44,reviewed-selector,TestMER002_HeadlessArgsForEffortAndOptions,False,"MER-002,VRJ-001"
+LEG-f9b18d726438,L1,Go core / CLI / server,internal/driver/headless_test.go,13,Test,TestHeadlessRegistration,False,legacy-not-retrospectively-reviewed
+LEG-16cdaca087fa,L1,Go core / CLI / server,internal/driver/headless_test.go,35,Test,TestHeadlessArgs,False,legacy-not-retrospectively-reviewed
+LEG-75d79bdb29fa,L1,Go core / CLI / server,internal/driver/headless_test.go,92,Test,TestClaudeHeadlessParse,False,legacy-not-retrospectively-reviewed
+LEG-14f62527942e,L1,Go core / CLI / server,internal/driver/headless_test.go,119,Test,TestCodexHeadlessParse,False,legacy-not-retrospectively-reviewed
+MAP-6df49885a021,L1,Go core / CLI / server,internal/driver/headless_test.go,47,reviewed-selector,TestMER002_HeadlessArgsForEffortAndOptions,False,"MER-002,VRJ-001"
 LEG-c24dcb9c603d,L1,Go core / CLI / server,internal/driver/receipt_test.go,11,Test,TestEventsReceipt,False,legacy-not-retrospectively-reviewed
 LEG-43a81c0097d5,L1,Go core / CLI / server,internal/driver/receipt_test.go,34,Test,TestFor_ReceiptReadsTheStream,False,legacy-not-retrospectively-reviewed
 LEG-5bc8e7446f4a,L1,Go core / CLI / server,internal/driver/receipt_test.go,54,Test,TestEventsReady,False,legacy-not-retrospectively-reviewed
@@ -1510,7 +1510,7 @@ LEG-da811d23e308,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,635,Tes
 LEG-afd57dfc4091,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,671,Test,TestUnreadScanFlagsGap,False,legacy-not-retrospectively-reviewed
 LEG-854e69429861,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,691,Test,TestUnreadSensorGapKnocksInsteadOfConsuming,False,legacy-not-retrospectively-reviewed
 LEG-5b929e4e0757,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,719,Test,TestFollowWindow,False,legacy-not-retrospectively-reviewed
-MAP-6d19e3a490c6,L1,go:internal,internal/hq/gear_rotate_test.go,12,reviewed-selector,TestMER003_HQCruiseGearAndRelaunchRotation,False,"MER-003,VRJ-001"
+MAP-6d19e3a490c6,L1,go:internal,internal/hq/gear_rotate_test.go,14,reviewed-selector,TestMER003_HQCruiseGearAndRelaunchRotation,False,"MER-003,VRJ-001"
 MAP-6d329a40d4ca,L1,go:internal,internal/hq/gitwatch_test.go,10,reviewed-selector,TestPHP3002_AnalyzeGitHygieneDetectsCollisionsUnpushedReclaimableAndDirtyIdle,False,"PHP3-002,R3H-006"
 MAP-0e9bbc344801,L1,go:internal,internal/hq/gitwatch_test.go,35,reviewed-selector,TestR3H006_GitWatchAgentOnlyCollisionAndFreshWorktreeGate,False,"PHP3-002,R3H-006"
 LEG-f0a705a79093,L1,Go core / CLI / server,internal/hq/help_test.go,11,Test,TestHQHelpReadableAtDisplayWidths,False,legacy-not-retrospectively-reviewed
@@ -2513,8 +2513,8 @@ LEG-ae717c54896f,L1,Go core / CLI / server,internal/resume/resume_test.go,95,Tes
 LEG-8901edae106c,L1,Go core / CLI / server,internal/resume/resume_test.go,107,Test,TestCommandQuoteEscape,False,legacy-not-retrospectively-reviewed
 LEG-0c7cae9aa015,L1,Go core / CLI / server,internal/resume/resume_test.go,117,Test,TestAllLocatedRecoversLocator,False,legacy-not-retrospectively-reviewed
 MAP-1fdb0f6d5d28,L1,go:internal,internal/routing/pbt_test.go,12,reviewed-selector,TestPBT018_QuotaRoutingDominanceStaleImmunityAndDetailParity,False,PBT-018
-MAP-6ed2050f3d4e,L1,go:internal,internal/routing/routing_test.go,24,reviewed-selector,TestMER001_DialectTranslationAndValidation,False,"MER-001,VRJ-001"
-MAP-a0ed3f89762b,L1,go:internal,internal/routing/routing_test.go,80,reviewed-selector,TestMER001_ZeroConfigPresetsAndQuotaFallback,False,"MER-001,VRJ-001"
+MAP-6ed2050f3d4e,L1,go:internal,internal/routing/routing_test.go,27,reviewed-selector,TestMER001_DialectTranslationAndValidation,False,"MER-001,VRJ-001"
+MAP-a0ed3f89762b,L1,go:internal,internal/routing/routing_test.go,83,reviewed-selector,TestMER001_ZeroConfigPresetsAndQuotaFallback,False,"MER-001,VRJ-001"
 MAP-027d5981ea6a,L1,go:internal,internal/screenshot/protocol_extended_test.go,8,reviewed-selector,TestSMU004_ExtendedAnnotateProtocolHighlightCounterCropAndColors,False,SMU-004
 MAP-c9367c77c8a3,L1,reviewed implementation,internal/screenshot/transport_test.go,181,reviewed-selector,TestMSH001NativeTimeoutAllowsThirtySecondsForScroll,False,"ASC-002,MSH-001"
 MAP-ddf40fe1f64b,L1,go:internal,internal/server/clients_perf_guard_test.go,10,reviewed-selector,TestPerfGuardHubClientsHeartbeatThrottledAndResourceEndpointOwnerOnly,False,SPR-008
@@ -4612,15 +4612,15 @@ MAP-a4f326b77fc6,L1,reviewed implementation,scripts/ci.py,44,reviewed-selector,d
 MAP-17453f21e47f,L1,reviewed implementation,scripts/ci.py,172,reviewed-selector,confirmed_release_metadata_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001,CIRX-002,TRC-004,VRJ-003"
 MAP-0543c982fe7c,L1,reviewed implementation,scripts/ci.py,43,reviewed-selector,WEB_SHARED_MOBILE_PATHS,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001,CIRX-002,TRC-004,VRJ-003"
 MAP-7e6f95ec2173,L1,reviewed implementation,scripts/ci.py,425,reviewed-selector,suites = release_suites(args.head),False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,RWN-002,MDH-003,DCC-001,ARP-001,CIH-001,WODH-001,CIRX-002,TRC-004,VRJ-003"
-MAP-1897df85f0b4,L1,CI / tooling,scripts/ci_test.py,53,reviewed-selector,test_harness_instructions_and_openspec_skills_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
-MAP-658dfd5b9c96,L1,CI / tooling,scripts/ci_test.py,108,reviewed-selector,test_ARP_001_release_metadata_only_scope_and_fail_closed,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
-MAP-27216ed77723,L1,CI / tooling,scripts/ci_test.py,490,reviewed-selector,test_ARP_003_release_and_ios_workflow_speedup_contracts,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
-MAP-dd033e17e761,L1,CI / tooling,scripts/ci_test.py,510,reviewed-selector,test_CIH_001_web_shared_generators_and_workflow_hardening,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
-MAP-4b42b673e1f3,L1,CI / tooling,scripts/ci_test.py,555,reviewed-selector,test_XMF_001_resolve_xcode_minor_fallback_and_workflow_wiring,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
-MAP-81f97ba926d3,L1,CI / tooling,scripts/ci_test.py,649,reviewed-selector,test_CIRX_001_retry_only_current_unallocated_jobs,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
-MAP-27fb223277cb,L1,CI / tooling,scripts/ci_test.py,664,reviewed-selector,test_CIRX_001_no_operator_or_code_retries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
-MAP-cb828ffd388c,L1,CI / tooling,scripts/ci_test.py,682,reviewed-selector,test_CIRX_002_native_impact,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
-MAP-5cd555053ac3,L1,CI / tooling,scripts/ci_test.py,693,reviewed-selector,test_CIRX_003_recovery_and_cache_boundaries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-1897df85f0b4,L1,CI / tooling,scripts/ci_test.py,63,reviewed-selector,test_harness_instructions_and_openspec_skills_are_policy_only,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-658dfd5b9c96,L1,CI / tooling,scripts/ci_test.py,118,reviewed-selector,test_ARP_001_release_metadata_only_scope_and_fail_closed,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-27216ed77723,L1,CI / tooling,scripts/ci_test.py,500,reviewed-selector,test_ARP_003_release_and_ios_workflow_speedup_contracts,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-dd033e17e761,L1,CI / tooling,scripts/ci_test.py,520,reviewed-selector,test_CIH_001_web_shared_generators_and_workflow_hardening,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-4b42b673e1f3,L1,CI / tooling,scripts/ci_test.py,565,reviewed-selector,test_XMF_001_resolve_xcode_minor_fallback_and_workflow_wiring,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-81f97ba926d3,L1,CI / tooling,scripts/ci_test.py,659,reviewed-selector,test_CIRX_001_retry_only_current_unallocated_jobs,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-27fb223277cb,L1,CI / tooling,scripts/ci_test.py,674,reviewed-selector,test_CIRX_001_no_operator_or_code_retries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-cb828ffd388c,L1,CI / tooling,scripts/ci_test.py,692,reviewed-selector,test_CIRX_002_native_impact,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
+MAP-5cd555053ac3,L1,CI / tooling,scripts/ci_test.py,703,reviewed-selector,test_CIRX_003_recovery_and_cache_boundaries,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003"
 MAP-06823c183ccb,L1,scripts:python,scripts/mac_fallback_test.py,8,reviewed-selector,test_VMF_001_capacity,False,"VMF-001,VMF-002,VMF-003,VMF-004,VMF-005"
 MAP-e4b44fe4cb65,L1,scripts:python,scripts/mac_fallback_test.py,35,reviewed-selector,test_VMF_002_host,False,"VMF-001,VMF-002,VMF-003,VMF-004,VMF-005"
 MAP-f7479b24e142,L1,scripts:python,scripts/mac_fallback_test.py,41,reviewed-selector,test_VMF_003_binding,False,"VMF-001,VMF-002,VMF-003,VMF-004,VMF-005"
@@ -4631,13 +4631,14 @@ MAP-2a94a1f857a8,L1,reviewed implementation,scripts/macos_release_source.py,104,
 MAP-11e6892b4e25,L1,reviewed implementation,scripts/macos_release_source.py,184,reviewed-selector,evidence['tested_run'] = str(int(run_id)),False,"RWN-001,ARP-002,MRC-001,RAE-005"
 MAP-cd2504b93931,L1,CI / tooling,scripts/macos_release_source_test.py,69,reviewed-selector,test_ARP_002_go_gate_fast_only_with_verified_ancestor_and_unchanged_go_inputs,False,"RWN-001,ARP-002,MRC-001"
 MAP-91ee4d829409,L1,CI / tooling,scripts/macos_release_source_test.py,218,reviewed-selector,test_MRC_001_recovery_accepts_cancelled_mac_queue_timeout_and_startup_failure,False,"RWN-001,ARP-002,MRC-001"
-MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,83,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,94,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,113,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,143,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,129,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-5e5e90206abd,L1,scripts:python,scripts/release_acceptance_test.py,46,reviewed-selector,test_RRC_001_carried_job_uses_original_archive,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
-MAP-305438276d81,L1,scripts:python,scripts/release_acceptance_test.py,69,reviewed-selector,test_RRC_002_do_not_guess_reused_evidence,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,127,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,138,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,157,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,187,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,173,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-5e5e90206abd,L1,scripts:python,scripts/release_acceptance_test.py,90,reviewed-selector,test_RRC_001_carried_job_uses_original_archive,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-305438276d81,L1,scripts:python,scripts/release_acceptance_test.py,113,reviewed-selector,test_RRC_002_do_not_guess_reused_evidence,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
+MAP-bd10ecc2bbcc,L1,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_VRJ_003_journeys_and_comparison,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003"
 MAP-1208c2119eb8,L1,reviewed implementation,scripts/test_design.py,268,reviewed-selector,def infer_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002"
 MAP-832186a00fd3,L1,CI / tooling,scripts/test_design_test.py,187,reviewed-selector,test_ENG_002_refresh_prunes_removed_selectors_and_infers_stack,False,"TD-001,TD-002,TD-003,TD-004,TD-005,ND-003,WFH-001,ENG-002,WODH-001,WODH-002"
 MAP-05e06432b6d4,L1,reviewed implementation,scripts/workflow_guard_test.py,31,reviewed-selector,test_real_repo_passes_workflow_guard,False,"WFG-001,WFG-002,WFG-003,MDH-002,DPM-001"

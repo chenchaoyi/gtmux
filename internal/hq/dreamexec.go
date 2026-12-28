@@ -54,7 +54,7 @@ func dreamCLIArgs(c knowledge.DreamChoice, instructions string) ([]string, error
 		args = append(args, "--disable", feature)
 	}
 	if c.Effort != "" {
-		eArgs, err := routing.EffortArgs("codex", c.Effort)
+		eArgs, err := routing.ExecEffortArgs(c.Effort)
 		if err != nil {
 			return nil, err
 		}

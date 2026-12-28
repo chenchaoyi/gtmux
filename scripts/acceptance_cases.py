@@ -66,6 +66,7 @@ def jest_cases(stream):
         for item in suite['assertionResults']:
             status = {'passed': 'pass', 'failed': 'fail', 'pending': 'skip',
                       'skipped': 'skip', 'disabled': 'skip', 'todo': 'todo'}[item['status']]
+            item['_source'] = suite['name']
             yield Path(suite['name']).name, item, status
 
 
@@ -75,6 +76,11 @@ def jest_rows(stream):
         line = (item.get('location') or {}).get('line')
         if type(line) is int and line > 0:
             row['location'] = record(name, str(line), status)['id']
+            try:
+                path = Path(item['_source']).resolve().relative_to(Path(__file__).resolve().parents[1])
+                row['declaration'] = record(str(path), str(line), status)['id']
+            except ValueError:
+                pass
         yield row
 
 
@@ -92,6 +98,11 @@ if __name__ == '__main__':
         with path.open(encoding='utf8', errors='replace') as stream:
             if kind == 'jest':
                 rows.extend(jest_rows(stream))
+            elif kind == 'go':
+                for suite, title, outcome in cases(kind, stream):
+                    row = record(suite, title, outcome)
+                    row['depth'] = title.count('/')
+                    rows.append(row)
             elif kind in ('tooling', 'publisher'):
                 rows.extend(json.load(stream))
             else:

@@ -6,12 +6,12 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4676 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3206 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4677 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3207 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 543 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 546 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -814,6 +814,7 @@
 | ISL-001 | useWindowDimensions reports updated live width/height with original scale/fontScale; WorkspaceSurface mounts background immediately and mounts visual SafeAreaProvider once valid metrics arrive or fallback triggers. |
 | ISL-002 | Each (gtmuxResponseId, action) dispatches once; acknowledge is called only after async quick-reply settlement; aborted setup tears down listeners cleanly. |
 | ISL-003 | Owner sessions open UsageSheet and acknowledge each link once; guest/demo sessions consume initial link without reopening later; superseded server switch intents are discarded. |
+| IHJ-001 | HQ and task controls are visible, the selected pane opens in place and exit returns to pairing. |
 | LVP-001 | Initial frame mounts only the bounded tail window (<= 3 chunks) instead of all 600 lines; full scrollback hydrates cleanly while keeping every chunk <= 32 rows; ChatView turns body stays memoized across live pane updates. |
 | IPD-001 | The 2nd native session renders rather than jumping to the 1st; collapsed sidebar passes onShowSidebar in-flow into headers with no floating overlap on active views; compact<->regular transitions preserve the active session. |
 | IPD-002 | KnowledgeSheet keeps the Back button to index and topic title while an entry is open on the right and highlights the selected row; PaneBrowserView picks 1 col (<680), 2 cols (680-1100), and 3 cols (>=1100). |

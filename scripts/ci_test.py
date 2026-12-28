@@ -16,6 +16,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ScopeTests(unittest.TestCase):
+    def test_VRJ_003_simulator_receipt_contract(self):
+        workflow = (ROOT / '.github/workflows/ci.yml').read_text()
+        native = workflow.split('  ios-native:', 1)[1].split('  relay-worker:', 1)[0]
+        self.assertIn('Export acceptance mobile-e2e', native)
+        self.assertIn('acceptance-mobile-e2e-${{ github.run_attempt }}', native)
+        self.assertIn('ios-journeys-${{ github.run_attempt }}', native)
+        self.assertNotIn('continue-on-error', native)
+        self.assertIn('device_journeys.py android', (ROOT / '.github/actions/android-emulator/action.yml').read_text())
+        self.assertIn('device_journeys.py ios', (ROOT / 'scripts/run-device-journeys.sh').read_text())
+
     def test_unit_test_scope_requires_immutable_product_exclusion(self):
         path = "mobileapp/src/screens/HQ.test.tsx"
         self.assertIn("android-emulator", ci.classify([path])["selected"])

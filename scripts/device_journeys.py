@@ -1,0 +1,193 @@
+"""Run reviewed WebdriverIO journeys. Only synthetic fixtures enter public receipts."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+from acceptance_cases import record
+from macos_release_source import require
+
+MOBILE = Path(__file__).resolve().parents[1] / 'mobileapp'
+# Stable titles are independent of the Jest execution order and simulator UDID.
+IPHONE = {
+    'smoke': {'smoke launches to the connection page and rejects an unreachable server': 'smoke-bad-server'},
+    'radar': {'radar (debug-driven) auto-pairs, opens a pane, and the network calls are recorded': 'detail'},
+    'usage-sheet': {'usage sheet opens from the usage door and shows the plan': 'usage-sheet'},
+    'usage-clarity': {
+        f'usage capacity and output hierarchy keeps historical capacity inspectable and output separate ({lang}/{theme})':
+        f'usage-{lang}-{theme}-expanded' for lang in ('zh', 'en') for theme in ('dark', 'light')},
+    'send-feedback': {
+        'a refusal names the pane someone is typing in': 'sf-1-draft-refusal',
+        'a send into a running session says it went, and that the agent may finish first': 'sf-2-busy-note'},
+    'server-switch': {
+        'a launch from a notification does not pull a later server switch back': 'server-switch-launched-from-notification',
+        'without a launch notification, a switch goes where it is pointed': 'server-switch-stays-on-beta'},
+}
+IPAD = {'ipad-demo': {'the demo on an iPad is the regular shell over sample data': '13-demo-hq-tasks'}}
+MATRIX = {'iphone': IPHONE, 'ipad': IPAD}
+
+
+def required():
+    return {record(file + '.test.ts', title, 'pass')['id']: (device, shot)
+            for device, suites in MATRIX.items() for file, titles in suites.items()
+            for title, shot in titles.items()}
+
+
+def verify(rows):
+    expected = required()
+    seen = set()
+    for row in rows:
+        key = row['id']
+        require(key in expected or (row['result'] in ('skip', 'todo') and not row.get('capture')),
+                'Unexpected simulator case')
+        require(key not in seen, 'Duplicate iOS result')
+        seen.add(key)
+        if key in expected:
+            device, shot = expected[key]
+            require(row['result'] == 'pass' and row.get('device') == device
+                    and row.get('capture') == shot + '.png'
+                    and re.fullmatch('[a-f0-9]{64}', row.get('sha256', '')),
+                    'Missing or skipped mobile journey ' + shot)
+    require(not expected.keys() - seen, 'Missing required iOS scenarios')
+
+
+def command(*args, **kwargs):
+    return subprocess.check_output(list(map(str, args)), text=True, **kwargs).strip()
+
+
+def sim(*args):
+    return command('xcrun', 'simctl', *args, timeout=240)
+
+
+def target(device):
+    info = json.loads(sim('list', '-j'))
+    runtimes = [r for r in info['runtimes'] if r['isAvailable'] and '.iOS-' in r['identifier']]
+    for runtime in sorted(runtimes, key=lambda r: list(map(int, r['version'].split('.'))), reverse=True):
+        types = [v for v in runtime.get('supportedDeviceTypes', info['devicetypes'])
+                 if v['name'].lower().startswith(device)]
+        if types:
+            kind = next((t for t in types if t['name'] in ['iPhone 17 Pro', 'iPad Pro 13-inch (M5)']), types[0])
+            return runtime['identifier'], kind['identifier']
+    raise RuntimeError('No compatible simulator runtime for ' + device)
+
+
+def ios_lane(device, app, out):
+    runtime, kind = target(device)
+    udid = sim('create', 'gtmux-qa-' + device, kind, runtime)
+    try:
+        sim('boot', udid)
+        subprocess.run(['xcrun', 'simctl', 'bootstatus', udid, '-b'], check=True, timeout=600)
+        sim('install', udid, app)
+        env = {k: v for k, v in os.environ.items() if not k.startswith('GTMUX_E2E_')}
+        env.update(GTMUX_E2E_UDID=udid, GTMUX_E2E_DEVICE='gtmux-qa-' + device,
+                   GTMUX_E2E_SOFT_KEYBOARD='1', GTMUX_E2E_HEADLESS='1', GTMUX_E2E_ACCEPT_ALERTS='1',
+                   GTMUX_E2E_WDA_DERIVED=str(out / 'wda'), GTMUX_E2E_APPIUM_PORT='14721',
+                   GTMUX_E2E_WDA_PORT='18471')
+        result = out / (device + '.json')
+        args = ['npm', 'run', 'test:e2e', '--', '--runTestsByPath']
+        args.extend('e2e/__tests__/' + f + '.test.ts' for f in MATRIX[device])
+        started = time.time_ns()
+        subprocess.run(args + ['--testLocationInResults', '--json', '--outputFile', str(result)],
+                       env=env, cwd=MOBILE, check=True)
+        root = MOBILE / '.e2e-artifacts'
+        shots = root / 'ipad' if device == 'ipad' else (root / 'latest').resolve()
+        require(shots.parent == root, 'Invalid screenshot directory')
+        rows = extract(device, json.loads(result.read_text()), shots, out, started)
+        for row in rows:
+            row.update(model=kind, runtime=runtime)
+        return rows
+    finally:
+        # Delete only the disposable simulator allocated by this invocation.
+        subprocess.run(['xcrun', 'simctl', 'shutdown', udid], check=False)
+        sim('delete', udid)
+
+
+def pixels(path):
+    # Fixed-size RGB sample for human review, independent of PNG compression.
+    import struct
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        bmp = Path(tmp) / 'sample.bmp'
+        command('sips', '-z', '16', '16', '-s', 'format', 'bmp', path, '--out', bmp)
+        data = bmp.read_bytes()
+    start, = struct.unpack_from('<I', data, 10)
+    width, height, _, bits = struct.unpack_from('<iiHH', data, 18)
+    require(width == abs(height) == 16 and bits in (24, 32), 'Unknown pixel layout')
+    return b''.join(data[i:i+3] for i in range(start, start+256*(bits//8), bits//8)).hex()
+
+
+def extract(device, results, shots, out, started):
+    rows = []
+    require(results['success'] and results['numFailedTestSuites'] == 0, 'Failed simulator suite')
+    for suite in results['testResults']:
+        name = Path(suite['name']).name
+        require(name.endswith('.test.ts') and name[:-8] in MATRIX[device], 'Unexpected suite')
+        for case in suite['assertionResults']:
+            status = {'passed': 'pass', 'pending': 'skip', 'todo': 'todo'}[case['status']]
+            row = record(name, case['fullName'], status)
+            row.update(device=device, duration=case.get('duration') or 0)
+            shot = MATRIX[device][name[:-8]].get(case['fullName'])
+            if shot:
+                path = shots / (shot + '.png')
+                require(not path.is_symlink() and path.stat().st_mtime_ns >= started
+                        and 0 < path.stat().st_size < 8_000_000, 'Invalid capture ' + shot)
+                image = path.read_bytes()
+                require(image.startswith(b'\x89PNG\r\n\x1a\n'), 'Invalid PNG')
+                (out / 'screens').mkdir(exist_ok=True)
+                (out / 'screens' / path.name).write_bytes(image)
+                row.update(sample=pixels(path), capture=path.name, sha256=hashlib.sha256(image).hexdigest())
+            rows.append(row)
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('platform', choices=['ios', 'android', 'macos'])
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--app', type=Path, required=True)
+    args = parser.parse_args()
+    out = args.output.resolve()
+    app = args.app.resolve(strict=True)
+    out.mkdir(parents=True, exist_ok=args.platform == 'android')
+    require(not (out / 'RESULTS.json').exists(), 'Choose a fresh results directory')
+    source = command('git', 'rev-parse', 'HEAD', cwd=MOBILE)
+    hosted = os.getenv('GITHUB_ACTIONS') == 'true'
+    if hosted:
+        require(os.environ['GITHUB_SHA'] == source, 'Wrong checkout')
+    receipt = dict(source=source, origin='actions' if hosted else 'local',
+                   run=int(os.getenv('GITHUB_RUN_ID', '0')), attempt=int(os.getenv('GITHUB_RUN_ATTEMPT', '0')))
+    if args.platform == 'macos':
+        require(not hosted and sys.platform == 'darwin', 'Desktop acceptance needs a local Mac')
+        data = json.loads(command('swift', Path(__file__).with_name('menubar-smoke.swift'), app, timeout=90))
+        require(data['scenario'] == 'menubar-open-close' and data['status'] == 'pass', 'Missing AX receipt')
+        receipt.update(kind='menubar', version=data['version'], cases=[record('menubar', data['scenario'], 'pass')])
+    elif args.platform == 'android':
+        require(os.environ.get('ANDROID_SERIAL', '').startswith('emulator-'), 'Choose an Android emulator')
+        subprocess.run(['npm', 'run', 'test:e2e:android'], cwd=MOBILE,
+                       env=dict(os.environ, GTMUX_ANDROID_APK=str(app), GTMUX_ANDROID_E2E_OUTPUT=str(out)),
+                       check=True)
+        result = json.loads((out / 'RESULTS.json').read_text())['results']
+        receipt.update(kind='android-emulator', cases=[record('android-emulator', r['name'],
+                       {'passed': 'pass', 'not-run': 'skip'}[r['status']]) for r in result])
+    else:
+        require(sys.platform == 'darwin' and shutil.which('xcrun') and app.is_dir(), 'Requires a Mac simulator build')
+        require(shutil.disk_usage(out).free >= 8*1024**3, 'Need 8 GiB available for a disposable simulator')
+        rows = []
+        for device in MATRIX:
+            rows += ios_lane(device, app, out)
+        verify(rows)
+        receipt.update(kind='mobile-e2e', cases=rows)
+    if not hosted:
+        receipt['checkoutDirty'] = bool(command('git', 'status', '--porcelain', cwd=MOBILE))
+        receipt['buildVerified'] = False
+    (out / (receipt['kind'] + '.json')).write_text(json.dumps(receipt))
+
+
+if __name__ == '__main__':
+    main()

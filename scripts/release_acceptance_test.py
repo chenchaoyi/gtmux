@@ -14,6 +14,50 @@ from delivery_source import DeliveryError
 
 
 class AcceptanceTests(unittest.TestCase):
+    def test_VRJ_003_journeys_and_comparison(self):
+        import device_journeys as devices
+        from journey_review import compare, screenshots
+        rows = []
+        raw = b'\x89PNG\r\n\x1a\n' + b'fixture'
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w') as z:
+            for key, (device, shot) in devices.required().items():
+                name = shot + '.png'
+                z.writestr(name, raw)
+                rows.append(dict(id=key, result='pass', suite='fixture', test='fixture', device=device,
+                                 capture=name, sha256=hashlib.sha256(raw).hexdigest(), duration=123,
+                                 model='com.apple.CoreSimulator.SimDeviceType.fixture', sample='00'*768,
+                                 runtime='com.apple.CoreSimulator.SimRuntime.fixture'))
+        data = buffer.getvalue()
+        artifact = dict(size=len(data), name='ios-journeys-2', expired=False,
+                        digest='sha256:' + hashlib.sha256(data).hexdigest())
+        ci = dict(jobs=[dict(name=report.SUITES['mobile-e2e'], result='success', attempt=2)], artifacts=[artifact],
+                  cases={'mobile-e2e': rows}, review=dict(go=dict(status='measured', covered=4, total=5, packages={})))
+        body = dict(self.body, kind='mobile-e2e', origin='actions', cases=rows)
+        validate = lambda: report.validate_cases(body, self.source, 10, 2, 'mobile-e2e')
+        self.assertEqual(len(screenshots(ci, validate(), lambda _: data)), 12)
+        before = json.loads(json.dumps(ci))
+        before['review']['go']['covered'] = 3
+        before['cases']['mobile-e2e'][0]['sample'] = 'ff'*768
+        before['jobs'][0].update(start='2026-12-01T00:02:00Z', end='2026-12-01T00:04:30Z')
+        before['earlier_jobs'] = [dict(name='retry', result='failure',
+                                      start='2026-12-01T00:00:00Z', end='2026-12-01T00:01:00Z')]
+        delta = compare(ci, before)
+        self.assertEqual(delta['priorSeconds'], 270)
+        self.assertEqual(delta['coverage'], 20)
+        self.assertEqual(delta['visual'][rows[0]['capture']], 100)
+        before['cases']['mobile-e2e'][0]['runtime'] += '2'
+        self.assertNotIn(rows[0]['capture'], compare(ci, before)['visual'])
+        with self.assertRaises(ValueError):
+            screenshots(ci, rows, lambda _: data + b'wrong')
+        for invalid in (rows[1:], rows+rows[:1], [dict(rows[0], result='skip')]+rows[1:]):
+            body['cases'] = invalid
+            with self.assertRaises(ValueError):
+                validate()
+        body.update(cases=rows, origin='local')
+        with self.assertRaises(ValueError):
+            validate()
+
     def setUp(self):
         self.source = 'a' * 40
         self.run = dict(head_sha=self.source, head_branch='main', event='push', run_number=2,
@@ -81,7 +125,7 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual((selected, prior), ([fresh], [original]))
 
     def test_RAE_001_exact(self):
-        self.jobs.extend(dict(self.jobs[0], name='other', id=i) for i in range(10, 111))
+        self.jobs.extend(dict(self.jobs[0], name='other', id=i) for i in range(200, 301))
         result = self.collect()
         self.assertEqual(len(result['jobs']), len(self.jobs))
         self.assertEqual(result['jobs'][2]['result'], 'skipped')

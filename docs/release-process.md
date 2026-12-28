@@ -355,8 +355,27 @@ exported ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID together.
 
 ### Required test evidence
 
-Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. A release version push selects Go and the jobs needed for those entries. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
+Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. A release version push on main selects all test jobs. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
 
 Use the source entry ID and the job link to investigate gaps. An entry may have multiple runner rows. A literal browser width loop needs every declared width. Jest groups instances at the reported source line and cannot prove parameters that the runner never enumerated. Source selectors can refer to helpers. Register the executable test title or method in the reviewed mapping for new automated checks. Benchmarks, harnesses and fixtures are listed separately. Manual and device-only checks without a supported exporter still require separate review. Replays show what the current checks would require, without changing historical results.
 
 **Device results.** Expand Android emulator runs to inspect each phone and tablet shard. Attribution requires the selected successful jobs, matching archive digests, product and attempt, the same APK and complete non-overlapping scenario sets. A phone result cannot satisfy a tablet or iOS check. Go parent records are context only when the dynamic subtest cannot be identified. A missing declaration flags a source index that needs review.
+
+### Device regressions and gaps
+
+iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. All 12 required journeys must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
+
+HTML embeds synthetic screenshots. The previous stable acceptance asset supplies Go statement coverage deltas in percentage points and recovered job counts. Compare captures only across identical models and runtimes. Review the mean absolute RGB difference on a 16 × 16 sample manually. Unavailable comparisons remain blank.
+
+The 636 historical gaps at 1.0.271 are bounded by ID, source path and name. Helpers and retired declarations never count as passes. New unmatched entries, unpassed mandatory scenarios and missing device evidence block publication.
+
+Local reruns require a dedicated temporary output location, the matching simulator build and installed Appium drivers. The macOS check operates only on the running app at the supplied path with existing Accessibility permission. Local results are supplemental and cannot replace the hosted gate. Keep local logs and real user surfaces private.
+
+```bash
+out=$(mktemp -d)
+python3 scripts/device_journeys.py ios --app "$SIM_APP" --output "$out/ios"
+ANDROID_SERIAL=emulator-5554 python3 scripts/device_journeys.py android --app "$QA_APK" --output "$out/android"
+python3 scripts/device_journeys.py macos --app "$HOME/Applications/Gtmux.app" --output "$out/mac"
+```
+
+The report shows wall time from first job start to last completion, including retry gaps, and the longest job. Overlapping jobs count once. Device lanes check project-local drivers against the lockfile. The collector downloads at most four case archives at once and validates every selected attempt.

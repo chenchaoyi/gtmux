@@ -69,6 +69,7 @@ type Request struct {
 
 // Env supplies live dependencies to Resolve so tests stay deterministic.
 type Env struct {
+	probeCLI  bool
 	Config    Config
 	Limits    limits.Report
 	HasLimits bool
@@ -265,7 +266,7 @@ func ResolveLive(req Request) (Result, error) {
 		Config:    LoadConfig(),
 		Limits:    rep,
 		HasLimits: ok,
-		LookPath:  lookToolPath,
+		LookPath:  lookToolPath, probeCLI: true,
 	})
 }
 
@@ -472,7 +473,7 @@ func Resolve(req Request, env Env) (Result, error) {
 		return Result{}, err
 	}
 
-	launchCmd, err := ApplyLaunchCommand(BaseInteractiveCommand(chosen.Agent), chosen)
+	launchCmd, err := launchCommand(BaseInteractiveCommand(chosen.Agent), chosen, false, env.probeCLI)
 	if err != nil {
 		return Result{}, err
 	}

@@ -105,7 +105,7 @@ var codexHeadless = &HeadlessSpec{
 		if p.Model != "" {
 			args = append(args, "-m", p.Model)
 		}
-		if eArgs, err := routing.EffortArgs("codex", p.Effort); err != nil {
+		if eArgs, err := routing.ExecEffortArgs(p.Effort); err != nil {
 			return nil, err
 		} else {
 			args = append(args, eArgs...)

@@ -1,6 +1,9 @@
 package app
 
 import (
+	"os"
+	"path/filepath"
+
 	"strings"
 	"testing"
 
@@ -8,6 +11,14 @@ import (
 )
 
 func TestMER002_SpawnLaunchAndOneshotEffortRouting(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("CODEX_HOME", t.TempDir())
+	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
+	if err := os.WriteFile(filepath.Join(bin, "codex"), []byte(`#!/bin/sh
+if [ "$1" = exec ]; then echo '  --effort <LEVEL>'; else echo '  --profile <CONFIG_PROFILE_V2>'; fi
+`), 0700); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("HOME", t.TempDir())
 
 	// Interactive launch command preserves bare codex auto-review and adds translated effort.
@@ -16,7 +27,7 @@ func TestMER002_SpawnLaunchAndOneshotEffortRouting(t *testing.T) {
 		Model:  "gpt-5.4",
 		Effort: "high",
 	})
-	if !strings.Contains(got, "-m gpt-5.4") || !strings.Contains(got, `model_reasoning_effort="high"`) || !strings.Contains(got, "--approve-for-me") {
+	if !strings.Contains(got, "-m gpt-5.4") || !strings.Contains(got, `--profile gtmux-effort-high`) || !strings.Contains(got, "--approve-for-me") {
 		t.Fatalf("codex spawn command = %q", got)
 	}
 

@@ -734,6 +734,22 @@ jobs:
               assert architectures == ['arm64'], 'Native product target differs from ARM64'
           print('Unsigned app and both embedded extensions verified as ARM64')
           PY
+      - name: Export acceptance mobile-e2e
+        run: bash scripts/run-device-journeys.sh
+      - name: Preserve verified iOS results
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-mobile-e2e-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/journeys/mobile-e2e.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Synthetic iPhone and iPad captures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-journeys-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/journeys/screens/*.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Native build failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

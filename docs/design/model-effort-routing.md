@@ -49,11 +49,13 @@ Any preset can be overridden per invocation with `--agent`, `--model`, or `--eff
 | Agent | Model Flag | Effort Flag & Allowed Values | Provider Profile Flag | Clean Exit Command |
 |---|---|---|---|---|
 | `claude` | `--model <m>` | `--effort <low\|medium\|high\|max>` | unsupported | `/exit` |
-| `codex` | `-m <m>` | `-c model_reasoning_effort="<minimal\|low\|medium\|high\|xhigh>"` | `-p <name>` | `/exit` |
+| `codex` | `-m <m>` | `--effort <level>` / `--profile gtmux-effort-<level>` | `-p <name>` | `/exit` |
 | `agy` | `--model <m>` | `--effort <low\|medium\|high\|xhigh\|max>` | unsupported | `/exit` |
 | `kimi` | `--model <m>` | unsupported | `--agent <name>` | `/exit` |
 | `opencode` | `--model <m>` | unsupported | unsupported | — |
 | `dsh` | unsupported (chosen in `dst`) | unsupported | unsupported | — |
+
+Codex interactive and `exec` capabilities are probed separately. Prefer `--effort` when available. Interactive clients supporting layered profiles can use an effort-only `$CODEX_HOME/gtmux-effort-<level>.config.toml` created at launch. Previews do not write files. Existing files, explicit arguments and user-selected profiles are preserved. Older clients, explicit profiles, collisions and unwritable directories can require the legacy `-c` fallback and its deprecation warning.
 
 Validation rules:
 - Explicit unsupported or invalid `--effort` fails immediately with exit `2` before creating any tmux session or git worktree.

@@ -49,11 +49,13 @@ gtmux 用两层解耦设计同时解决这两个问题：
 | Agent | 模型参数 | 推理强度参数与合法值 | 原生 Profile 参数 | 优雅退出指令 |
 |---|---|---|---|---|
 | `claude` | `--model <m>` | `--effort <low\|medium\|high\|max>` | 不支持 | `/exit` |
-| `codex` | `-m <m>` | `-c model_reasoning_effort="<minimal\|low\|medium\|high\|xhigh>"` | `-p <name>` | `/exit` |
+| `codex` | `-m <m>` | `--effort <level>` / `--profile gtmux-effort-<level>` | `-p <name>` | `/exit` |
 | `agy` | `--model <m>` | `--effort <low\|medium\|high\|xhigh\|max>` | 不支持 | `/exit` |
 | `kimi` | `--model <m>` | 不支持 | `--agent <name>` | `/exit` |
 | `opencode` | `--model <m>` | 不支持 | 不支持 | — |
 | `dsh` | 不支持（在 `dst` 内选择） | 不支持 | 不支持 | — |
+
+Codex 交互会话与 `exec` 分别检查命令支持的参数。支持时优先用 `--effort`。仅支持分层配置的交互版本在启动时按需创建 `$CODEX_HOME/gtmux-effort-<level>.config.toml`，只写入本档推理强度。预览不写文件。已有配置、用户指定的 profile 和显式参数保持不变。旧客户端、用户已指定 profile、文件冲突或目录不可写时可能回退到 `-c` 并显示弃用提示。
 
 校验规则：
 - 显式传入不支持或非法的 `--effort` 时，在创建任何 tmux 会话或 git worktree 之前直接返回错误（退出码 `2`）。

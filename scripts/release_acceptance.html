@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>gtmux · Release acceptance</title>
 <style>
 :root {color-scheme:light dark;--bg:#f5f7fa;--card:white;--ink:#142638;--muted:#52677b;--line:#d6dee7;--accent:#006b78;--ok:#10724b;--skip:#935500;--bad:#b42336}
@@ -33,6 +33,9 @@ b{display:block;font-size:28px;line-height:1.25}
 .pass,.success{color:var(--ok)}
 .skip,.skipped,.todo{color:var(--skip)}
 .failure,.cancelled,.fail,.timed_out{color:var(--bad)}
+.captures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;padding:12px 0}
+figure{margin:0;min-width:0;overflow-wrap:anywhere}
+figure img{display:block;width:100%;max-height:400px;object-fit:contain;margin:8px auto}
 summary::-webkit-details-marker{display:none}
 summary svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none}
 details[open]>summary svg{transform:rotate(90deg)}
@@ -63,6 +66,19 @@ function result(parent,key){
   const cn={success:'通过',pass:'通过',skipped:'跳过',skip:'跳过',todo:'待办',cancelled:'取消',failure:'失败',fail:'失败',timed_out:'超时'};
   el(parent,'span',t(key,cn[key]||key),key);
 }
+function elapsed(ms){
+  const s=Math.round(ms/1000);
+  return Math.floor(s/60)+t('m ',' 分 ')+s%60+t('s',' 秒');
+}
+function timing(title,items,prior){
+  const active=items.filter(j=>j.result!=='skipped'&&Date.parse(j.end)>=Date.parse(j.start));
+  if(!active.length)return;
+  const span=Math.max(...active.map(j=>Date.parse(j.end)))-Math.min(...active.map(j=>Date.parse(j.start)));
+  const duration=j=>Date.parse(j.end)-Date.parse(j.start);
+  const longest=active.sort((a,b)=>duration(b)-duration(a))[0];
+  const row=el(root,'p',title+' · '+elapsed(span)+(prior!=null?' · '+t('Previous ','上版 ')+elapsed(prior*1000):''));
+  el(row,'small',t('Longest job','用时最长')+' · '+longest.name+' · '+elapsed(duration(longest)));
+}
 function jobs(title,items){
   if(!items.length)return;
   el(root,'h2',title+' · '+items.length);
@@ -70,7 +86,9 @@ function jobs(title,items){
   for(const j of items){
     const block=el(list,'details'), summary=el(block,'summary');
     summary.innerHTML='<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5 2l6 6-6 6"/></svg>';
-    el(summary,'span',j.name,'grow');result(summary,j.result);
+    el(summary,'span',j.name,'grow');
+    if(j.result!=='skipped'&&Date.parse(j.end)>=Date.parse(j.start))el(summary,'small',elapsed(Date.parse(j.end)-Date.parse(j.start)));
+    result(summary,j.result);
     const info=el(block,'div',null,'row');
     link(info,j.url,t('Job log','任务日志')+' · #'+j.attempt);
     if(j.start)el(info,'small',j.start+' → '+j.end);
@@ -84,6 +102,12 @@ function jobs(title,items){
 // Static names are usable only when a single job could have uploaded the bundle.
 function preview(parent,suite,record){
   if(!record||record.result!=='pass')return;
+  if(suite==='mobile-e2e'&&record.capture&&ci.review?.screens?.[record.capture]){
+    const shot=disclosure(parent,t('View screenshot','查看截图')+' · '+record.capture);
+    const img=el(el(shot,'figure'),'img');img.loading='lazy';img.alt=record.test;
+    img.src='data:image/png;base64,'+ci.review.screens[record.capture];
+    return;
+  }
   const name=record.test;
   let archive;
   if(suite==='swift'){
@@ -104,15 +128,15 @@ function preview(parent,suite,record){
     link(parent,match[0].url,label+' · ZIP');
   }
 }
-function testMap(parent,m,source,runs){
-  if(!m)return;
-  const base='https://github.com/chenchaoyi/gtmux/blob/'+source+'/';
   function disclosure(node,title){
     const block=el(node,'details'),head=el(block,'summary');
     head.innerHTML='<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M5 2l6 6-6 6"/></svg>';
     el(head,'span',title,'grow');
     return block;
   }
+function testMap(parent,m,source,runs){
+  if(!m)return;
+  const base='https://github.com/chenchaoyi/gtmux/blob/'+source+'/';
   function picker(node,items,description){
     const field=el(node,'select');
     field.setAttribute('aria-label',description);
@@ -145,7 +169,7 @@ function testMap(parent,m,source,runs){
     const layer={L1:t('Logic','逻辑'),L2:t('Contracts','组件与契约'),L3:t('Integration','运行时集成'),L4:t('Journeys','应用流程'),M:t('Manual','人工验收'),G:t('Gates','交付门禁')};
     const changes={new:t('New','新增'),changed:t('Changed','变更'),retained:t('Regression candidates','回归候选'),unknown:t('No baseline','无基线')};
     const status={pass:t('Passed','通过'),skip:t('Skipped','跳过'),todo:t('Pending','待办'),support:t('Supporting entries','辅助项'),unknown:t('Unmatched','未关联')};
-    const gaps={stale:t('Declaration not found','源码中未找到声明'),unexported:t('Suite not exported','套件未逐项导出'),dynamic:t('Dynamic or unsupported','动态或无法定位'),ambiguous:t('Ambiguous ID','编号不唯一'),absent:t('No exact match','无精确匹配')};
+    const gaps={retired:t('Retired declaration','已退役声明'),stale:t('Declaration not found','源码中未找到声明'),unexported:t('Suite not exported','套件未逐项导出'),dynamic:t('Dynamic or unsupported','动态或无法定位'),ambiguous:t('Ambiguous ID','编号不唯一'),absent:t('No exact match','无精确匹配')};
     const counts=el(parent,'section',null,'counts');
     for(const [n,label] of [[m.designs.length,t('Active designs','有效设计')],[m.files.length,t('Files','测试文件')],[Object.values(m.matches).reduce((a,b)=>a+b,0),t('Entries','登记项')]]){
       const cell=el(counts,'div');el(cell,'b',n);el(cell,'small',label);
@@ -153,9 +177,13 @@ function testMap(parent,m,source,runs){
     el(parent,'p',Object.entries(m.baseline?changes:{unknown:changes.unknown}).filter(([k])=>k!=='unknown'||!m.baseline).map(([k,v])=>v+' '+(m.changes[k]||0)).join(' · '));
     el(parent,'p',t('Source entries · ','登记项 · ')+Object.entries(m.matches).map(([k,v])=>status[k]+' '+v).join(' · '));
     if(m.matches.unknown)el(parent,'p',t('Unmatched entries have no unique run record and do not count as passed.','未关联的登记项没有唯一对应的执行记录，不计为通过。'));
+    if(m.disposition){
+      const labels={retired:t('Retired','已退役'),platform:t('Platform-specific','平台专项'),device:t('Device','设备专项'),dynamic:t('Dynamic','动态用例'),absent:t('No match','缺记录'),ambiguous:t('Ambiguous','匹配冲突'),new:t('New gaps','新增缺口')};
+      el(parent,'p',Object.entries(m.disposition).map(([k,n])=>(labels[k]||k)+' '+n).join(' · '));
+    }
     const required=m.files.flatMap(f=>f.entries.filter(e=>e.required).map(e=>({f,e})));
     const incomplete=required.filter(x=>x.e.status!=='pass');
-    const missing=m.missingCore||[];
+    const missing=[...(m.missingCore||[]),...(m.blocking||[])];
     const checks=disclosure(parent,t('Required checks','必验项')+' · '+(required.length-incomplete.length)+' / '+(required.length+missing.length));
     el(checks,'p',t('Core regressions and new entries in tracked suites. Replays apply today’s rules to the original results.','包括核心回归和已接入套件的新增登记项。回放按当前标准核对原始记录。'));
     for(const name of missing)el(checks,'p',name,'unknown');
@@ -286,7 +314,7 @@ function render(){
   }
   const cases=Object.entries(ci.cases).flatMap(([kind,rows])=>rows.map(r=>({...r,kind})));
   const required=ci.review?.files?.flatMap(f=>f.entries.filter(e=>e.required))||[];
-  const total=required.length+(ci.review?.missingCore||[]).length;
+  const total=required.length+(ci.review?.missingCore||[]).length+(ci.review?.blocking||[]).length;
   if(total&&ci.review?.baseline){
     const passed=required.filter(e=>e.status==='pass').length;
     const text=passed===total?t('Required tests passed','必验项全部通过'):t('Required tests unverified','必验项未全部通过');
@@ -298,6 +326,32 @@ function render(){
   }
   el(root,'p',t('CI jobs passed','CI 任务通过')+' '+ci.jobs.filter(j=>j.result==='success').length+' / '+ci.jobs.length+
     ' · '+t('Skipped','跳过')+' '+ci.jobs.filter(j=>j.result==='skipped').length);
+  const m=ci.review,trend=m?.trend;
+  if(m?.blocking?.length)el(root,'p',t('Blocking issues','阻塞项')+' · '+m.blocking.length,'fail');
+  if(trend){
+    const lines=[t('Jobs recovered on retry','重试后通过的任务')+' '+trend.recovered];
+    if(trend.priorRecovered!=null)lines.push(t('Previously','上版')+' '+trend.priorRecovered);
+    if(trend.coverage!=null)lines.push(t('Go coverage','Go 覆盖率')+' '+(trend.coverage>0?'+':'')+trend.coverage+' pp');
+    el(root,'p',lines.join(' · '));
+    const changes=Object.entries(trend.packages).filter(([,v])=>v).sort((a,b)=>a[1]-b[1]);
+    if(changes.length){
+      const list=disclosure(root,t('Coverage changes by package','各包覆盖率变化')+' · '+m.baseline);
+      for(const [key,value] of changes)el(list,'p',key+' · '+(value>0?'+':'')+value+' pp');
+    }
+  }
+  if(m?.screens){
+    const captures=disclosure(root,t('iPhone and iPad screenshots','iPhone 与 iPad 截图')+' · '+Object.keys(m.screens).length);
+    el(captures,'p',t('Pixel differences flag changes for review. Only matching simulator models and runtimes are compared.','仅比较同机型、同系统的截图。像素变化供人工复核。'));
+    const grid=el(captures,'div',null,'captures');
+    for(const row of ci.cases['mobile-e2e']){
+      if(!m.screens[row.capture])continue;
+      const item=el(grid,'figure'), delta=trend?.visual?.[row.capture];
+      el(item,'strong',row.device==='ipad'?'iPad':'iPhone');
+      const img=el(item,'img');img.loading='lazy';img.alt=row.test;img.src='data:image/png;base64,'+m.screens[row.capture];
+      el(item,'figcaption',row.capture+' · '+(row.duration/1000).toFixed(1)+' s');
+      el(item,'small',delta==null?t('No comparable baseline','暂无可比截图'):t('Mean pixel change ','平均像素变化 ')+delta+'%');
+    }
+  }
   testMap(root,ci.review,d.source,ci.cases);
   el(root,'p',t('Screenshots show test fixtures. Device installation and manual checks are verified separately.','截图来自测试场景，真机安装和人工验收单独核对。'));
   el(root,'h2',t('Exported tests','已导出用例')+' · '+cases.length);
@@ -333,6 +387,9 @@ function render(){
     bar.oninput=()=>{start=0;show()};show();
   }
   if(d.example)return;
+  el(root,'h2',t('Elapsed time','耗时'));
+  timing(t('Main CI including retries','主线 CI 含重试'),[...ci.jobs,...ci.earlier_jobs],trend?.priorSeconds);
+  timing(t('Completed release jobs','已结束的发布任务'),d.builds);
   jobs(t('Main CI','主线任务'),ci.jobs);jobs(t('Earlier attempts','此前尝试'),ci.earlier_jobs);jobs(t('Completed release jobs','已结束的发布任务'),d.builds);
   el(root,'h2',t('CI files','CI 附件'));
   el(root,'p',t('Logs and artifacts can expire.','日志和附件有保留期限。'));
