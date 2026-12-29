@@ -12,6 +12,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.273',
+    en: [
+      '- Fixed a timing issue that could close the editor right after you selected a photo in Chat.',
+    ],
+    zh: [
+      '- 修复在聊天中从相册选择一张图片后，编辑页可能立即关闭的问题。',
+    ],
+  },
+  {
     version: '1.0.272',
     en: [
       '- Search settings on iPhone and iPad. On a wide iPad, choose a category in the sidebar to see its controls.',

@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.0.273",
+    "en": [
+      "The keyboard stays hidden while you select or edit a photo."
+    ],
+    "zh": [
+      "选图或编辑图片时，键盘不再自动弹出。"
+    ]
+  },
+  {
     "version": "1.0.272",
     "en": [
       "Search settings on phones and tablets. Wide screens show categories next to their controls."
