@@ -10,6 +10,30 @@ import release_acceptance as report
 
 
 class ReleaseMapTests(unittest.TestCase):
+    def test_REC_001_reconcile(self):
+        path = 'tests/web/example.test.cjs'
+        row = record('browser', 'alpha 320', 'pass')
+        names = ['alpha', 'duplicate', 'obsolete']
+        src = {path: dict(layer='L4', cases=[dict(id=n, name=n, line=1) for n in names])}
+        legacy = {n: ['dynamic', record(path, n, 'pass')['id']] for n in names}
+        rules = dict(alpha=dict(line=1, anchor=hashlib.sha256(b'alpha').hexdigest()[:20],
+                                ids=[row['id']]), duplicate=dict(alias='alpha'), obsolete=dict(scope='removed'))
+        def check(rows, text='alpha'):
+            return mapping.inventory(src, {}, {}, {'browser': rows}, {path: [text]},
+                                     legacy=legacy, rules=rules)
+        result = check([row])
+        self.assertEqual(result['matches'], {'pass': 1, 'alias': 1, 'retired': 1})
+        self.assertEqual(result['files'][0]['entries'][1]['ownerPos'], 1)
+        self.assertFalse(result['blocking'])
+        for invalid in (check([]), check([row, row]), check([row], 'beta')):
+            self.assertTrue(invalid['blocking'])
+            self.assertNotIn('pass', invalid['matches'])
+        rules = {}
+        path = 'mobileapp/e2e/diagnostics/example.test.ts'
+        src = {path: dict(layer='L4', cases=[dict(id='alpha', name='alpha', line=1)])}
+        legacy = {'alpha': ['device', record(path, 'alpha', 'pass')['id']]}
+        self.assertEqual(check([])['matches'], dict(outside=1))
+
     def test_VRJ_002_legacy_is_bound_to_source(self):
         path = 'mobileapp/src/x.test.ts'
         name = 'fresh'

@@ -11,7 +11,7 @@
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 549 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 552 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -1233,6 +1233,9 @@
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |
 | RHT-001 | Short names get 20pt 1-line (18pt sidebar); 'ccy Office MBP2025' on 390pt iPhone fits on 1 line at <= 18pt with adjustsFontSizeToFit enabled; ultra-long / CJK / reconnecting names switch to numberOfLines=2 with 15pt font and 18pt lineHeight (36pt <= 40pt); ellipsizeMode is always 'middle'. |
 | RHT-002 | All ordering, hitSlop, and adaptive title wiring assertions pass without regressing existing radarTitle contracts. |
+| REC-001 | Only direct, distinct results count as executed. Expose source or manual scope otherwise. |
+| REC-002 | Require all supplemental checks exactly once and reject partial or invented matches. |
+| REC-003 | Preserve runner links and display counts and caveats including non-execution. |
 | RLH-001 | Only eligible records older than maxAge (closed, replied with FetchedAt>0 or Delivered==true, and non-user pending reports whose source/pane PID is dead or <=0) are appended verbatim to archive/YYYY-MM.jsonl (0600) and removed from the hot directory. Unread/undelivered replies, live-PID pending reports, pending user-directed requests, pending asks, claimed records, and fresh records stay hot. Get and GetFromExistingStore transparently return verbatim archived records (including >64 KiB bodies) searching newest month first; Fetch on an already-fetched archived Codex record succeeds read-only; Put on an archived ID preserves conflict/idempotency; List and Inbox remain hot-only; ListArchived deduplicates and sorts; re-archiving a crash-duplicate removes the hot file without duplicating the JSONL entry. |
 | RLH-002 | The stale closed record moves to archive/YYYY-MM.jsonl and leaves the hot directory while remaining readable via relay.Get; the fresh closed record stays hot and visible in relay.List. |
 | RLH-003 | Every layout resolves to logical store name 'relay', IsKnownRuntimeStore('relay') is true, and measureStateStorage counts all archive bytes under working runtime storage with zero unclassified bytes. |

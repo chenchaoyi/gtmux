@@ -27,6 +27,7 @@ SUITES = {
     'tunnel-worker': 'tunnel worker (typecheck + lifecycle tests)',
     'go': 'test', 'web': 'Web logic and rendered browser flows',
     'browser': 'Web logic and rendered browser flows',
+    'native': 'menu-bar app build (macOS)',
     'jest': 'mobile app (tsc + eslint + jest)', 'swift': 'menu-bar app build (macOS)',
     'widgets': 'menu-bar app build (macOS)', 'android': 'Android QA build and native policies',
 }
