@@ -113,3 +113,17 @@ interrupt artifact upload, so an absent checkpoint must not be treated as saved 
 
 Rendering exports only checkpoint-recorded raw images and the released widget rendering.
 Unrecorded leftover files are not copied into the final asset tree.
+
+## Check one device after a screenshot script edit
+
+Isolated modifications of the existing phone or iPad capture tests keep policy,
+privacy and mobile validation. CI requires proof that Metro excludes the tests.
+Mixed or uncertain diffs keep the normal checks. Mobile validation alone does
+not run Appium.
+
+Run the workflow on main with the same release tag and the completed build's
+run ID in `reuse_run`. Select `verify-phone` or `verify-ipad`. The workflow
+checks the unsigned simulator build, takes fresh English and Chinese screenshots
+in light and dark modes and saves `store-verification-<run>-<attempt>` for review.
+An expired or incompatible build stops verification. Choose `capture` to rebuild
+and produce the full Store set. Partial verification cannot feed render-only.

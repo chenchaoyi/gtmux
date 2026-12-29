@@ -14,10 +14,10 @@ on:
         required: false
         type: string
       stage:
-        description: Render-only reuses complete raw captures with current captions
+        description: Verify one device from a build, capture both, or render existing captures
         default: capture
         type: choice
-        options: [capture, render-only]
+        options: [capture, render-only, verify-phone, verify-ipad]
 
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
           [[ "$GITHUB_REF" == refs/heads/main ]]
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ -z "$REUSE" || "$REUSE" =~ ^[1-9][0-9]*$ ]]
-          [[ "$STAGE" == capture || ( "$STAGE" == render-only && -n "$REUSE" ) ]]
+          [[ "$STAGE" == capture || ( "$STAGE" =~ ^(render-only|verify-phone|verify-ipad)$ && -n "$REUSE" ) ]]
           sha=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
           git merge-base --is-ancestor "$sha" origin/main
           mkdir -p "$RUNNER_TEMP/store-ref"
@@ -60,7 +60,7 @@ jobs:
           echo "commit=$sha" >> "$GITHUB_OUTPUT"
 
   build:
-    if: inputs.stage != 'render-only'
+    if: inputs.stage == 'capture'
     needs: source
     runs-on: xcode-27
     timeout-minutes: 35
@@ -140,6 +140,10 @@ jobs:
           retention-days: 3
 
   capture:
+    if: >-
+      ${{ !cancelled() && needs.source.result == 'success' &&
+          ((inputs.stage == 'capture' && needs.build.result == 'success') ||
+           (startsWith(inputs.stage, 'verify-') && needs.build.result == 'skipped')) }}
     needs: [source, build]
     runs-on: xcode-27
     timeout-minutes: 45
@@ -148,6 +152,7 @@ jobs:
       STORE_TAG: ${{ inputs.release_tag }}
       STORE_COMMIT: ${{ needs.source.outputs.commit }}
       WORKFLOW_COMMIT: ${{ github.sha }}
+      STAGE: ${{ inputs.stage }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -170,10 +175,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh run download "$GITHUB_RUN_ID" --name "store-simulator-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/simulator"
+          if [[ "$STAGE" == capture ]]; then
+            gh run download "$GITHUB_RUN_ID" --name "store-simulator-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/simulator"
+          else
+            python3 mobileapp/scripts/store_artifacts.py fetch --root "$RUNNER_TEMP/simulator" --run "$REUSE" --kind simulator
+          fi
           python3 mobileapp/scripts/store_artifacts.py unpack-build --root "$RUNNER_TEMP/simulator" \
             --tag "$STORE_TAG" --commit "$STORE_COMMIT" --xcode "$(xcodebuild -version)" --arch arm64
-          if [[ -n "$REUSE" ]]; then
+          if [[ "$STAGE" == capture && -n "$REUSE" ]]; then
             python3 mobileapp/scripts/store_artifacts.py fetch --root "$RUNNER_TEMP/capture" --run "$REUSE" --kind checkpoint --optional
           fi
       - name: Install capture dependencies (no Pods or native rebuild)
@@ -188,13 +197,16 @@ jobs:
           npx appium driver install --source=npm "appium-xcuitest-driver@$driver_version"
       - name: Capture missing groups and checkpoint each completed locale
         run: |
+          set -euo pipefail
+          slot=()
+          if [[ "$STAGE" == verify-* ]]; then slot=(--slot "${STAGE#verify-}"); fi
           python3 mobileapp/scripts/capture-store-assets.py --source source/mobileapp --harness mobileapp/e2e \
-            --app "$RUNNER_TEMP/simulator/gtmux.app" --output "$RUNNER_TEMP/capture"
+            --app "$RUNNER_TEMP/simulator/gtmux.app" --output "$RUNNER_TEMP/capture" "${slot[@]}"
       - name: Preserve completed groups even after failure
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: store-checkpoint-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ inputs.stage == 'capture' && 'store-checkpoint' || 'store-verification' }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/capture/checkpoint.json
             ${{ runner.temp }}/capture/raw
@@ -225,7 +237,7 @@ jobs:
           retention-days: 3
 
   render:
-    if: ${{ !cancelled() && needs.source.result == 'success' && (needs.capture.result == 'success' || inputs.stage == 'render-only') }}
+    if: ${{ !cancelled() && needs.source.result == 'success' && ((inputs.stage == 'capture' && needs.capture.result == 'success') || inputs.stage == 'render-only') }}
     needs: [source, capture]
     runs-on: xcode-27
     timeout-minutes: 15

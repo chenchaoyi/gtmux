@@ -254,7 +254,16 @@ def confirmed_unit_test_isolation(head):
     return hashlib.sha256(source).hexdigest() == "5c8073c6156d2a6db9c795705f70f82c21df119475c02f0f86dab7765bb29d1f"
 
 
-def classify(paths, force_reason=None, unit_test_isolation=False, release_metadata_only=False):
+STORE_CAPTURES = {
+    "mobileapp/e2e/__tests__/appstore-shots.test.ts": "verify-phone",
+    "mobileapp/e2e/__tests__/appstore-shots-ipad.test.ts": "verify-ipad",
+}
+
+
+def classify(paths, force_reason=None, unit_test_isolation=False, release_metadata_only=False, modified=()):
+    capture_only = unit_test_isolation and not force_reason and all(
+        isinstance(p, str) and ((p in STORE_CAPTURES and p in modified) or
+                                (document(p) and p not in QUALITY_ONLY_SCRIPTS)) for p in paths)
     selected, reasons = set(), []
     full = bool(force_reason) or not paths
     if full:
@@ -264,6 +273,10 @@ def classify(paths, force_reason=None, unit_test_isolation=False, release_metada
         if not isinstance(path, str) or not path or ".." in PurePosixPath(path).parts or path.startswith("/"):
             full = True
             reasons.append("Unrecognized path; run everything.")
+        elif capture_only and path in STORE_CAPTURES:
+            selected.add("mobile")
+            reasons.append("Isolated Store screenshot test excluded by Metro. Run ios-store-assets.yml with " +
+                           STORE_CAPTURES[path] + " for device verification: " + json.dumps(path))
         elif document(path):
             reasons.append("Documentation: " + json.dumps(path))
         elif release_metadata_only and is_release_metadata_path(path):
@@ -342,7 +355,7 @@ def classify(paths, force_reason=None, unit_test_isolation=False, release_metada
     return {"selected": sorted(selected), "full": full, "files": len(paths), "reasons": reasons[:30]}
 
 
-def parse_diff(data):
+def parse_diff(data, modified=None):
     """Consume NUL-separated name-status records, including BOTH rename/copy paths."""
     parts = data.decode("utf-8", errors="strict").split("\0")
     if not parts or parts[-1] != "":
@@ -356,11 +369,13 @@ def parse_diff(data):
             raise ValueError("Unknown git status")
         if i + count > len(parts) or any(not p for p in parts[i:i + count]):
             raise ValueError("Incomplete git paths")
+        if status == "M" and modified is not None:
+            modified.add(parts[i])
         paths.extend(parts[i:i + count]); i += count
     return paths
 
 
-def changed_files(base, head, event):
+def changed_files(base, head, event, modified=None):
     if not all(re.fullmatch(r"[0-9a-f]{40}", ref or "") and set(ref) != {"0"} for ref in (base, head)):
         raise ValueError("Missing or invalid diff revisions")
     separator = "..." if event == "pull_request" else ".."
@@ -371,7 +386,7 @@ def changed_files(base, head, event):
     raw = subprocess.run(["git", "diff", "--raw", revision], check=True, capture_output=True).stdout
     if b":120000 " in raw or b" 120000 " in raw:
         raise ValueError("Symbolic-link change requires full checks")
-    return parse_diff(data)
+    return parse_diff(data, modified)
 
 
 def candidate_push(event, head, paths):
@@ -432,8 +447,9 @@ def main():
         if args.force_full or args.event not in {"push", "pull_request"}:
             plan = classify([], "Manual or unsupported event; run everything.")
         else:
-            paths = changed_files(args.base, args.head, args.event)
-            plan = classify(paths,
+            modified = set()
+            paths = changed_files(args.base, args.head, args.event, modified)
+            plan = classify(paths, modified=modified,
                             unit_test_isolation=confirmed_unit_test_isolation(args.head),
                             release_metadata_only=confirmed_release_metadata_only(args.base, args.head, args.event, paths))
             if not plan['full'] and candidate_push(args.event, args.head, paths):

@@ -327,5 +327,17 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(list(managed.iterdir()), [])
 
 
+    def test_SCSCOPE_003_selected_device(self):
+        runtimes = [{"platform": "iOS", "isAvailable": True, "version": "27.0"}]
+        for slot, device in zip(("phone", "ipad"), self.types()):
+            self.assertEqual(capture.simulator_plan(runtimes, [device], slot)[1], [(slot, device)])
+            with self.assertRaises(ValueError):
+                capture.simulator_plan(runtimes, [device])
+            with self.assertRaises(ValueError):
+                capture.simulator_plan(runtimes, [], slot)
+        with self.assertRaises(ValueError):
+            capture.simulator_plan(runtimes, self.types(), "other")
+
+
 if __name__ == "__main__":
     unittest.main()
