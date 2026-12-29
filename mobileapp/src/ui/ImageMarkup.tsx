@@ -351,7 +351,14 @@ export function ImageMarkup({
             uri && <LoadingMark color="#fff" />
           ));
   return (
-    <Modal supportedOrientations={MODAL_ORIENTATIONS} visible={visible} animationType="slide" onRequestClose={cancel} onDismiss={dismissed}>
+    // Keep the chat attached to its window underneath the opaque editor.
+    <Modal
+      supportedOrientations={MODAL_ORIENTATIONS}
+      presentationStyle={Platform.OS === 'ios' ? 'overFullScreen' : undefined}
+      visible={visible}
+      animationType="slide"
+      onRequestClose={cancel}
+      onDismiss={dismissed}>
       <StatusBar hidden />
       <SafeAreaProvider>
       <SafeAreaView testID="markup-root" style={styles.root}>

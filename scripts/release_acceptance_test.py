@@ -82,7 +82,9 @@ class AcceptanceTests(unittest.TestCase):
                   cases={'mobile-e2e': rows}, review=dict(go=dict(status='measured', covered=4, total=5, packages={})))
         body = dict(self.body, kind='mobile-e2e', origin='actions', cases=rows)
         validate = lambda: report.validate_cases(body, self.source, 10, 2, 'mobile-e2e')
-        self.assertEqual(len(screenshots(ci, validate(), lambda _: data)), 17)
+        images = screenshots(ci, validate(), lambda _: data)
+        self.assertEqual(set(images), {shot + '.png' for _, shot in devices.required().values()})
+        self.assertIn('photo-markup-drawn.png', images)
         before = json.loads(json.dumps(ci))
         before['review']['go']['covered'] = 3
         before['cases']['mobile-e2e'][0]['sample'] = 'ff'*768

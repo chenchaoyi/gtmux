@@ -17,6 +17,8 @@ from macos_release_source import require
 MOBILE = Path(__file__).resolve().parents[1] / 'mobileapp'
 # Stable titles are independent of the Jest execution order and simulator UDID.
 IPHONE = {
+    'composer-photo-markup': {
+        'a library photo goes through markup and reaches the Mac with the message': 'photo-markup-drawn'},
     'answer-options': {
         'renders the agent’s own words, sends the digit, and the session stops waiting': 'ans-2-answered'},
     'edge-states': {
@@ -120,6 +122,9 @@ def ios_lane(device, app, out, built_runtime=None):
     udid = sim('create', 'gtmux-qa-' + device, kind, runtime)
     try:
         prepare_simulator(udid, app, checkpoint)
+        if device == 'iphone':
+            checkpoint('seed-photo')
+            sim('addmedia', udid, MOBILE / 'ios/GtmuxMobile/Images.xcassets/AppIcon.appiconset/icon-1024-tinted.png')
         # Compile outside the Appium session deadline. The next device can reuse
         # this build only for the identical runtime in this fresh run directory.
         if built_runtime != runtime:

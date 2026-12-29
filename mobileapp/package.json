@@ -16,7 +16,8 @@
     "android:qa": "cd android && ./gradlew assembleQa",
     "android:verify": "python3 scripts/android-delivery.py verify",
     "test:e2e:android": "node e2e/android/run.cjs",
-    "e2e:manual": "jest --config e2e/jest.config.manual.js --runInBand"
+    "e2e:manual": "jest --config e2e/jest.config.manual.js --runInBand",
+    "postinstall": "patch-package --error-on-fail"
   },
   "dependencies": {
     "@lezer/python": "1.1.19",
@@ -64,6 +65,7 @@
     "eslint": "^8.19.0",
     "fast-check": "^4.11.0",
     "jest": "^29.6.3",
+    "patch-package": "8.0.1",
     "react-test-renderer": "19.2.3",
     "ts-jest": "^29.4.11",
     "typescript": "^5.8.3",
