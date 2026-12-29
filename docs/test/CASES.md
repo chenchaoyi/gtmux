@@ -9,7 +9,7 @@ The catalogue covers 1918 test/harness source files. Each CSV row lists stable I
 | L1 · Unit / pure logic | 4683 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 3212 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
-| L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
+| L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
 | G · Qualification guards | 552 | [G.csv](cases/G.csv) |
 
@@ -1478,6 +1478,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STORE-ART-002 | Full-phone art spans outside the safe band. Treating the whole stage or wrongly tall focal region as critical throws. |
 | STORE-ART-003 | Throws an outside-Apple-safe-area error. |
 | STORE-ART-004 | Empty measurements fail explicitly; each overflowing or invalid rectangle throws. |
+| SQCAP-001 | Capture includes a loaded weekly quota and continues to the server list. A warning, loading placeholder or empty sheet alone cannot satisfy the wait. |
 | SSD-001 | Legacy bare-token entries receive deterministic URL-safe IDs and keep their tokens; ListRemotes returns sorted RemoteEntry items without token fields; FindRemote matches by ID or normalized URL; RenameRemote and RemoveRemote persist 0600 cleanly. |
 | SSD-002 | Share guest receives 403 Forbidden on every /api/remotes and /api/remote/* route; owner lists/adds/renames/deletes without tokens ever appearing in JSON; proxy injects remote bearer token and streams SSE; unknown ID returns 404 and recursive path returns 400. |
 | SSD-003 | Add redeems the code and saves the remote with serverName; list --json outputs the remote without any token substring; rename updates the display name; remove deletes the entry. |

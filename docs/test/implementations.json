@@ -8512,11 +8512,13 @@
   },
   "mobileapp/e2e/__tests__/appstore-shots.test.ts": {
     "cases": [
-      "SCR-001"
+      "SCR-001",
+      "SQCAP-001"
     ],
     "selectors": [
       "captures the radar, the terminal, HQ, its work, usage and the Macs",
-      "await driver.$(`~${TestIds.detail.collapseAll}`).waitForDisplayed({timeout: 15_000});"
+      "await driver.$(`~${TestIds.detail.collapseAll}`).waitForDisplayed({timeout: 15_000});",
+      "await driver.$(`~usage-window-claude ${weeklyQuota}`).waitForDisplayed({timeout: 15_000});"
     ]
   },
   "mobileapp/e2e/__tests__/hq-header-shot.test.ts": {

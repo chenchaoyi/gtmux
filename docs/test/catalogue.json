@@ -41617,7 +41617,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/appstore-shots.test.ts": {
-      "sha256": "0cc981e8727419e489e4aefb556d86d1314de911371d4ded14133e03f36bcbd3",
+      "sha256": "78c9fb5b118e5327d1b9188a55c44f8363ba773d2e25c950961d4390352584b1",
       "layer": "M",
       "stack": "RN / mobile harness",
       "cases": [
@@ -41636,7 +41636,16 @@
           "name": "await driver.$(`~${TestIds.detail.collapseAll}`).waitForDisplayed({timeout: 15_000});",
           "dynamic": false,
           "layer": "L4",
-          "design": "SCR-001"
+          "design": "SCR-001,SQCAP-001"
+        },
+        {
+          "id": "MAP-4e5ce824022e",
+          "line": 114,
+          "kind": "reviewed-selector",
+          "name": "await driver.$(`~usage-window-claude ${weeklyQuota}`).waitForDisplayed({timeout: 15_000});",
+          "dynamic": false,
+          "layer": "L4",
+          "design": "SCR-001,SQCAP-001"
         }
       ]
     },
