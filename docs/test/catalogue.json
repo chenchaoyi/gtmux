@@ -41937,13 +41937,13 @@
       ]
     },
     "mobileapp/e2e/__tests__/ipad-demo.test.ts": {
-      "sha256": "24f456ab5bc213226ee8e50eff1cc1240027a6a56cc5d6864464a4d56070cdd9",
+      "sha256": "71eb19f9a1377a530d0e3ad10c315ec7a8867c8a001126e41f55941d519bf40d",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-763c5ae68f6a",
-          "line": 10,
+          "line": 11,
           "kind": "it",
           "name": "is the regular shell over sample data",
           "dynamic": false,
