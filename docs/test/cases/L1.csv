@@ -3692,11 +3692,11 @@ LEG-f2b057270e7a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/TabOrderPol
 LEG-964d67f75e78,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/TabOrderPollTests.swift,18,XCTest,testFailureBackoffPreservesCountsAndRecoversOnce,False,legacy-not-retrospectively-reviewed
 LEG-3e213b31a30f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/TabOrderPollTests.swift,40,XCTest,testChangedFailureIsVisibleAndRetryIsCapped,False,legacy-not-retrospectively-reviewed
 LEG-961cdf70aa35,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/TabOrderPollTests.swift,55,XCTest,testOnlyVerifiedSaveMayRecoverAndUnsafeReasonsAreNotLogged,False,legacy-not-retrospectively-reviewed
-MAP-fb6c74ff79fa,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,14,reviewed-selector,testCommandPaletteSeparatesErroredAndNormalIdleHeaders,False,"UCP-003,SET-UX-003"
-MAP-818c96c09193,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,42,reviewed-selector,testShareLinkScopeAndPaywallGateAndSheetErrorReset,False,"UCP-003,SET-UX-003"
-MAP-353f36d1e4b4,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,80,reviewed-selector,testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel,False,"UCP-003,SET-UX-003"
-MAP-9641645ea1c8,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,106,reviewed-selector,testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles,False,"UCP-003,SET-UX-003"
-MAP-14b23dbfeebe,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,143,reviewed-selector,testSettingsTabsUnifiedCopyAndShareMintedLinkReset,False,"UCP-003,SET-UX-003"
+MAP-fb6c74ff79fa,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,14,reviewed-selector,testCommandPaletteSeparatesErroredAndNormalIdleHeaders,False,"UCP-003,SET-UX-003,SST-001"
+MAP-818c96c09193,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,42,reviewed-selector,testShareLinkScopeAndPaywallGateAndSheetErrorReset,False,"UCP-003,SET-UX-003,SST-001"
+MAP-353f36d1e4b4,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,80,reviewed-selector,testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel,False,"UCP-003,SET-UX-003,SST-001"
+MAP-9641645ea1c8,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,106,reviewed-selector,testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles,False,"UCP-003,SET-UX-003,SST-001"
+MAP-14b23dbfeebe,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,143,reviewed-selector,testSettingsTabsUnifiedCopyAndShareMintedLinkReset,False,"UCP-003,SET-UX-003,SST-001"
 MAP-8a002b47f232,L1,macapp:swift,macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift,7,reviewed-selector,testCLIOnlyUpdateCompletesWithoutFalseFailureAndPreservesHomebrewPATH,False,"MUN-001,MUN-002"
 MAP-b4592d872e99,L1,macapp:swift,macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift,53,reviewed-selector,testNotificationActionDispatchesOnMainThread,False,"MUN-001,MUN-002"
 LEG-fb42cb3160d3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/WhatsNewTests.swift,25,XCTest,testVersionOrderingAndLanguageFallback,False,legacy-not-retrospectively-reviewed

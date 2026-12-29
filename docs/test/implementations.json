@@ -8214,7 +8214,8 @@
   "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
     "cases": [
       "UCP-003",
-      "SET-UX-003"
+      "SET-UX-003",
+      "SST-001"
     ],
     "selectors": [
       "testCommandPaletteSeparatesErroredAndNormalIdleHeaders",
@@ -10132,7 +10133,8 @@
   "mobileapp/src/screens/SettingsAppearance.test.tsx": {
     "cases": [
       "DFC-006",
-      "SET-UX-004"
+      "SET-UX-004",
+      "SST-002"
     ],
     "selectors": [
       "global color scheme lives in Appearance",

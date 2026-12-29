@@ -71357,7 +71357,7 @@
           "name": "global color scheme lives in Appearance",
           "dynamic": false,
           "layer": "L2",
-          "design": "DFC-006,SET-UX-004"
+          "design": "DFC-006,SET-UX-004,SST-002"
         },
         {
           "id": "MAP-909ee3cbdaaf",
@@ -71366,7 +71366,7 @@
           "name": "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",
           "dynamic": false,
           "layer": "L2",
-          "design": "DFC-006,SET-UX-004"
+          "design": "DFC-006,SET-UX-004,SST-002"
         }
       ],
       "sha256": "9c6304991da742f2ed2a2a1733de2600fcd552cc36cb858f3cf3ec236ac27f0d"
@@ -76089,7 +76089,7 @@
           "name": "testCommandPaletteSeparatesErroredAndNormalIdleHeaders",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-003,SET-UX-003"
+          "design": "UCP-003,SET-UX-003,SST-001"
         },
         {
           "id": "MAP-818c96c09193",
@@ -76098,7 +76098,7 @@
           "name": "testShareLinkScopeAndPaywallGateAndSheetErrorReset",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-003,SET-UX-003"
+          "design": "UCP-003,SET-UX-003,SST-001"
         },
         {
           "id": "MAP-353f36d1e4b4",
@@ -76107,7 +76107,7 @@
           "name": "testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-003,SET-UX-003"
+          "design": "UCP-003,SET-UX-003,SST-001"
         },
         {
           "id": "MAP-9641645ea1c8",
@@ -76116,7 +76116,7 @@
           "name": "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-003,SET-UX-003"
+          "design": "UCP-003,SET-UX-003,SST-001"
         },
         {
           "id": "MAP-14b23dbfeebe",
@@ -76125,7 +76125,7 @@
           "name": "testSettingsTabsUnifiedCopyAndShareMintedLinkReset",
           "dynamic": false,
           "layer": "L1",
-          "design": "UCP-003,SET-UX-003"
+          "design": "UCP-003,SET-UX-003,SST-001"
         }
       ],
       "sha256": "a64c49cbc6321fa833535600b4c2ba4cd91ebbb3e22b68f7a455742b2798f555"
