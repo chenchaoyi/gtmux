@@ -36,11 +36,13 @@ export function SettingsLayout({children, pal, zh, guest}: {
   const [active, setActive] = useState<Category>('connection');
   const wide = width >= 720 && fontScale <= 1.4;
   const term = query.trim().toLowerCase();
+  const ordered: Section[] = [];
   const groups = new Map<Category, Section[]>();
   React.Children.forEach(children, child => {
     if (!React.isValidElement<Section['props']>(child) || child.type !== SettingsGroup) return;
     const key = child.props.category;
     if (!key) return;
+    ordered.push(child);
     const items = groups.get(key) ?? [];
     items.push(child);
     groups.set(key, items);
@@ -48,10 +50,13 @@ export function SettingsLayout({children, pal, zh, guest}: {
   const visible = Array.from(groups.keys()).filter(key => {
     if (!term) return true;
     const terms = categories[key].slice(1).join(' ') + (key === 'connection' && !guest ? ' route sharing pairing 线路 分享 配对' : '');
-    return terms.toLowerCase().includes(term) || groups.get(key)?.some(({props}) =>
-      props.title?.toLowerCase().includes(term) || React.Children.toArray(props.children).some(row => matches(row, term)));
+    return term.split(/\s+/).every(word => terms.toLowerCase().includes(word) || groups.get(key)?.some(({props}) =>
+      props.title?.toLowerCase().includes(word) || React.Children.toArray(props.children).some(row => matches(row, word))));
   });
   const selected = visible.includes(active) ? active : visible[0];
+  // Preserve the compact screen order, including the separate removal card at the bottom.
+  const sections = wide && selected ? groups.get(selected) : ordered.filter(section =>
+    section.props.category && visible.includes(section.props.category));
   const search = (
     <View style={[styles.search, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
       <SearchIcon size={18} color={pal.fg2} />
@@ -74,8 +79,8 @@ export function SettingsLayout({children, pal, zh, guest}: {
             <Text style={{color: pal.accentInk}}>{zh ? '显示全部设置' : 'Show all settings'}</Text>
           </Pressable>
         </View>}
-        {(wide && selected ? [selected] : visible).map(key =>
-          <View key={key}>{groups.get(key)?.map((section, i) => <React.Fragment key={i}>{section}</React.Fragment>)}</View>)}
+        {sections?.map(section =>
+          <React.Fragment key={section.props.category + '-' + ordered.indexOf(section)}>{section}</React.Fragment>)}
       </ContentColumn>
     </ScrollView>
   );

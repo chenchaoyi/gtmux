@@ -39,6 +39,13 @@ const id = value => driver.$(`//*[@resource-id="${value}"]`);
 // A filename ending .png must stay an accessibility locator, not WebdriverIO's image-file selector.
 const label = value => driver.$(`//*[@content-desc=${JSON.stringify(value)}]`);
 async function shown(element) { return element.isDisplayed().catch(() => false); }
+async function openSettingsGroup(group) {
+  await tap(id('radar-settings'));
+  await id('settings-search').waitForDisplayed({timeout:15000});
+  if (await shown(id('settings-sidebar'))) {
+    await tap(id('settings-category-' + group));
+  }
+}
 async function tap(element) { await element.waitForDisplayed({timeout:15000}); await element.click(); await journey.measure('tap-settle',()=>wait(300)); }
 // Android exposes a whole paragraph as a text node; its center can lie beyond a short link span.
 async function tapLink(text) {
@@ -192,7 +199,7 @@ async function run() {
   await check('12-offline-reconnect',async()=>{const streams=owner.dropStreams();assert.ok(streams>=1);await driver.waitUntil(async()=>owner.activeStreams()>0,{timeout:15000});owner.bumpAgents();assert.ok((await source()).includes('knowledge on the phone'));});
   await check('13-guest-scope',async()=>{await launch({},guest);assert.equal(await shown(id('agent-row-%11')),false);assert.equal(await shown(id('agent-row-%6')),false);await id('agent-row-%12').waitForDisplayed({timeout:15000});});
   await check('14-owner-reconnect-persisted',async()=>{await launch({GTMUX_DEBUG_PAIR_URL:'',GTMUX_DEBUG_PAIR_TOKEN:''});await tap(id('pairing-get-started'));await tap(id('pairing-manual'));await id('pairing-host').setValue(`http://10.0.2.2:${owner.port}`);await id('pairing-token').setValue(owner.token);await driver.hideKeyboard().catch(()=>{});await wait(500);await tap(id('pairing-connect'));await label('Connection: connected').waitForExist({timeout:20000});await seek(id('agent-row-%12'),'down','radar-agent-list');await driver.hideKeyboard().catch(()=>{});adb('shell','run-as',app,'rm','files/gtmux-debug-flags.json');await driver.terminateApp(app);await driver.activateApp(app);await label('Connection: connected').waitForExist({timeout:25000});await seek(id('agent-row-%12'),'down','radar-agent-list');});
-  await check('15-settings-and-honest-push',async()=>{await tap(id('radar-settings'));const status=driver.$('//*[contains(@text,\"Android push is not configured\")]');await seek(status);assert.ok(await shown(status));});
+  await check('15-settings-and-honest-push',async()=>{await openSettingsGroup('notifications');const status=driver.$('//*[contains(@text,\"Android push is not configured\")]');await seek(status);assert.ok(await shown(status));});
   await check('16-html-native-local-image-and-consent',async()=>{
     await launch();await open();await tap(id('detail-mode-chat'));await id('detail-chat').waitForDisplayed({timeout:15000});
     await tapLink('Android HTML report');
@@ -249,7 +256,7 @@ async function run() {
     await id('detail-term-rows').waitForDisplayed({timeout:20000});assert.ok((await source()).includes('android-qa-session'));
   });
   await check('24-appearance-light-dark-system',async()=>{
-    await launch();await tap(id('radar-settings'));
+    await launch();await openSettingsGroup('appearance');
     for(const theme of ['dark','light','system']) {
       const appearance=id(TestIds.settings.appearance);await seek(appearance);await tap(appearance);await tap(id(TestIds.settings.pickerOption+'-'+theme));
       const value={dark:'Dark',light:'Light',system:'System'}[theme];

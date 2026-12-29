@@ -42772,13 +42772,13 @@
       "sha256": "36d69a913e5c4703cbb329d3948d521de3d35273227029bb7527ddf6bf48f9be"
     },
     "mobileapp/e2e/android/run.cjs": {
-      "sha256": "5ba3f72789482278f2458c93aefda9d8b2a7588b9d00ceede3d52783a6cc3aa2",
+      "sha256": "2ae5236069347a7dbc42aee2c645d45bc48e0fadf7e93593f978c9a6c6af1965",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-5aa4a01b8dbf",
-          "line": 175,
+          "line": 182,
           "kind": "check",
           "name": "01-radar-owner",
           "dynamic": false,
@@ -42786,7 +42786,7 @@
         },
         {
           "id": "LEG-1b8288a84b0e",
-          "line": 176,
+          "line": 183,
           "kind": "check",
           "name": "02-section-collapse",
           "dynamic": false,
@@ -42794,7 +42794,7 @@
         },
         {
           "id": "LEG-9c90c5870a40",
-          "line": 177,
+          "line": 184,
           "kind": "check",
           "name": "03-chat-terminal",
           "dynamic": false,
@@ -42802,7 +42802,7 @@
         },
         {
           "id": "LEG-9d8c31dba1cc",
-          "line": 178,
+          "line": 185,
           "kind": "check",
           "name": "04-real-composer-send",
           "dynamic": false,
@@ -42810,7 +42810,7 @@
         },
         {
           "id": "LEG-a483badd098f",
-          "line": 179,
+          "line": 186,
           "kind": "check",
           "name": "05-display-size",
           "dynamic": false,
@@ -42818,7 +42818,7 @@
         },
         {
           "id": "LEG-f48f9d418dd0",
-          "line": 180,
+          "line": 187,
           "kind": "check",
           "name": "06-trace-session-and-turns",
           "dynamic": false,
@@ -42826,7 +42826,7 @@
         },
         {
           "id": "LEG-08efe37f8bec",
-          "line": 181,
+          "line": 188,
           "kind": "check",
           "name": "07-trace-expand-collapse",
           "dynamic": false,
@@ -42834,7 +42834,7 @@
         },
         {
           "id": "LEG-f43ef9fc0de4",
-          "line": 188,
+          "line": 195,
           "kind": "check",
           "name": "08-trace-earlier",
           "dynamic": false,
@@ -42842,7 +42842,7 @@
         },
         {
           "id": "LEG-6236f9538633",
-          "line": 189,
+          "line": 196,
           "kind": "check",
           "name": "09-trace-search",
           "dynamic": false,
@@ -42850,7 +42850,7 @@
         },
         {
           "id": "LEG-c0726a329e04",
-          "line": 190,
+          "line": 197,
           "kind": "check",
           "name": "10-diff-wrap-and-back",
           "dynamic": false,
@@ -42858,7 +42858,7 @@
         },
         {
           "id": "LEG-121d1daa04df",
-          "line": 191,
+          "line": 198,
           "kind": "check",
           "name": "11-fullscreen-tools",
           "dynamic": false,
@@ -42866,7 +42866,7 @@
         },
         {
           "id": "LEG-7dcd48a83338",
-          "line": 192,
+          "line": 199,
           "kind": "check",
           "name": "12-offline-reconnect",
           "dynamic": false,
@@ -42874,7 +42874,7 @@
         },
         {
           "id": "LEG-37bf442adb03",
-          "line": 193,
+          "line": 200,
           "kind": "check",
           "name": "13-guest-scope",
           "dynamic": false,
@@ -42882,7 +42882,7 @@
         },
         {
           "id": "LEG-75efedb5a994",
-          "line": 194,
+          "line": 201,
           "kind": "check",
           "name": "14-owner-reconnect-persisted",
           "dynamic": false,
@@ -42890,7 +42890,7 @@
         },
         {
           "id": "LEG-f5c656156930",
-          "line": 195,
+          "line": 202,
           "kind": "check",
           "name": "15-settings-and-honest-push",
           "dynamic": false,
@@ -42898,7 +42898,7 @@
         },
         {
           "id": "LEG-94f757a96cc8",
-          "line": 196,
+          "line": 203,
           "kind": "check",
           "name": "16-html-native-local-image-and-consent",
           "dynamic": false,
@@ -42906,7 +42906,7 @@
         },
         {
           "id": "LEG-591b3f60f92c",
-          "line": 206,
+          "line": 213,
           "kind": "check",
           "name": "17-markdown-native-share-and-back",
           "dynamic": false,
@@ -42914,7 +42914,7 @@
         },
         {
           "id": "LEG-a98a53dfe8d6",
-          "line": 213,
+          "line": 220,
           "kind": "check",
           "name": "18-image-native-zoom-and-back",
           "dynamic": false,
@@ -42922,7 +42922,7 @@
         },
         {
           "id": "LEG-b6fd80008736",
-          "line": 219,
+          "line": 226,
           "kind": "check",
           "name": "19-trace-nested-code",
           "dynamic": false,
@@ -42930,7 +42930,7 @@
         },
         {
           "id": "LEG-4899bd3fa44a",
-          "line": 227,
+          "line": 234,
           "kind": "check",
           "name": "20-file-picker-and-cancel",
           "dynamic": false,
@@ -42938,7 +42938,7 @@
         },
         {
           "id": "LEG-cee1718f3aee",
-          "line": 232,
+          "line": 239,
           "kind": "check",
           "name": "21-camera-permission-denial",
           "dynamic": false,
@@ -42946,7 +42946,7 @@
         },
         {
           "id": "LEG-be0d4167aa8c",
-          "line": 239,
+          "line": 246,
           "kind": "check",
           "name": "22-rotation-and-large-text",
           "dynamic": false,
@@ -42954,7 +42954,7 @@
         },
         {
           "id": "LEG-f19d42fea98d",
-          "line": 246,
+          "line": 253,
           "kind": "check",
           "name": "23-create-session-and-open",
           "dynamic": false,
@@ -42962,7 +42962,7 @@
         },
         {
           "id": "LEG-c9afceeeeb2e",
-          "line": 251,
+          "line": 258,
           "kind": "check",
           "name": "24-appearance-light-dark-system",
           "dynamic": false,
@@ -42970,7 +42970,7 @@
         },
         {
           "id": "LEG-afc3b4e79446",
-          "line": 260,
+          "line": 267,
           "kind": "check",
           "name": "25-hq-chat-and-routing",
           "dynamic": false,
@@ -42978,7 +42978,7 @@
         },
         {
           "id": "LEG-598d11c4ae0c",
-          "line": 267,
+          "line": 274,
           "kind": "check",
           "name": "26-emulated-hardware-keys",
           "dynamic": false,
@@ -42986,7 +42986,7 @@
         },
         {
           "id": "LEG-f78442eb1f72",
-          "line": 272,
+          "line": 279,
           "kind": "check",
           "name": "27-authenticated-agent-icons",
           "dynamic": false,
@@ -42994,7 +42994,7 @@
         },
         {
           "id": "LEG-33aeea4a70db",
-          "line": 279,
+          "line": 286,
           "kind": "check",
           "name": "28-file-upload-and-send",
           "dynamic": false,
@@ -43002,7 +43002,7 @@
         },
         {
           "id": "LEG-8ef64b955024",
-          "line": 293,
+          "line": 300,
           "kind": "check",
           "name": "29-clipboard-image-markup-and-upload",
           "dynamic": false,
@@ -43010,7 +43010,7 @@
         },
         {
           "id": "LEG-8a1dd3780a1b",
-          "line": 315,
+          "line": 322,
           "kind": "check",
           "name": "30-native-pdf-pages-and-scroll",
           "dynamic": false,
@@ -43018,7 +43018,7 @@
         },
         {
           "id": "LEG-ee0968c7d8ff",
-          "line": 320,
+          "line": 327,
           "kind": "check",
           "name": "31-native-file-trace",
           "dynamic": false,
@@ -43026,7 +43026,7 @@
         },
         {
           "id": "MAP-d4637161f816",
-          "line": 105,
+          "line": 112,
           "kind": "reviewed-selector",
           "name": "async function check",
           "dynamic": false,
@@ -43035,7 +43035,7 @@
         },
         {
           "id": "MAP-c6dfe48e744e",
-          "line": 111,
+          "line": 118,
           "kind": "reviewed-selector",
           "name": "async function run",
           "dynamic": false,
@@ -43044,7 +43044,7 @@
         },
         {
           "id": "MAP-24f51091f511",
-          "line": 232,
+          "line": 239,
           "kind": "reviewed-selector",
           "name": "await check('21-camera-permission-denial'",
           "dynamic": false,
@@ -43053,7 +43053,7 @@
         },
         {
           "id": "MAP-c416cc20e408",
-          "line": 194,
+          "line": 201,
           "kind": "reviewed-selector",
           "name": "await check('14-owner-reconnect-persisted'",
           "dynamic": false,
