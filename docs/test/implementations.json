@@ -3827,6 +3827,16 @@
       "TestCHH001_DraftAndQuestionRefusalsHoldWithoutExhausting"
     ]
   },
+  "internal/hqnudge/historical_entry_test.go": {
+    "cases": [
+      "HDW-002",
+      "HDW-003"
+    ],
+    "selectors": [
+      "TestHDW002LiveIdentityAcrossCommandRename",
+      "TestHDW003DrainRetiresOnlyAfterExpiry"
+    ]
+  },
   "internal/hqnudge/hqnudge_test.go": {
     "cases": [
       "HWA-007",
@@ -5420,6 +5430,14 @@
     ],
     "selectors": [
       "TestCHH005_IdleSinceFastPathAndCachedAgentsSnapshot"
+    ]
+  },
+  "internal/radar/historical_entry_test.go": {
+    "cases": [
+      "HDW-001"
+    ],
+    "selectors": [
+      "TestHDW001DriverFallbackWithoutPID"
     ]
   },
   "internal/radar/hq_title_test.go": {

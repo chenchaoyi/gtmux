@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1916 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1918 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4683 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3209 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3212 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -515,6 +515,9 @@
 | WFG-003 | Returns errors naming both missing/empty skill paths. |
 | WFG-004 | Recognized instruction/skill/config docs select no heavy platform jobs (quality only); an unrecognized executable/script under .agents/ broadens to full CI. |
 | EHR-001 | Window remains resizable with a bounded minimum and a host that follows each frame. |
+| HDW-001 | Select the known agent driver, never classify a plain shell as that driver. |
+| HDW-002 | The first two yield the same nonempty identity and the shell yields none. |
+| HDW-003 | Preserve it before expiry, retire it once after expiry and never send new input. |
 | HQ-AD-001 | hqLaunchBinary(dsh) returns 'dst'; detectHQAgents offers DeepSeek Harness when dst is on PATH; hqLaunchOptions('dsh') and ('dst') expand with DSH_HOME, DSH_TUI_NO_LAUNCHPAD=1, and --backend dsh; dispatchbridge recognizes the wrapped command as known agent 'dsh'. |
 | HQ-AD-002 | rotateInput maps agy->'/clear' and dsh->'/new'; agy submits handoff brief once after /clear settles and confirms once a new session ID appears; dsh observes new session ID, queues bound RotationBrief, and confirms; unsupported agent updates turns/age without queuing a self-rotate wake and doctor omits the gtmux hq --rotate advice. |
 | HQ-AD-003 | prepareNativeWakeFor accepts WrapIO (io.Accepted != nil) and delivers via dispatch.Deliver; NormalizeFrame strips dst chrome into standard empty/draft composer lines; RotationBrief.Valid accepts both codex and dsh; RotationWindow returns RotationHandoff for dsh and agy when ReserveBrief is set. |

@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1916 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1918 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4683 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3209 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3212 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -515,6 +515,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | WFG-003 | Returns errors naming both missing/empty skill paths. |
 | WFG-004 | Recognized instruction/skill/config docs select no heavy platform jobs (quality only); an unrecognized executable/script under .agents/ broadens to full CI. |
 | EHR-001 | Window remains resizable with a bounded minimum and a host that follows each frame. |
+| HDW-001 | Select the known agent driver, never classify a plain shell as that driver. |
+| HDW-002 | The first two yield the same nonempty identity and the shell yields none. |
+| HDW-003 | Preserve it before expiry, retire it once after expiry and never send new input. |
 | HQ-AD-001 | hqLaunchBinary(dsh) returns 'dst'; detectHQAgents offers DeepSeek Harness when dst is on PATH; hqLaunchOptions('dsh') and ('dst') expand with DSH_HOME, DSH_TUI_NO_LAUNCHPAD=1, and --backend dsh; dispatchbridge recognizes the wrapped command as known agent 'dsh'. |
 | HQ-AD-002 | rotateInput maps agy->'/clear' and dsh->'/new'; agy submits handoff brief once after /clear settles and confirms once a new session ID appears; dsh observes new session ID, queues bound RotationBrief, and confirms; unsupported agent updates turns/age without queuing a self-rotate wake and doctor omits the gtmux hq --rotate advice. |
 | HQ-AD-003 | prepareNativeWakeFor accepts WrapIO (io.Accepted != nil) and delivers via dispatch.Deliver; NormalizeFrame strips dst chrome into standard empty/draft composer lines; RotationBrief.Valid accepts both codex and dsh; RotationWindow returns RotationHandoff for dsh and agy when ReserveBrief is set. |

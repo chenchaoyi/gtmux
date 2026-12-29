@@ -480,6 +480,8 @@ MAP-966096843921,L2,go:internal,internal/hqnudge/guard_terminal_test.go,8,review
 MAP-164f0dc7b9bd,L2,reviewed implementation,internal/hqnudge/hardening_test.go,17,reviewed-selector,TestCHH001_TerminalWakeArchivalCapsIntentsAndPins,False,CHH-001
 MAP-01e0f0d2a0d2,L2,reviewed implementation,internal/hqnudge/hardening_test.go,68,reviewed-selector,TestCHH001_CollidingSlotReconcilesAndClearsClaimConflict,False,CHH-001
 MAP-12d087a72139,L2,reviewed implementation,internal/hqnudge/hardening_test.go,160,reviewed-selector,TestCHH001_DraftAndQuestionRefusalsHoldWithoutExhausting,False,CHH-001
+MAP-3a6d50de11bc,L2,go:internal,internal/hqnudge/historical_entry_test.go,17,reviewed-selector,TestHDW002LiveIdentityAcrossCommandRename,False,"HDW-002,HDW-003"
+MAP-64f32e5c1143,L2,go:internal,internal/hqnudge/historical_entry_test.go,54,reviewed-selector,TestHDW003DrainRetiresOnlyAfterExpiry,False,"HDW-002,HDW-003"
 MAP-c04e11139e42,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,345,reviewed-selector,TestDrain_PasteErrorRetainsUnknownWithoutReplay,False,"HWA-007,DCC-003,ERB-004"
 MAP-fa9443bacf5a,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,356,reviewed-selector,TestDrain_EnterErrorKeepsExactDraftForRepair,False,"HWA-007,DCC-003,ERB-004"
 MAP-975da3db68ae,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,397,reviewed-selector,TestDrain_UnconfirmedAckNeverRepastes,False,"HWA-007,DCC-003,ERB-004"
@@ -674,6 +676,7 @@ MAP-3b7c2c0858d3,L2,reviewed implementation,internal/radar/codex_stale_state_tes
 MAP-3a420ae89cea,L2,reviewed implementation,internal/radar/codex_stale_state_test.go,158,reviewed-selector,TestCSR002SupersededActiveDoesNotDateCurrentWork,False,"CSR-001,CSR-002"
 MAP-981c45e6de6f,L2,reviewed implementation,internal/radar/energy_gather_test.go,8,reviewed-selector,TestPWR002GatherSharesFramesOnlyInsideOnePass,False,PWR-002
 MAP-345866479160,L2,reviewed implementation,internal/radar/hardening_test.go,15,reviewed-selector,TestCHH005_IdleSinceFastPathAndCachedAgentsSnapshot,False,"CHH-004,CHH-005"
+MAP-feb70a342d42,L2,go:internal,internal/radar/historical_entry_test.go,11,reviewed-selector,TestHDW001DriverFallbackWithoutPID,False,HDW-001
 MAP-f8bc4e82bd07,L2,reviewed implementation,internal/radar/hq_title_test.go,14,reviewed-selector,TestHQAgentTaskUsesCurrentCodexName,False,"HCO-003,HCT-003"
 MAP-95b503a0bcfb,L2,reviewed implementation,internal/radar/observed_identity_test.go,13,reviewed-selector,TestSID004HistoricalProjectionIsUniqueAndDoesNotBorrowAuthority,False,SID-004
 MAP-225e8bc39f62,L2,go:internal,internal/radar/reviewflag_test.go,12,reviewed-selector,TestReviewFlagAutoMarkAndManualProtection,False,"REV-001,REV-002,SAC-005"
