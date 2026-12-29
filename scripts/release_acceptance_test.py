@@ -110,7 +110,37 @@ class AcceptanceTests(unittest.TestCase):
         if 'filter=all' in route:
             jobs.append(dict(self.jobs[0], id=999, run_attempt=1, conclusion='failure'))
         page = int(route.split('page=')[-1])
-        return dict(total_count=len(jobs), jobs=jobs[(page-1)*100:page*100])
+        size = int(route.split('per_page=')[1].split('&')[0])
+        return dict(total_count=len(jobs), jobs=jobs[(page-1)*size:page*size])
+
+    def test_PJH_001_job_pages(self):
+        from urllib.parse import parse_qs, urlsplit
+
+        def collect(count, fault=None):
+            expected = [dict(id=i+1) for i in range(count)]
+            calls = []
+            def api(route):
+                query = parse_qs(urlsplit(route).query)
+                self.assertEqual(query['filter'], ['all'])
+                size = int(query['per_page'][0])
+                page = int(query['page'][0])
+                self.assertTrue(0 < size <= 20)
+                calls.append(page)
+                batch = expected[(page-1)*size:page*size]
+                if fault == 'duplicate' and page == 2:
+                    batch[0] = expected[0]
+                if (fault == 'short' and page == 2) or (fault == 'last' and page == 7):
+                    batch.pop()
+                return dict(total_count=40 if fault == 'total' and page == 2 else count, jobs=batch)
+            rows = report.pages(api, 10, 'jobs', 'filter=all&')
+            self.assertEqual(rows, expected)
+            self.assertEqual(calls, list(range(1, max(1, (count + 19) // 20) + 1)))
+
+        for n in [0, 20, 40, 126]:
+            collect(n)
+        for fault in ['total', 'short', 'duplicate', 'last']:
+            with self.subTest(fault=fault), self.assertRaises(ValueError):
+                collect(126, fault)
 
     def collect(self):
         return report.collect(self.source, self.api, lambda *_: self.body)

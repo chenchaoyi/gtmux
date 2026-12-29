@@ -6,7 +6,7 @@ The catalogue covers 1916 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4681 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4682 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 3207 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
@@ -1108,6 +1108,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | OSV-006 | Case (a) returns 'ok', case (b) returns 'tool', and case (c) returns 'invalid' preserving only blocking issues for error reporting. |
 | P1C-001 | Ctrl+C and Ctrl+L render in the pinned quick-combo row and send `{key: 'c', modifiers: ['control']}` / `{key: 'l', modifiers: ['control']}` in one tap without requiring modifier toggles or category switches. |
 | P1C-002 | Only `bwh` is listed for import; tapping Import mints a fresh enrollCode via `/api/remote/bwh/api/enroll/mint`, redeems it directly against `bwh`'s URL, and saves the new owner PairedMac via AppContext.pair. |
+| PJH-001 | Fetch each job exactly once and reject any incomplete or inconsistent evidence. |
 | PKL-001 | All layout invariants hold in style.css without regressing existing Web unit or Playwright tests. |
 | PKL-002 | Panel keeps steady height across Navigation, F1-F12, and Characters tab switches; modifiers and category tabs stay pinned outside ScrollView; switching tabs and tapping keys works identically. |
 | PHH-001 | Switching to pane B closes the open palette and clears pane A's catalog and selected skill chips; pane A's late-resolving response is ignored and never overwrites pane B; failed catalog fetches surface an explicit error and Retry control while keeping direct custom /command [args] execution available. |

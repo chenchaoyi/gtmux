@@ -38,14 +38,26 @@ def number(value):
 
 
 def pages(api, run, key, query=''):
-    rows = []
-    for page in range(1, 101):
-        result = api(f'actions/runs/{number(run)}/{key}?{query}per_page=100&page={page}')
-        rows.extend(result[key])
-        if len(rows) == result['total_count']:
-            require(len({number(row['id']) for row in rows}) == len(rows), 'Duplicate evidence')
+    # Job records include every step. Large responses can hit the GitHub
+    # gateway timeout when a run has several retries. Keep the same row cap.
+    size = 20 if key == 'jobs' else 100
+    rows, ids = [], set()
+    total = None
+    for page in range(1, 10000 // size + 1):
+        result = api(f'actions/runs/{number(run)}/{key}?{query}per_page={size}&page={page}')
+        count = result['total_count']
+        require(type(count) is int and 0 <= count <= 10000, 'Invalid evidence count')
+        if total is None:
+            total = count
+        require(count == total, 'Evidence count changed during pagination')
+        batch = result[key]
+        require(isinstance(batch, list) and len(batch) == min(size, total - len(rows)),
+                'Incomplete evidence page')
+        ids.update(number(row['id']) for row in batch)
+        rows.extend(batch)
+        require(len(ids) == len(rows), 'Duplicate evidence')
+        if len(rows) == total:
             return rows
-        require(len(result[key]) == 100, 'Incomplete evidence page')
     raise ValueError('Oversized evidence list')
 
 
