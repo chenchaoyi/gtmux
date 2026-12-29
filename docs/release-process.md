@@ -168,7 +168,7 @@ adoption; a faster warm sample alone does not establish equivalence.
 
 Three bounded optimizations reduce release-prep and tag-build latency while
 preserving every verification and trust boundary:
-- **Release-prep metadata CI scope (`scripts/ci.py`)**: When immutable git blob
+- **Release-prep metadata CI scope (`scripts/ci.py`)**: Except for release pushes on main, when immutable git blob
   and diff checks prove a PR or `main` push modifies only mobile version stamps
   and bilingual release notes (`version.ts`, generated `releaseNotes.ts`,
   `MARKETING_VERSION`-only `project.pbxproj`, `android.json`, `.srchash`, and
@@ -189,6 +189,8 @@ preserving every verification and trust boundary:
   `actions/cache` for `~/Library/Caches/CocoaPods` use exact lockfile keys only
   (never caching `DerivedData`, `Pods/`, or signing material), and `xcodebuild`
   scales `-jobs` to available ARM64 runner cores capped at 4.
+
+From the version stamp through the final pre-tag fix, each main push runs all suites. Normal scope resumes once the nearest stable tag contains the same stamp.
 
 ## Publish the website documentation
 
@@ -350,7 +352,7 @@ exported ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID together.
 
 ### Required test evidence
 
-Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. A release version push on main selects all test jobs. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
+Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. Every main push before the prepared version ships selects all test jobs. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
 
 Use the source entry ID and the job link to investigate gaps. An entry may have multiple runner rows. A literal browser width loop needs every declared width. Jest groups instances at the reported source line and cannot prove parameters that the runner never enumerated. Source selectors can refer to helpers. Register the executable test title or method in the reviewed mapping for new automated checks. Benchmarks, harnesses and fixtures are listed separately. Manual and device-only checks without a supported exporter still require separate review. Replays show what the current checks would require, without changing historical results.
 
@@ -358,7 +360,11 @@ Use the source entry ID and the job link to investigate gaps. An entry may have 
 
 ### Device regressions and gaps
 
-iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. All 12 required journeys must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
+iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. The iPhone suite also checks numbered answers, empty lists, long tasks, guest access and empty knowledge. All 17 required journeys must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
+
+Open **Historical entries** in the HTML report to filter by result or search by ID. A declaration can own several parameter values. A duplicate links to its owner. Removed titles, setup steps and checks outside this run never add a pass. The native job also runs the Darwin launch test, two document programs and both App Store metadata suites.
+
+When a declaration changes, review the corresponding rule in `scripts/registration.json` against source and the runner output. The anchor is the first 20 hex characters of SHA-256 over the trimmed declaration line. IDs use the runner's full suite and title. Jest uses the exact source location and instance count. Never change the frozen historical list or accept partial groups.
 
 HTML embeds synthetic screenshots. The previous stable acceptance asset supplies Go statement coverage deltas in percentage points and recovered job counts. Compare captures only across identical models and runtimes. Review the mean absolute RGB difference on a 16 × 16 sample manually. Unavailable comparisons remain blank.
 

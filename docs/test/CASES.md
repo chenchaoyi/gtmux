@@ -6,12 +6,12 @@ The catalogue covers 1916 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4682 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3207 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4683 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3209 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 549 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 552 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -829,6 +829,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | ISL-001 | useWindowDimensions reports updated live width/height with original scale/fontScale; WorkspaceSurface mounts background immediately and mounts visual SafeAreaProvider once valid metrics arrive or fallback triggers. |
 | ISL-002 | Each (gtmuxResponseId, action) dispatches once; acknowledge is called only after async quick-reply settlement; aborted setup tears down listeners cleanly. |
 | ISL-003 | Owner sessions open UsageSheet and acknowledge each link once; guest/demo sessions consume initial link without reopening later; superseded server switch intents are discarded. |
+| IDC-001 | Report each successful capture by stage. The final pairing screen and all existing assertions remain mandatory. Use the existing hosted capture deadline only for this journey, preserving local defaults. |
 | IHJ-001 | HQ and task controls are visible, the selected pane opens in place and exit returns to pairing. |
 | LVP-001 | Initial frame mounts only the bounded tail window (<= 3 chunks) instead of all 600 lines; full scrollback hydrates cleanly while keeping every chunk <= 32 rows; ChatView turns body stays memoized across live pane updates. |
 | IPD-001 | The 2nd native session renders rather than jumping to the 1st; collapsed sidebar passes onShowSidebar in-flow into headers with no floating overlap on active views; compact<->regular transitions preserve the active session. |
@@ -1246,6 +1247,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |
 | RHT-001 | Short names get 20pt 1-line (18pt sidebar); 'ccy Office MBP2025' on 390pt iPhone fits on 1 line at <= 18pt with adjustsFontSizeToFit enabled; ultra-long / CJK / reconnecting names switch to numberOfLines=2 with 15pt font and 18pt lineHeight (36pt <= 40pt); ellipsizeMode is always 'middle'. |
 | RHT-002 | All ordering, hitSlop, and adaptive title wiring assertions pass without regressing existing radarTitle contracts. |
+| REC-001 | Only direct, distinct results count as executed. Expose source or manual scope otherwise. |
+| REC-002 | Require all supplemental checks exactly once and reject partial or invented matches. |
+| REC-003 | Preserve runner links and display counts and caveats including non-execution. |
 | RLH-001 | Only eligible records older than maxAge (closed, replied with FetchedAt>0 or Delivered==true, and non-user pending reports whose source/pane PID is dead or <=0) are appended verbatim to archive/YYYY-MM.jsonl (0600) and removed from the hot directory. Unread/undelivered replies, live-PID pending reports, pending user-directed requests, pending asks, claimed records, and fresh records stay hot. Get and GetFromExistingStore transparently return verbatim archived records (including >64 KiB bodies) searching newest month first; Fetch on an already-fetched archived Codex record succeeds read-only; Put on an archived ID preserves conflict/idempotency; List and Inbox remain hot-only; ListArchived deduplicates and sorts; re-archiving a crash-duplicate removes the hot file without duplicating the JSONL entry. |
 | RLH-002 | The stale closed record moves to archive/YYYY-MM.jsonl and leaves the hot directory while remaining readable via relay.Get; the fresh closed record stays hot and visible in relay.List. |
 | RLH-003 | Every layout resolves to logical store name 'relay', IsKnownRuntimeStore('relay') is true, and measureStateStorage counts all archive bytes under working runtime storage with zero unclassified bytes. |
@@ -1309,6 +1313,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RRV-002 | Both final results retain startup-timeout; first pending versus unknown remains distinguishable as issue_state after persistence, without replay or extra sender calls |
 | RRV-003 | User sees startup timeout and original unknown/send-failed distinctly; old responses without issue_state remain accepted; malformed optional values are rejected; no POST/send occurs |
 | RWC-001 | Cancellation returns cancelled, leaves both identities unclaimed and sends neither text nor Enter to either pane. In the control, both identities are claimed and receive exactly one literal and one Enter each. |
+| RCC-001 | Pre-release pushes include all jobs even if the latest diff omits the version. After a stable tag normal selection resumes. A missing baseline fails safe. |
+| RCC-002 | Both screenshots complete within the established capture budget. Local runs keep the normal limit. Element failures remain failures. |
 | RCR-001 | A retired Codex record on a pane running a known non-Codex agent (such as agy, claude, or Claude semver) does not attach SubmitNative and does not suppress non-Codex hook events, whereas an unretired Codex record or a retired Codex record on a shell/codex/gtmux foreground keeps SubmitNative attached and fails closed. |
 | SIR-001 | No additional install. One bounded retry on timeout only. Reject malformed results and propagate failures. |
 | SSI-001 | Active eligible thread uses turn/steer with exact expectedTurnId; no queue/start, interrupt, full-history read or duplicate accepted input. Only explicitly unsupported read/steer methods can fall back to original queue behavior; generic errors/uncertain write never replay. Waiting flags and target/home/peer mismatch refuse before input. Byte/deadline bounds remain. |
@@ -1332,6 +1338,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SCW-003 | Only explicit approval/menu evidence says waiting for a decision; known pre-mutation refusal states not sent, unknown receipt remains uncertain; no retry/fallback or approval answer; drafts survive; logs include stable reason and stage without screenshot path or message body; preserve the existing active-turn/next-turn/immediate receipt assertions and contradictory-exit protections when updating their explicit pre-mutation refusal expectation. Existing screenshot test assertions outside the changed copy remain unchanged. |
 | SCW-004 | Existing draft never causes capture shortcut to merely focus it; selection remains serialized, editor documents are independent; CLI handoff cannot replace a draft; permission denial and exhausted capacity preserve all open work; CLI-opened editors resolve targets from their own supplied store without requiring an earlier human capture or global snapshot |
 | SCW-005 | Known waiting flags refuse before mutation with confirmation cause; unknown or mixed unknown flags also refuse before mutation but report unavailable state rather than asserting a human request. No queue/steer/start fallback is enabled, and existing clear-state behavior remains unchanged. |
+| SST-001 | Only matching sections appear. The default size fits the display. Existing routes retain their targets. |
+| SST-002 | A wide sidebar yields to a compact list. Restricted groups stay hidden and clearing search recovers selection. |
 | SAC-001 | DispatchIO.Events re-queries resume.LoadLive once bound and returns the matching Codex UserPromptSubmit event so Deliver settles as confirmed instead of screen-only failed. |
 | SAC-002 | Wake delivery performs reachability verification once per drain without repeating two redundant 300ms two-frame sleeps prior to paste, and confirms delivery cleanly. |
 | SAC-003 | send-keys -l receives -- before the escaped literal payload and preserves trailing/standalone semicolons and leading dashes. |
@@ -1420,6 +1428,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | WLO-001 | Three different providers appear in the medium layout. Counts for unshown providers, limits and exhausted windows reconcile. Large groups six. |
 | WLO-002 | No provider substitution or duplicate. Stale and expired limits cannot inflate exhaustion. Zero, wallet and output are distinct. |
 | WLO-003 | Native renders stay within the fixture dimensions and produce inspectable synthetic PNGs. The test does not claim a WidgetKit installation. |
+| SST-003 | Push unavailability is explicit. Dark, Light and System update the row label and are captured. Missing controls fail. |
 | MBPAIR-001 | Only valid owner links enable confirmation. The preview omits secrets, retains paths and the submitted custom link uses the server owner format. |
 | MBPAIR-002 | Only one input is shown initially. Manual credentials never leak across modes. Busy and incomplete states cannot submit. Both help paths keep copyable commands. |
 | MBPAIR-003 | Existing hosts can open without POST. Re-pairing stays possible. Only rejected codes are cleared. Success clears credentials and view selects the returned host. Failure text never echoes a payload. |

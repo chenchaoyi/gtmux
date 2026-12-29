@@ -1,0 +1,36 @@
+{
+  "id": "retain-candidate-coverage",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation agent, self-review)",
+    "date": "2026-12-29",
+    "decision": "Test a follow-up commit after a version stamp and bound the iPhone capture sequence.",
+    "notes": "Never infer execution from job selection. Keep the existing timeout for each element and require both iPhone captures. The scope planner itself is a tracked test source. Map its classification and release checks to the same Git fixture."
+  },
+  "cases": [
+    {
+      "id": "RCC-001",
+      "layer": "L2",
+      "description": "Keep full main checks through the last pre-tag fix",
+      "setup": "Temporary Git history with stable tags, version stamps and unrelated follow-ups.",
+      "action": "Plan checks for a follow-up, feature PR, missing baseline, and a post-release commit.",
+      "expected": "Pre-release pushes include all jobs even if the latest diff omits the version. After a stable tag normal selection resumes. A missing baseline fails safe.",
+      "planned_files": [
+        "scripts/ci_test.py",
+        "scripts/ci.py"
+      ]
+    },
+    {
+      "id": "RCC-002",
+      "layer": "L4",
+      "description": "iPhone usage sheet and resource section",
+      "setup": "Launch the existing usage fixture under Appium.",
+      "action": "Open Usage, verify the plan, capture it and scroll to the machine block.",
+      "expected": "Both screenshots complete within the established capture budget. Local runs keep the normal limit. Element failures remain failures.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/usage-sheet.test.ts"
+      ]
+    }
+  ],
+  "seal": "2aaa76bb02fd80975f96d8bf094dfef1e30d39d9579d1a22b3e5aaa292c0925d"
+}

@@ -917,6 +917,22 @@ jobs:
             exit 1
           fi
           grep -c 'Test Case .* passed' "$RUNNER_TEMP/swift.raw"
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: '3.4'
+      - name: Check Darwin launch, document renderers and App Store metadata
+        run: python3 scripts/native_acceptance.py "$RUNNER_TEMP/native.raw"
+      - name: Export acceptance native
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: python3 scripts/acceptance_cases.py native "$RUNNER_TEMP/native.raw" "$RUNNER_TEMP/native.json"
+      - name: Preserve acceptance native
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acceptance-native-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Export acceptance swift
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: python3 scripts/acceptance_cases.py swift "$RUNNER_TEMP/swift.raw" "$RUNNER_TEMP/swift.json"

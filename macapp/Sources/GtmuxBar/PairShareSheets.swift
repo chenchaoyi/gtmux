@@ -292,8 +292,8 @@ struct PairDeviceSheet: View {
                     }
                 }
                 if !remote.selfTunnelConfigured {
-                    Text(l10n.tr("Direct requires an access code. Enter it in Settings › Remote & Sharing.",
-                                 "直连需要访问码。请到“设置 › 远程与分享”输入。"))
+                    Text(l10n.tr("Enter your Direct code in Settings › Remote access.",
+                                 "请在“设置 › 远程访问”中输入直连访问码。"))
                         .font(.system(size: 10)).foregroundStyle(.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
                     Link(l10n.tr("Get an access code →", "获取访问码 →"),

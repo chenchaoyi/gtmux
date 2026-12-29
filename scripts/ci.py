@@ -374,6 +374,22 @@ def changed_files(base, head, event):
     return parse_diff(data)
 
 
+def candidate_push(event, head, paths):
+    if event != 'push':
+        return False
+    version = 'mobileapp/src/version.ts'
+    if version in paths:
+        return True
+    # The tag may follow several fixes. Keep collecting complete evidence for
+    # the exact release commit until the prepared stamp has shipped.
+    from release_test_map import prior_tag
+    baseline = prior_tag(head)
+    diff = subprocess.run(['git', 'diff', '--quiet', 'refs/tags/' + baseline, head, '--', version])
+    if diff.returncode not in (0, 1):
+        raise ValueError('Cannot compare the release version')
+    return diff.returncode == 1
+
+
 def verdict(plan, needs):
     if not isinstance(plan, dict) or not isinstance(plan.get("selected"), list) or not isinstance(needs, dict):
         return ["Missing or malformed CI plan"]
@@ -420,7 +436,7 @@ def main():
             plan = classify(paths,
                             unit_test_isolation=confirmed_unit_test_isolation(args.head),
                             release_metadata_only=confirmed_release_metadata_only(args.base, args.head, args.event, paths))
-            if args.event == 'push' and 'mobileapp/src/version.ts' in paths and not plan['full']:
+            if not plan['full'] and candidate_push(args.event, args.head, paths):
                 from release_test_map import release_suites
                 suites = release_suites(args.head)
                 plan.update(full=True, selected=sorted(JOBS))

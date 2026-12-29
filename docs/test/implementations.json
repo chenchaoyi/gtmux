@@ -8272,14 +8272,16 @@
   "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
     "cases": [
       "UCP-003",
-      "SET-UX-003"
+      "SET-UX-003",
+      "SST-001"
     ],
     "selectors": [
       "testCommandPaletteSeparatesErroredAndNormalIdleHeaders",
       "testShareLinkScopeAndPaywallGateAndSheetErrorReset",
       "testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel",
       "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles",
-      "testSettingsTabsUnifiedCopyAndShareMintedLinkReset"
+      "testSettingsTabsUnifiedCopyAndShareMintedLinkReset",
+      "testSST001SearchAndSizing"
     ]
   },
   "macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift": {
@@ -8508,7 +8510,8 @@
   },
   "mobileapp/e2e/__tests__/ipad-demo.test.ts": {
     "cases": [
-      "IHJ-001"
+      "IHJ-001",
+      "IDC-001"
     ],
     "selectors": [
       "is the regular shell over sample data"
@@ -8662,14 +8665,16 @@
       "DTV-006",
       "DFR-002",
       "ESN-004",
-      "ONB-004"
+      "ONB-004",
+      "SST-003"
     ],
     "selectors": [
       "async function check",
       "async function run",
       "await check('21-camera-permission-denial'",
       "24-appearance-light-dark-system",
-      "await check('14-owner-reconnect-persisted'"
+      "await check('14-owner-reconnect-persisted'",
+      "15-settings-and-honest-push"
     ]
   },
   "mobileapp/e2e/capture/hq-header-shot.test.ts": {
@@ -10190,11 +10195,13 @@
   "mobileapp/src/screens/SettingsAppearance.test.tsx": {
     "cases": [
       "DFC-006",
-      "SET-UX-004"
+      "SET-UX-004",
+      "SST-002"
     ],
     "selectors": [
       "global color scheme lives in Appearance",
-      "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal"
+      "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",
+      "SST-002 settings search keeps guest access and adapts to split width"
     ]
   },
   "mobileapp/src/screens/SplitShell.duo.test.tsx": {
@@ -11642,7 +11649,8 @@
       "WODH-001",
       "CIRX-002",
       "TRC-004",
-      "VRJ-003"
+      "VRJ-003",
+      "RCC-001"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
@@ -11677,7 +11685,8 @@
       "CIRX-002",
       "CIRX-003",
       "VRJ-003",
-      "XCP-001"
+      "XCP-001",
+      "RCC-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11699,7 +11708,8 @@
       "test_CIRX_001_no_operator_or_code_retries",
       "test_CIRX_002_native_impact",
       "test_CIRX_003_recovery_and_cache_boundaries",
-      "test_VRJ_003_simulator_receipt_contract"
+      "test_VRJ_003_simulator_receipt_contract",
+      "test_RCC_001_follow_up"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -11809,7 +11819,9 @@
       "RRC-002",
       "VRJ-003",
       "SIR-001",
-      "PJH-001"
+      "PJH-001",
+      "REC-002",
+      "REC-003"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -11821,7 +11833,9 @@
       "test_RRC_002_do_not_guess_reused_evidence",
       "test_VRJ_003_journeys_and_comparison",
       "test_SIR_001_simulator_install_read",
-      "test_PJH_001_job_pages"
+      "test_PJH_001_job_pages",
+      "test_REC_002_native",
+      "test_REC_003_review"
     ]
   },
   "scripts/release_test_map_test.py": {
@@ -11834,7 +11848,8 @@
       "TRC-003",
       "TRC-004",
       "VRJ-002",
-      "JEC-001"
+      "JEC-001",
+      "REC-001"
     ],
     "selectors": [
       "test_RTM_001_inventory",
@@ -11844,7 +11859,8 @@
       "test_TRC_002_scope",
       "test_TRC_003_gate",
       "test_TRC_004_plan",
-      "test_VRJ_002_legacy_is_bound_to_source"
+      "test_VRJ_002_legacy_is_bound_to_source",
+      "test_REC_001_reconcile"
     ]
   },
   "scripts/runner_evidence_test.py": {
@@ -12481,6 +12497,14 @@
     "selectors": [
       "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
       "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
+    ]
+  },
+  "mobileapp/e2e/__tests__/usage-sheet.test.ts": {
+    "cases": [
+      "RCC-002"
+    ],
+    "selectors": [
+      "opens from the usage door and shows the plan"
     ]
   }
 }

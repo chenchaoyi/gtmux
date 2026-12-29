@@ -16,6 +16,50 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ScopeTests(unittest.TestCase):
+    def test_RCC_001_follow_up(self):
+        import sys
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+
+            def commit(path, value):
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(value)
+                git('add', path)
+                git('-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                    '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture')
+                return git('rev-parse', 'HEAD')
+
+            def plan(base, head, event='push'):
+                args = [sys.executable, str(ROOT / 'scripts/ci.py'), 'plan',
+                        '--event', event, '--base', base, '--head', head]
+                env = dict(os.environ, GITHUB_OUTPUT='', GITHUB_STEP_SUMMARY='')
+                return json.loads(subprocess.check_output(args, cwd=root, env=env, text=True))
+
+            with patch.dict(os.environ):
+                for key in ('GIT_DIR', 'GIT_INDEX_FILE', 'GIT_WORK_TREE'):
+                    os.environ.pop(key, None)
+                git('init', '-q')
+                commit('docs/test/catalogue.json', json.dumps({'files': {'example': {'cases': []}}}))
+                commit('docs/test/designs/example.json', json.dumps({'cases': [{'id': 'example'}]}))
+                original = commit('mobileapp/src/version.ts', 'one')
+                doc = commit('README.md', 'a')
+                self.assertTrue(plan(original, doc)['full'])
+                git('tag', 'v1.0.0', original)
+                stamped = commit('mobileapp/src/version.ts', 'two')
+                follow = commit('README.md', 'b')
+                self.assertFalse(plan(stamped, follow, 'pull_request')['full'])
+                git('tag', 'v1.0.1-rc1', stamped)
+                candidate = plan(stamped, follow)
+                self.assertEqual(set(candidate['selected']), set(ci.JOBS))
+                self.assertIn('Full release verification', candidate['reasons'][-1])
+                git('tag', 'v1.0.1', follow)
+                after = commit('README.md', 'c')
+                self.assertFalse(plan(follow, after)['full'])
+
     def test_VRJ_003_simulator_receipt_contract(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         native = workflow.split('  ios-native:', 1)[1].split('  relay-worker:', 1)[0]

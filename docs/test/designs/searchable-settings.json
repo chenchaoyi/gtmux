@@ -1,0 +1,41 @@
+{
+  "id": "searchable-settings",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-29",
+    "decision": "Exercise visible navigation independently of setting persistence",
+    "notes": "Include no matches, guest isolation and compact layouts."
+  },
+  "cases": [
+    {
+      "id": "SST-001",
+      "layer": "L2",
+      "description": "Settings navigation Mac",
+      "setup": "Synthetic local preferences and viewport sizes.",
+      "action": "Find a remote setting in either language, clear and resize the window.",
+      "expected": "Only matching sections appear. The default size fits the display. Existing routes retain their targets.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift"
+      ],
+      "surfaces": [
+        "menubar"
+      ]
+    },
+    {
+      "id": "SST-002",
+      "layer": "L2",
+      "description": "Settings navigation tablet",
+      "setup": "Synthetic local preferences and viewport sizes.",
+      "action": "Change width, select a category and search as a guest in the rendered screen.",
+      "expected": "A wide sidebar yields to a compact list. Restricted groups stay hidden and clearing search recovers selection.",
+      "planned_files": [
+        "mobileapp/src/screens/SettingsAppearance.test.tsx"
+      ],
+      "surfaces": [
+        "iPad"
+      ]
+    }
+  ],
+  "seal": "dcff1b36603774d1227cf351cae07875cd0aa4775c4b8f77a0f32c6641a85dbd"
+}

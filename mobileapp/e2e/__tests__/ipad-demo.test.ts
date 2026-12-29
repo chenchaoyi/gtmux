@@ -1,6 +1,7 @@
 import {execFileSync} from 'child_process';
 import {mkdirSync} from 'fs';
 import {join, resolve} from 'path';
+import {storeCaptureTimeout} from '../setup/capabilities';
 import {getDriver} from '../setup/driver';
 import {launchWithFlags, settle} from '../setup/app';
 import {demoEntrySelector} from '../setup/demoEntry';
@@ -18,7 +19,8 @@ const UDID = process.env.GTMUX_E2E_UDID || 'booted';
 const OUT = resolve(__dirname, '../../.e2e-artifacts/ipad');
 
 function shot(name: string): void {
-  execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', join(OUT, `${name}.png`)], {stdio: 'ignore'});
+  execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', join(OUT, `${name}.png`)], {stdio: 'ignore', timeout: 30_000});
+  if (process.env.GTMUX_E2E_CAPTURE_CI === '1') console.info('[ipad-demo] captured', name);
 }
 
 gated('the demo on an iPad', () => {
@@ -69,5 +71,5 @@ gated('the demo on an iPad', () => {
     await add.waitForDisplayed({timeout: 12_000});
     await add.click();
     await driver.$(`~${TestIds.pairing.screen}`).waitForDisplayed({timeout: 12_000});
-  });
+  }, storeCaptureTimeout());
 });

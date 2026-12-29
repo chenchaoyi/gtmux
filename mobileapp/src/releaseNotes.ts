@@ -14,10 +14,10 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '1.0.272',
     en: [
-      '- Maintenance release. Release checks now cover iPhone and iPad navigation, connection errors and message feedback.',
+      '- Search settings on iPhone and iPad. On a wide iPad, choose a category in the sidebar to see its controls.',
     ],
     zh: [
-      '- 维护更新。发版前新增 iPhone 和 iPad 导航、连接失败与消息发送反馈检查。',
+      '- iPhone 和 iPad 均可搜索设置。iPad 宽屏下，左侧选分组，右侧直接调整。',
     ],
   },
   {
