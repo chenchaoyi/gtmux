@@ -3116,6 +3116,7 @@ LEG-3adbdca9096b,L2,Go core / CLI / server,relay/relay_test.go,161,Test,TestAPNS
 LEG-72ab23403100,L2,Go core / CLI / server,relay/relay_test.go,197,Test,TestAPNSPushError,False,legacy-not-retrospectively-reviewed
 MAP-69f30d171c6b,L2,Go core / CLI / server,relay/relay_test.go,211,reviewed-selector,TestRelayParityAndAPNSTokenValidation,False,"WKH-004,WRH-003"
 MAP-7087d44de42a,L2,Go core / CLI / server,relay/relay_test.go,272,reviewed-selector,TestRelayUnconfiguredIOSAndHealthMethods,False,"WKH-004,WRH-003"
+MAP-22fefc1e7611,L2,CI / tooling,scripts/ci_test.py,19,reviewed-selector,test_RCC_001_follow_up,False,"CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001"
 MAP-cc2d322ce6d4,L2,CI / tooling,scripts/mac_widget_test.py,49,reviewed-selector,test_macs001_build_script_auto_detects_developer_id_outside_ci,False,MACS-001
 MAP-1ca9e93c0a7c,L2,scripts:python,scripts/release_test_map_test.py,69,reviewed-selector,test_RTM_001_inventory,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
 MAP-4615fe529dc3,L2,scripts:python,scripts/release_test_map_test.py,88,reviewed-selector,test_RTM_002_statements,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"

@@ -1,3 +1,4 @@
+import {storeCaptureTimeout} from '../setup/capabilities';
 import {getDriver} from '../setup/driver';
 import {screenshot, captureOnFailure} from '../setup/screenshot';
 import {launchWithFlags, settle} from '../setup/app';
@@ -46,6 +47,7 @@ describe('usage sheet', () => {
     await row.click();
     await settle(1200);
     await screenshot('usage-sheet');
+    if (process.env.GTMUX_E2E_CAPTURE_CI === '1') console.info('[usage] captured usage-sheet');
     // The sheet exists because the header compressed three sensors into one line
     // on the argument that the detail lives here. It has to actually be here.
     const plan = driver.$('~usage-window-claude week (all models)');
@@ -74,5 +76,6 @@ describe('usage sheet', () => {
     }
     await settle(600);
     await screenshot('usage-sheet-machine');
-  });
+    if (process.env.GTMUX_E2E_CAPTURE_CI === '1') console.info('[usage] captured usage-sheet-machine');
+  }, storeCaptureTimeout());
 });

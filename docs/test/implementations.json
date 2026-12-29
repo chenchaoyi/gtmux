@@ -11650,7 +11650,8 @@
       "test_CIRX_001_no_operator_or_code_retries",
       "test_CIRX_002_native_impact",
       "test_CIRX_003_recovery_and_cache_boundaries",
-      "test_VRJ_003_simulator_receipt_contract"
+      "test_VRJ_003_simulator_receipt_contract",
+      "test_RCC_001_follow_up"
     ]
   },
   "scripts/mac_fallback_test.py": {
