@@ -1,0 +1,27 @@
+{
+  "id": "page-release-job-history",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-29",
+    "decision": "Keep full coverage with smaller job responses",
+    "notes": "Reproduce seven attempts and a final partial page. Reject unstable totals, duplicate job IDs, malformed responses and missing entries."
+  },
+  "cases": [
+    {
+      "id": "PJH-001",
+      "layer": "G",
+      "description": "Complete release job history across retries",
+      "setup": "Synthetic runner pages with 126 jobs and an API that rejects large responses.",
+      "action": "Read empty, exact and partial pages. Change a total, duplicate an ID and truncate an interior or final page.",
+      "expected": "Fetch each job exactly once and reject any incomplete or inconsistent evidence.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    }
+  ],
+  "seal": "c19f014acb5f218c4ba88569816ea09b8c3a3b48a65809d553847f5ee292ba6e"
+}

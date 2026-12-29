@@ -11750,7 +11750,8 @@
       "RRC-001",
       "RRC-002",
       "VRJ-003",
-      "SIR-001"
+      "SIR-001",
+      "PJH-001"
     ],
     "selectors": [
       "test_RAE_001_exact",
