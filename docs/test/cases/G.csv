@@ -220,14 +220,14 @@ LEG-b285e117d09b,G,Go core / CLI / server,internal/state/state_test.go,149,Test,
 LEG-5711fae0e79f,G,Go core / CLI / server,internal/state/taborder_atomic_test.go,9,Test,TestSaveTabOrderPublishesReplacement,False,legacy-not-retrospectively-reviewed
 MAP-616c6061f405,G,reviewed implementation,internal/state/workflow_residue_test.go,10,reviewed-selector,TestPurposeCleanVerifiedScaffold,False,PBS-002
 LEG-7da56919233c,G,Go core / CLI / server,internal/tabalert/tabalert_test.go,15,Test,TestEnablePrependsAndDisableRestores,False,legacy-not-retrospectively-reviewed
-LEG-adaf991c144d,G,Go core / CLI / server,internal/terminal/warp_test.go,99,Test,TestWarpSpawnTabs,False,legacy-not-retrospectively-reviewed
-LEG-90260c4d8bcf,G,Go core / CLI / server,internal/terminal/warp_test.go,143,Test,TestWarpOpenWindow,False,legacy-not-retrospectively-reviewed
+LEG-adaf991c144d,G,Go core / CLI / server,internal/terminal/warp_test.go,102,Test,TestWarpSpawnTabs,False,legacy-not-retrospectively-reviewed
+LEG-90260c4d8bcf,G,Go core / CLI / server,internal/terminal/warp_test.go,146,Test,TestWarpOpenWindow,False,legacy-not-retrospectively-reviewed
 LEG-eba82111fac9,G,Go core / CLI / server,internal/terminalkeys/keys_test.go,64,Test,TestDemoCatalogTracksCore,False,legacy-not-retrospectively-reviewed
 LEG-67351073d0ac,G,Go core / CLI / server,internal/transcript/history_test.go,72,Test,TestHistoryRejectsWrongSessionReplacementAndCanceledRead,False,legacy-not-retrospectively-reviewed
 LEG-a91326b3bd41,G,Go core / CLI / server,internal/transcript/history_test.go,130,Test,TestHistoryOffsetCacheIsBoundedAndReusable,False,legacy-not-retrospectively-reviewed
 LEG-2c2d68d93d43,G,Go core / CLI / server,internal/transcript/provider_compat_test.go,10,Test,TestKimi25ActualLoopToolCalls,False,legacy-not-retrospectively-reviewed
 LEG-971902461a52,G,Go core / CLI / server,internal/transcript/provider_compat_test.go,46,Test,TestOpencodeRecordedToolsKeepFullScopedInput,False,legacy-not-retrospectively-reviewed
-LEG-0968521ff45b,G,Go core / CLI / server,internal/transcript/transcript_test.go,811,Test,TestLoadCodexCurrentSanitizedFixture,False,legacy-not-retrospectively-reviewed
+LEG-0968521ff45b,G,Go core / CLI / server,internal/transcript/transcript_test.go,812,Test,TestLoadCodexCurrentSanitizedFixture,False,legacy-not-retrospectively-reviewed
 LEG-9e9f508dc69a,G,Go core / CLI / server,internal/userservice/service_test.go,54,Test,TestSystemdArgumentsAndRecoveryAreLiteralAndPrivate,False,legacy-not-retrospectively-reviewed
 LEG-b62962745e7c,G,Go core / CLI / server,internal/userservice/service_test.go,99,Test,TestLaunchdRetainsExistingPlistContract,False,legacy-not-retrospectively-reviewed
 LEG-cb98946c10d3,G,Go core / CLI / server,internal/userservice/service_test.go,137,Test,TestServiceDescriptorsPrepareManagedCapturePrivately,False,legacy-not-retrospectively-reviewed

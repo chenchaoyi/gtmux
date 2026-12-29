@@ -199,7 +199,8 @@ func TestFirstV2WriteBacksUpTheV1Ledger(t *testing.T) {
 func TestHitByCaptureKeyFindsTheFiledEntry(t *testing.T) {
 	asHQ(t)
 	writeOps(t, knowledgeOp{V: 2, Op: knowledgeOpAdd, ID: "pitfalls/x", Topic: "pitfalls", Title: "x", At: 1, Seq: 1,
-		Kind: KindPitfalls, Provenance: ProvMined, Hits: 5, Capture: "pitfalls/mined-bash-x,corrections/mined-a1"})
+		Kind: KindPitfalls, Provenance: ProvMined, Hits: 5, Capture: "pitfalls/mined-bash-x,corrections/mined-a1",
+		Sources: []Candidate{{Key: "pitfalls/mined-related"}}})
 	t.Chdir(t.TempDir()) // not the HQ home: the miner runs from serve
 	id, ok, err := HitByCaptureKey("pitfalls/mined-bash-x", 2, 100)
 	if err != nil || !ok || id != "pitfalls/x" {
@@ -208,8 +209,14 @@ func TestHitByCaptureKeyFindsTheFiledEntry(t *testing.T) {
 	if e := mustLive(t, "pitfalls/x"); e.Hits != 7 || e.HitLast != 100 {
 		t.Fatalf("5 + 2: %+v", e)
 	}
+	if id, ok, err := HitByCaptureKey("pitfalls/mined-related", 1, 101); err != nil || !ok || id != "pitfalls/x" {
+		t.Fatalf("structured source: %v %v %s", err, ok, id)
+	}
 	if _, ok, _ := HitByCaptureKey("pitfalls/mined-nobody-filed", 1, 101); ok {
 		t.Fatal("a key nobody filed has no entry to bump")
+	}
+	if e := mustLive(t, "pitfalls/x"); e.Hits != 8 || e.HitLast != 101 {
+		t.Fatalf("expected exactly one structured hit: %+v", e)
 	}
 }
 

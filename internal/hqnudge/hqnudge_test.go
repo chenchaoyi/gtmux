@@ -13,6 +13,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
 	"github.com/chenchaoyi/gtmux/internal/driver"
 	"github.com/chenchaoyi/gtmux/internal/events"
+	"github.com/chenchaoyi/gtmux/internal/hqwake"
 )
 
 // boxWith renders a minimal HQ TUI capture's input box holding draft.
@@ -610,6 +611,16 @@ func queuedMsgs(t *testing.T) []string {
 }
 
 func TestEvict_DropsTheLowestPriorityOldest(t *testing.T) {
+	for name, want := range map[string]int{
+		"100.p12.a3.k-warning.txt": 12,
+		"100.p3.a1.k-user.p10.txt": 3,
+		"100.k-user.p10.txt":       hqwake.PriorityDefault,
+		"100.p1x.a3.txt":           hqwake.PriorityDefault,
+	} {
+		if got := prioOf(name); got != want {
+			t.Errorf("prioOf(%q) = %d, want %d", name, got, want)
+		}
+	}
 	t.Setenv("HOME", t.TempDir())
 	f := &fake{draft: "typing"} // nothing drains; the queue just fills
 	x := f.io()

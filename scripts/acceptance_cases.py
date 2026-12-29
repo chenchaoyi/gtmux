@@ -84,7 +84,37 @@ def jest_rows(stream):
         yield row
 
 
+# Track the behavior by package and test, independent of file moves and line numbers.
+REGRESSIONS = {
+    ('terminal', 'TestCmuxFocusByClientTTY'): 1542,
+    ('events', 'TestAFlagshipTheCommanderDrivesIsNotReapable'): 1160,
+    ('events', 'TestOnlyADeliveredPromptGetsAnAuthor'): 1156,
+    ('hq', 'TestOrphanTailOnlySuggestsWhatTheShortageCanUse'): 1109,
+}
+
+
+def require_regressions(stream):
+    results = {key: [] for key in REGRESSIONS}
+    for line in stream:
+        event = json.loads(line)
+        package = event.get('Package', '')
+        if not package.startswith('github.com/chenchaoyi/gtmux/internal/'):
+            continue
+        key = package.split('/internal/', 1)[1], event.get('Test')
+        if key in results and event['Action'] in ('pass', 'fail', 'skip'):
+            results[key].append(event['Action'])
+    failures = [f'#{REGRESSIONS[key]} {key[0]}/{key[1]}: {", ".join(states) or "missing"}'
+                for key, states in results.items() if states != ['pass']]
+    if failures:
+        raise SystemExit('Expected one pass per regression test:\n' + '\n'.join(failures))
+    print(f'{len(results)} issue regression tests passed.')
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['regressions']:
+        with Path(sys.argv[2]).open(encoding='utf8') as stream:
+            require_regressions(stream)
+        sys.exit(0)
     if sys.argv[1:] == ['console']:
         for line in sys.stdin:
             event = json.loads(line)

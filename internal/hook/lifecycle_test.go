@@ -36,6 +36,14 @@ func TestTerminalOutcomePayloads(t *testing.T) {
 }
 
 func TestInterruptedTurnClearsStateWithoutFinishingAndLateToolCannotReviveIt(t *testing.T) {
+	for _, pending := range []decision{{setActive: true}, {setWaiting: true}} {
+		if got := decisionState(pending, "Interrupt"); got != "idle" {
+			t.Errorf("interrupted turn still reported %q", got)
+		}
+		if got := decisionState(pending, "StopFailure"); got != "crash" {
+			t.Errorf("failure reported %q", got)
+		}
+	}
 	hermeticEnv(t)
 	const pane = "%71"
 	t.Setenv("TMUX_PANE", pane)

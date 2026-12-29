@@ -132,7 +132,7 @@ func TestIsSupervisorAct(t *testing.T) {
 	}
 	// Wake delivery is gtmux knocking on HQ's door: 1532 records in the week this was
 	// written, against 39 acts. Counting it would bury everything that is one.
-	for _, name := range []string{AuditEventWakeDelivered, AuditEventWakeDropped} {
+	for _, name := range []string{AuditEventWakeDelivered, AuditEventWakeDropped, AuditEventWakeAccepted} {
 		if IsSupervisorAct(act(name)) {
 			t.Errorf("%s is plumbing, not work", name)
 		}

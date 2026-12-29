@@ -1,0 +1,139 @@
+{
+  "id": "exercise-repaired-behaviors",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-28",
+    "decision": "Proceed with separate positive and negative controls",
+    "notes": "Each case uses the runtime boundary where possible, with inputs on both sides. Compare the test with the previous implementation in a disposable Go overlay."
+  },
+  "cases": [
+    {
+      "id": "ERB-001",
+      "layer": "G",
+      "description": "Profile precedence",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Launch Codex with short and long profile flags, attached and separate, plus a configured fallback.",
+      "expected": "Preserve a selected profile exactly once and append the configured value only when absent.",
+      "planned_files": [
+        "internal/routing/routing_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "ERB-002",
+      "layer": "G",
+      "description": "Choice menu hints",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Compare Antigravity and standard selection footers with ordinary user drafts.",
+      "expected": "Only supported selection hints count as a menu.",
+      "planned_files": [
+        "internal/dispatch/deliver_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "ERB-003",
+      "layer": "G",
+      "description": "Codex home isolation",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Set a separate CODEX_HOME before loading an in-progress synthetic session.",
+      "expected": "Read only the fixture, including both commentary messages, with or without an inherited home.",
+      "planned_files": [
+        "internal/transcript/transcript_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "ERB-004",
+      "layer": "G",
+      "description": "Wake queue priority",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Parse multiple priority digits, a retry suffix, a key with priority-like text and invalid fields.",
+      "expected": "Use the entire number before the key, and the default when missing or invalid.",
+      "planned_files": [
+        "internal/hqnudge/hqnudge_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "ERB-005",
+      "layer": "G",
+      "description": "Wake receipt classification",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Check all delivery receipts and an ordinary supervisor action.",
+      "expected": "Accepted, dropped and delivered wakes never count as work.",
+      "planned_files": [
+        "internal/events/audit_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "ERB-006",
+      "layer": "G",
+      "description": "Interrupt state precedence",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Apply an interruption to a busy and a waiting decision, alongside StopFailure.",
+      "expected": "An interrupt clears activity and failure still reports a crash.",
+      "planned_files": [
+        "internal/hook/lifecycle_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "ERB-007",
+      "layer": "G",
+      "description": "Terminal display width",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Mix zero-width selectors and joiners with narrow and CJK text.",
+      "expected": "Only visible characters occupy columns.",
+      "planned_files": [
+        "internal/i18n/i18n_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "ERB-008",
+      "layer": "G",
+      "description": "CPU smoothing",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Poll again within a second, reset the counter and vary rounding noise.",
+      "expected": "Preserve recent activity at equal timestamps, clear stale activity after a reset and tolerate sub-centisecond noise.",
+      "planned_files": [
+        "internal/state/cpu_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "ERB-009",
+      "layer": "G",
+      "description": "Agent event inheritance",
+      "setup": "Isolated synthetic inputs, no live sessions or credentials.",
+      "action": "Resolve all generic events for each agent and compare with explicit per-agent mappings.",
+      "expected": "Retain explicit overrides while inheriting each unlisted event.",
+      "planned_files": [
+        "internal/hook/classify_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    }
+  ],
+  "seal": "c9cdd32360bdff7c451e888f2d36e3e0b23d6a0cd14fe47497c5319a2e380707"
+}

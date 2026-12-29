@@ -30,7 +30,9 @@ func TestDispWidth(t *testing.T) {
 	}{
 		{"", 0},
 		{"abc", 3},
-		{"你好", 4},      // two CJK runes, width 2 each
+		{"你好", 4}, // two CJK runes, width 2 each
+		{"A\u200d你\ufe0fB", 4},
+		{"\u200b\u200c\ufe0e", 0},
 		{"a你b", 4},     // 1 + 2 + 1
 		{"✳ idle", 6},  // ✳ is narrow here (not in a wide block)
 		{"日本語テスト", 12}, // 6 wide runes

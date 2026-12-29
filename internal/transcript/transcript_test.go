@@ -482,6 +482,7 @@ func TestLoadCodexCapturesPromptTime(t *testing.T) {
 }
 
 func TestLoadCodexShowsCommentaryBeforeTurnCompletes(t *testing.T) {
+	t.Setenv("CODEX_HOME", "")
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	sid := "codex-commentary-before-final"

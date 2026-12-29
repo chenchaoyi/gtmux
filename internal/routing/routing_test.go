@@ -25,6 +25,17 @@ func fakeLookPath(installed ...string) func(string) (string, error) {
 }
 
 func TestMER001_DialectTranslationAndValidation(t *testing.T) {
+	for _, flag := range []string{"-p chosen", "-p=chosen", "--profile chosen", "--profile=chosen", ""} {
+		base := strings.TrimSpace("codex " + flag)
+		want := base
+		if flag == "" {
+			want += " -p fallback"
+		}
+		got, err := ApplyLaunchCommand(base, Profile{Agent: "codex", ProviderProfile: "fallback"})
+		if err != nil || got != want {
+			t.Errorf("profile precedence for %q: got %q, %v, want %q", base, got, err, want)
+		}
+	}
 	// Claude effort + model + extra_args
 	cmd, err := ApplyLaunchCommand("claude", Profile{
 		Agent:     "claude",

@@ -21,6 +21,7 @@ package hq
 // itself wrote into a corner.
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -259,7 +260,11 @@ func WriteMemoryArchive(w io.Writer) (int64, error) {
 // timeMachineDestinations is `tmutil destinationinfo`, swappable so a test reads a machine it
 // describes rather than the one it happens to run on.
 var timeMachineDestinations = func() ([]byte, error) {
-	return exec.Command("tmutil", "destinationinfo").Output()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "tmutil", "destinationinfo")
+	cmd.WaitDelay = time.Second
+	return cmd.Output()
 }
 
 // OffMachineHint says, plainly, whether anything carries this memory off the disk.

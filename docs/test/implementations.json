@@ -2392,11 +2392,13 @@
   "internal/dispatch/deliver_test.go": {
     "cases": [
       "HTR-002",
-      "GTS-001"
+      "GTS-001",
+      "ERB-002"
     ],
     "selectors": [
       "TestDeliverRefusesInlineSurveyAsWaitingNotDraft",
-      "TestGTS001SubmissionProof"
+      "TestGTS001SubmissionProof",
+      "TestMenuHints"
     ]
   },
   "internal/dispatch/hardening_test.go": {
@@ -2676,10 +2678,12 @@
   },
   "internal/events/audit_test.go": {
     "cases": [
-      "HSH-005"
+      "HSH-005",
+      "ERB-005"
     ],
     "selectors": [
-      "TestAuditHQSelfHealAndSurveyEvents"
+      "TestAuditHQSelfHealAndSurveyEvents",
+      "TestIsSupervisorAct"
     ]
   },
   "internal/events/events_test.go": {
@@ -2753,6 +2757,14 @@
       "TestPBI002_AgySubagentLastUserInputAndMarkerCleanup"
     ]
   },
+  "internal/hook/classify_test.go": {
+    "cases": [
+      "ERB-009"
+    ],
+    "selectors": [
+      "TestClassify"
+    ]
+  },
   "internal/hook/codex_completed_turn_test.go": {
     "cases": [
       "CET-004",
@@ -2802,6 +2814,14 @@
     ],
     "selectors": [
       "TestHQClaudeHookFollowsForegroundShellChild"
+    ]
+  },
+  "internal/hook/lifecycle_test.go": {
+    "cases": [
+      "ERB-006"
+    ],
+    "selectors": [
+      "TestInterruptedTurnClearsStateWithoutFinishingAndLateToolCannotReviveIt"
     ]
   },
   "internal/hook/notifyicon_test.go": {
@@ -3807,10 +3827,21 @@
       "TestCHH001_DraftAndQuestionRefusalsHoldWithoutExhausting"
     ]
   },
+  "internal/hqnudge/historical_entry_test.go": {
+    "cases": [
+      "HDW-002",
+      "HDW-003"
+    ],
+    "selectors": [
+      "TestHDW002LiveIdentityAcrossCommandRename",
+      "TestHDW003DrainRetiresOnlyAfterExpiry"
+    ]
+  },
   "internal/hqnudge/hqnudge_test.go": {
     "cases": [
       "HWA-007",
-      "DCC-003"
+      "DCC-003",
+      "ERB-004"
     ],
     "selectors": [
       "TestDrain_PasteErrorRetainsUnknownWithoutReplay",
@@ -3825,7 +3856,8 @@
       "TestRepair_ExactBatch_IsSubmitted",
       "TestDegraded_AfterConsecutiveFailures",
       "TestDegraded_OnAStuckQueue",
-      "TestDegraded_UndueEntryIsNotStuck"
+      "TestDegraded_UndueEntryIsNotStuck",
+      "TestEvict_DropsTheLowestPriorityOldest"
     ]
   },
   "internal/hqnudge/native_generation_test.go": {
@@ -4495,6 +4527,14 @@
       "TestCIH003AgeShortBoundaries"
     ]
   },
+  "internal/i18n/i18n_test.go": {
+    "cases": [
+      "ERB-007"
+    ],
+    "selectors": [
+      "TestDispWidth"
+    ]
+  },
   "internal/insights/atomic_write_test.go": {
     "cases": [
       "C2GC-008"
@@ -4563,10 +4603,12 @@
   },
   "internal/knowledge/axes_test.go": {
     "cases": [
-      "PHQ-001"
+      "PHQ-001",
+      "WKR-002"
     ],
     "selectors": [
-      "TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping"
+      "TestPHQ001_PreferenceKindValidationAndLegacyTopicMapping",
+      "TestHitByCaptureKeyFindsTheFiledEntry"
     ]
   },
   "internal/knowledge/c2_hardening_test.go": {
@@ -5390,6 +5432,14 @@
       "TestCHH005_IdleSinceFastPathAndCachedAgentsSnapshot"
     ]
   },
+  "internal/radar/historical_entry_test.go": {
+    "cases": [
+      "HDW-001"
+    ],
+    "selectors": [
+      "TestHDW001DriverFallbackWithoutPID"
+    ]
+  },
   "internal/radar/hq_title_test.go": {
     "cases": [
       "HCO-003",
@@ -5692,7 +5742,8 @@
   },
   "internal/resume/frontend_heartbeat_lease_test.go": {
     "cases": [
-      "C2GC-001"
+      "C2GC-001",
+      "HRG-004"
     ],
     "selectors": [
       "TestC2GC001RefreshRetriesTransientLeaseContentionAndReportsAttempts"
@@ -5845,7 +5896,8 @@
   "internal/routing/routing_test.go": {
     "cases": [
       "MER-001",
-      "VRJ-001"
+      "VRJ-001",
+      "ERB-001"
     ],
     "selectors": [
       "TestMER001_DialectTranslationAndValidation",
@@ -6828,6 +6880,14 @@
       "TestCSR005RepeatedPollRequiresValidPriorEvidence"
     ]
   },
+  "internal/state/cpu_test.go": {
+    "cases": [
+      "ERB-008"
+    ],
+    "selectors": [
+      "TestCPUWorking"
+    ]
+  },
   "internal/state/hardening_test.go": {
     "cases": [
       "CHH-002",
@@ -7011,6 +7071,14 @@
     ],
     "selectors": [
       "TestPurposeCleanVerifiedScaffold"
+    ]
+  },
+  "internal/terminal/warp_test.go": {
+    "cases": [
+      "WKR-001"
+    ],
+    "selectors": [
+      "TestWarpViewingMatch"
     ]
   },
   "internal/tmux/capture_boundary_test.go": {
@@ -7234,6 +7302,14 @@
       "TestNativeCallDetailsAreLazyScopedAndRedacted",
       "TestNativeCallMirrorPreservesOriginalInputAndResultReference",
       "TestNativeCallMissingResultIsNotAnEmptyResult"
+    ]
+  },
+  "internal/transcript/transcript_test.go": {
+    "cases": [
+      "ERB-003"
+    ],
+    "selectors": [
+      "TestLoadCodexShowsCommentaryBeforeTurnCompletes"
     ]
   },
   "internal/transcript/wake_evidence_test.go": {
@@ -11873,14 +11949,20 @@
       "WFG-002",
       "WFG-003",
       "MDH-002",
-      "DPM-001"
+      "DPM-001",
+      "HRG-001",
+      "HRG-002",
+      "HRG-003"
     ],
     "selectors": [
       "test_real_repo_passes_workflow_guard",
       "test_rejects_missing_symlinked_or_bloated_instructions",
       "test_rejects_missing_or_empty_cross_harness_openspec_skills",
       "test_MDH_002_rejects_omitted_or_buried_mobile_delivery_handoff_rule",
-      "test_DPM_001_rejects_missing_or_buried_dual_platform_workflows"
+      "test_DPM_001_rejects_missing_or_buried_dual_platform_workflows",
+      "test_HRG_001_restored_code_and_forward_controls",
+      "test_HRG_002_incomplete_history_and_ambiguous_windows",
+      "test_HRG_003_workflow_and_unbounded_probes"
     ]
   },
   "shared/UsageWidgets/Tests/GtmuxUsageWidgetsTests/UsageSnapshotTests.swift": {

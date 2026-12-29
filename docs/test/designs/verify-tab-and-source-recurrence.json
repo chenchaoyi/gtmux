@@ -1,0 +1,41 @@
+{
+  "id": "verify-tab-and-source-recurrence",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-29",
+    "decision": "Exercise both boundaries",
+    "notes": "Both previous functions survived the original package tests. Compare the same overlays with the new assertions, preserving negative controls."
+  },
+  "cases": [
+    {
+      "id": "WKR-001",
+      "layer": "G",
+      "description": "Decorated Warp titles",
+      "setup": "Synthetic title or temporary ledger, isolated from live state.",
+      "action": "Check an alert marker before an exact session and a longer prefixed name in Warp.",
+      "expected": "Recognize only the exact session including the optional command suffix.",
+      "planned_files": [
+        "internal/terminal/warp_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "WKR-002",
+      "layer": "G",
+      "description": "Recurrence from a retained evidence key",
+      "setup": "Synthetic title or temporary ledger, isolated from live state.",
+      "action": "Record a hit via a key only present in structured sources, then try a different key.",
+      "expected": "The live record gains exactly one hit. Unknown keys are ignored.",
+      "planned_files": [
+        "internal/knowledge/axes_test.go"
+      ],
+      "surfaces": [
+        "HQ"
+      ]
+    }
+  ],
+  "seal": "f6562a6d3db703bfe8cf384bc113074f7cd792cce7bc30a48604953a12619e49"
+}

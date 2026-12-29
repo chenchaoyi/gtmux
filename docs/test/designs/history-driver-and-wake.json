@@ -1,0 +1,55 @@
+{
+  "id": "history-driver-and-wake",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent (self-review)",
+    "date": "2026-12-29",
+    "decision": "Proceed with entry-point checks",
+    "notes": "The helper-only assertions missed three historical reversals. Use synthetic panes and a temporary home, paired positive and negative controls, no real terminal input."
+  },
+  "cases": [
+    {
+      "id": "HDW-001",
+      "layer": "L2",
+      "description": "Driver identity when pane PID lookup fails",
+      "setup": "A synthetic tmux pane with no valid process ID.",
+      "action": "Call AgentDriverKey for a known agent command and then a shell.",
+      "expected": "Select the known agent driver, never classify a plain shell as that driver.",
+      "planned_files": [
+        "internal/radar/historical_entry_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "HDW-002",
+      "layer": "L2",
+      "description": "HQ identity with a renamed foreground process",
+      "setup": "A stamped synthetic HQ pane with a saved Claude session.",
+      "action": "Read liveWakeIdentity for the regular command, a version string and an unrelated shell.",
+      "expected": "The first two yield the same nonempty identity and the shell yields none.",
+      "planned_files": [
+        "internal/hqnudge/historical_entry_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    },
+    {
+      "id": "HDW-003",
+      "layer": "L2",
+      "description": "Retire stale uncertain wakes through the public queue entry",
+      "setup": "Seed one uncertain wake, change the pane identity and leave the normal queue empty.",
+      "action": "Call Drain before and after the retirement deadline, then repeat.",
+      "expected": "Preserve it before expiry, retire it once after expiry and never send new input.",
+      "planned_files": [
+        "internal/hqnudge/historical_entry_test.go"
+      ],
+      "surfaces": [
+        "CLI"
+      ]
+    }
+  ],
+  "seal": "1ed113f4e7c5311ceee425498eb908b8d73bf48b2bce4920f82b120cd72ba7db"
+}
