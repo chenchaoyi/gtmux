@@ -1,4 +1,4 @@
-import {resolveSimulatorTarget, SimulatorInventory} from './simulator-target';
+import {inventoryTimeout, resolveSimulatorTarget, SimulatorInventory} from './simulator-target';
 
 const ios272 = 'com.apple.CoreSimulator.SimRuntime.iOS-27-2';
 const ios265 = 'com.apple.CoreSimulator.SimRuntime.iOS-26-5';
@@ -77,4 +77,10 @@ test('unavailable or duplicate device records never become an ambiguous target',
   data.devices[ios272][0].isAvailable = true;
   data.devices[ios272].push({...data.devices[ios272][0]});
   expect(() => resolveSimulatorTarget(data, {GTMUX_E2E_UDID: 'duo-272'})).toThrow(/matches/);
+});
+
+test('IPDIS-006 simulator inventory has a separate bounded CI capture budget', () => {
+  expect(inventoryTimeout({})).toBe(15_000);
+  expect(inventoryTimeout({GTMUX_E2E_CAPTURE_CI: '0'})).toBe(15_000);
+  expect(inventoryTimeout({GTMUX_E2E_CAPTURE_CI: '1'})).toBe(60_000);
 });

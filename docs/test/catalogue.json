@@ -41718,13 +41718,13 @@
       ]
     },
     "mobileapp/e2e/__tests__/composer-photo-markup.test.ts": {
-      "sha256": "fd3cc7021415237f6bf6e9c6e967b84bc0aff4af18285294bdc86877a4500540",
+      "sha256": "1227831e9318d61292027b55986f2c689e26a724f41f425ee96350f6baf79f7e",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-07d49ef24147",
-          "line": 24,
+          "line": 51,
           "kind": "it",
           "name": "a library photo goes through markup and reaches the Mac with the message",
           "dynamic": false,
@@ -71529,7 +71529,7 @@
           "name": "a sole booted device supplies its real runtime, name and UDID after 26.5 removal",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         },
         {
           "id": "MAP-1fc648c7d4dc",
@@ -71538,7 +71538,7 @@
           "name": "explicit UDID selects an available shutdown device even when another device is booted",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         },
         {
           "id": "MAP-5d48e007c54c",
@@ -71547,7 +71547,7 @@
           "name": "an explicit older runtime remains usable when it is installed and requested",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         },
         {
           "id": "MAP-27e7be1b76d1",
@@ -71556,7 +71556,7 @@
           "name": "an unavailable requested runtime never silently falls forward to the new runtime",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         },
         {
           "id": "MAP-4ebcc8f300f4",
@@ -71565,7 +71565,7 @@
           "name": "a device named duo is not mistaken for the Duo hardware type",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         },
         {
           "id": "MAP-f239ca02e69f",
@@ -71574,7 +71574,7 @@
           "name": "unknown UDIDs and contradictory explicit device names fail before Appium starts",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         },
         {
           "id": "MAP-47c29b90b8e5",
@@ -71583,7 +71583,7 @@
           "name": "multiple booted devices require a UDID even if a name filter could narrow Appium",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         },
         {
           "id": "MAP-516ec45d267c",
@@ -71592,7 +71592,7 @@
           "name": "no booted device is not permission to pick and drive a random stored device",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         },
         {
           "id": "MAP-d350d716fefe",
@@ -71601,10 +71601,10 @@
           "name": "unavailable or duplicate device records never become an ambiguous target",
           "dynamic": false,
           "layer": "L1",
-          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+          "design": "SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
         }
       ],
-      "sha256": "8eebe019d2efc175eaebd42c274b1917a0a02019adff6c05c650222fa18f7413"
+      "sha256": "d0469274c5c35e1b4968df41eea74cb1905ec4989828c487cca177f3a4a67037"
     },
     "internal/app/doctor_profile_locks_test.go": {
       "layer": "L2",
@@ -86401,6 +86401,22 @@
         }
       ],
       "sha256": "503bc8992c86c30e4aab708c8e25cd28f26f6cf9a0dd0767391740a63a252850"
+    },
+    "mobileapp/e2e/setup/photos-fixture.test.ts": {
+      "layer": "L1",
+      "stack": "mobile:e2e",
+      "cases": [
+        {
+          "id": "MAP-5d9ab9dc8b4b",
+          "line": 3,
+          "kind": "reviewed-selector",
+          "name": "IPDIS-005 seeded thumbnail moves with the privacy banner and unrelated content never matches",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "IPDIS-005"
+        }
+      ],
+      "sha256": "4ddaa82e944067190cb06869a3f174436a1dfc156ca7d48aa1590521be259166"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

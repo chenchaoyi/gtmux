@@ -8852,7 +8852,8 @@
       "SIM272-006",
       "SIM272-007",
       "SIM272-008",
-      "SIM272-009"
+      "SIM272-009",
+      "IPDIS-006"
     ],
     "selectors": [
       "a sole booted device supplies its real runtime, name and UDID after 26.5 removal",
@@ -12552,6 +12553,14 @@
     ],
     "selectors": [
       "a library photo goes through markup and reaches the Mac with the message"
+    ]
+  },
+  "mobileapp/e2e/setup/photos-fixture.test.ts": {
+    "cases": [
+      "IPDIS-005"
+    ],
+    "selectors": [
+      "IPDIS-005 seeded thumbnail moves with the privacy banner and unrelated content never matches"
     ]
   }
 }

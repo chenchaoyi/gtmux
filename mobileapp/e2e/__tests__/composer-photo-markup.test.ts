@@ -1,3 +1,6 @@
+import path from 'node:path';
+import sharp from 'sharp';
+import {confirmationPoint, fixtureRow, sampleWidth} from '../setup/photos-fixture';
 import {getDriver} from '../setup/driver';
 import {captureOnFailure, screenshot} from '../setup/screenshot';
 import {launchWithFlags, settle} from '../setup/app';
@@ -21,6 +24,30 @@ afterAll(async () => {
 
 const label = (l: string) => getDriver().$(`-ios predicate string:label == "${l}" AND visible == 1`);
 
+// iOS 27 may hide the remote Photos view from XCUITest. Only use visual
+// matching on disposable CI simulators seeded by device_journeys.py.
+async function chooseSeededPhoto() {
+  const driver = getDriver();
+  const icon = await sharp(path.resolve(__dirname, '../../ios/GtmuxMobile/Images.xcassets/AppIcon.appiconset/icon-1024-tinted.png'))
+    .resize(sampleWidth / 3).greyscale().raw().toBuffer();
+  const scale = (await driver.getWindowSize()).width / sampleWidth;
+  const tap = async ({x, y}: {x: number; y: number}) => {
+    await driver.action('pointer', {parameters: {pointerType: 'touch'}})
+      .move({x: Math.round(x * scale), y: Math.round(y * scale)}).down().pause(80).up().perform();
+  };
+  const screen = async () => sharp(Buffer.from(await driver.takeScreenshot(), 'base64'))
+    .resize(sampleWidth).removeAlpha();
+  const tile = await driver.waitUntil(async () => {
+    const row = fixtureRow(await (await screen()).greyscale().raw().toBuffer(), icon);
+    return row === null ? false : {x: sampleWidth / 6, y: row};
+  }, {timeout: 30_000, timeoutMsg: 'Seeded photo missing from the Photos grid'});
+  await tap(tile);
+  const point = await driver.waitUntil(async () =>
+    confirmationPoint(await (await screen()).toColourspace('srgb').raw().toBuffer()) ?? false,
+  {timeout: 15_000, timeoutMsg: 'Photos confirmation did not become active'});
+  await tap(point);
+}
+
 it('a library photo goes through markup and reaches the Mac with the message', async () => {
   const driver = getDriver();
   await launchWithFlags({GTMUX_DEBUG_PAIR_URL: fake.url, GTMUX_DEBUG_PAIR_TOKEN: fake.token, GTMUX_DEBUG_NO_PUSH: '1', GTMUX_DEBUG_LANG: 'en'});
@@ -39,22 +66,26 @@ it('a library photo goes through markup and reaches the Mac with the message', a
     await driver.$(`~${TestIds.composer.attach}`).click();
     await driver.$('~attach-0').waitForDisplayed({timeout: 8000});
     await driver.$('~attach-0').click();
-    // Photos exposes the grid but not its individual thumbnails. Anchor
-    // the first tap below any first-use privacy banner, never to the screen.
-    const grid = driver.$('~photos_sectioned_layout');
-    await grid.waitForDisplayed({timeout: 25_000});
-    const {x, y} = await grid.getLocation();
-    const offset = Math.round((await grid.getSize()).width / 6);
-    await driver.action('pointer', {parameters: {pointerType: 'touch'}})
-      .move({x: x + offset, y: y + offset}).down().pause(80).up().perform();
-    // Some Photos versions only expose the confirmation after selection.
-    // Never fall back to an arbitrary button or an editor action.
-    const confirm = driver.$(
-      '-ios predicate string:type == "XCUIElementTypeButton" AND visible == 1 AND enabled == 1 ' +
-      'AND (label == "Done" OR label == "Add" OR label BEGINSWITH "Add (" OR label == "Add 1 Photo" OR label == "Select")',
-    );
-    await confirm.waitForExist({timeout: 12_000});
-    await confirm.click();
+    if (process.env.GTMUX_E2E_CAPTURE_CI === '1') {
+      await chooseSeededPhoto();
+    } else {
+      // Photos exposes the grid but not its individual thumbnails. Anchor
+      // the first tap below any first-use privacy banner, never to the screen.
+      const grid = driver.$('~photos_sectioned_layout');
+      await grid.waitForDisplayed({timeout: 25_000});
+      const {x, y} = await grid.getLocation();
+      const offset = Math.round((await grid.getSize()).width / 6);
+      await driver.action('pointer', {parameters: {pointerType: 'touch'}})
+        .move({x: x + offset, y: y + offset}).down().pause(80).up().perform();
+      // Some Photos versions only expose the confirmation after selection.
+      // Never fall back to an arbitrary button or an editor action.
+      const confirm = driver.$(
+        '-ios predicate string:type == "XCUIElementTypeButton" AND visible == 1 AND enabled == 1 ' +
+        'AND (label == "Done" OR label == "Add" OR label BEGINSWITH "Add (" OR label == "Add 1 Photo" OR label == "Select")',
+      );
+      await confirm.waitForExist({timeout: 12_000});
+      await confirm.click();
+    }
     await driver.$('~markup-done').waitForDisplayed({timeout: 15_000});
     // A transient first frame during the Photos dismissal must not pass.
     await settle(1200);
