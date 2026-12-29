@@ -8686,7 +8686,8 @@
       "DFR-002",
       "ESN-004",
       "ONB-004",
-      "SST-003"
+      "SST-003",
+      "ATR-001"
     ],
     "selectors": [
       "async function check",
@@ -11849,7 +11850,8 @@
       "SIR-001",
       "PJH-001",
       "REC-002",
-      "REC-003"
+      "REC-003",
+      "IPDIS-003"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -12533,6 +12535,23 @@
     ],
     "selectors": [
       "opens from the usage door and shows the plan"
+    ]
+  },
+  "mobileapp/src/ui/imagePickerDismissal.test.ts": {
+    "cases": [
+      "IPDIS-001"
+    ],
+    "selectors": [
+      "IPDIS-001 Photos waits for dismissal and image loading before returning to the composer"
+    ]
+  },
+  "mobileapp/e2e/__tests__/composer-photo-markup.test.ts": {
+    "cases": [
+      "IPDIS-002",
+      "IPDIS-004"
+    ],
+    "selectors": [
+      "a library photo goes through markup and reaches the Mac with the message"
     ]
   }
 }

@@ -41718,7 +41718,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/composer-photo-markup.test.ts": {
-      "sha256": "a2f9702e2ab80a6aa1ea6dfec51eaaeb140b730e76a7a055b7b05d754c161442",
+      "sha256": "fd3cc7021415237f6bf6e9c6e967b84bc0aff4af18285294bdc86877a4500540",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42781,13 +42781,13 @@
       "sha256": "36d69a913e5c4703cbb329d3948d521de3d35273227029bb7527ddf6bf48f9be"
     },
     "mobileapp/e2e/android/run.cjs": {
-      "sha256": "2ae5236069347a7dbc42aee2c645d45bc48e0fadf7e93593f978c9a6c6af1965",
+      "sha256": "cfd6777ed400504e5643fe4b77c9852fc5b89b7ed3f49f3070face1f94a57f23",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-5aa4a01b8dbf",
-          "line": 182,
+          "line": 188,
           "kind": "check",
           "name": "01-radar-owner",
           "dynamic": false,
@@ -42795,7 +42795,7 @@
         },
         {
           "id": "LEG-1b8288a84b0e",
-          "line": 183,
+          "line": 189,
           "kind": "check",
           "name": "02-section-collapse",
           "dynamic": false,
@@ -42803,7 +42803,7 @@
         },
         {
           "id": "LEG-9c90c5870a40",
-          "line": 184,
+          "line": 190,
           "kind": "check",
           "name": "03-chat-terminal",
           "dynamic": false,
@@ -42811,7 +42811,7 @@
         },
         {
           "id": "LEG-9d8c31dba1cc",
-          "line": 185,
+          "line": 191,
           "kind": "check",
           "name": "04-real-composer-send",
           "dynamic": false,
@@ -42819,7 +42819,7 @@
         },
         {
           "id": "LEG-a483badd098f",
-          "line": 186,
+          "line": 192,
           "kind": "check",
           "name": "05-display-size",
           "dynamic": false,
@@ -42827,7 +42827,7 @@
         },
         {
           "id": "LEG-f48f9d418dd0",
-          "line": 187,
+          "line": 193,
           "kind": "check",
           "name": "06-trace-session-and-turns",
           "dynamic": false,
@@ -42835,7 +42835,7 @@
         },
         {
           "id": "LEG-08efe37f8bec",
-          "line": 188,
+          "line": 194,
           "kind": "check",
           "name": "07-trace-expand-collapse",
           "dynamic": false,
@@ -42843,7 +42843,7 @@
         },
         {
           "id": "LEG-f43ef9fc0de4",
-          "line": 195,
+          "line": 201,
           "kind": "check",
           "name": "08-trace-earlier",
           "dynamic": false,
@@ -42851,7 +42851,7 @@
         },
         {
           "id": "LEG-6236f9538633",
-          "line": 196,
+          "line": 202,
           "kind": "check",
           "name": "09-trace-search",
           "dynamic": false,
@@ -42859,7 +42859,7 @@
         },
         {
           "id": "LEG-c0726a329e04",
-          "line": 197,
+          "line": 203,
           "kind": "check",
           "name": "10-diff-wrap-and-back",
           "dynamic": false,
@@ -42867,7 +42867,7 @@
         },
         {
           "id": "LEG-121d1daa04df",
-          "line": 198,
+          "line": 204,
           "kind": "check",
           "name": "11-fullscreen-tools",
           "dynamic": false,
@@ -42875,7 +42875,7 @@
         },
         {
           "id": "LEG-7dcd48a83338",
-          "line": 199,
+          "line": 205,
           "kind": "check",
           "name": "12-offline-reconnect",
           "dynamic": false,
@@ -42883,7 +42883,7 @@
         },
         {
           "id": "LEG-37bf442adb03",
-          "line": 200,
+          "line": 206,
           "kind": "check",
           "name": "13-guest-scope",
           "dynamic": false,
@@ -42891,7 +42891,7 @@
         },
         {
           "id": "LEG-75efedb5a994",
-          "line": 201,
+          "line": 207,
           "kind": "check",
           "name": "14-owner-reconnect-persisted",
           "dynamic": false,
@@ -42899,7 +42899,7 @@
         },
         {
           "id": "LEG-f5c656156930",
-          "line": 202,
+          "line": 208,
           "kind": "check",
           "name": "15-settings-and-honest-push",
           "dynamic": false,
@@ -42907,7 +42907,7 @@
         },
         {
           "id": "LEG-94f757a96cc8",
-          "line": 203,
+          "line": 209,
           "kind": "check",
           "name": "16-html-native-local-image-and-consent",
           "dynamic": false,
@@ -42915,7 +42915,7 @@
         },
         {
           "id": "LEG-591b3f60f92c",
-          "line": 213,
+          "line": 219,
           "kind": "check",
           "name": "17-markdown-native-share-and-back",
           "dynamic": false,
@@ -42923,7 +42923,7 @@
         },
         {
           "id": "LEG-a98a53dfe8d6",
-          "line": 220,
+          "line": 226,
           "kind": "check",
           "name": "18-image-native-zoom-and-back",
           "dynamic": false,
@@ -42931,7 +42931,7 @@
         },
         {
           "id": "LEG-b6fd80008736",
-          "line": 226,
+          "line": 232,
           "kind": "check",
           "name": "19-trace-nested-code",
           "dynamic": false,
@@ -42939,7 +42939,7 @@
         },
         {
           "id": "LEG-4899bd3fa44a",
-          "line": 234,
+          "line": 240,
           "kind": "check",
           "name": "20-file-picker-and-cancel",
           "dynamic": false,
@@ -42947,7 +42947,7 @@
         },
         {
           "id": "LEG-cee1718f3aee",
-          "line": 239,
+          "line": 245,
           "kind": "check",
           "name": "21-camera-permission-denial",
           "dynamic": false,
@@ -42955,7 +42955,7 @@
         },
         {
           "id": "LEG-be0d4167aa8c",
-          "line": 246,
+          "line": 252,
           "kind": "check",
           "name": "22-rotation-and-large-text",
           "dynamic": false,
@@ -42963,7 +42963,7 @@
         },
         {
           "id": "LEG-f19d42fea98d",
-          "line": 253,
+          "line": 259,
           "kind": "check",
           "name": "23-create-session-and-open",
           "dynamic": false,
@@ -42971,7 +42971,7 @@
         },
         {
           "id": "LEG-c9afceeeeb2e",
-          "line": 258,
+          "line": 264,
           "kind": "check",
           "name": "24-appearance-light-dark-system",
           "dynamic": false,
@@ -42979,7 +42979,7 @@
         },
         {
           "id": "LEG-afc3b4e79446",
-          "line": 267,
+          "line": 273,
           "kind": "check",
           "name": "25-hq-chat-and-routing",
           "dynamic": false,
@@ -42987,7 +42987,7 @@
         },
         {
           "id": "LEG-598d11c4ae0c",
-          "line": 274,
+          "line": 280,
           "kind": "check",
           "name": "26-emulated-hardware-keys",
           "dynamic": false,
@@ -42995,7 +42995,7 @@
         },
         {
           "id": "LEG-f78442eb1f72",
-          "line": 279,
+          "line": 285,
           "kind": "check",
           "name": "27-authenticated-agent-icons",
           "dynamic": false,
@@ -43003,7 +43003,7 @@
         },
         {
           "id": "LEG-33aeea4a70db",
-          "line": 286,
+          "line": 292,
           "kind": "check",
           "name": "28-file-upload-and-send",
           "dynamic": false,
@@ -43011,7 +43011,7 @@
         },
         {
           "id": "LEG-8ef64b955024",
-          "line": 300,
+          "line": 306,
           "kind": "check",
           "name": "29-clipboard-image-markup-and-upload",
           "dynamic": false,
@@ -43019,7 +43019,7 @@
         },
         {
           "id": "LEG-8a1dd3780a1b",
-          "line": 322,
+          "line": 328,
           "kind": "check",
           "name": "30-native-pdf-pages-and-scroll",
           "dynamic": false,
@@ -43027,7 +43027,7 @@
         },
         {
           "id": "LEG-ee0968c7d8ff",
-          "line": 327,
+          "line": 333,
           "kind": "check",
           "name": "31-native-file-trace",
           "dynamic": false,
@@ -43035,39 +43035,39 @@
         },
         {
           "id": "MAP-d4637161f816",
-          "line": 112,
+          "line": 118,
           "kind": "reviewed-selector",
           "name": "async function check",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003,ATR-001"
         },
         {
           "id": "MAP-c6dfe48e744e",
-          "line": 118,
+          "line": 124,
           "kind": "reviewed-selector",
           "name": "async function run",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003,ATR-001"
         },
         {
           "id": "MAP-24f51091f511",
-          "line": 239,
+          "line": 245,
           "kind": "reviewed-selector",
           "name": "await check('21-camera-permission-denial'",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003,ATR-001"
         },
         {
           "id": "MAP-c416cc20e408",
-          "line": 201,
+          "line": 207,
           "kind": "reviewed-selector",
           "name": "await check('14-owner-reconnect-persisted'",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003,ATR-001"
         }
       ]
     },
@@ -86044,66 +86044,66 @@
       "cases": [
         {
           "id": "MAP-be4d6e548f26",
-          "line": 204,
+          "line": 206,
           "kind": "reviewed-selector",
           "name": "test_RAE_001_exact",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-6095f3d6c044",
-          "line": 215,
+          "line": 217,
           "kind": "reviewed-selector",
           "name": "test_RAE_002_fail_closed",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-2990320c634f",
-          "line": 234,
+          "line": 236,
           "kind": "reviewed-selector",
           "name": "test_RAE_003_outputs",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-df0de7ee38cd",
-          "line": 264,
+          "line": 266,
           "kind": "reviewed-selector",
           "name": "test_RAE_004_assets",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-3998f9789cc9",
-          "line": 250,
+          "line": 252,
           "kind": "reviewed-selector",
           "name": "test_RAE_005_reused_run",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-5e5e90206abd",
-          "line": 167,
+          "line": 169,
           "kind": "reviewed-selector",
           "name": "test_RRC_001_carried_job_uses_original_archive",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-305438276d81",
-          "line": 190,
+          "line": 192,
           "kind": "reviewed-selector",
           "name": "test_RRC_002_do_not_guess_reused_evidence",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-bd10ecc2bbcc",
@@ -86112,7 +86112,7 @@
           "name": "test_VRJ_003_journeys_and_comparison",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-900158b80011",
@@ -86121,16 +86121,16 @@
           "name": "test_SIR_001_simulator_install_read",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-71ec9d8c6b8a",
-          "line": 135,
+          "line": 137,
           "kind": "reviewed-selector",
           "name": "test_PJH_001_job_pages",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-85b703422590",
@@ -86139,7 +86139,7 @@
           "name": "test_REC_002_native",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         },
         {
           "id": "MAP-b4a904b3d819",
@@ -86148,10 +86148,10 @@
           "name": "test_REC_003_review",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
         }
       ],
-      "sha256": "817facf1a72f68e64970150bc73a5d12d4f7c0bdc33b6fd06048e599232bf783"
+      "sha256": "06c522bacd3b04c045ca85ae0162c70119c88faccb379a63ba60a883f2f734f3"
     },
     "scripts/mac_fallback_test.py": {
       "layer": "L1",
@@ -86385,6 +86385,22 @@
         }
       ],
       "sha256": "5252047c7dbf74bd7850b7c5828dfd89b0c5cafd73023b0f30f37a10d5c831eb"
+    },
+    "mobileapp/src/ui/imagePickerDismissal.test.ts": {
+      "layer": "G",
+      "stack": "mobile:jest",
+      "cases": [
+        {
+          "id": "MAP-85684b3d756c",
+          "line": 6,
+          "kind": "reviewed-selector",
+          "name": "IPDIS-001 Photos waits for dismissal and image loading before returning to the composer",
+          "dynamic": false,
+          "layer": "G",
+          "design": "IPDIS-001"
+        }
+      ],
+      "sha256": "503bc8992c86c30e4aab708c8e25cd28f26f6cf9a0dd0767391740a63a252850"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

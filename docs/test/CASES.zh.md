@@ -2,7 +2,7 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1918 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1919 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 554 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 555 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -98,6 +98,7 @@
 | ACS-003 | Bind each latest effective success to its unique actual execution attempt. Older successes only qualify when copied from the same runner/start/end and expected run/source. Missing history, newer non-success and conflicting identities fail. |
 | ACS-004 | Retain successful tablet receipts for 35 days and QA APK and diagnostics for seven. An unavailable receipt still fails the summary. A missing receipt requires its producer, and a missing APK requires the native build or the whole workflow. |
 | DTV-006 | One Back only; delayed close cannot finish before visibility is false; reverse wait has10s upper bound; stuck close and original transport errors reject, and the final false assertion cannot be replaced by a successful wait alone. Other journey assertions/setup/budgets stay unchanged. |
+| ATR-001 | Search accepts text after rendering, opens the nested Python command and exposes the native file actions. Missing input fails within a bounded wait. |
 | APPFIX-BOOT-ISOLATION | Server starts and contains only the requested session; caller PATH reaches server, caller config marker does not; HOME/socket belong to fixture. Failure cleanup stays scoped to the test. |
 | APPFIX-NAME-STABILITY | No rename/options change for empty slug; regular slugs still include pane IDs and headless marker. No sleeps, retries or relaxed equality. |
 | APPFIX-PTY-COVERAGE | All 400+ advertised combinations remain exercised and byte-exact; count is recorded, no production transport guard bypass, no raw user input. Test cleanup restores global binary and owns only the private server. |
@@ -826,6 +827,9 @@
 | SIM272-009 | Reject nonunique/unavailable records |
 | SIM272-010 | The same exact UDID is used by the simctl container lookup and WebDriver; runtime and name match the inventory, noReset is true, and implicit discovery leaves the explicit override unset |
 | SIM272-011 | Reject before reclaimBefore, writeDebugFlags, Appium spawn or remote connection |
+| IPDIS-004 | A hidden preselection button does not block selecting. Missing grid, enabled confirmation or durable editor fails the journey with a diagnostic screenshot. |
+| IPDIS-001 | The dismissal enters the same group as item loading, leaves on completion, and every result including cancellation follows the barrier. |
+| IPDIS-002 | Both visits retain editor controls past the transition. Cancel uploads nothing. Undo activates on drawing and Send uploads one marked JPEG. |
 | IRS-001 | Agents and pane requests occur and the capability request returns 200. Keep the existing non-success check, including failures from the capability route. |
 | IRS-002 | The current Mac draft warning appears alongside retry and the original unsent text. A successful or silent send fails the check. |
 | IRS-003 | The notification opens the target detail. Both paths show Alpha content before switching and Beta content afterwards. Merely finding either server name on the chooser is insufficient. |
@@ -1160,6 +1164,7 @@
 | SPR-010 | Repeated Find calls inside 30s perform zero redundant last-seen-hq disk writes and CacheScope runs lister once; verified restore-closed hook checks run once per 5 minutes while failed checks retry immediately. |
 | SPR-011 | Empty store triggers zero batch process queries; five live exact-snapshot records trigger exactly one batched process query and preserve exact PID/Start/Comm liveness verdicts. |
 | SPR-012 | RadarSnapshotHTTP creates one URLSession across repeated reads while blocking redirects/errors/oversized bodies; RadarSnapshotReader decodes agents once and reads /api/resource and /api/awake with CLI fallback; unchanged polls emit zero redundant @Published updates; ServerModeStore stops/restarts its timer cleanly; awakeTimerInterval is 0.5s. |
+| IPDIS-003 | The extracted names exactly match required captures including photo-markup-drawn.png. |
 | XCP-001 | Require 27.3 build 27C47, preserve ARM64 and universal checks, reject mismatches and retry only verified capacity failures. |
 | XCP-002 | Both use the qualified ARM runner and matching compiler before signing. |
 | XCP-003 | Only a confirmed unassigned job on the qualified image is eligible. |

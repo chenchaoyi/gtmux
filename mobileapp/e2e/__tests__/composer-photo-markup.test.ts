@@ -1,5 +1,5 @@
 import {getDriver} from '../setup/driver';
-import {screenshot} from '../setup/screenshot';
+import {captureOnFailure, screenshot} from '../setup/screenshot';
 import {launchWithFlags, settle} from '../setup/app';
 import {TestIds} from '../../src/constants/testIds';
 import {startFake, Fake} from '../fake-serve/server';
@@ -8,12 +8,12 @@ import {startFake, Fake} from '../fake-serve/server';
 // the Mac: attach → Photos → pick → the markup editor (redact a region, Undo comes alive)
 // → Done → upload → send carries the uploaded path.
 //
-// The system photo picker runs out of process: the app's accessibility tree cannot see
-// it, so a photo is picked by position (the grid starts below the picker's bar and its
-// privacy note). Needs a library with photos in it; a new simulator ships with samples.
+// The multi-select picker requires explicit confirmation even for one image.
+// Its Done button is not proof that the markup editor ever appeared.
 let fake: Fake;
 beforeAll(async () => {
   fake = await startFake();
+  fake.world.seedLongChat('%13', 12);
 });
 afterAll(async () => {
   await fake?.close();
@@ -26,23 +26,54 @@ it('a library photo goes through markup and reaches the Mac with the message', a
   await launchWithFlags({GTMUX_DEBUG_PAIR_URL: fake.url, GTMUX_DEBUG_PAIR_TOKEN: fake.token, GTMUX_DEBUG_NO_PUSH: '1', GTMUX_DEBUG_LANG: 'en'});
   await driver.$(`~${TestIds.radar.screen}`).waitForDisplayed({timeout: 25_000});
   await settle(2000);
-  await driver.$('~agent-row-%12').click();
-  await settle(2500);
+  await driver.$('~agent-row-%13').click();
+  const chat = driver.$(`~${TestIds.detail.modeChat}`);
+  await chat.waitForDisplayed({timeout: 8000});
+  await chat.click();
+  await settle(1200);
   await driver.$(`~${TestIds.composer.keyboard}`).click();
   await driver.$(`~${TestIds.composer.input}`).waitForDisplayed({timeout: 8000});
-  await driver.$(`~${TestIds.composer.attach}`).click();
-  await settle(1500);
-  await driver.$('~attach-0').click();
-  await settle(15_000); // the picker loads the library out of process
+  const input = driver.$(`~${TestIds.composer.input}`);
+  await input.setValue('look at this');
+  const chooseOne = async () => {
+    await driver.$(`~${TestIds.composer.attach}`).click();
+    await driver.$('~attach-0').waitForDisplayed({timeout: 8000});
+    await driver.$('~attach-0').click();
+    // Photos exposes the grid but not its individual thumbnails. Anchor
+    // the first tap below any first-use privacy banner, never to the screen.
+    const grid = driver.$('~photos_sectioned_layout');
+    await grid.waitForDisplayed({timeout: 25_000});
+    const {x, y} = await grid.getLocation();
+    const offset = Math.round((await grid.getSize()).width / 6);
+    await driver.action('pointer', {parameters: {pointerType: 'touch'}})
+      .move({x: x + offset, y: y + offset}).down().pause(80).up().perform();
+    // Some Photos versions only expose the confirmation after selection.
+    // Never fall back to an arbitrary button or an editor action.
+    const confirm = driver.$(
+      '-ios predicate string:type == "XCUIElementTypeButton" AND visible == 1 AND enabled == 1 ' +
+      'AND (label == "Done" OR label == "Add" OR label BEGINSWITH "Add (" OR label == "Add 1 Photo" OR label == "Select")',
+    );
+    await confirm.waitForExist({timeout: 12_000});
+    await confirm.click();
+    await driver.$('~markup-done').waitForDisplayed({timeout: 15_000});
+    // A transient first frame during the Photos dismissal must not pass.
+    await settle(1200);
+    expect(await driver.$('~markup-undo').isDisplayed()).toBe(true);
+    expect(await driver.$('~markup-done').isDisplayed()).toBe(true);
+  };
+  try {
+    await chooseOne();
+    await label('Cancel').click();
+    await driver.$('~markup-done').waitForExist({reverse: true, timeout: 8000});
+    expect(await input.getAttribute('value')).toBe('look at this');
+    expect(fake.world.writesTo('/api/upload')).toHaveLength(0);
+    await chooseOne();
+  } catch (error) {
+    await captureOnFailure('photo-editor-handoff', error);
+  }
   const win = await driver.getWindowSize();
   const at = (x: number, y: number) => ({x: Math.round(win.width * x), y: Math.round(win.height * y)});
-  const tap = async (x: number, y: number) =>
-    driver.action('pointer', {parameters: {pointerType: 'touch'}}).move(at(x, y)).down().pause(80).up().perform();
-  await tap(0.17, 0.435);
-
-  // The markup editor: nothing to undo until something is drawn.
-  await label('Done').waitForExist({timeout: 15_000});
-  expect(await label('Undo').getAttribute('enabled')).toBe('false');
+  expect(await driver.$('~markup-undo').getAttribute('enabled')).toBe('false');
   await driver.$('-ios predicate string:label CONTAINS "Redact" AND visible == 1').click();
   await settle(500);
   await driver
@@ -53,13 +84,12 @@ it('a library photo goes through markup and reaches the Mac with the message', a
     .up()
     .perform();
   await settle(800);
-  expect(await label('Undo').getAttribute('enabled')).toBe('true');
+  expect(await driver.$('~markup-undo').getAttribute('enabled')).toBe('true');
   await screenshot('photo-markup-drawn');
-  await label('Done').click();
+  await driver.$('~markup-done').click();
   await settle(4000);
 
-  const input = driver.$(`~${TestIds.composer.input}`);
-  await input.setValue('look at this');
+  expect(await input.getAttribute('value')).toBe('look at this');
   await driver.$(`~${TestIds.composer.send}`).click();
   await settle(4000);
   await screenshot('photo-markup-sent');
@@ -72,5 +102,5 @@ it('a library photo goes through markup and reaches the Mac with the message', a
   expect(uploads[0].body.includes(Buffer.from('Content-Type: image/jpeg', 'latin1')) || uploads[0].body.includes(Buffer.from('content-type: image/jpeg', 'latin1'))).toBe(true);
   expect(uploads[0].body.includes(Buffer.from([0xff, 0xd8, 0xff]))).toBe(true);
   const sends = fake.world.writesTo('/api/send') as Array<{id: string; text: string; enter: boolean}>;
-  expect(sends[sends.length - 1]).toMatchObject({id: '%12', text: `look at this\n${uploads[0].path}`, enter: true});
-});
+  expect(sends[sends.length - 1]).toMatchObject({id: '%13', text: `look at this\n${uploads[0].path}`, enter: true});
+}, process.env.GTMUX_E2E_CAPTURE_CI === '1' ? 360_000 : 180_000);

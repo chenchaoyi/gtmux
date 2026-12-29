@@ -232,7 +232,7 @@ LEG-9e9f508dc69a,G,Go core / CLI / server,internal/userservice/service_test.go,5
 LEG-b62962745e7c,G,Go core / CLI / server,internal/userservice/service_test.go,99,Test,TestLaunchdRetainsExistingPlistContract,False,legacy-not-retrospectively-reviewed
 LEG-cb98946c10d3,G,Go core / CLI / server,internal/userservice/service_test.go,137,Test,TestServiceDescriptorsPrepareManagedCapturePrivately,False,legacy-not-retrospectively-reviewed
 LEG-3bdc2df08ae7,G,Go core / CLI / server,internal/userservice/systemd_integration_test.go,15,Test,TestSystemdUserManagerLifecycle,False,legacy-not-retrospectively-reviewed
-LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,300,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
+LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,306,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
 MAP-b7861a3a01d5,G,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,14,reviewed-selector,gated(,False,DG-001
 MAP-38c67a93a00d,G,RN / mobile harness,mobileapp/e2e/capture/knowledge-shot.test.ts,13,reviewed-selector,gated(,False,DG-001
 MAP-836da7d1fbb2,G,RN / mobile harness,mobileapp/e2e/diagnostics/ipad-keys-probe.test.ts,11,reviewed-selector,gated(,False,DG-001
@@ -397,6 +397,7 @@ LEG-63d236ec0387,G,RN / mobile harness,mobileapp/src/screens/shellDrift.test.ts,
 LEG-7d9d736a19c0,G,RN / mobile harness,mobileapp/src/ui/ChatView.fullscreen.test.tsx,76,test,the detail screen hands the chat the chrome height and its slide,False,legacy-not-retrospectively-reviewed
 LEG-246bb7d75d82,G,RN / mobile harness,mobileapp/src/ui/SettingsRow.test.tsx,77,test,Needs you and Finished are inset under Push notifications,False,legacy-not-retrospectively-reviewed
 LEG-9912d4966a87,G,RN / mobile harness,mobileapp/src/ui/TimeSeparator.test.tsx,43,test,takes no palette,False,legacy-not-retrospectively-reviewed
+MAP-85684b3d756c,G,mobile:jest,mobileapp/src/ui/imagePickerDismissal.test.ts,6,reviewed-selector,IPDIS-001 Photos waits for dismissal and image loading before returning to the composer,False,IPDIS-001
 LEG-b0713c20fdb5,G,RN / mobile harness,mobileapp/src/ui/paneLines.test.ts,55,test,parseAnsi is called only where the renderer owns the normalization,False,legacy-not-retrospectively-reviewed
 LEG-d961adf7f844,G,Worker,relay-worker/src/index.test.ts,121,test,actual Worker requests match the shared Go/Worker APNs contract,False,legacy-not-retrospectively-reviewed
 LEG-ab574333cbac,G,Go core / CLI / server,relay/apns_contract_test.go,20,Test,TestSharedAPNSContract,False,legacy-not-retrospectively-reviewed
@@ -511,8 +512,8 @@ LEG-205e9ec99a67,G,CI / tooling,scripts/openspec_check_test.py,26,unittest,test_
 LEG-4d8ee0062b9e,G,CI / tooling,scripts/openspec_check_test.py,33,unittest,test_missing_or_timed_out_launcher_reports_tool_failure,True,legacy-not-retrospectively-reviewed
 LEG-63da1be523e5,G,CI / tooling,scripts/openspec_check_test.py,40,unittest,test_success_requires_complete_machine_output,False,legacy-not-retrospectively-reviewed
 MAP-6f348db72565,G,CI / tooling,scripts/openspec_check_test.py,44,reviewed-selector,test_v2_legacy_length_advisories_pass_while_other_warnings_fail,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"
-MAP-85b703422590,G,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_REC_002_native,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-b4a904b3d819,G,scripts:python,scripts/release_acceptance_test.py,30,reviewed-selector,test_REC_003_review,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+MAP-85b703422590,G,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_REC_002_native,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-b4a904b3d819,G,scripts:python,scripts/release_acceptance_test.py,30,reviewed-selector,test_REC_003_review,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
 LEG-f2ba1da83c9d,G,CI / tooling,scripts/release_feed_test.py,46,unittest,test_bytes_and_source_scope,False,legacy-not-retrospectively-reviewed
 LEG-3b7e3cd270e7,G,CI / tooling,scripts/release_feed_test.py,52,unittest,test_wrong_github_digest_and_incomplete_release_stop,False,legacy-not-retrospectively-reviewed
 LEG-eeace491320a,G,CI / tooling,scripts/release_feed_test.py,81,unittest,test_bootstrap_verifies_and_pins_exact_installer,True,legacy-not-retrospectively-reviewed
