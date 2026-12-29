@@ -11591,7 +11591,8 @@
       "WODH-001",
       "CIRX-002",
       "TRC-004",
-      "VRJ-003"
+      "VRJ-003",
+      "RCC-001"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
@@ -11626,7 +11627,8 @@
       "CIRX-002",
       "CIRX-003",
       "VRJ-003",
-      "XCP-001"
+      "XCP-001",
+      "RCC-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11648,7 +11650,8 @@
       "test_CIRX_001_no_operator_or_code_retries",
       "test_CIRX_002_native_impact",
       "test_CIRX_003_recovery_and_cache_boundaries",
-      "test_VRJ_003_simulator_receipt_contract"
+      "test_VRJ_003_simulator_receipt_contract",
+      "test_RCC_001_follow_up"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -12430,6 +12433,14 @@
     "selectors": [
       "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
       "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
+    ]
+  },
+  "mobileapp/e2e/__tests__/usage-sheet.test.ts": {
+    "cases": [
+      "RCC-002"
+    ],
+    "selectors": [
+      "opens from the usage door and shows the plan"
     ]
   }
 }

@@ -7,7 +7,7 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4680 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3208 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3209 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1300,6 +1300,8 @@
 | RRV-002 | Both final results retain startup-timeout; first pending versus unknown remains distinguishable as issue_state after persistence, without replay or extra sender calls |
 | RRV-003 | User sees startup timeout and original unknown/send-failed distinctly; old responses without issue_state remain accepted; malformed optional values are rejected; no POST/send occurs |
 | RWC-001 | Cancellation returns cancelled, leaves both identities unclaimed and sends neither text nor Enter to either pane. In the control, both identities are claimed and receive exactly one literal and one Enter each. |
+| RCC-001 | Pre-release pushes include all jobs even if the latest diff omits the version. After a stable tag normal selection resumes. A missing baseline fails safe. |
+| RCC-002 | Both screenshots complete within the established capture budget. Local runs keep the normal limit. Element failures remain failures. |
 | RCR-001 | A retired Codex record on a pane running a known non-Codex agent (such as agy, claude, or Claude semver) does not attach SubmitNative and does not suppress non-Codex hook events, whereas an unretired Codex record or a retired Codex record on a shell/codex/gtmux foreground keeps SubmitNative attached and fails closed. |
 | SIR-001 | No additional install. One bounded retry on timeout only. Reject malformed results and propagate failures. |
 | SSI-001 | Active eligible thread uses turn/steer with exact expectedTurnId; no queue/start, interrupt, full-history read or duplicate accepted input. Only explicitly unsupported read/steer methods can fall back to original queue behavior; generic errors/uncertain write never replay. Waiting flags and target/home/peer mismatch refuse before input. Byte/deadline bounds remain. |

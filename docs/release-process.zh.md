@@ -127,9 +127,11 @@ CI 的 CocoaPods 下载按主机架构隔离。签名输入和模拟器产物不
 先明确输入及信任边界，单次缓存命中较快不足以证明等价。
 
 在不削弱任何验证与信任边界的前提下，发版流水线采用三项有明确边界的提速机制：
-- **纯发版元数据 CI 范围判定（`scripts/ci.py`）**：当不可变 Git 差异与内容校验确认 PR 或 `main` 推送仅包含移动端版本戳与双语发版说明（`version.ts`、生成的 `releaseNotes.ts`、仅改 `MARKETING_VERSION` 的 `project.pbxproj`、`android.json`、`.srchash` 及 `.txt` 说明）时，CI 运行 `scope`、`quality` 与 `mobile`（`tsc`、`eslint` 与全量 Jest），跳过重复的 Android 模拟器与无签名 iOS 编译；任何非元数据文件或非版本号 Xcode 改动均 fail-closed 回退全量检查。
+- **纯发版元数据 CI 范围判定（`scripts/ci.py`）**：除上述发版期间的主线推送外，当不可变 Git 差异与内容校验确认 PR 或 `main` 推送仅包含移动端版本戳与双语发版说明（`version.ts`、生成的 `releaseNotes.ts`、仅改 `MARKETING_VERSION` 的 `project.pbxproj`、`android.json`、`.srchash` 及 `.txt` 说明）时，CI 运行 `scope`、`quality` 与 `mobile`（`tsc`、`eslint` 与全量 Jest），跳过重复的 Android 模拟器与无签名 iOS 编译；任何非元数据文件或非版本号 Xcode 改动均 fail-closed 回退全量检查。
 - **已验证 Go 快速发版门禁（`scripts/macos_release_source.py`、`release.yml`）**：正式 `vX.Y.Z` 标签推送时，若某个已通过 `main` push CI `test` 任务的祖先提交到当前标签之间经 `scripts/ci.py` 证明无任何 Go、CLI 或共享契约变更，`goreleaser` 仍完整执行安全、格式、`vet`、`lint`、脚本与设计门禁（`check_go_security.py`、`fmt`、`vet`、`lint`、`publisher-test`、`ci-test`、`test-design`、`design-check`），仅跳过重复的 `go test -race ./...`；任何未测 Go/契约改动、快照触发或校验异常均 fail-closed 执行完整 `make check`。
 - **iOS 只读锁文件依赖缓存与多核 Xcode 编译（`ios-test-delivery.yml`、`ci.yml`）**：仅按精确锁文件哈希缓存只读下载目录（npm、Bundler 与 `~/Library/Caches/CocoaPods`，绝不缓存 `DerivedData`、`Pods/` 或签名材料），并将 `xcodebuild -jobs` 按 ARM64 核心数动态设置且上限封顶为 4。
+
+主线从更新版本号起到打正式标签前，每次推送都跑全部测试。最近的稳定标签包含同一版本号后，恢复按改动范围检查。
 
 ## 同步官网文档
 
@@ -254,7 +256,7 @@ ASC_ISSUER_ID，三项需同时提供。
 
 ### 必验项
 
-展开验收报告中的「必验项」。分母按源码登记项计算，含草稿保护、工作状态和 HQ 投递的四项固定回归。已接入的套件与上一稳定标签比较，版本号推送到主线时选中所有测试任务。新标签发布前和本机 Mac 打包前都会核验。缺少基线、核心用例消失、匹配不唯一、实例跳过或缺少通过记录都会阻止交付。旧版恢复沿用原有证据规则。
+展开验收报告中的「必验项」。分母按源码登记项计算，含草稿保护、工作状态和 HQ 投递的四项固定回归。已接入的套件与上一稳定标签比较，版本号更新后，打正式标签前每次主线推送都选中所有测试任务。新标签发布前和本机 Mac 打包前都会核验。缺少基线、核心用例消失、匹配不唯一、实例跳过或缺少通过记录都会阻止交付。旧版恢复沿用原有证据规则。
 
 可按登记编号和任务链接排查。一个登记项可对应多条记录。浏览器固定宽度循环须集齐声明的每个宽度。Jest 按运行器报告的源码行归组，无法证明运行器从未枚举的参数。源码定位标记可能指向辅助函数，新增自动化检查应在映射中填写可执行的完整标题或方法名。基准测试、测试入口和夹具单列。没有导出器的人工和设备专项仍需单独核对。历史回放按当前标准展示缺口，保留当时的执行结果。
 
