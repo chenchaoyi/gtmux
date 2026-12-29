@@ -11751,7 +11751,9 @@
       "RRC-002",
       "VRJ-003",
       "SIR-001",
-      "PJH-001"
+      "PJH-001",
+      "REC-002",
+      "REC-003"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -11776,7 +11778,8 @@
       "TRC-003",
       "TRC-004",
       "VRJ-002",
-      "JEC-001"
+      "JEC-001",
+      "REC-001"
     ],
     "selectors": [
       "test_RTM_001_inventory",

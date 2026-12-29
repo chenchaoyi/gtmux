@@ -1,0 +1,55 @@
+{
+  "id": "reconcile-release-cases",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation owner (self-review)",
+    "date": "2026-12-29",
+    "decision": "Keep source and execution assertions independent",
+    "notes": "Check duplicate claims, omitted executions, negative cases and explicit manual scope. Require evidence for pass."
+  },
+  "cases": [
+    {
+      "id": "REC-001",
+      "layer": "G",
+      "description": "Registration evidence ownership",
+      "setup": "Synthetic catalogue, source and result fixtures.",
+      "action": "Match an alias, a retired symbol, a generated case, and an unexecuted device check alongside an exact result.",
+      "expected": "Only direct, distinct results count as executed. Expose source or manual scope otherwise.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    },
+    {
+      "id": "REC-002",
+      "layer": "G",
+      "description": "Supplemental result evidence",
+      "setup": "Synthetic catalogue, source and result fixtures.",
+      "action": "Exercise previously unsupported suite identities with complete, missing and conflicting records.",
+      "expected": "Require all supplemental checks exactly once and reject partial or invented matches.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    },
+    {
+      "id": "REC-003",
+      "layer": "G",
+      "description": "Release review for humans",
+      "setup": "Synthetic catalogue, source and result fixtures.",
+      "action": "Render resolved and unresolved legacy rows with a known runner and source.",
+      "expected": "Preserve runner links and display counts and caveats including non-execution.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ],
+      "surfaces": [
+        "CI"
+      ]
+    }
+  ],
+  "seal": "b50fd757eb0fce6b005bbeb33790e7692e3c81ff10fc32333343234da99b95aa"
+}
