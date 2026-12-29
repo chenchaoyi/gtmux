@@ -93,10 +93,10 @@ LEG-f78442eb1f72,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,272,check,
 LEG-33aeea4a70db,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,279,check,28-file-upload-and-send,False,legacy-not-retrospectively-reviewed
 LEG-8a1dd3780a1b,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,315,check,30-native-pdf-pages-and-scroll,False,legacy-not-retrospectively-reviewed
 LEG-ee0968c7d8ff,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,320,check,31-native-file-trace,False,legacy-not-retrospectively-reviewed
-MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
-MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
-MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
-MAP-c416cc20e408,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,194,reviewed-selector,await check('14-owner-reconnect-persisted',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+MAP-c416cc20e408,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,194,reviewed-selector,await check('14-owner-reconnect-persisted',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
 MAP-ef5264e03fa7,L4,reviewed implementation,tests/web/artifact-lifetime.test.cjs,29,reviewed-selector,LAP-008 another tab switches to a guest and signs out,False,"LAP-008,LAP-009"
 MAP-f9189f690459,L4,reviewed implementation,tests/web/artifact-lifetime.test.cjs,60,reviewed-selector,LAP-008 resizing retires a pending reader,False,"LAP-008,LAP-009"
 MAP-ff125c9f699b,L4,reviewed implementation,tests/web/artifact-lifetime.test.cjs,73,reviewed-selector,LAP-009 oversized related image leaves the rest of the report readable,False,"LAP-008,LAP-009"

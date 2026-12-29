@@ -139,22 +139,57 @@ import XCTest
         XCTAssertEqual(health.show(l10n: .shared).title, "运行环境检查")
     }
 
+    @MainActor
+    func testSST001SearchAndSizing() throws {
+        let state = PreferencesRefresh()
+        state.select(.devices)
+        for term in ["Add server", "添加服务器", "  HOST   linux "] {
+            state.query = term
+            XCTAssertEqual(state.visible, .servers)
+        }
+        state.query = "nonexistent-setting"
+        XCTAssertNil(state.visible)
+        state.query = ""
+        XCTAssertEqual(state.visible, .devices)
+        state.query = "配对"
+        state.select(.servers)
+        XCTAssertTrue(state.query.isEmpty)
+        XCTAssertEqual(state.visible, .servers)
+        XCTAssertEqual(PreferencesTab.openingSize(CGSize(width: 1440, height: 900)), CGSize(width: 860, height: 620))
+        XCTAssertEqual(PreferencesTab.openingSize(CGSize(width: 800, height: 600)), CGSize(width: 736, height: 504))
+        let original = L10n.shared.mode
+        defer { L10n.shared.mode = original }
+        for (mode, height) in [(LangMode.en, 620), (.zh, 460)] {
+            L10n.shared.mode = mode
+            let view = NSHostingView(rootView: SettingsNavigation(l10n: .shared, navigation: state))
+            view.frame = NSRect(x: 0, y: 0, width: 208, height: height)
+            view.layoutSubtreeIfNeeded()
+            XCTAssertEqual(view.fittingSize.width, 208, accuracy: 1)
+            if let dir = ProcessInfo.processInfo.environment["GTMUX_SETTINGS_RENDER_DIR"] {
+                let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+                view.cacheDisplay(in: view.bounds, to: image)
+                let data = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+                try data.write(to: URL(fileURLWithPath: dir).appendingPathComponent("sidebar-\(height).png"))
+            }
+        }
+    }
+
     // SET-UX-003
     func testSettingsTabsUnifiedCopyAndShareMintedLinkReset() {
         let original = L10n.shared.mode
         defer { L10n.shared.mode = original }
 
-        XCTAssertEqual(PreferencesTab.allCases, [.general, .remote, .notifications, .diagnostics])
+        XCTAssertEqual(PreferencesTab.allCases, [.general, .machine, .updates, .notifications, .remote, .servers, .devices, .sharing, .diagnostics])
 
         L10n.shared.mode = .en
         XCTAssertEqual(PreferencesTab.general.title(.shared), "General")
-        XCTAssertEqual(PreferencesTab.remote.title(.shared), "Remote & Sharing")
+        XCTAssertEqual(PreferencesTab.remote.title(.shared), "Remote access")
         XCTAssertEqual(PreferencesTab.notifications.title(.shared), "Notifications")
         XCTAssertEqual(PreferencesTab.diagnostics.title(.shared), "Diagnostics")
 
         L10n.shared.mode = .zh
         XCTAssertEqual(PreferencesTab.general.title(.shared), "通用")
-        XCTAssertEqual(PreferencesTab.remote.title(.shared), "远程与分享")
+        XCTAssertEqual(PreferencesTab.remote.title(.shared), "远程访问")
         XCTAssertEqual(PreferencesTab.notifications.title(.shared), "通知")
         XCTAssertEqual(PreferencesTab.diagnostics.title(.shared), "诊断")
 

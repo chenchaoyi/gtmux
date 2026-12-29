@@ -43031,7 +43031,7 @@
           "name": "async function check",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
         },
         {
           "id": "MAP-c6dfe48e744e",
@@ -43040,7 +43040,7 @@
           "name": "async function run",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
         },
         {
           "id": "MAP-24f51091f511",
@@ -43049,7 +43049,7 @@
           "name": "await check('21-camera-permission-denial'",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
         },
         {
           "id": "MAP-c416cc20e408",
@@ -43058,7 +43058,7 @@
           "name": "await check('14-owner-reconnect-persisted'",
           "dynamic": false,
           "layer": "L4",
-          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+          "design": "CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
         }
       ]
     },
@@ -71352,7 +71352,7 @@
       "cases": [
         {
           "id": "MAP-7d053fa3bb5b",
-          "line": 49,
+          "line": 50,
           "kind": "reviewed-selector",
           "name": "global color scheme lives in Appearance",
           "dynamic": false,
@@ -71361,15 +71361,24 @@
         },
         {
           "id": "MAP-909ee3cbdaaf",
-          "line": 73,
+          "line": 74,
           "kind": "reviewed-selector",
           "name": "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",
           "dynamic": false,
           "layer": "L2",
           "design": "DFC-006,SET-UX-004,SST-002"
+        },
+        {
+          "id": "MAP-d9660a86ef3b",
+          "line": 125,
+          "kind": "reviewed-selector",
+          "name": "SST-002 settings search keeps guest access and adapts to split width",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "DFC-006,SET-UX-004,SST-002"
         }
       ],
-      "sha256": "9c6304991da742f2ed2a2a1733de2600fcd552cc36cb858f3cf3ec236ac27f0d"
+      "sha256": "5e0366e29d9971ea55790f53db09e9c60692b91b8d88719911693aecd98a2524"
     },
     "mobileapp/src/ui/DesignConsistency.test.tsx": {
       "layer": "L2",
@@ -76120,15 +76129,24 @@
         },
         {
           "id": "MAP-14b23dbfeebe",
-          "line": 143,
+          "line": 178,
           "kind": "reviewed-selector",
           "name": "testSettingsTabsUnifiedCopyAndShareMintedLinkReset",
           "dynamic": false,
           "layer": "L1",
           "design": "UCP-003,SET-UX-003,SST-001"
+        },
+        {
+          "id": "MAP-e9be2d50b7d0",
+          "line": 143,
+          "kind": "reviewed-selector",
+          "name": "testSST001SearchAndSizing",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "UCP-003,SET-UX-003,SST-001"
         }
       ],
-      "sha256": "a64c49cbc6321fa833535600b4c2ba4cd91ebbb3e22b68f7a455742b2798f555"
+      "sha256": "7fc6d7e03a177a9ef4f60bd159173b2231c4a9090f1dbe6b29b35f893b0fb78e"
     },
     "mobileapp/src/ui/UICopyPolish.test.tsx": {
       "layer": "L1",

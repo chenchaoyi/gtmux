@@ -6,8 +6,8 @@ The catalogue covers 1916 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4679 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3207 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4680 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3208 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1409,6 +1409,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | WLO-001 | Three different providers appear in the medium layout. Counts for unshown providers, limits and exhausted windows reconcile. Large groups six. |
 | WLO-002 | No provider substitution or duplicate. Stale and expired limits cannot inflate exhaustion. Zero, wallet and output are distinct. |
 | WLO-003 | Native renders stay within the fixture dimensions and produce inspectable synthetic PNGs. The test does not claim a WidgetKit installation. |
+| SST-003 | Push unavailability is explicit. Dark, Light and System update the row label and are captured. Missing controls fail. |
 | MBPAIR-001 | Only valid owner links enable confirmation. The preview omits secrets, retains paths and the submitted custom link uses the server owner format. |
 | MBPAIR-002 | Only one input is shown initially. Manual credentials never leak across modes. Busy and incomplete states cannot submit. Both help paths keep copyable commands. |
 | MBPAIR-003 | Existing hosts can open without POST. Re-pairing stays possible. Only rejected codes are cleared. Success clears credentials and view selects the returned host. Failure text never echoes a payload. |

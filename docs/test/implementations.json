@@ -8222,7 +8222,8 @@
       "testShareLinkScopeAndPaywallGateAndSheetErrorReset",
       "testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel",
       "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles",
-      "testSettingsTabsUnifiedCopyAndShareMintedLinkReset"
+      "testSettingsTabsUnifiedCopyAndShareMintedLinkReset",
+      "testSST001SearchAndSizing"
     ]
   },
   "macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift": {
@@ -8605,14 +8606,16 @@
       "DTV-006",
       "DFR-002",
       "ESN-004",
-      "ONB-004"
+      "ONB-004",
+      "SST-003"
     ],
     "selectors": [
       "async function check",
       "async function run",
       "await check('21-camera-permission-denial'",
       "24-appearance-light-dark-system",
-      "await check('14-owner-reconnect-persisted'"
+      "await check('14-owner-reconnect-persisted'",
+      "15-settings-and-honest-push"
     ]
   },
   "mobileapp/e2e/capture/hq-header-shot.test.ts": {
@@ -10138,7 +10141,8 @@
     ],
     "selectors": [
       "global color scheme lives in Appearance",
-      "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal"
+      "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",
+      "SST-002 settings search keeps guest access and adapts to split width"
     ]
   },
   "mobileapp/src/screens/SplitShell.duo.test.tsx": {

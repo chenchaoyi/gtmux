@@ -3696,7 +3696,8 @@ MAP-fb6c74ff79fa,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPol
 MAP-818c96c09193,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,42,reviewed-selector,testShareLinkScopeAndPaywallGateAndSheetErrorReset,False,"UCP-003,SET-UX-003,SST-001"
 MAP-353f36d1e4b4,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,80,reviewed-selector,testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel,False,"UCP-003,SET-UX-003,SST-001"
 MAP-9641645ea1c8,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,106,reviewed-selector,testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles,False,"UCP-003,SET-UX-003,SST-001"
-MAP-14b23dbfeebe,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,143,reviewed-selector,testSettingsTabsUnifiedCopyAndShareMintedLinkReset,False,"UCP-003,SET-UX-003,SST-001"
+MAP-14b23dbfeebe,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,178,reviewed-selector,testSettingsTabsUnifiedCopyAndShareMintedLinkReset,False,"UCP-003,SET-UX-003,SST-001"
+MAP-e9be2d50b7d0,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,143,reviewed-selector,testSST001SearchAndSizing,False,"UCP-003,SET-UX-003,SST-001"
 MAP-8a002b47f232,L1,macapp:swift,macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift,7,reviewed-selector,testCLIOnlyUpdateCompletesWithoutFalseFailureAndPreservesHomebrewPATH,False,"MUN-001,MUN-002"
 MAP-b4592d872e99,L1,macapp:swift,macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift,53,reviewed-selector,testNotificationActionDispatchesOnMainThread,False,"MUN-001,MUN-002"
 LEG-fb42cb3160d3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/WhatsNewTests.swift,25,XCTest,testVersionOrderingAndLanguageFallback,False,legacy-not-retrospectively-reviewed

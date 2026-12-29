@@ -1,0 +1,24 @@
+{
+  "id": "sidebar-journeys",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation agent, self-review)",
+    "date": "2026-12-29",
+    "decision": "Keep both Android journey assertions across adaptive layouts",
+    "notes": "Navigation depends on the rendered sidebar. Require the same push and color scheme results on compact and wide displays."
+  },
+  "cases": [
+    {
+      "id": "SST-003",
+      "layer": "L4",
+      "description": "Android settings on phone and tablet",
+      "setup": "Owned synthetic host and QA emulator with unconfigured push.",
+      "action": "Open notifications and appearance via the sidebar when present or the compact list. Select each color scheme.",
+      "expected": "Push unavailability is explicit. Dark, Light and System update the row label and are captured. Missing controls fail.",
+      "planned_files": [
+        "mobileapp/e2e/android/run.cjs"
+      ]
+    }
+  ],
+  "seal": "049f88194d254a89536359e2b35bf1c4747321b6a53039b63b8ce1e3deec4bc8"
+}

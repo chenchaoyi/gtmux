@@ -5330,7 +5330,8 @@ MAP-fb6c74ff79fa,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPol
 MAP-818c96c09193,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,42,reviewed-selector,testShareLinkScopeAndPaywallGateAndSheetErrorReset,False,"UCP-003,SET-UX-003,SST-001"
 MAP-353f36d1e4b4,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,80,reviewed-selector,testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel,False,"UCP-003,SET-UX-003,SST-001"
 MAP-9641645ea1c8,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,106,reviewed-selector,testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles,False,"UCP-003,SET-UX-003,SST-001"
-MAP-14b23dbfeebe,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,143,reviewed-selector,testSettingsTabsUnifiedCopyAndShareMintedLinkReset,False,"UCP-003,SET-UX-003,SST-001"
+MAP-14b23dbfeebe,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,178,reviewed-selector,testSettingsTabsUnifiedCopyAndShareMintedLinkReset,False,"UCP-003,SET-UX-003,SST-001"
+MAP-e9be2d50b7d0,L1,reviewed implementation,macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift,143,reviewed-selector,testSST001SearchAndSizing,False,"UCP-003,SET-UX-003,SST-001"
 MAP-8a002b47f232,L1,macapp:swift,macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift,7,reviewed-selector,testCLIOnlyUpdateCompletesWithoutFalseFailureAndPreservesHomebrewPATH,False,"MUN-001,MUN-002"
 MAP-b4592d872e99,L1,macapp:swift,macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift,53,reviewed-selector,testNotificationActionDispatchesOnMainThread,False,"MUN-001,MUN-002"
 MAP-af4c0e83153e,L2,macapp:swift,macapp/Tests/GtmuxBarTests/UsageTimelinePBTTests.swift,45,reviewed-selector,testPBT024_DuplicateAgentKeyNeverTrapsAndMergesDeterministically,False,PBT-024
@@ -5547,10 +5548,10 @@ LEG-33aeea4a70db,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,279,check,
 LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,293,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
 LEG-8a1dd3780a1b,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,315,check,30-native-pdf-pages-and-scroll,False,legacy-not-retrospectively-reviewed
 LEG-ee0968c7d8ff,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,320,check,31-native-file-trace,False,legacy-not-retrospectively-reviewed
-MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
-MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
-MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
-MAP-c416cc20e408,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,194,reviewed-selector,await check('14-owner-reconnect-persisted',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004"
+MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,105,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,111,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+MAP-c416cc20e408,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,194,reviewed-selector,await check('14-owner-reconnect-persisted',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
 LEG-95b0bcda12ce,M,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,15,it,opens the disclosure,False,legacy-not-retrospectively-reviewed
 MAP-b7861a3a01d5,G,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,14,reviewed-selector,gated(,False,DG-001
 LEG-490318c4a70a,M,RN / mobile harness,mobileapp/e2e/capture/knowledge-shot.test.ts,14,it,opens from the header and drills into an entry,False,legacy-not-retrospectively-reviewed
@@ -6703,8 +6704,9 @@ MAP-e2c1269d8b99,L1,reviewed implementation,mobileapp/src/screens/SessionDisplay
 MAP-0f0d1f276e1c,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,19,reviewed-selector,SPC-004 pauses /api/pane polling while idle in Chat mode and memoizes StatusBadge rotation interpolation,False,"SPC-004,SPC-005,SPC-006"
 MAP-710d6ae0bf08,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,98,reviewed-selector,SPC-005 ScreenErrorBoundary catches render exceptions and recovers cleanly on Reload,False,"SPC-004,SPC-005,SPC-006"
 MAP-a9b8a6b2ccfd,L2,mobile:jest,mobileapp/src/screens/SessionStability.test.tsx,132,reviewed-selector,SPC-006 AlertBanner renders safely without SafeAreaProvider and AgentRow memoizes scale interpolation,False,"SPC-004,SPC-005,SPC-006"
-MAP-7d053fa3bb5b,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,49,reviewed-selector,global color scheme lives in Appearance,False,"DFC-006,SET-UX-004,SST-002"
-MAP-909ee3cbdaaf,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,73,reviewed-selector,"SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",False,"DFC-006,SET-UX-004,SST-002"
+MAP-7d053fa3bb5b,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,50,reviewed-selector,global color scheme lives in Appearance,False,"DFC-006,SET-UX-004,SST-002"
+MAP-909ee3cbdaaf,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,74,reviewed-selector,"SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",False,"DFC-006,SET-UX-004,SST-002"
+MAP-d9660a86ef3b,L2,reviewed implementation,mobileapp/src/screens/SettingsAppearance.test.tsx,125,reviewed-selector,SST-002 settings search keeps guest access and adapts to split width,False,"DFC-006,SET-UX-004,SST-002"
 MAP-099da5408ab7,L1,mobile:jest,mobileapp/src/screens/SplitShell.duo.test.tsx,56,reviewed-selector,SplitShell keeps standard 280pt sidebar on non-foldable 951x669 canvas and aligns to crease on flat-landscape Duo,False,DDU-003
 MAP-8524f471c8a2,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,47,reviewed-selector,regular main respects loading and timeout in ${lang} ${theme},False,RDRC-001
 MAP-7c742f998d7d,L2,reviewed implementation,mobileapp/src/screens/SplitShell.readState.test.tsx,62,reviewed-selector,hidden sidebar does not turn an unfinished main read into an empty fleet,False,RDRC-001

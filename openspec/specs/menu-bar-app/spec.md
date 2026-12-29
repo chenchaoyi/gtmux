@@ -1656,7 +1656,7 @@ The macOS menu-bar app SHALL surface localized `ShareStore.lastError` in `NewSha
 - **THEN** the footer shows a compact advisory badge instead of a full-width banner, and the row context menu offers copy pane ID, copy session name, targeted screenshot preselecting that pane, and local workspace
 
 ### Requirement: macOS Settings uses tabbed navigation, refreshes on reopen, supports standard shortcuts, and surfaces toggle errors
-The macOS menu-bar Settings window SHALL be titled `gtmux Settings` / `gtmux 设置` (updating live when Language changes), organize sections into clear tabs (`General`, `Remote & Sharing`, `Notifications`, `Diagnostics`), refresh all backing stores on every window reopen, support standard `⌘W` and `⌘,` shortcuts, and surface inline errors or system-approval guidance when stateful toggles fail.
+The macOS menu-bar Settings window SHALL be titled `gtmux Settings` / `gtmux 设置` (updating live when Language changes), organize sections as searchable sidebar tabs with direct entries for servers, devices and sharing, refresh all backing stores on every window reopen, support standard `⌘W` and `⌘,` shortcuts, and surface inline errors or system-approval guidance when stateful toggles fail.
 
 #### Scenario: Reopening the retained Settings window refreshes backing state
 - **WHEN** the Settings window is closed and reopened via `PreferencesController.show`
@@ -1715,7 +1715,7 @@ The screenshot editor SHALL provide a contextual toolbar with `Select` (move, re
 
 ### Requirement: Native remote host management in Preferences
 
-The macOS app SHALL offer Add Server in its menu even before the first pairing and in Preferences under Remote & Sharing alongside the remote host list, online status and confirmed removal. Both entries SHALL open the same link-first AddRemoteHostSheet. The opposite action SHALL explicitly allow devices to connect to this Mac. The pairing window SHALL label the copyable browser URL as a pairing link. All mutations SHALL use local gtmux serve without persisting remote secrets in the app.
+The macOS app SHALL offer Add Server in its menu even before the first pairing and in Preferences under Remote servers alongside the remote host list, online status and confirmed removal. Both entries SHALL open the same link-first AddRemoteHostSheet. The opposite action SHALL explicitly allow devices to connect to this Mac. The pairing window SHALL label the copyable browser URL as a pairing link. All mutations SHALL use local gtmux serve without persisting remote secrets in the app.
 
 #### Scenario: Add a server with a trusted link
 
@@ -1790,3 +1790,14 @@ Environment Check SHALL allow normal AppKit edge and corner resizing in both dim
 
 - **WHEN** a report is resized or refreshed
 - **THEN** the hosting view follows the content bounds without imposing the report's ideal size on the window
+
+### Requirement: Searchable settings navigation
+Settings SHALL provide local search across visible categories and setting names and use sidebar navigation where space allows. Existing routes and access restrictions SHALL be preserved.
+
+#### Scenario: Locate a setting
+- **WHEN** a person enters a setting name
+- **THEN** show matching groups and their controls or a clear empty state and a way to restore navigation
+
+#### Scenario: Adapt to the available window
+- **WHEN** settings opens or the usable space changes
+- **THEN** the active detail remains readable and controls remain accessible without horizontal scrolling

@@ -26,6 +26,7 @@ export function SettingsGroup({
   infoLabel,
   children,
 }: {
+  category?: import('../screens/SettingsLayout').Category;
   title?: string;
   pal: any;
   onInfo?: () => void;
