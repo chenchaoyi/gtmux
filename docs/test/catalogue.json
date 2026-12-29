@@ -85963,96 +85963,114 @@
       "cases": [
         {
           "id": "MAP-be4d6e548f26",
-          "line": 185,
+          "line": 204,
           "kind": "reviewed-selector",
           "name": "test_RAE_001_exact",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-6095f3d6c044",
-          "line": 196,
+          "line": 215,
           "kind": "reviewed-selector",
           "name": "test_RAE_002_fail_closed",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-2990320c634f",
-          "line": 215,
+          "line": 234,
           "kind": "reviewed-selector",
           "name": "test_RAE_003_outputs",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-df0de7ee38cd",
-          "line": 245,
+          "line": 264,
           "kind": "reviewed-selector",
           "name": "test_RAE_004_assets",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-3998f9789cc9",
-          "line": 231,
+          "line": 250,
           "kind": "reviewed-selector",
           "name": "test_RAE_005_reused_run",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-5e5e90206abd",
-          "line": 148,
+          "line": 167,
           "kind": "reviewed-selector",
           "name": "test_RRC_001_carried_job_uses_original_archive",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-305438276d81",
-          "line": 171,
+          "line": 190,
           "kind": "reviewed-selector",
           "name": "test_RRC_002_do_not_guess_reused_evidence",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-bd10ecc2bbcc",
-          "line": 45,
+          "line": 64,
           "kind": "reviewed-selector",
           "name": "test_VRJ_003_journeys_and_comparison",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-900158b80011",
-          "line": 17,
+          "line": 36,
           "kind": "reviewed-selector",
           "name": "test_SIR_001_simulator_install_read",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         },
         {
           "id": "MAP-71ec9d8c6b8a",
-          "line": 116,
+          "line": 135,
           "kind": "reviewed-selector",
           "name": "test_PJH_001_job_pages",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+        },
+        {
+          "id": "MAP-85b703422590",
+          "line": 17,
+          "kind": "reviewed-selector",
+          "name": "test_REC_002_native",
+          "dynamic": false,
+          "layer": "G",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+        },
+        {
+          "id": "MAP-b4a904b3d819",
+          "line": 30,
+          "kind": "reviewed-selector",
+          "name": "test_REC_003_review",
+          "dynamic": false,
+          "layer": "G",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
         }
       ],
-      "sha256": "48463525a968f2b7652abf3ac5724ca0af4ad09feb7746beedbff0ff5572a76e"
+      "sha256": "817facf1a72f68e64970150bc73a5d12d4f7c0bdc33b6fd06048e599232bf783"
     },
     "scripts/mac_fallback_test.py": {
       "layer": "L1",
@@ -86112,78 +86130,87 @@
       "cases": [
         {
           "id": "MAP-1ca9e93c0a7c",
-          "line": 45,
+          "line": 69,
           "kind": "reviewed-selector",
           "name": "test_RTM_001_inventory",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
         },
         {
           "id": "MAP-4615fe529dc3",
-          "line": 64,
+          "line": 88,
           "kind": "reviewed-selector",
           "name": "test_RTM_002_statements",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
         },
         {
           "id": "MAP-6b7cc9e3247f",
-          "line": 75,
+          "line": 99,
           "kind": "reviewed-selector",
           "name": "test_RTM_003_attempt",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
         },
         {
           "id": "MAP-c9f1018baa14",
-          "line": 92,
+          "line": 116,
           "kind": "reviewed-selector",
           "name": "test_TRC_001_lineage",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
         },
         {
           "id": "MAP-d4201de22dbe",
-          "line": 123,
+          "line": 147,
           "kind": "reviewed-selector",
           "name": "test_TRC_002_scope",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
         },
         {
           "id": "MAP-897fbf46e6e9",
-          "line": 137,
+          "line": 161,
           "kind": "reviewed-selector",
           "name": "test_TRC_003_gate",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
         },
         {
           "id": "MAP-f8311445a645",
-          "line": 157,
+          "line": 181,
           "kind": "reviewed-selector",
           "name": "test_TRC_004_plan",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
         },
         {
           "id": "MAP-bba020644171",
-          "line": 13,
+          "line": 37,
           "kind": "reviewed-selector",
           "name": "test_VRJ_002_legacy_is_bound_to_source",
           "dynamic": false,
           "layer": "G",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
+        },
+        {
+          "id": "MAP-a1c476baf203",
+          "line": 13,
+          "kind": "reviewed-selector",
+          "name": "test_REC_001_reconcile",
+          "dynamic": false,
+          "layer": "G",
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001"
         }
       ],
-      "sha256": "7c0ed74d6098b507d5644e68c80f45e8369cc04b958706d76256f476c37366ef"
+      "sha256": "dcd54aec492d886e0bce42942ce886b838edf53edbb18a99cf942ac10ada05ba"
     },
     "scripts/runner_evidence_test.py": {
       "layer": "L2",

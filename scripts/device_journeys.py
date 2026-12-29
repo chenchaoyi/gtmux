@@ -17,6 +17,14 @@ from macos_release_source import require
 MOBILE = Path(__file__).resolve().parents[1] / 'mobileapp'
 # Stable titles are independent of the Jest execution order and simulator UDID.
 IPHONE = {
+    'answer-options': {
+        'renders the agent’s own words, sends the digit, and the session stops waiting': 'ans-2-answered'},
+    'edge-states': {
+        'an empty fleet says so instead of showing an empty frame': 'edge-1-empty-fleet',
+        'a task with no spaces does not push the row off the screen': 'edge-2-long-task',
+        'a guest sees the fleet and none of the supervisor': 'edge-3-guest',
+        'an empty knowledge base opens and says nothing is recorded': 'edge-4-hq-no-knowledge'},
+
     'smoke': {'smoke launches to the connection page and rejects an unreachable server': 'smoke-bad-server'},
     'radar': {'radar (debug-driven) auto-pairs, opens a pane, and the network calls are recorded': 'detail'},
     'usage-sheet': {'usage sheet opens from the usage door and shows the plan': 'usage-sheet'},

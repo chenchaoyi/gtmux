@@ -168,7 +168,7 @@ function testMap(parent,m,source,runs){
   else{
     const layer={L1:t('Logic','逻辑'),L2:t('Contracts','组件与契约'),L3:t('Integration','运行时集成'),L4:t('Journeys','应用流程'),M:t('Manual','人工验收'),G:t('Gates','交付门禁')};
     const changes={new:t('New','新增'),changed:t('Changed','变更'),retained:t('Regression candidates','回归候选'),unknown:t('No baseline','无基线')};
-    const status={pass:t('Passed','通过'),skip:t('Skipped','跳过'),todo:t('Pending','待办'),support:t('Supporting entries','辅助项'),unknown:t('Unmatched','未关联')};
+    const status={pass:t('Passed','通过'),skip:t('Skipped','跳过'),todo:t('Pending','待办'),support:t('Supporting entries','辅助项'),alias:t('Duplicate entries','重复登记'),retired:t('Retired','已退役'),outside:t('Not run','未执行'),unknown:t('Unmatched','未关联')};
     const gaps={retired:t('Retired declaration','已退役声明'),stale:t('Declaration not found','源码中未找到声明'),unexported:t('Suite not exported','套件未逐项导出'),dynamic:t('Dynamic or unsupported','动态或无法定位'),ambiguous:t('Ambiguous ID','编号不唯一'),absent:t('No exact match','无精确匹配')};
     const counts=el(parent,'section',null,'counts');
     for(const [n,label] of [[m.designs.length,t('Active designs','有效设计')],[m.files.length,t('Files','测试文件')],[Object.values(m.matches).reduce((a,b)=>a+b,0),t('Entries','登记项')]]){
@@ -177,7 +177,26 @@ function testMap(parent,m,source,runs){
     el(parent,'p',Object.entries(m.baseline?changes:{unknown:changes.unknown}).filter(([k])=>k!=='unknown'||!m.baseline).map(([k,v])=>v+' '+(m.changes[k]||0)).join(' · '));
     el(parent,'p',t('Source entries · ','登记项 · ')+Object.entries(m.matches).map(([k,v])=>status[k]+' '+v).join(' · '));
     if(m.matches.unknown)el(parent,'p',t('Unmatched entries have no unique run record and do not count as passed.','未关联的登记项没有唯一对应的执行记录，不计为通过。'));
-    if(m.disposition){
+    const scope={
+      removed:t('Old declaration removed or replaced','原声明已删除或替换'),
+      benchmark:t('Benchmark','性能基准'),command:t('Command invocation','命令调用'),
+      setup:t('Setup step','准备步骤'),cleanup:t('Cleanup step','清理步骤'),group:t('Suite heading','测试组标题'),
+      fixture:t('Browser fixture server','浏览器测试服务'),parentSkip:t('Parent skipped · requires tmux-resurrect','父测试跳过 · 需要 tmux-resurrect'),
+      diagnostic:t('Opt-in diagnostics','按需诊断'),capture:t('Screenshot production','素材采集'),
+      live:t('Requires dedicated server or session','需专用服务器或会话'),configuration:t('Specific device settings','需指定设备设置'),
+      extended:t('Outside the release simulator suite','未纳入发版模拟器套件')
+    };
+    const historical=m.files.flatMap(f=>f.entries.filter(e=>e.legacy).map(e=>({f,e})));
+    if(historical.length){
+      const debt=disclosure(parent,t('Historical entries','历史登记')+' · '+historical.length);
+      el(debt,'p',t('Only matched runs count. Duplicate entries point to the original result.','仅统计有执行记录的用例。重复登记指向原结果。'));
+      el(debt,'p',Object.entries(status).map(([k,s])=>[s,historical.filter(({e})=>e.status===k).length]).filter(([,n])=>n).map(([s,n])=>s+' '+n).join(' · '));
+      pages(debt,historical,bar=>{
+        const mode=picker(bar,{'':t('All results','全部结果'),...status},t('Result','结果'));
+        return ({f,e},q)=>(!mode.value||e.status===mode.value)&&[f.path,e.id,e.alias,e.parent,scope[e.scope]].join(' ').toLowerCase().includes(q);
+      },(node,{f,e})=>{el(node,'small',f.path+' · '+e.id);entry(node,f,e)});
+    }
+    if(m.disposition&&Object.keys(m.disposition).length){
       const labels={retired:t('Retired','已退役'),platform:t('Platform-specific','平台专项'),device:t('Device','设备专项'),dynamic:t('Dynamic','动态用例'),absent:t('No match','缺记录'),ambiguous:t('Ambiguous','匹配冲突'),new:t('New gaps','新增缺口')};
       el(parent,'p',Object.entries(m.disposition).map(([k,n])=>(labels[k]||k)+' '+n).join(' · '));
     }
@@ -214,6 +233,8 @@ function testMap(parent,m,source,runs){
       const row=el(node,'div',null,'row');
       const hit=e.pos&&runs[f.suite][e.pos-1];
       link(row,base+f.path+'#L'+e.line,hit&&hit.test!=='case'?hit.test:e.scenario||e.id).className='grow';
+      if(e.scope)el(row,'small',scope[e.scope]);
+      if(e.alias)el(row,'small',e.alias+' · '+f.suite+' #'+e.ownerPos);
       if(hit){
         for(const pos of e.instances||[e.pos]){
           const instance=runs[f.suite][pos-1];
@@ -253,7 +274,7 @@ function testMap(parent,m,source,runs){
     for(const f of m.files){
       if(!stats.has(f.suite))stats.set(f.suite,{files:0,total:0,pass:0,skip:0,todo:0,support:0,unknown:0});
       const row=stats.get(f.suite);row.files++;
-      for(const e of f.entries){row.total++;row[e.status]++}
+      for(const e of f.entries){row.total++;row[e.status]=(row[e.status]||0)+1}
     }
     for(const [suite,v] of stats){
       const line=el(suites,'div',null,'row');
@@ -261,7 +282,7 @@ function testMap(parent,m,source,runs){
       el(line,'small',v.total+t(' entries',' 条登记')+' · '+Object.entries(status).filter(([k])=>v[k]).map(([k,s])=>s+' '+v[k]).join(' · '));
     }
     const files=disclosure(section,t('Source inventory','全部文件与执行记录'));
-    el(files,'p',t('Only unique identities match. Dynamic names, duplicates and missing exports remain unverified.','仅关联唯一匹配的记录。动态名称、重名或未导出均可能导致未关联。'));
+    el(files,'p',t('Each run has one owner. Expand a file for results and exclusions.','每条执行记录只计一次。展开文件可查结果和未执行原因。'));
     pages(files,m.files,bar=>{
       const by=picker(bar,{'':t('All suites','全部套件'),...Object.fromEntries([...new Set(m.files.map(f=>f.suite))].map(k=>[k,k]))},t('Suite','套件'));
       const state=picker(bar,{'':t('All results','全部结果'),...status,...gaps},t('Result','结果'));
