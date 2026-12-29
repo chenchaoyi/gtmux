@@ -85945,66 +85945,66 @@
       "cases": [
         {
           "id": "MAP-be4d6e548f26",
-          "line": 155,
+          "line": 185,
           "kind": "reviewed-selector",
           "name": "test_RAE_001_exact",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         },
         {
           "id": "MAP-6095f3d6c044",
-          "line": 166,
+          "line": 196,
           "kind": "reviewed-selector",
           "name": "test_RAE_002_fail_closed",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         },
         {
           "id": "MAP-2990320c634f",
-          "line": 185,
+          "line": 215,
           "kind": "reviewed-selector",
           "name": "test_RAE_003_outputs",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         },
         {
           "id": "MAP-df0de7ee38cd",
-          "line": 215,
+          "line": 245,
           "kind": "reviewed-selector",
           "name": "test_RAE_004_assets",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         },
         {
           "id": "MAP-3998f9789cc9",
-          "line": 201,
+          "line": 231,
           "kind": "reviewed-selector",
           "name": "test_RAE_005_reused_run",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         },
         {
           "id": "MAP-5e5e90206abd",
-          "line": 118,
+          "line": 148,
           "kind": "reviewed-selector",
           "name": "test_RRC_001_carried_job_uses_original_archive",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         },
         {
           "id": "MAP-305438276d81",
-          "line": 141,
+          "line": 171,
           "kind": "reviewed-selector",
           "name": "test_RRC_002_do_not_guess_reused_evidence",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         },
         {
           "id": "MAP-bd10ecc2bbcc",
@@ -86013,7 +86013,7 @@
           "name": "test_VRJ_003_journeys_and_comparison",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         },
         {
           "id": "MAP-900158b80011",
@@ -86022,10 +86022,19 @@
           "name": "test_SIR_001_simulator_install_read",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
+        },
+        {
+          "id": "MAP-71ec9d8c6b8a",
+          "line": 116,
+          "kind": "reviewed-selector",
+          "name": "test_PJH_001_job_pages",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001"
         }
       ],
-      "sha256": "b03bdf375709d1047515afc8f8c3e6a67aaf6e59a50200238ee8b3cafbd861a3"
+      "sha256": "48463525a968f2b7652abf3ac5724ca0af4ad09feb7746beedbff0ff5572a76e"
     },
     "scripts/mac_fallback_test.py": {
       "layer": "L1",

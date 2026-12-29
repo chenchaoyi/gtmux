@@ -6,7 +6,7 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4678 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4679 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3207 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
@@ -1095,6 +1095,7 @@
 | OSV-006 | Case (a) returns 'ok', case (b) returns 'tool', and case (c) returns 'invalid' preserving only blocking issues for error reporting. |
 | P1C-001 | Ctrl+C and Ctrl+L render in the pinned quick-combo row and send `{key: 'c', modifiers: ['control']}` / `{key: 'l', modifiers: ['control']}` in one tap without requiring modifier toggles or category switches. |
 | P1C-002 | Only `bwh` is listed for import; tapping Import mints a fresh enrollCode via `/api/remote/bwh/api/enroll/mint`, redeems it directly against `bwh`'s URL, and saves the new owner PairedMac via AppContext.pair. |
+| PJH-001 | Fetch each job exactly once and reject any incomplete or inconsistent evidence. |
 | PKL-001 | All layout invariants hold in style.css without regressing existing Web unit or Playwright tests. |
 | PKL-002 | Panel keeps steady height across Navigation, F1-F12, and Characters tab switches; modifiers and category tabs stay pinned outside ScrollView; switching tabs and tapping keys works identically. |
 | PHH-001 | Switching to pane B closes the open palette and clears pane A's catalog and selected skill chips; pane A's late-resolving response is ignored and never overwrites pane B; failed catalog fetches surface an explicit error and Retry control while keeping direct custom /command [args] execution available. |
