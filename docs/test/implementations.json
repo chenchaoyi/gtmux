@@ -8452,7 +8452,8 @@
   },
   "mobileapp/e2e/__tests__/ipad-demo.test.ts": {
     "cases": [
-      "IHJ-001"
+      "IHJ-001",
+      "IDC-001"
     ],
     "selectors": [
       "is the regular shell over sample data"
