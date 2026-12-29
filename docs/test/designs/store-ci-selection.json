@@ -1,0 +1,46 @@
+{
+  "id": "store-ci-selection",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-29",
+    "decision": "Restrict scope only for existing Store test edits.",
+    "notes": "Verify status and resolver evidence on immutable revisions. Separate diagnostic verification from complete resumable captures and protect all negative paths."
+  },
+  "cases": [
+    {
+      "id": "SCSCOPE-001",
+      "layer": "G",
+      "description": "Plan exact capture edits",
+      "setup": "A tracked phone or tablet Store test and a reviewed catalogue.",
+      "action": "Compare modified files, mixed drivers, product edits, deletions, moves and unverified resolver input.",
+      "expected": "Only isolated modifications with a pinned resolver use mobile-only validation. Other changes retain the broader gates.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "SCSCOPE-002",
+      "layer": "G",
+      "description": "Validate the Store dispatch contract",
+      "setup": "The trusted Store workflow has a build, capture and render lane.",
+      "action": "Inspect both verification options, required artifact input, build exclusion and capture outputs.",
+      "expected": "Partial verification requires an existing unsigned app, never resumes, builds, renders or publishes a Store checkpoint.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "SCSCOPE-003",
+      "layer": "G",
+      "description": "Verify only the selected device",
+      "setup": "A simulator runtime with one or both supported device types.",
+      "action": "Plan phone, tablet, default, missing and invalid device selections.",
+      "expected": "A selected device needs only its own type. Default needs both. Missing and unknown selections fail.",
+      "planned_files": [
+        "mobileapp/scripts/capture_store_assets_test.py"
+      ]
+    }
+  ],
+  "seal": "0b86d7c468c50087f8b7b801f614b9599cbd2c817c6b39f89868e6d691045b65"
+}

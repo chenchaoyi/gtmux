@@ -7,11 +7,11 @@ The catalogue covers 1919 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4683 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3212 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3214 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
-| L4 · Application journeys | 153 | [L4.csv](cases/L4.csv) |
+| L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 553 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 555 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -1473,6 +1473,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STOR-006 | Each writer rejects the output before simulator setup, provider reads or destination creation. Existing successful capture/render tests exercise legitimate task-owned output. |
 | SCR-001 | The readiness check cannot wait for hq-verdict, which is intentionally absent in conversation. Missing conversation turns must still time out instead of photographing an empty/loading screen. All seven required phone images, waits, screenshot freshness and final written inventory remain mandatory; exceptions are not swallowed to manufacture success. |
 | SCR-002 | The reader is not considered loaded from a list, generic root, empty body or an action that applies only to one entry purpose. Missing reader/content still fails with a bounded timeout. Keep all five source shots, actual orientation handling, capture freshness and navigation; do not introduce fixture/product changes or claim unobserved accessibility acceptance. |
+| SCSCOPE-004 | The explicit Store path list and modified status only narrow a proven diff. Unknowns and mixed code cannot inherit the exception. |
+| SCSCOPE-001 | Only isolated modifications with a pinned resolver use mobile-only validation. Other changes retain the broader gates. |
+| SCSCOPE-002 | Partial verification requires an existing unsigned app, never resumes, builds, renders or publishes a Store checkpoint. |
+| SCSCOPE-003 | A selected device needs only its own type. Default needs both. Missing and unknown selections fail. |
 | STORE-OUT-001 | Matching exact canvas dimensions and pixel anchors pass; a -64px anchor translation fails. |
 | STORE-OUT-002 | Invalid PNG format, non-RGB output, missing device anchor or dimension mismatch fail explicitly. |
 | STORE-OUT-003 | The full region including English decision explanation and timestamp fits both official safe areas. Bounds outside the source or safe region are rejected. |
@@ -1481,6 +1485,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | STORE-ART-002 | Full-phone art spans outside the safe band. Treating the whole stage or wrongly tall focal region as critical throws. |
 | STORE-ART-003 | Throws an outside-Apple-safe-area error. |
 | STORE-ART-004 | Empty measurements fail explicitly; each overflowing or invalid rectangle throws. |
+| SQCAP-001 | Capture includes a loaded weekly quota and continues to the server list. A warning, loading placeholder or empty sheet alone cannot satisfy the wait. |
 | SSD-001 | Legacy bare-token entries receive deterministic URL-safe IDs and keep their tokens; ListRemotes returns sorted RemoteEntry items without token fields; FindRemote matches by ID or normalized URL; RenameRemote and RemoveRemote persist 0600 cleanly. |
 | SSD-002 | Share guest receives 403 Forbidden on every /api/remotes and /api/remote/* route; owner lists/adds/renames/deletes without tokens ever appearing in JSON; proxy injects remote bearer token and streams SSE; unknown ID returns 404 and recursive path returns 400. |
 | SSD-003 | Add redeems the code and saves the remote with serverName; list --json outputs the remote without any token substring; rename updates the display name; remove deletes the entry. |

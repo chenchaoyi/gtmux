@@ -76,7 +76,7 @@ def checkpoint_review(output, context, key, raw):
     save(output / "review.json", data)
 
 
-def simulator_plan(runtimes, device_types):
+def simulator_plan(runtimes, device_types, slot=None):
     available = [r for r in runtimes if r.get("isAvailable") and r.get("platform") == "iOS"]
     if not available:
         raise ValueError("No available iOS simulator runtime")
@@ -86,8 +86,12 @@ def simulator_plan(runtimes, device_types):
         ("phone", "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max"),
         ("ipad", "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB"),
     ]
+    if slot is not None:
+        wanted = [item for item in wanted if item[0] == slot]
+        if not wanted:
+            raise ValueError("Unknown capture device")
     if any(identifier not in types for _, identifier in wanted):
-        raise ValueError("Need iPhone 17 Pro Max and iPad Pro 13-inch (M5) device types")
+        raise ValueError("Missing simulator type for selected capture devices")
     return runtime, [(slot, types[identifier]) for slot, identifier in wanted]
 
 
@@ -185,6 +189,7 @@ def main():
     parser.add_argument("--app", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--harness", required=True, type=Path)
+    parser.add_argument("--slot", choices=("phone", "ipad"))
     args = parser.parse_args()
     if os.environ.get("GITHUB_ACTIONS") != "true":
         raise ValueError("This headless helper requires an isolated Actions runner; use the local e2e workflow on a shared Mac")
@@ -199,7 +204,7 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     runtime, devices = simulator_plan(
         json.loads(command(["xcrun", "simctl", "list", "runtimes", "--json"]))["runtimes"],
-        json.loads(command(["xcrun", "simctl", "list", "devicetypes", "--json"]))["devicetypes"])
+        json.loads(command(["xcrun", "simctl", "list", "devicetypes", "--json"]))["devicetypes"], args.slot)
     harness_files = copy_capture_harness(source, args.harness.resolve())
     context = {"release_tag": os.environ["STORE_TAG"], "source_commit": os.environ["STORE_COMMIT"],
                "workflow_commit": os.environ["WORKFLOW_COMMIT"], "capture_harness_commit": os.environ["WORKFLOW_COMMIT"],
@@ -219,6 +224,10 @@ def main():
     save(output / "capture-context.json", context)
     for slot, device_type in devices:
         capture_device(source, app, output, slot, device_type, runtime, context=identity)
+    expected = {slot + "-" + lang for slot, _ in devices for lang in ("en", "zh")}
+    for read in (load_checkpoint, load_review):
+        if set(read(output, identity)["groups"]) != expected:
+            raise ValueError("Incomplete or unexpected capture groups")
     progress(output, "capture-complete")
 
 

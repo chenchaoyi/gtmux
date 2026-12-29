@@ -1,0 +1,24 @@
+{
+  "id": "store-usage-content",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-29",
+    "decision": "Require a visible demo quota window on the phone before capturing Usage.",
+    "notes": "The former marker is a machine warning, absent from a healthy demo. The seeded Claude weekly window is language independent. Keep the sheet check, original timeout, image inventory and failure path. Exercise both locales and appearances on the release simulator build."
+  },
+  "cases": [
+    {
+      "id": "SQCAP-001",
+      "layer": "L4",
+      "description": "Phone Store screenshot waits for actual seeded quota content",
+      "setup": "Run the synthetic demo on a 6.9-inch iPhone in both languages and appearances without a resource warning.",
+      "action": "Open Usage from the HQ overview. Wait for its close control and the Claude weekly quota before capture.",
+      "expected": "Capture includes a loaded weekly quota and continues to the server list. A warning, loading placeholder or empty sheet alone cannot satisfy the wait.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/appstore-shots.test.ts"
+      ]
+    }
+  ],
+  "seal": "624be069ed5221a1f82cdb52794cb8230e49c0db31332a60581d18072f6bfe6d"
+}

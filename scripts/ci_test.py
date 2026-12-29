@@ -775,5 +775,41 @@ class CapacityTests(unittest.TestCase):
         self.assertNotIn("actions: write", workflow)
 
 
+class StoreCaptureTests(unittest.TestCase):
+    def test_SCSCOPE_001_isolated_store_scripts(self):
+        def plan(raw, proof=True):
+            modified = set()
+            paths = ci.parse_diff(raw.encode(), modified)
+            return ci.classify(paths, unit_test_isolation=proof, modified=modified)
+
+        for path, stage in ci.STORE_CAPTURES.items():
+            edit = f"M\0{path}\0"
+            result = plan(edit + "M\0docs/test/implementations.json\0")
+            self.assertEqual(result["selected"], ["mobile"])
+            self.assertIn(stage, result["reasons"][0])
+            self.assertIn("ios-native", plan(edit, False)["selected"])
+            for raw in (f"D\0{path}\0", f"A\0{path}\0", f"R100\0{path}\0docs/old.md\0",
+                        edit + "M\0mobileapp/e2e/driver.ts\0", edit + "M\0mobileapp/src/ui/Composer.tsx\0",
+                        edit + "M\0mobileapp/package.json\0", edit + "M\0unknown\0"):
+                self.assertTrue(ci.ANDROID_JOBS.issubset(plan(raw)["selected"]))
+                self.assertIn("ios-native", plan(raw)["selected"])
+            self.assertTrue(ci.classify([path], "forced", True, modified={path})["full"])
+
+    def test_SCSCOPE_002_verify_only(self):
+        flow = (ROOT / ".github/workflows/ios-store-assets.yml").read_text()
+        source, rest = flow.split("\n  build:")
+        build, rest = rest.split("\n  capture:")
+        capture, render = rest.split("\n  render:")
+        self.assertIn('^(render-only|verify-phone|verify-ipad)$ && -n "$REUSE"', source)
+        self.assertIn("if: inputs.stage == 'capture'", build)
+        self.assertNotIn("$STAGE", build)
+        self.assertIn("needs.build.result == 'skipped'", capture)
+        self.assertIn('--run "$REUSE" --kind simulator\n', capture)
+        self.assertIn('if [[ "$STAGE" == capture && -n "$REUSE" ]]', capture)
+        self.assertIn('--slot "${STAGE#verify-}"', capture)
+        self.assertIn("inputs.stage == 'capture' && 'store-checkpoint' || 'store-verification'", capture)
+        self.assertIn("inputs.stage == 'capture' && needs.capture.result == 'success'", render)
+
+
 if __name__ == "__main__":
     unittest.main()
