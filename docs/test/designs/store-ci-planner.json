@@ -1,0 +1,24 @@
+{
+  "id": "store-ci-planner",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-29",
+    "decision": "Include the planner itself in the source mapping for SCSCOPE-001.",
+    "notes": "The reviewed routing case named only its unittest. The planner is separately tracked. Review its status parser, path eligibility and resolver proof before applying the routing change."
+  },
+  "cases": [
+    {
+      "id": "SCSCOPE-004",
+      "layer": "G",
+      "description": "Capture routing proof in the CI planner",
+      "setup": "Supply an immutable ref and a NUL-separated Git change record for Store screenshot scripts.",
+      "action": "Classify with and without proof of ordinary modification and isolated bundle inputs.",
+      "expected": "The explicit Store path list and modified status only narrow a proven diff. Unknowns and mixed code cannot inherit the exception.",
+      "planned_files": [
+        "scripts/ci.py"
+      ]
+    }
+  ],
+  "seal": "e64d468b5a4687598589ddc615aac5e72fc1ba85845cc33b6edcfded412f0acb"
+}
