@@ -11626,7 +11626,8 @@
       "CIRX-002",
       "CIRX-003",
       "VRJ-003",
-      "XCP-001"
+      "XCP-001",
+      "RCC-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -12430,6 +12431,14 @@
     "selectors": [
       "PBT-024 direct registry preserves unique ports, single-server authfile isolation, server ACL across code switches, and drained-server guards",
       "PBT-024 normalizeClientIP collapses IPv6 /64 forms including brackets, ports, zones, and IPv4-mapped forms identically and idempotently"
+    ]
+  },
+  "mobileapp/e2e/__tests__/usage-sheet.test.ts": {
+    "cases": [
+      "RCC-002"
+    ],
+    "selectors": [
+      "opens from the usage door and shows the plan"
     ]
   }
 }
