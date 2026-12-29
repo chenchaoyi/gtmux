@@ -11765,7 +11765,9 @@
       "test_RRC_002_do_not_guess_reused_evidence",
       "test_VRJ_003_journeys_and_comparison",
       "test_SIR_001_simulator_install_read",
-      "test_PJH_001_job_pages"
+      "test_PJH_001_job_pages",
+      "test_REC_002_native",
+      "test_REC_003_review"
     ]
   },
   "scripts/release_test_map_test.py": {
@@ -11789,7 +11791,8 @@
       "test_TRC_002_scope",
       "test_TRC_003_gate",
       "test_TRC_004_plan",
-      "test_VRJ_002_legacy_is_bound_to_source"
+      "test_VRJ_002_legacy_is_bound_to_source",
+      "test_REC_001_reconcile"
     ]
   },
   "scripts/runner_evidence_test.py": {

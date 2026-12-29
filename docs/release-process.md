@@ -358,7 +358,11 @@ Use the source entry ID and the job link to investigate gaps. An entry may have 
 
 ### Device regressions and gaps
 
-iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. All 12 required journeys must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
+iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. The iPhone suite also checks numbered answers, empty lists, long tasks, guest access and empty knowledge. All 17 required journeys must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
+
+Open **Historical entries** in the HTML report to filter by result or search by ID. A declaration can own several parameter values. A duplicate links to its owner. Removed titles, setup steps and checks outside this run never add a pass. The native job also runs the Darwin launch test, two document programs and both App Store metadata suites.
+
+When a declaration changes, review the corresponding rule in `scripts/registration.json` against source and the runner output. The anchor is the first 20 hex characters of SHA-256 over the trimmed declaration line. IDs use the runner's full suite and title. Jest uses the exact source location and instance count. Never change the frozen historical list or accept partial groups.
 
 HTML embeds synthetic screenshots. The previous stable acceptance asset supplies Go statement coverage deltas in percentage points and recovered job counts. Compare captures only across identical models and runtimes. Review the mean absolute RGB difference on a 16 × 16 sample manually. Unavailable comparisons remain blank.
 

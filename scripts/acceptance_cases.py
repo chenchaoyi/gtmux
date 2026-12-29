@@ -103,7 +103,7 @@ if __name__ == '__main__':
                     row = record(suite, title, outcome)
                     row['depth'] = title.count('/')
                     rows.append(row)
-            elif kind in ('tooling', 'publisher'):
+            elif kind in ('tooling', 'publisher', 'native'):
                 rows.extend(json.load(stream))
             else:
                 rows.extend(record(*case) for case in cases(kind, stream))

@@ -14,6 +14,25 @@ from delivery_source import DeliveryError
 
 
 class AcceptanceTests(unittest.TestCase):
+    def test_REC_002_native(self):
+        from native_acceptance import ruby_receipts
+        from unittest.mock import Mock
+        source = Mock()
+        source.name = 'example.rb'
+        source.read_text.return_value = '  def test_one\n  def test_two\n'
+        complete = 'passed test_one\npassed test_two\n'
+        self.assertEqual(ruby_receipts(source, complete),
+                         [record(source.name, 'test_' + n, 'pass') for n in ('one', 'two')])
+        for partial in ('', 'passed test_one', complete * 2, complete.replace('two', 'other')):
+            with self.assertRaises(ValueError):
+                ruby_receipts(source, partial)
+
+    def test_REC_003_review(self):
+        body = report.html_report(dict(ci=dict(review=dict(matches={'pass': 1, 'outside': 1},
+            files=[dict(path='example', entries=[dict(id='old', alias='actual', ownerPos=2)])]))))
+        for text in ('历史登记', '未执行', '重复登记', 'ownerPos', 'CI 日志', '"alias": "actual"'):
+            self.assertIn(text, body)
+
     def test_SIR_001_simulator_install_read(self):
         import device_journeys as devices
         from unittest.mock import call
@@ -63,7 +82,7 @@ class AcceptanceTests(unittest.TestCase):
                   cases={'mobile-e2e': rows}, review=dict(go=dict(status='measured', covered=4, total=5, packages={})))
         body = dict(self.body, kind='mobile-e2e', origin='actions', cases=rows)
         validate = lambda: report.validate_cases(body, self.source, 10, 2, 'mobile-e2e')
-        self.assertEqual(len(screenshots(ci, validate(), lambda _: data)), 12)
+        self.assertEqual(len(screenshots(ci, validate(), lambda _: data)), 17)
         before = json.loads(json.dumps(ci))
         before['review']['go']['covered'] = 3
         before['cases']['mobile-e2e'][0]['sample'] = 'ff'*768
