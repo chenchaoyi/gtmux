@@ -5,7 +5,7 @@
     "reviewer": "Codex (implementation agent, self-review)",
     "date": "2026-12-29",
     "decision": "Test a follow-up commit after a version stamp and bound the iPhone capture sequence.",
-    "notes": "Never infer execution from job selection. Keep the existing timeout for each element and require both iPhone captures."
+    "notes": "Never infer execution from job selection. Keep the existing timeout for each element and require both iPhone captures. The scope planner itself is a tracked test source. Map its classification and release checks to the same Git fixture."
   },
   "cases": [
     {
@@ -16,7 +16,8 @@
       "action": "Plan checks for a follow-up, feature PR, missing baseline, and a post-release commit.",
       "expected": "Pre-release pushes include all jobs even if the latest diff omits the version. After a stable tag normal selection resumes. A missing baseline fails safe.",
       "planned_files": [
-        "scripts/ci_test.py"
+        "scripts/ci_test.py",
+        "scripts/ci.py"
       ]
     },
     {
@@ -31,5 +32,5 @@
       ]
     }
   ],
-  "seal": "5063f091479321deebfbccbbf15c5c91643d2a733af0e2ba68790db5fba449e8"
+  "seal": "2aaa76bb02fd80975f96d8bf094dfef1e30d39d9579d1a22b3e5aaa292c0925d"
 }

@@ -11591,7 +11591,8 @@
       "WODH-001",
       "CIRX-002",
       "TRC-004",
-      "VRJ-003"
+      "VRJ-003",
+      "RCC-001"
     ],
     "selectors": [
       "QUALITY_ONLY_SCRIPTS",
