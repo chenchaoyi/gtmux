@@ -6,8 +6,8 @@
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4679 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3207 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4680 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3208 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -816,6 +816,7 @@
 | ISL-001 | useWindowDimensions reports updated live width/height with original scale/fontScale; WorkspaceSurface mounts background immediately and mounts visual SafeAreaProvider once valid metrics arrive or fallback triggers. |
 | ISL-002 | Each (gtmuxResponseId, action) dispatches once; acknowledge is called only after async quick-reply settlement; aborted setup tears down listeners cleanly. |
 | ISL-003 | Owner sessions open UsageSheet and acknowledge each link once; guest/demo sessions consume initial link without reopening later; superseded server switch intents are discarded. |
+| IDC-001 | Report each successful capture by stage. The final pairing screen and all existing assertions remain mandatory. Use the existing hosted capture deadline only for this journey, preserving local defaults. |
 | IHJ-001 | HQ and task controls are visible, the selected pane opens in place and exit returns to pairing. |
 | LVP-001 | Initial frame mounts only the bounded tail window (<= 3 chunks) instead of all 600 lines; full scrollback hydrates cleanly while keeping every chunk <= 32 rows; ChatView turns body stays memoized across live pane updates. |
 | IPD-001 | The 2nd native session renders rather than jumping to the 1st; collapsed sidebar passes onShowSidebar in-flow into headers with no floating overlap on active views; compact<->regular transitions preserve the active session. |
@@ -1322,6 +1323,8 @@
 | SCW-003 | Only explicit approval/menu evidence says waiting for a decision; known pre-mutation refusal states not sent, unknown receipt remains uncertain; no retry/fallback or approval answer; drafts survive; logs include stable reason and stage without screenshot path or message body; preserve the existing active-turn/next-turn/immediate receipt assertions and contradictory-exit protections when updating their explicit pre-mutation refusal expectation. Existing screenshot test assertions outside the changed copy remain unchanged. |
 | SCW-004 | Existing draft never causes capture shortcut to merely focus it; selection remains serialized, editor documents are independent; CLI handoff cannot replace a draft; permission denial and exhausted capacity preserve all open work; CLI-opened editors resolve targets from their own supplied store without requiring an earlier human capture or global snapshot |
 | SCW-005 | Known waiting flags refuse before mutation with confirmation cause; unknown or mixed unknown flags also refuse before mutation but report unavailable state rather than asserting a human request. No queue/steer/start fallback is enabled, and existing clear-state behavior remains unchanged. |
+| SST-001 | Only matching sections appear. The default size fits the display. Existing routes retain their targets. |
+| SST-002 | A wide sidebar yields to a compact list. Restricted groups stay hidden and clearing search recovers selection. |
 | SAC-001 | DispatchIO.Events re-queries resume.LoadLive once bound and returns the matching Codex UserPromptSubmit event so Deliver settles as confirmed instead of screen-only failed. |
 | SAC-002 | Wake delivery performs reachability verification once per drain without repeating two redundant 300ms two-frame sleeps prior to paste, and confirms delivery cleanly. |
 | SAC-003 | send-keys -l receives -- before the escaped literal payload and preserves trailing/standalone semicolons and leading dashes. |
@@ -1410,6 +1413,7 @@
 | WLO-001 | Three different providers appear in the medium layout. Counts for unshown providers, limits and exhausted windows reconcile. Large groups six. |
 | WLO-002 | No provider substitution or duplicate. Stale and expired limits cannot inflate exhaustion. Zero, wallet and output are distinct. |
 | WLO-003 | Native renders stay within the fixture dimensions and produce inspectable synthetic PNGs. The test does not claim a WidgetKit installation. |
+| SST-003 | Push unavailability is explicit. Dark, Light and System update the row label and are captured. Missing controls fail. |
 | MBPAIR-001 | Only valid owner links enable confirmation. The preview omits secrets, retains paths and the submitted custom link uses the server owner format. |
 | MBPAIR-002 | Only one input is shown initially. Manual credentials never leak across modes. Busy and incomplete states cannot submit. Both help paths keep copyable commands. |
 | MBPAIR-003 | Existing hosts can open without POST. Re-pairing stays possible. Only rejected codes are cleared. Success clears credentials and view selects the returned host. Failure text never echoes a payload. |

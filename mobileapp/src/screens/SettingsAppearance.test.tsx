@@ -1,3 +1,4 @@
+import * as RN from 'react-native';
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
 import {SettingsScreen} from './SettingsScreen';
@@ -118,5 +119,42 @@ test('SET-UX-004 warns when both alert kinds are off, exposes system settings en
     Object.defineProperty(Platform, 'OS', {value: origOS, configurable: true});
     NativeModules.PushNotifications = prevPush;
     openSettingsSpy.mockRestore();
+  }
+});
+
+test('SST-002 settings search keeps guest access and adapts to split width', async () => {
+  const previous = RN.Dimensions.get('window');
+  RN.Dimensions.set({window: {width: 820, height: 1180, scale: 2, fontScale: 1}});
+  let tree!: renderer.ReactTestRenderer;
+  try {
+    await act(async () => {
+      tree = renderer.create(<SettingsScreen navigation={{goBack: jest.fn()}} />);
+    });
+    const find = (testID: string) => tree.root.findByProps({testID});
+    const resize = (width: number) => act(() => {
+      find('settings-layout').props.onLayout({nativeEvent: {layout: {width}}});
+    });
+    const search = (value: string) => act(() => {find('settings-search').props.onChangeText(value);});
+    resize(820);
+    expect(find('settings-sidebar')).toBeTruthy();
+    expect(tree.root.findAllByProps({testID: 'settings-category-notifications'})).toHaveLength(0);
+    act(() => {find('settings-category-appearance').props.onPress();});
+    expect(find(TestIds.settings.appearance)).toBeTruthy();
+    search('  语言 ');
+    expect(find(TestIds.settings.language)).toBeTruthy();
+    search('pairing');
+    expect(tree.root.findAllByType(SettingsGroup)).toHaveLength(0);
+    search('');
+    expect(find(TestIds.settings.appearance)).toBeTruthy();
+    resize(540);
+    expect(tree.root.findAllByProps({testID: 'settings-sidebar'})).toHaveLength(0);
+    expect(find(TestIds.settings.language)).toBeTruthy();
+    expect(find(TestIds.settings.appearance)).toBeTruthy();
+    resize(1024);
+    expect(find(TestIds.settings.appearance)).toBeTruthy();
+    await act(async () => {RN.Dimensions.set({window: {...previous, width: 1024, fontScale: 2}});});
+    expect(tree.root.findAllByProps({testID: 'settings-sidebar'})).toHaveLength(0);
+  } finally {
+    await act(async () => {tree?.unmount(); RN.Dimensions.set({window: previous});});
   }
 });

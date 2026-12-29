@@ -5,7 +5,7 @@
 // app falls back to Pairing automatically.
 
 import React, {useEffect, useState} from 'react';
-import {Alert, AppState, Linking, NativeModules, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {Alert, AppState, Linking, NativeModules, Platform, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {APP_VERSION as appVersion} from '../version';
 import {TestIds} from '../constants/testIds';
@@ -17,7 +17,8 @@ import {useRouteChoices} from './useRouteChoices';
 import {MemoryCopy, describeCopy, fetchCopy, readCopy, shareCopy} from '../state/hqMemory';
 import {useAgents} from '../state/AgentsContext';
 import {SettingsGroup, SettingsRow, PickerSheet, InfoSheet} from '../ui/SettingsRow';
-import {ContentColumn} from '../ui/ContentColumn';
+import {ChevronLeftIcon} from '../ui/OnboardingIcons';
+import {SettingsLayout} from './SettingsLayout';
 import {WhatsNewModal} from '../ui/WhatsNewModal';
 import {MOBILE_RELEASE_NOTES as RELEASE_NOTES} from '../platformReleaseNotes';
 import {diagBuffer} from '../diag';
@@ -173,26 +174,20 @@ export function SettingsScreen({navigation}: any) {
 
   return (
     <SafeAreaView style={[styles.safe, {backgroundColor: pal.bg}]} edges={['top', 'bottom', 'left', 'right']}>
-      {/* The title rides in the same column as the rows: on iPad the page is centred,
-          and a header outside the column sits alone at the far left of the screen. */}
-      <ContentColumn>
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => navigation.goBack()}
-            hitSlop={hit}
-            accessibilityRole="button"
-            accessibilityLabel={lang === 'zh' ? '返回' : 'Back'}>
-            <Text style={[styles.back, {color: pal.fg2}]}>‹</Text>
-          </TouchableOpacity>
-          <Text style={[styles.title, {color: pal.fg}]}>{t('settings')}</Text>
-        </View>
-      </ContentColumn>
-
-      <ScrollView contentContainerStyle={styles.body}>
-        <ContentColumn>
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => navigation.goBack()}
+          hitSlop={hit}
+          accessibilityRole="button"
+          accessibilityLabel={lang === 'zh' ? '返回' : 'Back'}>
+          <ChevronLeftIcon size={22} color={pal.fg2} />
+        </TouchableOpacity>
+        <Text style={[styles.title, {color: pal.fg}]}>{t('settings')}</Text>
+      </View>
+      <SettingsLayout pal={pal} zh={lang === 'zh'} guest={isGuest}>
         {/* CONNECTION */}
-        <SettingsGroup title={connectionHeading(mac, lang === 'zh')} pal={pal}>
+        <SettingsGroup category="connection" title={connectionHeading(mac, lang === 'zh')} pal={pal}>
           {/* The group IS the connection now: the server's name heads it and these rows are
               its properties. "MacBook Pro · Connected · Shanghai" beside "Route ·
               Shanghai" read as siblings while they are two different questions — which
@@ -234,7 +229,7 @@ export function SettingsScreen({navigation}: any) {
 
         {/* WHICH Mac is a different question from how this connection reaches it, so it
             lives in its own group rather than as a fourth row above. */}
-        <SettingsGroup title={lang === 'zh' ? '我的服务器' : 'My servers'} pal={pal}>
+        <SettingsGroup category="servers" title={lang === 'zh' ? '我的服务器' : 'My servers'} pal={pal}>
           <SettingsRow
             icon="swap"
             label={lang === 'zh' ? '换一台服务器' : 'Switch server'}
@@ -245,14 +240,14 @@ export function SettingsScreen({navigation}: any) {
           />
         </SettingsGroup>
 
-        <SettingsGroup title={lang === 'zh' ? '外观' : 'Appearance'} pal={pal}>
+        <SettingsGroup category="appearance" title={lang === 'zh' ? '外观' : 'Appearance'} pal={pal}>
           <SettingsRow testID={TestIds.settings.appearance} icon="palette" label={lang === 'zh' ? '配色模式' : 'Color scheme'}
             sub={lang === 'zh' ? '用于应用和对话界面' : 'Used throughout the app and chat'}
             value={labelOf(themes, themePref)} pal={pal} chevron onPress={() => setPicker('theme')} />
         </SettingsGroup>
 
         {/* TERMINAL */}
-        <SettingsGroup title={lang === 'zh' ? '终端' : 'Terminal'} pal={pal}>
+        <SettingsGroup category="terminal" title={lang === 'zh' ? '终端' : 'Terminal'} pal={pal}>
           <SettingsRow
             testID={TestIds.settings.defaultMode}
             icon="layout"
@@ -279,7 +274,7 @@ export function SettingsScreen({navigation}: any) {
 
         {/* NOTIFICATIONS — owner-only: a guest doesn't receive the host's alerts. */}
         {!isGuest && (
-        <SettingsGroup title={lang === 'zh' ? '通知' : 'Notifications'} pal={pal}>
+        <SettingsGroup category="notifications" title={lang === 'zh' ? '通知' : 'Notifications'} pal={pal}>
           <SettingsRow icon="bell" label={t('push')}
             sub={
               pushUnavailable
@@ -354,14 +349,14 @@ export function SettingsScreen({navigation}: any) {
         )}
 
         {/* GENERAL */}
-        <SettingsGroup title={lang === 'zh' ? '通用' : 'General'} pal={pal}>
+        <SettingsGroup category="general" title={lang === 'zh' ? '通用' : 'General'} pal={pal}>
           <SettingsRow testID={TestIds.settings.language} icon="globe" label={t('language')} value={labelOf(langs, langPref)} pal={pal} chevron onPress={() => setPicker('lang')} />
         </SettingsGroup>
 
         {/* THE SUPERVISOR'S MEMORY — owner only. It is the board, the knowledge base and
             the operator's LOCAL.md in one file; a guest link is for watching a pane. */}
         {!isGuest && mac && (
-          <SettingsGroup
+          <SettingsGroup category="backup"
             title={lang === 'zh' ? '备份与迁移' : 'Backup and migration'}
             pal={pal}
             onInfo={() => setHqInfo(true)}
@@ -410,7 +405,7 @@ export function SettingsScreen({navigation}: any) {
         )}
 
         {/* ABOUT AND DIAGNOSTICS — version, changelog, and local diagnostic record. */}
-        <SettingsGroup title={lang === 'zh' ? '关于与诊断' : 'About & diagnostics'} pal={pal}>
+        <SettingsGroup category="about" title={lang === 'zh' ? '关于与诊断' : 'About & diagnostics'} pal={pal}>
           <SettingsRow icon="info" label={t('version')} value={appVersion} pal={pal} divider />
           {/* The same notes the update popup showed, on demand — `gtmux whatsnew` has
               always been readable again after the fact, and a changelog you can only
@@ -437,7 +432,7 @@ export function SettingsScreen({navigation}: any) {
         {/* DESTRUCTIVE — isolated in its own bottom card naming the active server so an
             accidental tap near diagnostics is impossible. */}
         {mac && (
-          <SettingsGroup pal={pal}>
+          <SettingsGroup category="servers" pal={pal}>
             <SettingsRow
               testID={TestIds.settings.removeServer}
               icon="trash"
@@ -449,8 +444,7 @@ export function SettingsScreen({navigation}: any) {
           </SettingsGroup>
         )}
 
-        </ContentColumn>
-      </ScrollView>
+      </SettingsLayout>
 
       {/* Settings opens the FULL history expanded — someone who navigated here asked for
           it, so folding it behind another tap would only be in the way. */}
@@ -507,9 +501,7 @@ const hit = {top: 10, bottom: 10, left: 10, right: 10};
 
 const styles = StyleSheet.create({
   safe: {flex: 1},
-  header: {flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6},
+  header: {width: '100%', maxWidth: 1040, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8},
   backBtn: {minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'flex-start', paddingLeft: 4},
-  back: {fontSize: 28, fontWeight: '300', lineHeight: 30},
   title: {fontSize: 20, fontWeight: '700'},
-  body: {paddingHorizontal: 16, paddingTop: 12, paddingBottom: 28},
 });

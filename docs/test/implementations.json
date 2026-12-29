@@ -8214,14 +8214,16 @@
   "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
     "cases": [
       "UCP-003",
-      "SET-UX-003"
+      "SET-UX-003",
+      "SST-001"
     ],
     "selectors": [
       "testCommandPaletteSeparatesErroredAndNormalIdleHeaders",
       "testShareLinkScopeAndPaywallGateAndSheetErrorReset",
       "testAgentTurnIconLookupPrefersAgentIdentityOverDisplayLabel",
       "testLocalizedDeviceNamesKnowledgeTitlesAndWindowReopenTitles",
-      "testSettingsTabsUnifiedCopyAndShareMintedLinkReset"
+      "testSettingsTabsUnifiedCopyAndShareMintedLinkReset",
+      "testSST001SearchAndSizing"
     ]
   },
   "macapp/Tests/GtmuxBarTests/UpdaterReliabilityTests.swift": {
@@ -8450,7 +8452,8 @@
   },
   "mobileapp/e2e/__tests__/ipad-demo.test.ts": {
     "cases": [
-      "IHJ-001"
+      "IHJ-001",
+      "IDC-001"
     ],
     "selectors": [
       "is the regular shell over sample data"
@@ -8604,14 +8607,16 @@
       "DTV-006",
       "DFR-002",
       "ESN-004",
-      "ONB-004"
+      "ONB-004",
+      "SST-003"
     ],
     "selectors": [
       "async function check",
       "async function run",
       "await check('21-camera-permission-denial'",
       "24-appearance-light-dark-system",
-      "await check('14-owner-reconnect-persisted'"
+      "await check('14-owner-reconnect-persisted'",
+      "15-settings-and-honest-push"
     ]
   },
   "mobileapp/e2e/capture/hq-header-shot.test.ts": {
@@ -10132,11 +10137,13 @@
   "mobileapp/src/screens/SettingsAppearance.test.tsx": {
     "cases": [
       "DFC-006",
-      "SET-UX-004"
+      "SET-UX-004",
+      "SST-002"
     ],
     "selectors": [
       "global color scheme lives in Appearance",
-      "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal"
+      "SET-UX-004 warns when both alert kinds are off, exposes system settings entry, and names active server on removal",
+      "SST-002 settings search keeps guest access and adapts to split width"
     ]
   },
   "mobileapp/src/screens/SplitShell.duo.test.tsx": {

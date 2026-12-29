@@ -1,1 +1,1 @@
-- Maintenance release. Release checks now cover iPhone and iPad navigation, connection errors and message feedback.
+- Search settings on iPhone and iPad. On a wide iPad, choose a category in the sidebar to see its controls.

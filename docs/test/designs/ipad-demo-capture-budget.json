@@ -1,0 +1,24 @@
+{
+  "id": "ipad-demo-capture-budget",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation agent, self-review)",
+    "date": "2026-12-29",
+    "decision": "Match the hosted multi-screen capture budget while preserving every step deadline",
+    "notes": "The complete iPad workflow hit the 120 second Jest deadline. Existing capture timing tests distinguish hosted and local budgets. A partial screenshot sequence cannot pass."
+  },
+  "cases": [
+    {
+      "id": "IDC-001",
+      "layer": "L4",
+      "description": "iPad demo across the regular split shell",
+      "setup": "Synthetic demo on a dedicated iPad simulator.",
+      "action": "Open the split shell, visit HQ, inspect tasks, open a pane, leave demo and return to pairing.",
+      "expected": "Report each successful capture by stage. The final pairing screen and all existing assertions remain mandatory. Use the existing hosted capture deadline only for this journey, preserving local defaults.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/ipad-demo.test.ts"
+      ]
+    }
+  ],
+  "seal": "5211f7844b2563a71413bddd5b2c0eba4c39357434ddbfbd683389dbb8cba762"
+}
