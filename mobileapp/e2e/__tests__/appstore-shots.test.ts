@@ -109,7 +109,9 @@ gated('app store demo shots', () => {
     await usageClose.waitForDisplayed({timeout: 10_000});
     // The tap can return before UIKit presents the sheet. Wait for real demo
     // quota content, so a slow locale transition cannot photograph HQ again.
-    await driver.$('~usage-lead').waitForDisplayed({timeout: 15_000});
+    // usage-lead is a machine warning. A healthy demo has only the quota windows.
+    const weeklyQuota = LANG === 'zh' ? '本周' : 'week (all models)';
+    await driver.$(`~usage-window-claude ${weeklyQuota}`).waitForDisplayed({timeout: 15_000});
     await settle(400);
     shot('05-usage');
     await usageClose.click();

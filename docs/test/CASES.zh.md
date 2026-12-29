@@ -7,11 +7,11 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4683 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3212 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3214 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
-| L4 · 应用操作流程 | 153 | [L4.csv](cases/L4.csv) |
+| L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 552 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 554 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -1470,6 +1470,10 @@
 | STOR-006 | Each writer rejects the output before simulator setup, provider reads or destination creation. Existing successful capture/render tests exercise legitimate task-owned output. |
 | SCR-001 | The readiness check cannot wait for hq-verdict, which is intentionally absent in conversation. Missing conversation turns must still time out instead of photographing an empty/loading screen. All seven required phone images, waits, screenshot freshness and final written inventory remain mandatory; exceptions are not swallowed to manufacture success. |
 | SCR-002 | The reader is not considered loaded from a list, generic root, empty body or an action that applies only to one entry purpose. Missing reader/content still fails with a bounded timeout. Keep all five source shots, actual orientation handling, capture freshness and navigation; do not introduce fixture/product changes or claim unobserved accessibility acceptance. |
+| SCSCOPE-004 | The explicit Store path list and modified status only narrow a proven diff. Unknowns and mixed code cannot inherit the exception. |
+| SCSCOPE-001 | Only isolated modifications with a pinned resolver use mobile-only validation. Other changes retain the broader gates. |
+| SCSCOPE-002 | Partial verification requires an existing unsigned app, never resumes, builds, renders or publishes a Store checkpoint. |
+| SCSCOPE-003 | A selected device needs only its own type. Default needs both. Missing and unknown selections fail. |
 | STORE-OUT-001 | Matching exact canvas dimensions and pixel anchors pass; a -64px anchor translation fails. |
 | STORE-OUT-002 | Invalid PNG format, non-RGB output, missing device anchor or dimension mismatch fail explicitly. |
 | STORE-OUT-003 | The full region including English decision explanation and timestamp fits both official safe areas. Bounds outside the source or safe region are rejected. |
@@ -1478,6 +1482,7 @@
 | STORE-ART-002 | Full-phone art spans outside the safe band. Treating the whole stage or wrongly tall focal region as critical throws. |
 | STORE-ART-003 | Throws an outside-Apple-safe-area error. |
 | STORE-ART-004 | Empty measurements fail explicitly; each overflowing or invalid rectangle throws. |
+| SQCAP-001 | Capture includes a loaded weekly quota and continues to the server list. A warning, loading placeholder or empty sheet alone cannot satisfy the wait. |
 | SSD-001 | Legacy bare-token entries receive deterministic URL-safe IDs and keep their tokens; ListRemotes returns sorted RemoteEntry items without token fields; FindRemote matches by ID or normalized URL; RenameRemote and RemoveRemote persist 0600 cleanly. |
 | SSD-002 | Share guest receives 403 Forbidden on every /api/remotes and /api/remote/* route; owner lists/adds/renames/deletes without tokens ever appearing in JSON; proxy injects remote bearer token and streams SSE; unknown ID returns 404 and recursive path returns 400. |
 | SSD-003 | Add redeems the code and saves the remote with serverName; list --json outputs the remote without any token substring; rename updates the display name; remove deletes the entry. |
