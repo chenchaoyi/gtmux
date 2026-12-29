@@ -1,0 +1,1 @@
+- Fixed a timing issue that could close the editor right after you selected a photo in Chat.
