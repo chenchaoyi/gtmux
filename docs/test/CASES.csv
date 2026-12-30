@@ -2033,7 +2033,9 @@ LEG-da811d23e308,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,635,Tes
 LEG-afd57dfc4091,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,671,Test,TestUnreadScanFlagsGap,False,legacy-not-retrospectively-reviewed
 LEG-854e69429861,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,691,Test,TestUnreadSensorGapKnocksInsteadOfConsuming,False,legacy-not-retrospectively-reviewed
 LEG-5b929e4e0757,L1,Go core / CLI / server,internal/hq/eventscmd_test.go,719,Test,TestFollowWindow,False,legacy-not-retrospectively-reviewed
-MAP-28964de77fd3,L2,Go core / CLI / server,internal/hq/eventscmd_test.go,731,reviewed-selector,TestCHQ004SymlinkedHQSubdirCountsAndStampsPull,False,"CLX-001,CHQ-004"
+MAP-28964de77fd3,L2,Go core / CLI / server,internal/hq/eventscmd_test.go,731,reviewed-selector,TestCHQ004SymlinkedHQSubdirCountsAndStampsPull,False,"CLX-001,CHQ-004,ERL-001,ERL-002"
+MAP-6c88382fa046,L2,Go core / CLI / server,internal/hq/eventscmd_test.go,767,reviewed-selector,TestEventReaderFiniteLookup,False,"CLX-001,CHQ-004,ERL-001,ERL-002"
+MAP-09c8488fc52d,L2,Go core / CLI / server,internal/hq/eventscmd_test.go,791,reviewed-selector,TestEventReaderLiveLookup,False,"CLX-001,CHQ-004,ERL-001,ERL-002"
 MAP-19ccf3c49325,L2,reviewed implementation,internal/hq/eventscmd_validation_test.go,12,reviewed-selector,TestCLX001_EventsFlagValidationAndHelpExitCodes,False,CLX-001
 MAP-6d19e3a490c6,L1,go:internal,internal/hq/gear_rotate_test.go,14,reviewed-selector,TestMER003_HQCruiseGearAndRelaunchRotation,False,"MER-003,VRJ-001"
 MAP-6d329a40d4ca,L1,go:internal,internal/hq/gitwatch_test.go,10,reviewed-selector,TestPHP3002_AnalyzeGitHygieneDetectsCollisionsUnpushedReclaimableAndDirtyIdle,False,"PHP3-002,R3H-006"

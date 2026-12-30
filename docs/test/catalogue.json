@@ -15967,7 +15967,7 @@
       ]
     },
     "internal/hq/eventscmd_test.go": {
-      "sha256": "f32806e99c84ea89d053901933da86b2642993aa41a2bc6a87838e2915a7430f",
+      "sha256": "dda306d0e092db5acd3a3a169e5790a6fc4eb96f08b1d51ed3ea7a8768f50054",
       "layer": "L1",
       "stack": "Go core / CLI / server",
       "cases": [
@@ -16210,7 +16210,25 @@
           "name": "TestCHQ004SymlinkedHQSubdirCountsAndStampsPull",
           "dynamic": false,
           "layer": "L2",
-          "design": "CLX-001,CHQ-004"
+          "design": "CLX-001,CHQ-004,ERL-001,ERL-002"
+        },
+        {
+          "id": "MAP-6c88382fa046",
+          "line": 767,
+          "kind": "reviewed-selector",
+          "name": "TestEventReaderFiniteLookup",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CLX-001,CHQ-004,ERL-001,ERL-002"
+        },
+        {
+          "id": "MAP-09c8488fc52d",
+          "line": 791,
+          "kind": "reviewed-selector",
+          "name": "TestEventReaderLiveLookup",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CLX-001,CHQ-004,ERL-001,ERL-002"
         }
       ]
     },
