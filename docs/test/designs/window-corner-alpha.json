@@ -1,0 +1,35 @@
+{
+  "id": "window-corner-alpha",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-30",
+    "decision": "Exercise the editor background separately from the file renderer.",
+    "notes": "Use synthetic transparent window corners and genuine black content. A PNG-only assertion would miss a black preview backing. No desktop capture or permissions needed."
+  },
+  "cases": [
+    {
+      "id": "WCA-001",
+      "layer": "L1",
+      "description": "Rounded window previews preserve the stage behind transparent corners",
+      "setup": "Use a synthetic image with large transparent corners, a black center and a contrasting stage.",
+      "action": "Render the editor canvas and sample all four corner cutouts and the middle.",
+      "expected": "All four cutouts reveal the stage through at most a soft shadow and the black content stays black.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotPreviewAspectTests.swift"
+      ]
+    },
+    {
+      "id": "WCA-002",
+      "layer": "L1",
+      "description": "Downscaling and shared copy, save and send PNG preserve window alpha",
+      "setup": "Use a Retina window fixture with rounded transparent edges and opaque black pixels.",
+      "action": "Downsample the preview and decode the production editor PNG.",
+      "expected": "All corners remain transparent and opaque content stays intact in both images.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotPreviewAspectTests.swift"
+      ]
+    }
+  ],
+  "seal": "446c761b9079f4d83c653f42502cbb0a1dfcd1da887ef1f3d5527ca4da65f310"
+}
