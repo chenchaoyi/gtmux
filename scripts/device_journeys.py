@@ -138,7 +138,9 @@ def ios_lane(device, app, out, built_runtime=None):
                    GTMUX_E2E_WDA_PORT='18471')
         checkpoint('appium')
         result = out / (device + '.json')
-        args = ['npm', 'run', 'test:e2e', '--', '--runTestsByPath']
+        # Cold hosted simulator launches can consume the default two-minute
+        # Jest budget before the foreground/background cycle finishes.
+        args = ['npm', 'run', 'test:e2e', '--', '--testTimeout=300000', '--runTestsByPath']
         args.extend('e2e/__tests__/' + f + '.test.ts' for f in MATRIX[device])
         started = time.time_ns()
         subprocess.run(args + ['--testLocationInResults', '--json', '--outputFile', str(result)],

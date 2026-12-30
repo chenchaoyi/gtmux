@@ -35,19 +35,37 @@ async function chooseSeededPhoto() {
     await driver.action('pointer', {parameters: {pointerType: 'touch'}})
       .move({x: Math.round(x * scale), y: Math.round(y * scale)}).down().pause(80).up().perform();
   };
-  const screen = async () => sharp(Buffer.from(await driver.takeScreenshot(), 'base64'))
-    .resize(sampleWidth).removeAlpha();
-  const tile = await driver.waitUntil(async () => {
-    const row = fixtureRow(await (await screen()).greyscale().raw().toBuffer(), icon);
-    return row === null ? false : {x: sampleWidth / 6, y: row};
-  }, {timeout: 30_000, timeoutMsg: 'Seeded photo missing from the Photos grid'});
-  await tap(tile);
-  const point = await driver.waitUntil(async () =>
-    confirmationPoint(await (await screen()).toColourspace('srgb').raw().toBuffer()) ?? false,
-  {timeout: 15_000, timeoutMsg: 'Photos confirmation did not become active'});
-  await tap(point);
+  // A hosted screenshot can finish after the WebDriver wait timer has fired.
+  // Sample serially, evaluate every returned frame and surface capture errors.
+  const locate = async (target: 'thumbnail' | 'confirmation') => {
+    const started = Date.now();
+    for (let frames = 1; ; frames++) {
+      const shot = Buffer.from(await driver.takeScreenshot(), 'base64');
+      const image = sharp(shot).resize(sampleWidth).removeAlpha();
+      const {data, info} = await (target === 'thumbnail' ? image.greyscale() : image.toColourspace('srgb'))
+        .raw().toBuffer({resolveWithObject: true});
+      if (info.channels !== (target === 'thumbnail' ? 1 : 3)) {
+        throw new Error(`Unexpected Photos channel count: ${info.channels}`);
+      }
+      const row = target === 'thumbnail' ? fixtureRow(data, icon) : null;
+      const point = target === 'confirmation' ? confirmationPoint(data)
+        : row === null ? null : {x: sampleWidth / 6, y: row};
+      const elapsed = Date.now() - started;
+      if (point || elapsed >= 90_000) {
+        const stats = `${frames} frames, ${info.width}x${info.height}, ${elapsed} ms`;
+        if (!point) throw new Error(`Photos ${target} missing after ${stats}`);
+        // eslint-disable-next-line no-console
+        console.info(`Photos ${target} located after ${stats}`);
+        return point;
+      }
+      await settle(750);
+    }
+  };
+  await tap(await locate('thumbnail'));
+  await tap(await locate('confirmation'));
 }
 
+// Hosted Duo can take over 200s to reach Photos.
 it('a library photo goes through markup and reaches the Mac with the message', async () => {
   const driver = getDriver();
   await launchWithFlags({GTMUX_DEBUG_PAIR_URL: fake.url, GTMUX_DEBUG_PAIR_TOKEN: fake.token, GTMUX_DEBUG_NO_PUSH: '1', GTMUX_DEBUG_LANG: 'en'});
@@ -134,5 +152,4 @@ it('a library photo goes through markup and reaches the Mac with the message', a
   expect(uploads[0].body.includes(Buffer.from([0xff, 0xd8, 0xff]))).toBe(true);
   const sends = fake.world.writesTo('/api/send') as Array<{id: string; text: string; enter: boolean}>;
   expect(sends[sends.length - 1]).toMatchObject({id: '%13', text: `look at this\n${uploads[0].path}`, enter: true});
-// Hosted Duo can take over 200s to reach Photos. Keep individual assertion deadlines.
 }, process.env.GTMUX_E2E_CAPTURE_CI === '1' ? 600_000 : 180_000);

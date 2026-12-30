@@ -41718,13 +41718,13 @@
       ]
     },
     "mobileapp/e2e/__tests__/composer-photo-markup.test.ts": {
-      "sha256": "19dccfbcf8a9536103f3987dcc2a4899e6eb0b206f4e5e09117b6c3d11fe4910",
+      "sha256": "f5b9230f69e26fa0e032761bcbc753f8ffa3e5d931ba230aff74b3afbca73397",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-07d49ef24147",
-          "line": 51,
+          "line": 69,
           "kind": "it",
           "name": "a library photo goes through markup and reaches the Mac with the message",
           "dynamic": false,
