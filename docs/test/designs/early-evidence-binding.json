@@ -1,0 +1,35 @@
+{
+  "id": "early-evidence-binding",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-30",
+    "decision": "Exercise real Go parent selection and scoped non-test selectors before the expensive release run.",
+    "notes": "Never infer a passing subtest from its parent. Reject missing and ambiguous declarations. Limit support classification to reviewed configuration and screenshot statements."
+  },
+  "cases": [
+    {
+      "id": "EEB-001",
+      "layer": "G",
+      "description": "Resolve moved Go table declarations within a single reviewed parent",
+      "setup": "Construct two synthetic Go tests with shifted Run sites and a reviewed parent.",
+      "action": "Find a unique table, then add a second site, rename the parent, and omit child evidence.",
+      "expected": "Only a unique site under the named parent binds. Broken anchors and missing children fail closed.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    },
+    {
+      "id": "EEB-002",
+      "layer": "G",
+      "description": "Identify setup code without manufacturing execution records",
+      "setup": "Use reviewed selectors for a capture wait and a CI constant next to a new executable declaration.",
+      "action": "Reconcile their source text with no test results. Change one anchor.",
+      "expected": "Only exact setup selectors are support. Unrecognized or stale declarations stay unresolved.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    }
+  ],
+  "seal": "efb9828ae841aef3a5243426171cdc9dc1f180bdf15d522f0d3eb2d418172672"
+}
