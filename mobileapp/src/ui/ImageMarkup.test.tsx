@@ -3,6 +3,7 @@ import renderer, {act} from 'react-test-renderer';
 import {Alert, Image, PixelRatio, Platform} from 'react-native';
 import {Rect} from 'react-native-svg';
 import {captureRef} from 'react-native-view-shot';
+import {NavigationContext} from '@react-navigation/native';
 import {ImageMarkup} from './ImageMarkup';
 
 // The export is the picture alone, at its own pixels, with the marks where they were
@@ -282,4 +283,37 @@ it('Android captures exact pixels with no image fade, independently of display d
     await act(async () => {image.props.onLoadEnd(); await new Promise<void>(resolve => setTimeout(resolve, 30));});
     expect(captureRef).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({width: 192, height: 192}));
   } finally {if (tree) act(() => tree.unmount()); Object.defineProperty(Platform, 'OS', {configurable: true, value: platform});}
+});
+
+it('IPDIS-007 isolates drawing gestures until the iOS editor closes', async () => {
+  const platform = Platform.OS;
+  const setOptions = jest.fn();
+  const navigation = {setOptions} as unknown as React.ContextType<typeof NavigationContext>;
+  const editor = (visible: boolean) => (
+    <NavigationContext.Provider value={navigation}>
+      <ImageMarkup visible={visible} uri={visible ? 'file:///tmp/photo.png' : null}
+        lang="en" onCancel={jest.fn()} onDone={jest.fn()} />
+    </NavigationContext.Provider>
+  );
+  let tree: renderer.ReactTestRenderer | undefined;
+  try {
+    Object.defineProperty(Platform, 'OS', {configurable: true, value: 'ios'});
+    await act(async () => {tree = renderer.create(editor(false));});
+    expect(setOptions).not.toHaveBeenCalled();
+    await act(async () => tree!.update(editor(true)));
+    expect(setOptions).toHaveBeenLastCalledWith({gestureEnabled: false});
+    await act(async () => tree!.update(editor(false)));
+    expect(setOptions.mock.calls[setOptions.mock.calls.length - 1][0]).toStrictEqual({gestureEnabled: undefined});
+    await act(async () => tree!.update(editor(true)));
+    expect(setOptions).toHaveBeenLastCalledWith({gestureEnabled: false});
+    await act(async () => tree!.unmount());
+    expect(setOptions.mock.calls[setOptions.mock.calls.length - 1][0]).toStrictEqual({gestureEnabled: undefined});
+    Object.defineProperty(Platform, 'OS', {configurable: true, value: 'android'});
+    setOptions.mockClear();
+    await act(async () => {tree = renderer.create(editor(true));});
+    expect(setOptions).not.toHaveBeenCalled();
+  } finally {
+    if (tree) act(() => tree!.unmount());
+    Object.defineProperty(Platform, 'OS', {configurable: true, value: platform});
+  }
 });

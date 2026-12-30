@@ -6,7 +6,7 @@ The catalogue covers 1920 test/harness source files. Each CSV row lists stable I
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4684 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4685 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 3214 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
@@ -816,6 +816,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SPL-006 | Valid layouts and addressed v1 UTF-8 payloads remain readable. An invalid layout cannot create a lease or receipt. Damaged records retain their file, do not release addressed replay protection and never call the receiver. |
 | SPL-007 | A verified attachment can stay readable while write readiness is false. Startup, screenshot target resolution and doctor use one read-only predicate. The old handler cannot claim or publish an outcome after readiness is lost. |
 | SPL-019 | Each old ID returns outcome-unconfirmed with the same ID and no success or cached receipt. No raw text or Enter reaches tmux and the old claim is unchanged. Fresh IDs still submit through the selected compatible route exactly once. |
+| IPDIS-007 | While visible on iOS only, disable native back navigation gestures. Restore the stack default on hide and unmount. No changes on Android. |
+| IPDIS-008 | The pane read and visible back control must both be observed. Only Beta remains after foregrounding. |
+| IPDIS-009 | The original working copy and actual send must be present. No obsolete promise. |
+| IPDIS-010 | The plan remains visible and the screenshot is captured. Missing controls must fail. |
 | SIM272-001 | Return the actual Duo UDID/name/27.2, never historical defaults |
 | SIM272-002 | Pin requested real device; preserve compatible explicit OS/name values |
 | SIM272-003 | Use26.5 when genuinely available; migration is not a global support-policy change |

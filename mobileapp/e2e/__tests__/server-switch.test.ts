@@ -77,7 +77,9 @@ run('a launch from a notification does not pull a later server switch back', asy
   await banner.click();
   // The header now shows the task title. Verify the destination on the server
   // instead of depending on the session name appearing in accessibility text.
-  await driver.$('~detail-back').waitForDisplayed({timeout: 20000});
+  // On a cold runner the notification starts the entire app. Never navigate
+  // to the destination ourselves: both the read and the screen are required.
+  await driver.$('~detail-back').waitForDisplayed({timeout: process.env.GTMUX_E2E_CAPTURE_CI === '1' ? 60_000 : 20_000});
   await driver.waitUntil(() => readPane.mock.calls.some(([id]) => id === pane), {
     timeout: 10000, timeoutMsg: 'The notified Alpha pane was not read',
   });

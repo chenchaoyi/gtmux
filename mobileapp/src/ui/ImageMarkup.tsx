@@ -24,6 +24,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {NavigationContext} from '@react-navigation/native';
 import {LoadingMark} from './LoadingMark';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {ChromeText} from './ChromeText';
@@ -131,6 +132,13 @@ export function ImageMarkup({
   onDismiss?: () => void;
 }) {
   const dismissed = useModalDismiss(visible, onDismiss);
+  const navigation = React.useContext(NavigationContext);
+  React.useLayoutEffect(() => {
+    if (!visible || Platform.OS !== 'ios' || !navigation?.setOptions) return;
+    // A drag across the image must never pop the route beneath the editor.
+    navigation.setOptions({gestureEnabled: false});
+    return () => navigation.setOptions({gestureEnabled: undefined});
+  }, [navigation, visible]);
   useModalEscape(visible, onCancel);
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [tool, setToolState] = useState<Tool>('brush');

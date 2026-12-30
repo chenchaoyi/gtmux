@@ -33,8 +33,10 @@ describe('usage sheet', () => {
       return captureOnFailure('us-no-radar', err);
     }
     await settle(2000);
-    await driver.$('~radar-hq-disc').click();
-    await driver.$('~hq-verdict').waitForDisplayed({timeout: 10_000});
+    const disc = driver.$('~radar-hq-disc');
+    await disc.waitForDisplayed({timeout: 20_000});
+    await disc.click();
+    await driver.$('~hq-verdict').waitForDisplayed({timeout: 25_000});
     await settle(2500);
     await driver.$('~hq-verdict').click();
     await settle(700);

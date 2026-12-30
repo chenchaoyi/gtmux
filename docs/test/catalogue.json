@@ -42203,7 +42203,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/send-feedback.test.ts": {
-      "sha256": "346ce2e39abc298843e3cf5791be8c3f27742df774535e30b2772218899194ae",
+      "sha256": "e35dfb70cc51dd3a98d228dbe44c9ce564a7cef1ec9c84a4497cdd5240505cc5",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42226,7 +42226,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/server-switch.test.ts": {
-      "sha256": "85c61ef8a9bb3fa01cb3550cfef0ff75ae90be1e29f901f202443edeadd01568",
+      "sha256": "36454d250f1acc9af3bd67915f1cef1b6c669552de1b8dc4d877fc8ebaad2fc9",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -42240,7 +42240,7 @@
         },
         {
           "id": "LEG-91512a46ffa3",
-          "line": 104,
+          "line": 106,
           "kind": "run",
           "name": "without a launch notification, a switch goes where it is pointed",
           "dynamic": false,
@@ -42461,7 +42461,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/usage-sheet.test.ts": {
-      "sha256": "5d0c988e417da1270ab4268fc4f03fdfb44325068d2b1f693c9e3853e62e2d04",
+      "sha256": "9018e83ac701f37f1ed2f91444e9fa8d7948dbb8fea9e6ceea42cf639792bf83",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -57841,13 +57841,13 @@
       ]
     },
     "mobileapp/src/ui/ImageMarkup.test.tsx": {
-      "sha256": "8fa874d45602ce3253eb6f0b722a62e96406ac184157bc7dee3aec2ecea0ccd0",
+      "sha256": "818f0c3a35a4657b4a52622362cf23a556b330e5fb49ae9b236bd76b883b6605",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-aa18eafb7e90",
-          "line": 30,
+          "line": 31,
           "kind": "it",
           "name": "draws on a frame of the picture, and exports that frame alone at its pixels as a JPEG",
           "dynamic": false,
@@ -57855,7 +57855,7 @@
         },
         {
           "id": "LEG-f3e4b43bd52c",
-          "line": 101,
+          "line": 102,
           "kind": "it",
           "name": "Undo takes the last mark off the export too",
           "dynamic": false,
@@ -57863,7 +57863,7 @@
         },
         {
           "id": "LEG-fafc8ca9711e",
-          "line": 162,
+          "line": 163,
           "kind": "it",
           "name": "a 48 MP photo exports at 8064 × 6048, not scaled",
           "dynamic": false,
@@ -57879,7 +57879,7 @@
         },
         {
           "id": "LEG-4cd8e2409228",
-          "line": 213,
+          "line": 214,
           "kind": "it",
           "name": "a small picture that fails offers no scaling, and keeps the editor open",
           "dynamic": false,
@@ -57887,7 +57887,7 @@
         },
         {
           "id": "LEG-2a2d791d4313",
-          "line": 237,
+          "line": 238,
           "kind": "it",
           "name": "pan and zoom never create strokes, and resized viewports retain annotation coordinates",
           "dynamic": false,
@@ -57895,11 +57895,20 @@
         },
         {
           "id": "LEG-e7bb49c65fda",
-          "line": 269,
+          "line": 270,
           "kind": "it",
           "name": "Android captures exact pixels with no image fade, independently of display density",
           "dynamic": false,
           "layer": "L2"
+        },
+        {
+          "id": "MAP-ae4be22ae7f0",
+          "line": 288,
+          "kind": "reviewed-selector",
+          "name": "IPDIS-007 isolates drawing gestures until the iOS editor closes",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "IPDIS-007"
         }
       ]
     },
