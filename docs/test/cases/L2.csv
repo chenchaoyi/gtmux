@@ -394,7 +394,9 @@ MAP-99b86a9378f3,L2,reviewed implementation,internal/hq/dreamdiagnostics_test.go
 MAP-f188a5a64e53,L2,reviewed implementation,internal/hq/dreamexec_test.go,15,reviewed-selector,TestDreamCLIModelSelectionAndIsolation,False,"KBDREAM-EXECUTOR,MER-003"
 MAP-21a1b3d6966f,L2,reviewed implementation,internal/hq/dreamexec_test.go,43,reviewed-selector,TestDreamCLIParsesTerminalUsageAndRejectsTools,False,"KBDREAM-EXECUTOR,MER-003"
 MAP-cb02aefedb71,L2,reviewed implementation,internal/hq/dreamexec_test.go,72,reviewed-selector,TestDreamCLIProcessCompletionCancellationAndBoundedOutput,False,"KBDREAM-EXECUTOR,MER-003"
-MAP-28964de77fd3,L2,Go core / CLI / server,internal/hq/eventscmd_test.go,731,reviewed-selector,TestCHQ004SymlinkedHQSubdirCountsAndStampsPull,False,"CLX-001,CHQ-004"
+MAP-28964de77fd3,L2,Go core / CLI / server,internal/hq/eventscmd_test.go,731,reviewed-selector,TestCHQ004SymlinkedHQSubdirCountsAndStampsPull,False,"CLX-001,CHQ-004,ERL-001,ERL-002"
+MAP-6c88382fa046,L2,Go core / CLI / server,internal/hq/eventscmd_test.go,767,reviewed-selector,TestEventReaderFiniteLookup,False,"CLX-001,CHQ-004,ERL-001,ERL-002"
+MAP-09c8488fc52d,L2,Go core / CLI / server,internal/hq/eventscmd_test.go,791,reviewed-selector,TestEventReaderLiveLookup,False,"CLX-001,CHQ-004,ERL-001,ERL-002"
 MAP-19ccf3c49325,L2,reviewed implementation,internal/hq/eventscmd_validation_test.go,12,reviewed-selector,TestCLX001_EventsFlagValidationAndHelpExitCodes,False,CLX-001
 MAP-d05c83523017,L2,reviewed implementation,internal/hq/hardening_test.go,19,reviewed-selector,TestCHH008_BoardUTF8TruncationAndOversizeBudget,False,CHH-008
 MAP-c94c27b769bc,L2,reviewed implementation,internal/hq/hardening_test.go,57,reviewed-selector,TestCHH008_ManagedSnapshotPointsSkipsArchiveDecompression,False,CHH-008

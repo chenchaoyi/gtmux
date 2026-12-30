@@ -7,7 +7,7 @@ The catalogue covers 1921 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3222 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3224 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -461,6 +461,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | ESN-002 | Configured server includes serverName:'bwh' on 200 /api/enroll responses; unconfigured server omits serverName; invalid codes return 401 without serverName; GET /api/health returns only status, service, and boot. |
 | ESN-003 | Fresh Direct pairing saves name='bwh' instead of 'tunnel'; older server without serverName falls back to QR name or 'tunnel'; re-pairing a renamed server keeps user alias name and updates macName to 'bwh'. |
 | ESN-004 | saveTimer is cancelled on clear() and store.setItem('gtmux.diag.v1', ...) is never called after clear(). |
+| ERL-001 | Bypasses never probe. Each finite read resolves its role once, keeps per-record visibility and does not reuse another read's role. |
+| ERL-002 | The second callback checks identity again and hides the untracked record. |
 | EFT-001 | Every follower goroutine terminates cleanly before t.Setenv restores HOME, eliminating post-teardown state.home() panics under repeated -race runs. |
 | ERB-001 | Preserve a selected profile exactly once and append the configured value only when absent. |
 | ERB-002 | Only supported selection hints count as a menu. |

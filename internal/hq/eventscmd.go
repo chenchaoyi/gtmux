@@ -7,15 +7,16 @@ package hq
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/chenchaoyi/gtmux/internal/agentcaller"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
+	"github.com/chenchaoyi/gtmux/internal/agentcaller"
 	"github.com/chenchaoyi/gtmux/internal/events"
 	"github.com/chenchaoyi/gtmux/internal/hqwake"
 	"github.com/chenchaoyi/gtmux/internal/i18n"
@@ -59,6 +60,18 @@ func validSeverity(level string) bool {
 		return true
 	}
 	return false
+}
+
+// A finite read has one caller. Resolving it can enumerate tmux panes and
+// processes. Keep the lookup local to this read, and recheck on a live stream.
+func eventVisibility(all, streaming bool, isHQ func() bool) func(events.Record) bool {
+	if !streaming {
+		isHQ = sync.OnceValue(isHQ)
+	}
+	return func(r events.Record) bool {
+		return all || events.IsAudit(r) || !isHQ() ||
+			sessionpolicy.ObserveEvent(r.Pane, r.Agent, r.AgentSession, r.Client, r.Ts, r.HomeID)
+	}
 }
 
 // CmdEvents implements `gtmux events [--follow] [--json] [--since <dur>]
@@ -191,14 +204,15 @@ func CmdEvents(args []string) int {
 	// Filled in for a delta read below, where the whole window is in hand; empty for the
 	// follow/tail paths, which see one record at a time and have nothing to join against.
 	author := map[int64]string{}
+	visible := eventVisibility(all, follow && sinceSeq < 0, isHQRead)
 	print := func(r events.Record) {
-		if !all && isHQRead() && !events.IsAudit(r) && !sessionpolicy.ObserveEvent(r.Pane, r.Agent, r.AgentSession, r.Client, r.Ts, r.HomeID) {
-			return
-		}
 		if minSeverity != "" && events.SeverityRank(r.Severity) < minRank {
 			return
 		}
 		if acts && !events.IsSupervisorAct(r) {
+			return
+		}
+		if !visible(r) {
 			return
 		}
 		att := attr.attributedPane(r)

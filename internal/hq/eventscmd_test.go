@@ -763,3 +763,41 @@ func TestCHQ004SymlinkedHQSubdirCountsAndStampsPull(t *testing.T) {
 		t.Fatalf("stampHQPull() did not clear pull hint from symlinked HQ subdir: got %q", got)
 	}
 }
+
+func TestEventReaderFiniteLookup(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	calls := 0
+	hq := true
+	probe := func() bool { calls++; return hq }
+	foreign := events.Record{Agent: "Codex", AgentSession: "native", HomeID: "foreign-home"}
+	visible := eventVisibility(false, false, probe)
+	if !visible(events.Record{Event: events.AuditEventSend}) || !eventVisibility(true, false, probe)(foreign) || calls != 0 {
+		t.Fatal("audit and --all must bypass role resolution")
+	}
+	for range 1000 {
+		if visible(foreign) || !visible(events.Record{Pane: "%1"}) {
+			t.Fatal("HQ visibility must be evaluated per record")
+		}
+	}
+	if calls != 1 {
+		t.Fatalf("got %d lookups for one batch, want 1", calls)
+	}
+	hq = false
+	if !eventVisibility(false, false, probe)(foreign) || calls != 2 {
+		t.Fatal("a new invocation must resolve its own role")
+	}
+}
+
+func TestEventReaderLiveLookup(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	hq := false
+	visible := eventVisibility(false, true, func() bool { return hq })
+	foreign := events.Record{Agent: "Codex", AgentSession: "native", HomeID: "foreign-home"}
+	if !visible(foreign) {
+		t.Fatal("non-HQ stream hid a record")
+	}
+	hq = true
+	if visible(foreign) {
+		t.Fatal("stream reused a stale role")
+	}
+}

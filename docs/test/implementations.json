@@ -3089,12 +3089,16 @@
   "internal/hq/eventscmd_test.go": {
     "cases": [
       "CLX-001",
-      "CHQ-004"
+      "CHQ-004",
+      "ERL-001",
+      "ERL-002"
     ],
     "selectors": [
       "TestEventsSeverityFilter",
       "TestEventsSinceSeq",
-      "TestCHQ004SymlinkedHQSubdirCountsAndStampsPull"
+      "TestCHQ004SymlinkedHQSubdirCountsAndStampsPull",
+      "TestEventReaderFiniteLookup",
+      "TestEventReaderLiveLookup"
     ]
   },
   "internal/hq/eventscmd_validation_test.go": {
