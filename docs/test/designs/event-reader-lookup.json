@@ -1,0 +1,35 @@
+{
+  "id": "event-reader-lookup",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-30",
+    "decision": "Count role lookups deterministically. Exercise both caller roles and per-event visibility independently.",
+    "notes": "Wall-clock thresholds vary by machine. Use synthetic records with distinct visibility, keep streaming reads live and never write a real cursor."
+  },
+  "cases": [
+    {
+      "id": "ERL-001",
+      "layer": "L2",
+      "description": "Bound caller lookup cost for a finite event read",
+      "setup": "Use a counting role probe and synthetic events including audit, untracked native and pane records.",
+      "action": "Check audit and all-record bypasses, then evaluate a large mixed batch as HQ and start a separate non-HQ read.",
+      "expected": "Bypasses never probe. Each finite read resolves its role once, keeps per-record visibility and does not reuse another read's role.",
+      "planned_files": [
+        "internal/hq/eventscmd_test.go"
+      ]
+    },
+    {
+      "id": "ERL-002",
+      "layer": "L2",
+      "description": "A live follow continues to recheck the caller",
+      "setup": "A streaming reader sees an untracked native event.",
+      "action": "Switch the role probe from ordinary caller to HQ between callbacks.",
+      "expected": "The second callback checks identity again and hides the untracked record.",
+      "planned_files": [
+        "internal/hq/eventscmd_test.go"
+      ]
+    }
+  ],
+  "seal": "4cab4102c55b76a3d1ba4601f1978a9c232cda0a2c136275501df9635cf5a14a"
+}
