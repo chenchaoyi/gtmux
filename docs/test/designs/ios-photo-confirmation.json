@@ -1,0 +1,24 @@
+{
+  "id": "ios-photo-confirmation",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation agent, self-review)",
+    "date": "2026-12-30",
+    "decision": "Require a photo grid before selection and an enabled picker action after it.",
+    "notes": "On iOS 27.2 run 52597912023 timed out looking for Done before tapping a photo. That label alone proves neither readiness nor selection. Keep both cycles and the editor, draft, JPEG and send assertions. Retain only the named failure PNG from a hosted synthetic simulator."
+  },
+  "cases": [
+    {
+      "id": "IPDIS-004",
+      "layer": "L4",
+      "description": "System confirmation after a single iOS library selection",
+      "setup": "Synthetic Chat, draft and seeded iPhone Photos grid.",
+      "action": "Select the first photo by its grid position, confirm, cancel markup and repeat before redacting and sending.",
+      "expected": "A hidden preselection button does not block selecting. Missing grid, enabled confirmation or durable editor fails the journey with a diagnostic screenshot.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/composer-photo-markup.test.ts"
+      ]
+    }
+  ],
+  "seal": "ea4a9d0cee4a567b67dc4e87489c6e75269df2e33c1fb2745cdaf55e93105cbd"
+}

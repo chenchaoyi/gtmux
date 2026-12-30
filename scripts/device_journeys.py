@@ -17,6 +17,8 @@ from macos_release_source import require
 MOBILE = Path(__file__).resolve().parents[1] / 'mobileapp'
 # Stable titles are independent of the Jest execution order and simulator UDID.
 IPHONE = {
+    'composer-photo-markup': {
+        'a library photo goes through markup and reaches the Mac with the message': 'photo-markup-drawn'},
     'answer-options': {
         'renders the agent’s own words, sends the digit, and the session stops waiting': 'ans-2-answered'},
     'edge-states': {
@@ -120,6 +122,9 @@ def ios_lane(device, app, out, built_runtime=None):
     udid = sim('create', 'gtmux-qa-' + device, kind, runtime)
     try:
         prepare_simulator(udid, app, checkpoint)
+        if device == 'iphone':
+            checkpoint('seed-photo')
+            sim('addmedia', udid, MOBILE / 'ios/GtmuxMobile/Images.xcassets/AppIcon.appiconset/icon-1024-tinted.png')
         # Compile outside the Appium session deadline. The next device can reuse
         # this build only for the identical runtime in this fresh run directory.
         if built_runtime != runtime:
@@ -133,7 +138,9 @@ def ios_lane(device, app, out, built_runtime=None):
                    GTMUX_E2E_WDA_PORT='18471')
         checkpoint('appium')
         result = out / (device + '.json')
-        args = ['npm', 'run', 'test:e2e', '--', '--runTestsByPath']
+        # Cold hosted simulator launches can consume the default two-minute
+        # Jest budget before the foreground/background cycle finishes.
+        args = ['npm', 'run', 'test:e2e', '--', '--testTimeout=300000', '--runTestsByPath']
         args.extend('e2e/__tests__/' + f + '.test.ts' for f in MATRIX[device])
         started = time.time_ns()
         subprocess.run(args + ['--testLocationInResults', '--json', '--outputFile', str(result)],

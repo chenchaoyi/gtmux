@@ -1,0 +1,57 @@
+{
+  "id": "ios-editor-gesture",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation agent, self-review)",
+    "date": "2026-12-30",
+    "decision": "Isolate editing from back navigation and check cold-launch and short-lived UI before collecting evidence.",
+    "notes": "Run 52677991360 returned to the list after dragging on Duo while 17 Pro passed the same photo flow. A navigation guard is a precaution, not proof of cause. Check both release paths. A late XML dump can miss busy feedback. A notification must still load the correct pane; opening it manually is forbidden."
+  },
+  "cases": [
+    {
+      "id": "IPDIS-007",
+      "layer": "L1",
+      "description": "Keep a drawing gesture inside the iOS editor",
+      "setup": "Mounted editor and mock navigation options",
+      "action": "Open and hide the editor, reopen, then unmount. Compare Android.",
+      "expected": "While visible on iOS only, disable native back navigation gestures. Restore the stack default on hide and unmount. No changes on Android.",
+      "planned_files": [
+        "mobileapp/src/ui/ImageMarkup.test.tsx"
+      ]
+    },
+    {
+      "id": "IPDIS-008",
+      "layer": "L4",
+      "description": "Notification cold launch preserves its destination",
+      "setup": "Slow simulator and two synthetic paired servers",
+      "action": "Open the banner once and wait for the Alpha pane, then switch and foreground.",
+      "expected": "The pane read and visible back control must both be observed. Only Beta remains after foregrounding.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/server-switch.test.ts"
+      ]
+    },
+    {
+      "id": "IPDIS-009",
+      "layer": "L4",
+      "description": "Observe the working hint before a slow screenshot",
+      "setup": "Running synthetic agent",
+      "action": "Send text and inspect the visible hint before taking evidence.",
+      "expected": "The original working copy and actual send must be present. No obsolete promise.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/send-feedback.test.ts"
+      ]
+    },
+    {
+      "id": "IPDIS-010",
+      "layer": "L4",
+      "description": "Wait for the HQ door on a cold simulator",
+      "setup": "Seeded usage on a fresh phone",
+      "action": "Wait for the HQ button before tapping it, then wait for the verdict and usage door.",
+      "expected": "The plan remains visible and the screenshot is captured. Missing controls must fail.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/usage-sheet.test.ts"
+      ]
+    }
+  ],
+  "seal": "f11a0a17541cbf8452151b21152d56a16283af641ba4dd79e0e82624b120c26a"
+}

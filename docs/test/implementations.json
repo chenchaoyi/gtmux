@@ -8561,10 +8561,12 @@
   },
   "mobileapp/e2e/__tests__/send-feedback.test.ts": {
     "cases": [
-      "IRS-002"
+      "IRS-002",
+      "IPDIS-009"
     ],
     "selectors": [
-      "a refusal names the pane someone is typing in"
+      "a refusal names the pane someone is typing in",
+      "a send into a running session says it went, and that the agent may finish first"
     ]
   },
   "mobileapp/e2e/__tests__/send-repro.test.ts": {
@@ -8577,7 +8579,8 @@
   "mobileapp/e2e/__tests__/server-switch.test.ts": {
     "cases": [
       "IRS-003",
-      "MFC-002"
+      "MFC-002",
+      "IPDIS-008"
     ],
     "selectors": [
       "a launch from a notification does not pull a later server switch back",
@@ -8686,7 +8689,8 @@
       "DFR-002",
       "ESN-004",
       "ONB-004",
-      "SST-003"
+      "SST-003",
+      "ATR-001"
     ],
     "selectors": [
       "async function check",
@@ -8851,7 +8855,8 @@
       "SIM272-006",
       "SIM272-007",
       "SIM272-008",
-      "SIM272-009"
+      "SIM272-009",
+      "IPDIS-006"
     ],
     "selectors": [
       "a sole booted device supplies its real runtime, name and UDID after 26.5 removal",
@@ -11849,7 +11854,8 @@
       "SIR-001",
       "PJH-001",
       "REC-002",
-      "REC-003"
+      "REC-003",
+      "IPDIS-003"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -12529,10 +12535,44 @@
   },
   "mobileapp/e2e/__tests__/usage-sheet.test.ts": {
     "cases": [
-      "RCC-002"
+      "RCC-002",
+      "IPDIS-010"
     ],
     "selectors": [
       "opens from the usage door and shows the plan"
+    ]
+  },
+  "mobileapp/src/ui/imagePickerDismissal.test.ts": {
+    "cases": [
+      "IPDIS-001"
+    ],
+    "selectors": [
+      "IPDIS-001 Photos waits for dismissal and image loading before returning to the composer"
+    ]
+  },
+  "mobileapp/e2e/__tests__/composer-photo-markup.test.ts": {
+    "cases": [
+      "IPDIS-002",
+      "IPDIS-004"
+    ],
+    "selectors": [
+      "a library photo goes through markup and reaches the Mac with the message"
+    ]
+  },
+  "mobileapp/e2e/setup/photos-fixture.test.ts": {
+    "cases": [
+      "IPDIS-005"
+    ],
+    "selectors": [
+      "IPDIS-005 seeded thumbnail moves with the privacy banner and unrelated content never matches"
+    ]
+  },
+  "mobileapp/src/ui/ImageMarkup.test.tsx": {
+    "cases": [
+      "IPDIS-007"
+    ],
+    "selectors": [
+      "IPDIS-007 isolates drawing gestures until the iOS editor closes"
     ]
   }
 }

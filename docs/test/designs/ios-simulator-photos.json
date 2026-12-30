@@ -1,0 +1,35 @@
+{
+  "id": "ios-simulator-photos",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation agent, self-review)",
+    "date": "2026-12-30",
+    "decision": "Identify the seeded image when Photos is opaque to accessibility and bound inventory selection.",
+    "notes": "Run 52608163288 shows the tinted icon in the first grid column on iOS 27.2 despite the missing grid selector. Restrict the visual path to synthetic capture. Negative inputs must not authorize a tap. Setup also timed out executing simctl list before a test started."
+  },
+  "cases": [
+    {
+      "id": "IPDIS-005",
+      "layer": "L1",
+      "description": "Recognize only the seeded tile and active picker checkmark",
+      "setup": "Synthetic pixel buffers with and without the seeded tile, including vertical offsets.",
+      "action": "Match the first grid column, test a mismatched tile and compare inactive and active confirmation controls.",
+      "expected": "Locate the correct tile and active control. Ignore uniform, unrelated and inactive content.",
+      "planned_files": [
+        "mobileapp/e2e/setup/photos-fixture.test.ts"
+      ]
+    },
+    {
+      "id": "IPDIS-006",
+      "layer": "L1",
+      "description": "Bound the hosted simulator inventory query",
+      "setup": "Local and CI capture environments.",
+      "action": "Compare the simctl inventory budgets.",
+      "expected": "CI capture allows a slow query up to one minute. Other sessions keep the 15 second bound.",
+      "planned_files": [
+        "mobileapp/e2e/setup/simulator-target.test.ts"
+      ]
+    }
+  ],
+  "seal": "632e04476e74c7ee2c1a46e7f35dbe87fd3fede381d95cb9b6bb574755ac81d2"
+}

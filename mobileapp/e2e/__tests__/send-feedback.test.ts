@@ -63,7 +63,12 @@ it('a send into a running session says it went, and that the agent may finish fi
   const input = await openComposer('%12'); // working in the fixtures
   await input.setValue('顺带看下这个');
   await driver.$(`~${TestIds.composer.send}`).click();
-  await settle(1800);
+  // The hint expires in six seconds. Read it before a slow screenshot can
+  // consume that window. Keep the actual send and exact UI wording checks.
+  const src = await driver.waitUntil(async () => {
+    const page = await driver.getPageSource();
+    return page.includes('send-busy-note') ? page : false;
+  }, {timeout: 20_000, timeoutMsg: 'Working hint did not appear'});
   await screenshot('sf-2-busy-note');
   // The app sent exactly this text to this pane (every POST is recorded, refused or not);
   // that the fake accepted it is the note itself, which the app shows only on an accepted
@@ -71,7 +76,6 @@ it('a send into a running session says it went, and that the agent may finish fi
   expect(fake.world.writesTo('/api/send')).toEqual(
     expect.arrayContaining([expect.objectContaining({id: '%12', text: '顺带看下这个'})]),
   );
-  const src = await driver.getPageSource();
   expect(src).toContain(busyNote('working', false));
   expect(src).not.toContain('after the current turn');
 });

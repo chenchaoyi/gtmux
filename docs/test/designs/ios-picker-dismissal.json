@@ -1,0 +1,35 @@
+{
+  "id": "ios-picker-dismissal",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-29",
+    "decision": "Require a stable editor after a fast single selection and after a second selection.",
+    "notes": "A Done label may belong to Photos or be transient. Exercise the editor's own controls and redraw after cancellation. Check the installed native implementation in Linux CI because simulator timing alone can miss the race."
+  },
+  "cases": [
+    {
+      "id": "IPDIS-001",
+      "layer": "G",
+      "description": "The installed iOS photo delegate waits for UIKit and file reads",
+      "setup": "Install the lockfile with the reviewed iOS patch.",
+      "action": "Inspect only the PHPicker delegate and locate its dismissal completion, group barrier and result callback.",
+      "expected": "The dismissal enters the same group as item loading, leaves on completion, and every result including cancellation follows the barrier.",
+      "planned_files": [
+        "mobileapp/src/ui/imagePickerDismissal.test.ts"
+      ]
+    },
+    {
+      "id": "IPDIS-002",
+      "layer": "L4",
+      "description": "Single-photo markup stays interactive through picker dismissal and reopen",
+      "setup": "Open the composer with a local simulator photo in the library.",
+      "action": "Pick one photo, confirm selection, wait for the editor to settle, cancel and repeat. Draw a mark, finish and send.",
+      "expected": "Both visits retain editor controls past the transition. Cancel uploads nothing. Undo activates on drawing and Send uploads one marked JPEG.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/composer-photo-markup.test.ts"
+      ]
+    }
+  ],
+  "seal": "8c98f479ded58fd5f8fc7a78432b8a590132addc835d93c0a5d6c9a9423a7eda"
+}

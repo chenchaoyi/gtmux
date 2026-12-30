@@ -51,10 +51,14 @@ export function resolveSimulatorTarget(inventory: SimulatorInventory, env: NodeJ
   };
 }
 
+export function inventoryTimeout(env: NodeJS.ProcessEnv): number {
+  return env.GTMUX_E2E_CAPTURE_CI === '1' ? 60_000 : 15_000;
+}
+
 /** Called by E2E setup, not at import time: unit tests and Linux checks need no Simulator service. */
 export function currentSimulatorTarget(env: NodeJS.ProcessEnv = process.env) {
   const inventory = JSON.parse(execFileSync('xcrun', ['simctl', 'list', '-j'], {
-    encoding: 'utf8', timeout: 15_000, maxBuffer: 2 * 1024 * 1024,
+    encoding: 'utf8', timeout: inventoryTimeout(env), maxBuffer: 2 * 1024 * 1024,
   })) as SimulatorInventory;
   return resolveSimulatorTarget(inventory, env);
 }

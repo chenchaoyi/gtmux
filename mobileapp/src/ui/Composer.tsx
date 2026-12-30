@@ -52,6 +52,7 @@ import {newSendId} from '../api/sendId';
 import {CommandPaletteSheet} from './CommandPaletteSheet';
 import {AttachmentUploadStatus} from './AttachmentUploadStatus';
 import {Lang} from '../i18n';
+import {Diag} from '../diag';
 import {TestIds} from '../constants/testIds';
 import {KeyBus} from '../keys/bus';
 import {useModalEscape} from '../keys/useModalEscape';
@@ -806,15 +807,28 @@ export const Composer = React.memo(function Composer({
   const [sendError, setSendError] = useState<string | null>(null);
   const attachId = useRef(0);
   const [markupUri, setMarkupUri] = useState<string | null>(null);
+  const editingImage = useRef(false);
+  useEffect(() => {editingImage.current = !!markupUri;}, [markupUri]);
   const clipboardOriginal = useRef<string | null>(null);
   const clipboardReading = useRef(false);
   const mounted = useRef(true);
-  useEffect(() => {mounted.current = true;return () => {mounted.current = false;releaseClipboardImage(clipboardOriginal.current);};}, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (editingImage.current) Diag.warn('photo.editor.unmounted', 'Composer closed while editing a photo');
+      releaseClipboardImage(clipboardOriginal.current);
+    };
+  }, []);
   // Which STAGED attachment the editor is working on. Null means the image is not staged
   // yet (the paste path), and finishing adds it rather than replacing anything.
   const [markupFor, setMarkupFor] = useState<string | null>(null);
   const focusAfterMarkup = useRef(false);
   const finishMarkupDismissal = () => {
+    if (mounted.current && markupUri) {
+      Diag.warn('photo.editor.dismissed', 'Photo editor dismissed without Cancel or Done');
+      return;
+    }
     releaseClipboardImage(clipboardOriginal.current);
     clipboardOriginal.current = null;
     if (!focusAfterMarkup.current) return;
@@ -833,17 +847,18 @@ export const Composer = React.memo(function Composer({
   // keeps the terminal full-height and stops an accidental tap from popping the
   // keyboard. Any action that needs the field (snippets/history/attach) opens it.
   const [composing, setComposing] = useState(false);
-  blockingPanelOpenRef.current = fullCompose || keysOpen || commandsOpen || attachOpen;
+  const panelOpen = fullCompose || keysOpen || commandsOpen || attachOpen || readingPhotos || !!markupUri;
+  blockingPanelOpenRef.current = panelOpen;
   const blockingPanelMountedRef = useRef(false);
   useEffect(() => {
     if (!blockingPanelMountedRef.current) {
       blockingPanelMountedRef.current = true;
       return;
     }
-    if (fullCompose || keysOpen || commandsOpen || attachOpen || !composing) {
+    if (panelOpen || !composing) {
       cancelFocusTimers();
     }
-  }, [fullCompose, keysOpen, commandsOpen, attachOpen, composing, cancelFocusTimers]);
+  }, [panelOpen, composing, cancelFocusTimers]);
   useEffect(() => {
     if (!fullCompose) {
       clearFullComposeSelection();

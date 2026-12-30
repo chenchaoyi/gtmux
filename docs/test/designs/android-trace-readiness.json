@@ -1,0 +1,24 @@
+{
+  "id": "android-trace-readiness",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation agent, self-review)",
+    "date": "2026-12-30",
+    "decision": "Wait for the visible search input without relaxing the three Trace journeys.",
+    "notes": "Android phone shard 2 in run 52597912023 could not type after the fixed settle delay. The failure tree already contained trace-search. A missing field must time out and fail, never skip the action or retry the toggle."
+  },
+  "cases": [
+    {
+      "id": "ATR-001",
+      "layer": "L4",
+      "description": "Android Trace search readiness on phone and tablet",
+      "setup": "Synthetic QA server with Trace fixtures and an Android phone or tablet emulator.",
+      "action": "Open search once in flows 09, 19 and 31. Wait for the input before typing each query, including changing the native file lookup.",
+      "expected": "Search accepts text after rendering, opens the nested Python command and exposes the native file actions. Missing input fails within a bounded wait.",
+      "planned_files": [
+        "mobileapp/e2e/android/run.cjs"
+      ]
+    }
+  ],
+  "seal": "aabbdb2ac47b0dafc14f6e3ae214b038e87b8b570cba938c8f9c716871701603"
+}

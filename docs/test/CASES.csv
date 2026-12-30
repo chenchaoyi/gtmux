@@ -5435,7 +5435,7 @@ LEG-a5d63af936be,L4,RN / mobile harness,mobileapp/e2e/__tests__/coldstart-push.t
 LEG-f3196e5f4ce2,L4,RN / mobile harness,mobileapp/e2e/__tests__/coldstart-push.test.ts,170,it,C: a launch with no notification switches where it is pointed,False,legacy-not-retrospectively-reviewed
 LEG-1c834aed07e9,L4,RN / mobile harness,mobileapp/e2e/__tests__/composer-camera-unavailable.test.ts,19,it,Camera with no camera says so instead of doing nothing,False,legacy-not-retrospectively-reviewed
 LEG-ecf828c0a4a6,L4,RN / mobile harness,mobileapp/e2e/__tests__/composer-keyrow.test.ts,32,it,"has no Space pill, orders ⏎ after ↑/↓, and ⌫ erases in the pane",False,legacy-not-retrospectively-reviewed
-LEG-07d49ef24147,L4,RN / mobile harness,mobileapp/e2e/__tests__/composer-photo-markup.test.ts,24,it,a library photo goes through markup and reaches the Mac with the message,False,legacy-not-retrospectively-reviewed
+LEG-07d49ef24147,L4,RN / mobile harness,mobileapp/e2e/__tests__/composer-photo-markup.test.ts,69,it,a library photo goes through markup and reaches the Mac with the message,False,legacy-not-retrospectively-reviewed
 LEG-e731229baa6d,L4,RN / mobile harness,mobileapp/e2e/__tests__/composer-return-sends.test.ts,80,it,"off: Return makes a new line, the send button sends",False,legacy-not-retrospectively-reviewed
 LEG-8da92748c6ca,L4,RN / mobile harness,mobileapp/e2e/__tests__/composer-return-sends.test.ts,98,it,on: Return sends,False,legacy-not-retrospectively-reviewed
 LEG-cb21d0627bd2,M,RN / mobile harness,mobileapp/e2e/__tests__/composer-shots.test.ts,25,it,captures the composer input row + the attach sheet,False,legacy-not-retrospectively-reviewed
@@ -5475,7 +5475,7 @@ LEG-ce8589d51a98,M,RN / mobile harness,mobileapp/e2e/__tests__/screenshots.test.
 LEG-9d2138d1a1e7,L4,RN / mobile harness,mobileapp/e2e/__tests__/send-feedback.test.ts,38,it,a refusal names the pane someone is typing in,False,legacy-not-retrospectively-reviewed
 LEG-90d6e9b0fcce,L4,RN / mobile harness,mobileapp/e2e/__tests__/send-feedback.test.ts,61,it,"a send into a running session says it went, and that the agent may finish first",False,legacy-not-retrospectively-reviewed
 LEG-5511fce16704,L4,RN / mobile harness,mobileapp/e2e/__tests__/server-switch.test.ts,57,run,a launch from a notification does not pull a later server switch back,False,legacy-not-retrospectively-reviewed
-LEG-91512a46ffa3,L4,RN / mobile harness,mobileapp/e2e/__tests__/server-switch.test.ts,104,run,"without a launch notification, a switch goes where it is pointed",False,legacy-not-retrospectively-reviewed
+LEG-91512a46ffa3,L4,RN / mobile harness,mobileapp/e2e/__tests__/server-switch.test.ts,106,run,"without a launch notification, a switch goes where it is pointed",False,legacy-not-retrospectively-reviewed
 LEG-398163bb0c32,L4,RN / mobile harness,mobileapp/e2e/__tests__/settings-appearance-language.test.ts,72,it,Dark and 中文 apply at once and survive a relaunch,False,legacy-not-retrospectively-reviewed
 LEG-88587d9a0028,L4,RN / mobile harness,mobileapp/e2e/__tests__/share-delivery-shot.test.ts,84,it,"shows the link and the command, in English",False,legacy-not-retrospectively-reviewed
 LEG-c80d14946a66,L4,RN / mobile harness,mobileapp/e2e/__tests__/share-delivery-shot.test.ts,101,it,still fits when the link is a long one,False,legacy-not-retrospectively-reviewed
@@ -5521,41 +5521,41 @@ MAP-255b356248a5,L2,reviewed implementation,mobileapp/e2e/android/permissionJour
 MAP-04ea0e0d7ec3,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,76,reviewed-selector,ACP-002 registered journey cannot pass,False,ACP-002
 MAP-5c6662fed7bd,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,80,reviewed-selector,ACP-002 registered journey cannot click,False,ACP-002
 MAP-2ba0c888b1bb,L2,reviewed implementation,mobileapp/e2e/android/permissionJourney.test.ts,85,reviewed-selector,ACP-002 registered journey preserves,False,ACP-002
-LEG-5aa4a01b8dbf,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,182,check,01-radar-owner,False,legacy-not-retrospectively-reviewed
-LEG-1b8288a84b0e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,183,check,02-section-collapse,False,legacy-not-retrospectively-reviewed
-LEG-9c90c5870a40,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,184,check,03-chat-terminal,False,legacy-not-retrospectively-reviewed
-LEG-9d8c31dba1cc,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,185,check,04-real-composer-send,False,legacy-not-retrospectively-reviewed
-LEG-a483badd098f,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,186,check,05-display-size,False,legacy-not-retrospectively-reviewed
-LEG-f48f9d418dd0,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,187,check,06-trace-session-and-turns,False,legacy-not-retrospectively-reviewed
-LEG-08efe37f8bec,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,188,check,07-trace-expand-collapse,False,legacy-not-retrospectively-reviewed
-LEG-f43ef9fc0de4,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,195,check,08-trace-earlier,False,legacy-not-retrospectively-reviewed
-LEG-6236f9538633,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,196,check,09-trace-search,False,legacy-not-retrospectively-reviewed
-LEG-c0726a329e04,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,197,check,10-diff-wrap-and-back,False,legacy-not-retrospectively-reviewed
-LEG-121d1daa04df,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,198,check,11-fullscreen-tools,False,legacy-not-retrospectively-reviewed
-LEG-7dcd48a83338,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,199,check,12-offline-reconnect,False,legacy-not-retrospectively-reviewed
-LEG-37bf442adb03,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,200,check,13-guest-scope,False,legacy-not-retrospectively-reviewed
-LEG-75efedb5a994,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,201,check,14-owner-reconnect-persisted,False,legacy-not-retrospectively-reviewed
-LEG-f5c656156930,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,202,check,15-settings-and-honest-push,False,legacy-not-retrospectively-reviewed
-LEG-94f757a96cc8,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,203,check,16-html-native-local-image-and-consent,False,legacy-not-retrospectively-reviewed
-LEG-591b3f60f92c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,213,check,17-markdown-native-share-and-back,False,legacy-not-retrospectively-reviewed
-LEG-a98a53dfe8d6,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,220,check,18-image-native-zoom-and-back,False,legacy-not-retrospectively-reviewed
-LEG-b6fd80008736,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,226,check,19-trace-nested-code,False,legacy-not-retrospectively-reviewed
-LEG-4899bd3fa44a,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,234,check,20-file-picker-and-cancel,False,legacy-not-retrospectively-reviewed
-LEG-cee1718f3aee,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,239,check,21-camera-permission-denial,False,legacy-not-retrospectively-reviewed
-LEG-be0d4167aa8c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,246,check,22-rotation-and-large-text,False,legacy-not-retrospectively-reviewed
-LEG-f19d42fea98d,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,253,check,23-create-session-and-open,False,legacy-not-retrospectively-reviewed
-LEG-c9afceeeeb2e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,258,check,24-appearance-light-dark-system,False,legacy-not-retrospectively-reviewed
-LEG-afc3b4e79446,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,267,check,25-hq-chat-and-routing,False,legacy-not-retrospectively-reviewed
-LEG-598d11c4ae0c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,274,check,26-emulated-hardware-keys,False,legacy-not-retrospectively-reviewed
-LEG-f78442eb1f72,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,279,check,27-authenticated-agent-icons,False,legacy-not-retrospectively-reviewed
-LEG-33aeea4a70db,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,286,check,28-file-upload-and-send,False,legacy-not-retrospectively-reviewed
-LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,300,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
-LEG-8a1dd3780a1b,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,322,check,30-native-pdf-pages-and-scroll,False,legacy-not-retrospectively-reviewed
-LEG-ee0968c7d8ff,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,327,check,31-native-file-trace,False,legacy-not-retrospectively-reviewed
-MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,112,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
-MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,118,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
-MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,239,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
-MAP-c416cc20e408,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,201,reviewed-selector,await check('14-owner-reconnect-persisted',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003"
+LEG-5aa4a01b8dbf,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,188,check,01-radar-owner,False,legacy-not-retrospectively-reviewed
+LEG-1b8288a84b0e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,189,check,02-section-collapse,False,legacy-not-retrospectively-reviewed
+LEG-9c90c5870a40,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,190,check,03-chat-terminal,False,legacy-not-retrospectively-reviewed
+LEG-9d8c31dba1cc,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,191,check,04-real-composer-send,False,legacy-not-retrospectively-reviewed
+LEG-a483badd098f,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,192,check,05-display-size,False,legacy-not-retrospectively-reviewed
+LEG-f48f9d418dd0,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,193,check,06-trace-session-and-turns,False,legacy-not-retrospectively-reviewed
+LEG-08efe37f8bec,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,194,check,07-trace-expand-collapse,False,legacy-not-retrospectively-reviewed
+LEG-f43ef9fc0de4,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,201,check,08-trace-earlier,False,legacy-not-retrospectively-reviewed
+LEG-6236f9538633,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,202,check,09-trace-search,False,legacy-not-retrospectively-reviewed
+LEG-c0726a329e04,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,203,check,10-diff-wrap-and-back,False,legacy-not-retrospectively-reviewed
+LEG-121d1daa04df,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,204,check,11-fullscreen-tools,False,legacy-not-retrospectively-reviewed
+LEG-7dcd48a83338,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,205,check,12-offline-reconnect,False,legacy-not-retrospectively-reviewed
+LEG-37bf442adb03,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,206,check,13-guest-scope,False,legacy-not-retrospectively-reviewed
+LEG-75efedb5a994,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,207,check,14-owner-reconnect-persisted,False,legacy-not-retrospectively-reviewed
+LEG-f5c656156930,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,208,check,15-settings-and-honest-push,False,legacy-not-retrospectively-reviewed
+LEG-94f757a96cc8,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,209,check,16-html-native-local-image-and-consent,False,legacy-not-retrospectively-reviewed
+LEG-591b3f60f92c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,219,check,17-markdown-native-share-and-back,False,legacy-not-retrospectively-reviewed
+LEG-a98a53dfe8d6,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,226,check,18-image-native-zoom-and-back,False,legacy-not-retrospectively-reviewed
+LEG-b6fd80008736,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,232,check,19-trace-nested-code,False,legacy-not-retrospectively-reviewed
+LEG-4899bd3fa44a,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,240,check,20-file-picker-and-cancel,False,legacy-not-retrospectively-reviewed
+LEG-cee1718f3aee,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,245,check,21-camera-permission-denial,False,legacy-not-retrospectively-reviewed
+LEG-be0d4167aa8c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,252,check,22-rotation-and-large-text,False,legacy-not-retrospectively-reviewed
+LEG-f19d42fea98d,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,259,check,23-create-session-and-open,False,legacy-not-retrospectively-reviewed
+LEG-c9afceeeeb2e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,264,check,24-appearance-light-dark-system,False,legacy-not-retrospectively-reviewed
+LEG-afc3b4e79446,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,273,check,25-hq-chat-and-routing,False,legacy-not-retrospectively-reviewed
+LEG-598d11c4ae0c,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,280,check,26-emulated-hardware-keys,False,legacy-not-retrospectively-reviewed
+LEG-f78442eb1f72,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,285,check,27-authenticated-agent-icons,False,legacy-not-retrospectively-reviewed
+LEG-33aeea4a70db,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,292,check,28-file-upload-and-send,False,legacy-not-retrospectively-reviewed
+LEG-8ef64b955024,G,RN / mobile harness,mobileapp/e2e/android/run.cjs,306,check,29-clipboard-image-markup-and-upload,False,legacy-not-retrospectively-reviewed
+LEG-8a1dd3780a1b,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,328,check,30-native-pdf-pages-and-scroll,False,legacy-not-retrospectively-reviewed
+LEG-ee0968c7d8ff,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,333,check,31-native-file-trace,False,legacy-not-retrospectively-reviewed
+MAP-d4637161f816,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,118,reviewed-selector,async function check,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003,ATR-001"
+MAP-c6dfe48e744e,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,124,reviewed-selector,async function run,False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003,ATR-001"
+MAP-24f51091f511,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,245,reviewed-selector,await check('21-camera-permission-denial',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003,ATR-001"
+MAP-c416cc20e408,L4,RN / mobile harness,mobileapp/e2e/android/run.cjs,207,reviewed-selector,await check('14-owner-reconnect-persisted',False,"CT-ANDROID,CT-TIMING,ACP-003,DTV-006,DFR-002,ESN-004,ONB-004,SST-003,ATR-001"
 LEG-95b0bcda12ce,M,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,15,it,opens the disclosure,False,legacy-not-retrospectively-reviewed
 MAP-b7861a3a01d5,G,RN / mobile harness,mobileapp/e2e/capture/hq-header-shot.test.ts,14,reviewed-selector,gated(,False,DG-001
 LEG-490318c4a70a,M,RN / mobile harness,mobileapp/e2e/capture/knowledge-shot.test.ts,14,it,opens from the header and drills into an entry,False,legacy-not-retrospectively-reviewed
@@ -5653,6 +5653,7 @@ MAP-ad9860024fc0,G,reviewed implementation,mobileapp/e2e/setup/manual-tools.cjs,
 DG-001-f069a0,L1,RN / mobile harness,mobileapp/e2e/setup/manual-tools.test.ts,6,test,DG-001 ordinary discovery,False,DG-001
 DG-002-f069a0,L1,RN / mobile harness,mobileapp/e2e/setup/manual-tools.test.ts,19,test,DG-002 rejects missing target,False,DG-002
 DG-003-f069a0,L1,RN / mobile harness,mobileapp/e2e/setup/manual-tools.test.ts,39,test,DG-003 confirms one exact fixture pane,False,DG-003
+MAP-5d9ab9dc8b4b,L1,mobile:e2e,mobileapp/e2e/setup/photos-fixture.test.ts,3,reviewed-selector,IPDIS-005 seeded thumbnail moves with the privacy banner and unrelated content never matches,False,IPDIS-005
 LEG-b16afa2cc4a9,L1,RN / mobile harness,mobileapp/e2e/setup/reclaim.test.ts,26,test,an ORPHANED match still dies,False,legacy-not-retrospectively-reviewed
 LEG-0338a4b52122,L1,RN / mobile harness,mobileapp/e2e/setup/reclaim.test.ts,47,test,"a failed pgrep is said aloud, not mistaken for no match",False,legacy-not-retrospectively-reviewed
 LEG-13c0b7c93b98,L1,RN / mobile harness,mobileapp/e2e/setup/reclaim.test.ts,63,test,no match is not an error,False,legacy-not-retrospectively-reviewed
@@ -5662,15 +5663,15 @@ LEG-225a080b8593,L1,RN / mobile harness,mobileapp/e2e/setup/reclaim.test.ts,94,i
 LEG-5beea2682a41,L1,RN / mobile harness,mobileapp/e2e/setup/reclaim.test.ts,100,it,"without a directory, the simulator scopes it",False,legacy-not-retrospectively-reviewed
 LEG-72dc7db04494,L1,RN / mobile harness,mobileapp/e2e/setup/reclaim.test.ts,106,it,"a scoped WDA pattern selects through pgrep itself, not only as a regex",False,legacy-not-retrospectively-reviewed
 LEG-2eb2e34b22ce,L1,RN / mobile harness,mobileapp/e2e/setup/reclaim.test.ts,124,it,unscoped by default,False,legacy-not-retrospectively-reviewed
-MAP-340fa1ac9847,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,21,reviewed-selector,"a sole booted device supplies its real runtime, name and UDID after 26.5 removal",False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
-MAP-1fc648c7d4dc,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,27,reviewed-selector,explicit UDID selects an available shutdown device even when another device is booted,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
-MAP-5d48e007c54c,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,35,reviewed-selector,an explicit older runtime remains usable when it is installed and requested,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
-MAP-27e7be1b76d1,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,43,reviewed-selector,an unavailable requested runtime never silently falls forward to the new runtime,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
-MAP-4ebcc8f300f4,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,47,reviewed-selector,a device named duo is not mistaken for the Duo hardware type,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
-MAP-f239ca02e69f,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,54,reviewed-selector,unknown UDIDs and contradictory explicit device names fail before Appium starts,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
-MAP-47c29b90b8e5,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,60,reviewed-selector,multiple booted devices require a UDID even if a name filter could narrow Appium,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
-MAP-516ec45d267c,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,67,reviewed-selector,no booted device is not permission to pick and drive a random stored device,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
-MAP-d350d716fefe,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,73,reviewed-selector,unavailable or duplicate device records never become an ambiguous target,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009"
+MAP-340fa1ac9847,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,21,reviewed-selector,"a sole booted device supplies its real runtime, name and UDID after 26.5 removal",False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
+MAP-1fc648c7d4dc,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,27,reviewed-selector,explicit UDID selects an available shutdown device even when another device is booted,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
+MAP-5d48e007c54c,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,35,reviewed-selector,an explicit older runtime remains usable when it is installed and requested,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
+MAP-27e7be1b76d1,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,43,reviewed-selector,an unavailable requested runtime never silently falls forward to the new runtime,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
+MAP-4ebcc8f300f4,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,47,reviewed-selector,a device named duo is not mistaken for the Duo hardware type,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
+MAP-f239ca02e69f,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,54,reviewed-selector,unknown UDIDs and contradictory explicit device names fail before Appium starts,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
+MAP-47c29b90b8e5,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,60,reviewed-selector,multiple booted devices require a UDID even if a name filter could narrow Appium,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
+MAP-516ec45d267c,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,67,reviewed-selector,no booted device is not permission to pick and drive a random stored device,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
+MAP-d350d716fefe,L1,reviewed implementation,mobileapp/e2e/setup/simulator-target.test.ts,73,reviewed-selector,unavailable or duplicate device records never become an ambiguous target,False,"SIM272-001,SIM272-002,SIM272-003,SIM272-004,SIM272-005,SIM272-006,SIM272-007,SIM272-008,SIM272-009,IPDIS-006"
 ND-001,L1,iOS Swift,mobileapp/ios/tests/DocumentHTMLChecks.swift,2,native-procedural-oracle,DocumentHTML production Foundation checks,False,ND-001
 MAP-3a202730b407,L1,iOS Swift,mobileapp/ios/tests/DocumentHTMLChecks.swift,2,reviewed-selector,@main struct DocumentHTMLChecks,False,ND-001
 ND-002,L1,iOS Swift,mobileapp/ios/tests/DocumentMarkdownChecks.swift,3,native-procedural-oracle,DocumentMarkdown production Foundation checks,False,ND-002
@@ -7506,13 +7507,14 @@ LEG-9eeb0575c300,L2,RN / mobile harness,mobileapp/src/ui/HQDisc.test.tsx,204,tes
 LEG-83b3dfbc23f9,L2,RN / mobile harness,mobileapp/src/ui/HistoryModal.test.tsx,35,test,"Clear renders in danger red, not the disabled-looking tertiary grey",False,legacy-not-retrospectively-reviewed
 LEG-c6ef627e5607,L2,RN / mobile harness,mobileapp/src/ui/HistoryModal.test.tsx,46,test,Clear is absent when history is empty,False,legacy-not-retrospectively-reviewed
 LEG-9bb1a865eb66,L2,RN / mobile harness,mobileapp/src/ui/HistoryModal.test.tsx,51,test,history rows stay inset on the raised sheet surface and remain selectable,False,legacy-not-retrospectively-reviewed
-LEG-aa18eafb7e90,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,30,it,"draws on a frame of the picture, and exports that frame alone at its pixels as a JPEG",False,legacy-not-retrospectively-reviewed
-LEG-f3e4b43bd52c,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,101,it,Undo takes the last mark off the export too,False,legacy-not-retrospectively-reviewed
-LEG-fafc8ca9711e,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,162,it,"a 48 MP photo exports at 8064 × 6048, not scaled",False,legacy-not-retrospectively-reviewed
+LEG-aa18eafb7e90,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,31,it,"draws on a frame of the picture, and exports that frame alone at its pixels as a JPEG",False,legacy-not-retrospectively-reviewed
+LEG-f3e4b43bd52c,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,102,it,Undo takes the last mark off the export too,False,legacy-not-retrospectively-reviewed
+LEG-fafc8ca9711e,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,163,it,"a 48 MP photo exports at 8064 × 6048, not scaled",False,legacy-not-retrospectively-reviewed
 LEG-916d7a641b4e,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,177,it,a full-size export the device cannot make is said with its size; scaling down is the reader's choice,False,legacy-not-retrospectively-reviewed
-LEG-4cd8e2409228,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,213,it,"a small picture that fails offers no scaling, and keeps the editor open",False,legacy-not-retrospectively-reviewed
-LEG-2a2d791d4313,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,237,it,"pan and zoom never create strokes, and resized viewports retain annotation coordinates",False,legacy-not-retrospectively-reviewed
-LEG-e7bb49c65fda,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,269,it,"Android captures exact pixels with no image fade, independently of display density",False,legacy-not-retrospectively-reviewed
+LEG-4cd8e2409228,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,214,it,"a small picture that fails offers no scaling, and keeps the editor open",False,legacy-not-retrospectively-reviewed
+LEG-2a2d791d4313,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,238,it,"pan and zoom never create strokes, and resized viewports retain annotation coordinates",False,legacy-not-retrospectively-reviewed
+LEG-e7bb49c65fda,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,270,it,"Android captures exact pixels with no image fade, independently of display density",False,legacy-not-retrospectively-reviewed
+MAP-ae4be22ae7f0,L1,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,288,reviewed-selector,IPDIS-007 isolates drawing gestures until the iOS editor closes,False,IPDIS-007
 LEG-bcc2d0a178eb,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,17,it,"is a drawn glyph, not a text arrow",False,legacy-not-retrospectively-reviewed
 LEG-e1120af9573d,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,25,it,"draws the brand cyan on the GLYPH, never as a fill",False,legacy-not-retrospectively-reviewed
 LEG-c63cab8036f8,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,41,it,"shares its accent with the other floating control, and with the palette",False,legacy-not-retrospectively-reviewed
@@ -7985,6 +7987,7 @@ LEG-2599255c85b0,L2,RN / mobile harness,mobileapp/src/ui/footerSpacing.test.tsx,
 MAP-d634f5f3dfba,L2,mobile:jest,mobileapp/src/ui/hqPrompt.test.ts,37,reviewed-selector,"buildHQStructuredPrompt prefixes header and every split non-empty line, preserves trailing space on prompt, and safely quotes multi-line inputs",False,"HPX-003,SUH-006"
 MAP-8b5984460f17,L2,mobile:jest,mobileapp/src/ui/hqPrompt.test.ts,224,reviewed-selector,"places caret at end via selection & setSelection, releases lock on selection change, re-focuses after iOS pageSheet dismissal, and handles repeat identical prefill",False,"HPX-003,SUH-006"
 MAP-e38b9a7ef9ae,L2,mobile:jest,mobileapp/src/ui/hqPrompt.test.ts,176,reviewed-selector,SUH-006 buildInsightsReviewPrompt formats EN and ZH review-level Discuss with HQ prompts,False,"HPX-003,SUH-006"
+MAP-85684b3d756c,G,mobile:jest,mobileapp/src/ui/imagePickerDismissal.test.ts,6,reviewed-selector,IPDIS-001 Photos waits for dismissal and image loading before returning to the composer,False,IPDIS-001
 LEG-c5edcaeff25f,L2,RN / mobile harness,mobileapp/src/ui/layout.test.ts,3,test.each(),%s keeps a readable HQ console,True,legacy-not-retrospectively-reviewed
 LEG-869774f42060,L2,RN / mobile harness,mobileapp/src/ui/layout.test.ts,16,test.each(),%s (%ix%i),True,legacy-not-retrospectively-reviewed
 LEG-047f8ab596a8,L2,RN / mobile harness,mobileapp/src/ui/layout.test.ts,33,test,regular is exactly the split canvas,False,legacy-not-retrospectively-reviewed
@@ -8449,18 +8452,18 @@ LEG-205e9ec99a67,G,CI / tooling,scripts/openspec_check_test.py,26,unittest,test_
 LEG-4d8ee0062b9e,G,CI / tooling,scripts/openspec_check_test.py,33,unittest,test_missing_or_timed_out_launcher_reports_tool_failure,True,legacy-not-retrospectively-reviewed
 LEG-63da1be523e5,G,CI / tooling,scripts/openspec_check_test.py,40,unittest,test_success_requires_complete_machine_output,False,legacy-not-retrospectively-reviewed
 MAP-6f348db72565,G,CI / tooling,scripts/openspec_check_test.py,44,reviewed-selector,test_v2_legacy_length_advisories_pass_while_other_warnings_fail,False,"OSV-001,OSV-002,OSV-003,OSV-004,OSV-005,OSV-006"
-MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,204,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,215,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,234,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,264,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,250,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-5e5e90206abd,L1,scripts:python,scripts/release_acceptance_test.py,167,reviewed-selector,test_RRC_001_carried_job_uses_original_archive,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-305438276d81,L1,scripts:python,scripts/release_acceptance_test.py,190,reviewed-selector,test_RRC_002_do_not_guess_reused_evidence,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-bd10ecc2bbcc,L1,scripts:python,scripts/release_acceptance_test.py,64,reviewed-selector,test_VRJ_003_journeys_and_comparison,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-900158b80011,L1,scripts:python,scripts/release_acceptance_test.py,36,reviewed-selector,test_SIR_001_simulator_install_read,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-71ec9d8c6b8a,L1,scripts:python,scripts/release_acceptance_test.py,135,reviewed-selector,test_PJH_001_job_pages,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-85b703422590,G,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_REC_002_native,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
-MAP-b4a904b3d819,G,scripts:python,scripts/release_acceptance_test.py,30,reviewed-selector,test_REC_003_review,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003"
+MAP-be4d6e548f26,L1,scripts:python,scripts/release_acceptance_test.py,206,reviewed-selector,test_RAE_001_exact,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-6095f3d6c044,L1,scripts:python,scripts/release_acceptance_test.py,217,reviewed-selector,test_RAE_002_fail_closed,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-2990320c634f,L1,scripts:python,scripts/release_acceptance_test.py,236,reviewed-selector,test_RAE_003_outputs,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-df0de7ee38cd,L1,scripts:python,scripts/release_acceptance_test.py,266,reviewed-selector,test_RAE_004_assets,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-3998f9789cc9,L1,scripts:python,scripts/release_acceptance_test.py,252,reviewed-selector,test_RAE_005_reused_run,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-5e5e90206abd,L1,scripts:python,scripts/release_acceptance_test.py,169,reviewed-selector,test_RRC_001_carried_job_uses_original_archive,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-305438276d81,L1,scripts:python,scripts/release_acceptance_test.py,192,reviewed-selector,test_RRC_002_do_not_guess_reused_evidence,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-bd10ecc2bbcc,L1,scripts:python,scripts/release_acceptance_test.py,64,reviewed-selector,test_VRJ_003_journeys_and_comparison,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-900158b80011,L1,scripts:python,scripts/release_acceptance_test.py,36,reviewed-selector,test_SIR_001_simulator_install_read,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-71ec9d8c6b8a,L1,scripts:python,scripts/release_acceptance_test.py,137,reviewed-selector,test_PJH_001_job_pages,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-85b703422590,G,scripts:python,scripts/release_acceptance_test.py,17,reviewed-selector,test_REC_002_native,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
+MAP-b4a904b3d819,G,scripts:python,scripts/release_acceptance_test.py,30,reviewed-selector,test_REC_003_review,False,"RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003"
 LEG-f2ba1da83c9d,G,CI / tooling,scripts/release_feed_test.py,46,unittest,test_bytes_and_source_scope,False,legacy-not-retrospectively-reviewed
 LEG-3b7e3cd270e7,G,CI / tooling,scripts/release_feed_test.py,52,unittest,test_wrong_github_digest_and_incomplete_release_stop,False,legacy-not-retrospectively-reviewed
 LEG-eeace491320a,G,CI / tooling,scripts/release_feed_test.py,81,unittest,test_bootstrap_verifies_and_pins_exact_installer,True,legacy-not-retrospectively-reviewed

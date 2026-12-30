@@ -746,6 +746,15 @@ jobs:
           path: ${{ runner.temp }}/journeys/screens/*.png
           if-no-files-found: error
           retention-days: 14
+      - name: Keep the synthetic picker handoff screenshot on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-picker-failure-${{ github.run_attempt }}
+          path: mobileapp/.e2e-artifacts/*/fail-photo-editor-handoff.png
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Native build failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

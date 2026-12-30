@@ -94,6 +94,12 @@ async function open(pane = '%12') {
   await id('detail-mode-chat').waitForDisplayed({timeout:15000});
   if(pane==='%12') await title.waitForDisplayed({timeout:15000});
 }
+async function setTraceQuery(query) {
+  const field = id('trace-search');
+  await field.waitForDisplayed({timeout:15000});
+  await field.waitForEnabled({timeout:10000});
+  await field.setValue(query);
+}
 async function tools(name) { await tap(id('session-tools')); await tap(label(name)); }
 async function attach() {
   await tap(id('composer-kbd'));
@@ -193,7 +199,7 @@ async function run() {
     await tap(id('trace-fold-calls'));await tap(id('trace-fold-calls'));
   });
   await check('08-trace-earlier',async()=>{await tap(id('trace-fold-turns'));const earlier=id('trace-history-earlier');await tap(earlier);await driver.waitUntil(async()=>owner.world.writesTo('/api/transcript/history').length===1,{timeout:10000});await seek(driver.$('//*[contains(@text,\"Earlier request 150\")]'),'up','trace-list');});
-  await check('09-trace-search',async()=>{await tap(id('trace-search-toggle'));await id('trace-search').setValue('response 160');assert.ok((await source()).includes('160'));await driver.hideKeyboard().catch(()=>{});await id('trace-search').clearValue();await tap(id('trace-close'));});
+  await check('09-trace-search',async()=>{await tap(id('trace-search-toggle'));await setTraceQuery('response 160');assert.ok((await source()).includes('160'));await driver.hideKeyboard().catch(()=>{});await id('trace-search').clearValue();await tap(id('trace-close'));});
   await check('10-diff-wrap-and-back',async()=>{await tools('Diff');await id('diff-wrap').waitForDisplayed({timeout:10000});await tap(id('diff-wrap'));await tap(id('diff-wrap'));await driver.back();await id('diff-wrap').waitForDisplayed({reverse:true,timeout:10000});assert.equal(await shown(id('diff-wrap')),false);});
   await check('11-fullscreen-tools',async()=>{await launch();await open();await tap(id('detail-mode-chat'));await id('detail-chat').waitForDisplayed({timeout:15000});for(let cycle=0;cycle<3;cycle++){await tap(id('detail-fullscreen'));await id('detail-fs-exit').waitForDisplayed({timeout:10000});assert.equal(await driver.getCurrentPackage(),app);await tap(id('session-tool-trace'));await id('trace-session-title').waitForDisplayed({timeout:10000});await tap(id('trace-close'));await tap(id('detail-fs-exit'));}});
   await check('12-offline-reconnect',async()=>{const streams=owner.dropStreams();assert.ok(streams>=1);await driver.waitUntil(async()=>owner.activeStreams()>0,{timeout:15000});owner.bumpAgents();assert.ok((await source()).includes('knowledge on the phone'));});
@@ -224,7 +230,7 @@ async function run() {
     await capture('18-image-zoomed');await driver.back();await id('detail-mode-chat').waitForDisplayed({timeout:10000});
   });
   await check('19-trace-nested-code',async()=>{
-    await launch();await open();await tools('Trace');await tap(id('trace-search-toggle'));await id('trace-search').setValue('python3');await driver.hideKeyboard().catch(()=>{});
+    await launch();await open();await tools('Trace');await tap(id('trace-search-toggle'));await setTraceQuery('python3');await driver.hideKeyboard().catch(()=>{});
     await tap(driver.$('//*[starts-with(@resource-id,"trace-record-")]'));
     await id('trace-code-panel').waitForDisplayed({timeout:10000});await tap(id('trace-code-part-cmd 1:0'));
     assert.ok((await source()).includes('Python'));await tap(id('trace-code-format'));await tap(id('trace-code-format'));
@@ -326,9 +332,9 @@ async function run() {
   });
   await check('31-native-file-trace',async()=>{
     await launch();await open();await tools('Trace');await tap(id('trace-search-toggle'));
-    await id('trace-search').setValue('native-read.go');await driver.hideKeyboard().catch(()=>{});
+    await setTraceQuery('native-read.go');await driver.hideKeyboard().catch(()=>{});
     assert.ok((await source()).includes('Read file'),'Recorded read has a readable action label');
-    await id('trace-search').setValue('native-change.go');await driver.hideKeyboard().catch(()=>{});
+    await setTraceQuery('native-change.go');await driver.hideKeyboard().catch(()=>{});
     await tap(driver.$('//*[starts-with(@resource-id,"trace-record-")]'));
     await id('trace-code-panel').waitForDisplayed({timeout:10000});
     const xml=await source();assert.ok(xml.includes('native-change.go'));assert.ok(xml.includes('unified_diff'));

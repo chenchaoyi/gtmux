@@ -2379,13 +2379,13 @@ LEG-9eeb0575c300,L2,RN / mobile harness,mobileapp/src/ui/HQDisc.test.tsx,204,tes
 LEG-83b3dfbc23f9,L2,RN / mobile harness,mobileapp/src/ui/HistoryModal.test.tsx,35,test,"Clear renders in danger red, not the disabled-looking tertiary grey",False,legacy-not-retrospectively-reviewed
 LEG-c6ef627e5607,L2,RN / mobile harness,mobileapp/src/ui/HistoryModal.test.tsx,46,test,Clear is absent when history is empty,False,legacy-not-retrospectively-reviewed
 LEG-9bb1a865eb66,L2,RN / mobile harness,mobileapp/src/ui/HistoryModal.test.tsx,51,test,history rows stay inset on the raised sheet surface and remain selectable,False,legacy-not-retrospectively-reviewed
-LEG-aa18eafb7e90,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,30,it,"draws on a frame of the picture, and exports that frame alone at its pixels as a JPEG",False,legacy-not-retrospectively-reviewed
-LEG-f3e4b43bd52c,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,101,it,Undo takes the last mark off the export too,False,legacy-not-retrospectively-reviewed
-LEG-fafc8ca9711e,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,162,it,"a 48 MP photo exports at 8064 × 6048, not scaled",False,legacy-not-retrospectively-reviewed
+LEG-aa18eafb7e90,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,31,it,"draws on a frame of the picture, and exports that frame alone at its pixels as a JPEG",False,legacy-not-retrospectively-reviewed
+LEG-f3e4b43bd52c,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,102,it,Undo takes the last mark off the export too,False,legacy-not-retrospectively-reviewed
+LEG-fafc8ca9711e,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,163,it,"a 48 MP photo exports at 8064 × 6048, not scaled",False,legacy-not-retrospectively-reviewed
 LEG-916d7a641b4e,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,177,it,a full-size export the device cannot make is said with its size; scaling down is the reader's choice,False,legacy-not-retrospectively-reviewed
-LEG-4cd8e2409228,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,213,it,"a small picture that fails offers no scaling, and keeps the editor open",False,legacy-not-retrospectively-reviewed
-LEG-2a2d791d4313,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,237,it,"pan and zoom never create strokes, and resized viewports retain annotation coordinates",False,legacy-not-retrospectively-reviewed
-LEG-e7bb49c65fda,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,269,it,"Android captures exact pixels with no image fade, independently of display density",False,legacy-not-retrospectively-reviewed
+LEG-4cd8e2409228,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,214,it,"a small picture that fails offers no scaling, and keeps the editor open",False,legacy-not-retrospectively-reviewed
+LEG-2a2d791d4313,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,238,it,"pan and zoom never create strokes, and resized viewports retain annotation coordinates",False,legacy-not-retrospectively-reviewed
+LEG-e7bb49c65fda,L2,RN / mobile harness,mobileapp/src/ui/ImageMarkup.test.tsx,270,it,"Android captures exact pixels with no image fade, independently of display density",False,legacy-not-retrospectively-reviewed
 LEG-bcc2d0a178eb,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,17,it,"is a drawn glyph, not a text arrow",False,legacy-not-retrospectively-reviewed
 LEG-e1120af9573d,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,25,it,"draws the brand cyan on the GLYPH, never as a fill",False,legacy-not-retrospectively-reviewed
 LEG-c63cab8036f8,L2,RN / mobile harness,mobileapp/src/ui/JumpToBottom.test.tsx,41,it,"shares its accent with the other floating control, and with the palette",False,legacy-not-retrospectively-reviewed

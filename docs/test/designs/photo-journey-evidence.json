@@ -1,0 +1,24 @@
+{
+  "id": "photo-journey-evidence",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-29",
+    "decision": "Check evidence by name, including the newly required photo journey.",
+    "notes": "A fixed count misses substitutions. Verify both the full manifest and the specific markup screenshot."
+  },
+  "cases": [
+    {
+      "id": "IPDIS-003",
+      "layer": "G",
+      "description": "iPhone markup is included in release review evidence",
+      "setup": "Build a synthetic archive from the required journeys.",
+      "action": "Validate cases and extract the review images.",
+      "expected": "The extracted names exactly match required captures including photo-markup-drawn.png.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    }
+  ],
+  "seal": "75b7a2b25c0be0f3a7ab2bcb9f43d2a86984a11e4e45caf70c81841a40e5c924"
+}
