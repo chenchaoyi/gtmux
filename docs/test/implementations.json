@@ -8156,9 +8156,13 @@
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotPreviewAspectTests.swift": {
     "cases": [
-      "ASC-012"
+      "ASC-012",
+      "WCA-001",
+      "WCA-002"
     ],
     "selectors": [
+      "testWCA001EditorShowsStageThroughWindowCorners",
+      "testWCA002ScaledPreviewAndExportKeepWindowAlpha",
       "testASC012OddAspectImageAndPreviewCoordinatesCoverBothAxes",
       "testASC012CroppedSourceRegionRetainsOpaquePreviewCoverageAndTransforms"
     ]

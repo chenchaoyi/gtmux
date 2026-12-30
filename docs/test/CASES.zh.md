@@ -7,7 +7,7 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3214 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3216 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1630,6 +1630,8 @@
 | WEB-AUD-002 | style.css defines .appr-btn/.rb-chip/.step-load-full and full-width <=600px bottom sheets; All-Panes fold headers are button elements with singular/plural EN counts; ZH relTime uses Chinese units; briefing copy avoids jargon. |
 | WWP-001 | Both panels remain visible and separate without moving the first. The 1024-pixel layout uses the room below. Chat histories and drafts stay with their own pane. The fixture receives exactly one request for the selected pane. |
 | WWP-002 | The two saved geometries stay exact while a third tile chooses open space. The fixture receives no message. |
+| WCA-001 | All four cutouts reveal the stage through at most a soft shadow and the black content stays black. |
+| WCA-002 | All corners remain transparent and opaque content stays intact in both images. |
 | WODH-001 | Valid retired records pass with zero errors and historical design seals remain untouched; every malformed retired record produces an explicit validation error; docs/test/retired.json is classified as a policy-only test record. |
 | WODH-002 | Validation fails closed with explicit diagnostics naming the unreferenced design case or missing planned file. |
 | WODH-003 | All four commands have dedicated top-level `##` headings in both English and Chinese CLI docs so direct anchors resolve consistently. |
