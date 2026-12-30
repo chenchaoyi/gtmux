@@ -1092,7 +1092,9 @@ SHALL NOT capture. It SHALL close the palette and preserve an already open popov
 every display and let the user select on the frozen picture: a crosshair in the brand colour,
 and a loupe beside the pointer showing the pixels under it magnified, with the pixel under the
 hot spot marked. A drag SHALL select a region on one display, cut from the frozen picture at
-full resolution; Space SHALL switch to selecting a whole window, captured on its own; a capture
+full resolution. Space SHALL switch to selecting a whole window, captured on its own.
+The preview SHALL show the canvas background through transparent window corners, and Copy,
+Save and Send SHALL preserve those pixels' transparency in the PNG. A capture
 cancelled with Esc SHALL be treated as nothing having happened. When the displays cannot be
 frozen it SHALL fall back to the system's interactive capture. The annotation editor SHALL open only after the capture, on the
 screen under the pointer, with arrow, line, box, oval, mosaic and text tools, three colours,

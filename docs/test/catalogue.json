@@ -40063,24 +40063,42 @@
       "cases": [
         {
           "id": "MAP-0a3b7055a31c",
-          "line": 54,
+          "line": 139,
           "kind": "reviewed-selector",
           "name": "testASC012OddAspectImageAndPreviewCoordinatesCoverBothAxes",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASC-012"
+          "design": "ASC-012,WCA-001,WCA-002"
         },
         {
           "id": "MAP-196ea6b01422",
-          "line": 69,
+          "line": 154,
           "kind": "reviewed-selector",
           "name": "testASC012CroppedSourceRegionRetainsOpaquePreviewCoverageAndTransforms",
           "dynamic": false,
           "layer": "L2",
-          "design": "ASC-012"
+          "design": "ASC-012,WCA-001,WCA-002"
+        },
+        {
+          "id": "MAP-4286ef3ac87b",
+          "line": 23,
+          "kind": "reviewed-selector",
+          "name": "testWCA001EditorShowsStageThroughWindowCorners",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ASC-012,WCA-001,WCA-002"
+        },
+        {
+          "id": "MAP-ed90e0fad7de",
+          "line": 68,
+          "kind": "reviewed-selector",
+          "name": "testWCA002ScaledPreviewAndExportKeepWindowAlpha",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ASC-012,WCA-001,WCA-002"
         }
       ],
-      "sha256": "b14e78cb984a01da637e49416f2e38e82f4d0ec0cbb6ced5700769c6169acb77"
+      "sha256": "0069e495a1ae9461656187e25f69914b3c62755460884e67aaf2d645c562f77a"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotRedactionCoverageTests.swift": {
       "layer": "L2",

@@ -363,11 +363,6 @@ final class ScreenshotEditorController: NSObject, NSWindowDelegate, NSToolbarDel
 }
 
 enum ScreenshotLayout {
-    static let edge = NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(white: 1, alpha: 0.16)
-            : NSColor(white: 0, alpha: 0.12)
-    }
     static let backdrop = NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 0.14, green: 0.14, blue: 0.15, alpha: 1)
@@ -523,10 +518,12 @@ struct ScreenshotEditorView: View {
                 "V 选择 · A 箭头 · L 画线 · R 矩形 · O 椭圆 · H 高亮 · T 文字 · N 序号 · M 脱敏 · C 裁剪 · 1–6 颜色 · [ ] 粗细 · ⌘Z 撤销")
     }
 
-    private func canvas(display displaySize: CGSize) -> some View {
+    func canvas(display displaySize: CGSize) -> some View {
         let factor = AnnotationCanvasView.factor(doc: model.doc, display: displaySize)
         return ZStack(alignment: .topLeading) {
             AnnotationCanvas(model: model, displaySize: displaySize, onCancel: onCancel)
+                // Use the captured silhouette. A fixed backing shows through transparent window corners.
+                .shadow(color: .black.opacity(0.24), radius: 16, y: 8)
             if let at = model.textAt {
                 let placement = ScreenshotLayout.textFieldPlacement(
                     at: at,
@@ -546,14 +543,6 @@ struct ScreenshotEditorView: View {
             }
         }
         .frame(width: displaySize.width, height: displaySize.height)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.black)
-                .shadow(color: .black.opacity(0.32), radius: 16, y: 8))
-        .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(Color(nsColor: ScreenshotLayout.edge), lineWidth: 1)
-                .padding(-1))
     }
 
     // MARK: composer
