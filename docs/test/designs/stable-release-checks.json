@@ -1,0 +1,46 @@
+{
+  "id": "stable-release-checks",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-30",
+    "decision": "Keep the original assertions and fix scheduling, setup and teardown.",
+    "notes": "Do not sleep to guess at server teardown. An unexpected menu is a failure. A browser launch probe cannot substitute for a rendered browser suite."
+  },
+  "cases": [
+    {
+      "id": "SRCI-001",
+      "layer": "L2",
+      "description": "Finish both WebSocket handlers before removing the temporary log directory",
+      "setup": "Use real attach sockets with prediction off and on, and two short-lived test PTYs.",
+      "action": "Disconnect the first client and withhold pongs on the second. Observe handler completion as well as process exit.",
+      "expected": "Both handlers return within a bounded wait, both processes exit and the original cursor assertions hold.",
+      "planned_files": [
+        "internal/server/hardening_test.go"
+      ]
+    },
+    {
+      "id": "SRCI-002",
+      "layer": "L4",
+      "description": "Open a session with one short click on Android",
+      "setup": "Launch the sample session on a phone and tablet emulator with a long-press menu.",
+      "action": "Use a native click on the session row. Open the image, zoom and navigate back.",
+      "expected": "The chat and expected title appear without the action menu. A failed click is not repeated and image inspection remains mandatory.",
+      "planned_files": [
+        "mobileapp/e2e/android/run.cjs"
+      ]
+    },
+    {
+      "id": "SRCI-003",
+      "layer": "G",
+      "description": "Avoid unnecessary browser dependency downloads on capable runners",
+      "setup": "Use the pinned headless Chromium build and Ubuntu runner.",
+      "action": "Inspect dependency setup and simulate an unavailable browser. Check the working and failed launch paths.",
+      "expected": "Only a failed launch triggers system dependencies. The regular browser suite remains mandatory and has a separate time budget.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    }
+  ],
+  "seal": "bee9dec1883cdcc4c4b906a15f9f41e17247b0317230b161a8e11c908c5c9568"
+}
