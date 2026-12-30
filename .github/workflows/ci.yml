@@ -37,6 +37,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify release test anchors before scheduling devices
+        run: python3 scripts/release_test_map.py --check-bindings
       - name: Select checks (unknown impact runs everything)
         id: plan
         env:
@@ -669,6 +671,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 80
     env:
+      IOS_PROFILE: ${{ github.event_name == 'pull_request' && 'smoke' || 'full' }}
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -680,6 +683,7 @@ jobs:
           source scripts/resolve-xcode.sh
           python3 -c 'import shutil; n=shutil.disk_usage(".").free; print(f"Available: {n/1024**3:.1f} GiB"); assert n >= 25*1024**3, "Insufficient space for native CI build"'
           xcodebuild -showsdks
+          python3 scripts/device_journeys.py ios --profile "$IOS_PROFILE" --preflight
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -730,9 +734,20 @@ jobs:
               assert architectures == ['arm64'], 'Native product target differs from ARM64'
           print('Unsigned app and both embedded extensions verified as ARM64')
           PY
-      - name: Export acceptance mobile-e2e
+      - name: Run iOS journeys (${{ env.IOS_PROFILE }})
         run: bash scripts/run-device-journeys.sh
-      - name: Preserve verified iOS results
+      - name: Preserve smoke results and synthetic screenshots
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-smoke-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/journeys/ios-smoke.json
+            ${{ runner.temp }}/journeys/screens/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Export acceptance mobile-e2e
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: acceptance-mobile-e2e-${{ github.run_attempt }}
@@ -740,6 +755,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Synthetic iPhone and iPad captures
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-journeys-${{ github.run_attempt }}

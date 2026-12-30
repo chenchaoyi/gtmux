@@ -44,14 +44,19 @@ IPAD = {'ipad-demo': {'the demo on an iPad is the regular shell over sample data
 MATRIX = {'iphone': IPHONE, 'ipad': IPAD}
 
 
-def required():
+SMOKE = {name: IPHONE[name] for name in ('smoke', 'radar', 'send-feedback', 'composer-photo-markup')}
+PROFILES = {'full': MATRIX, 'smoke': {'iphone': SMOKE}, 'duo': {'iphone': IPHONE}}
+DUO = 'com.apple.CoreSimulator.SimDeviceType.iPhone-Duo'
+
+
+def required(profile='full'):
     return {record(file + '.test.ts', title, 'pass')['id']: (device, shot)
-            for device, suites in MATRIX.items() for file, titles in suites.items()
+            for device, suites in PROFILES[profile].items() for file, titles in suites.items()
             for title, shot in titles.items()}
 
 
-def verify(rows):
-    expected = required()
+def verify(rows, profile='full'):
+    expected = required(profile)
     seen = set()
     for row in rows:
         key = row['id']
@@ -96,20 +101,30 @@ def prepare_simulator(udid, app, checkpoint):
     require(Path(installed).suffix == '.app', 'Simulator app was not installed')
 
 
-def target(device):
+def target(device, info, duo=False):
+    preferred = 'iPhone 17 Pro' if device == 'iphone' else 'iPad Pro 13-inch (M5)'
+    candidates = []
+    for runtime in info['runtimes']:
+        if not runtime['isAvailable'] or '.iOS-' not in runtime['identifier']:
+            continue
+        version = tuple(map(int, runtime['version'].split('.')))
+        for model in runtime.get('supportedDeviceTypes', ()):
+            if not model['name'].lower().startswith(device) or (model['identifier'] == DUO) != duo:
+                continue
+            rank = (version, model['name'] == preferred, model['identifier'])
+            candidates.append((rank, (runtime['identifier'], model['identifier'], runtime['version'])))
+    if not candidates:
+        raise RuntimeError('No compatible simulator runtime for ' + ('iPhone Duo' if duo else device))
+    return max(candidates)[1]
+
+
+def targets(profile):
     info = json.loads(sim('list', '-j'))
-    runtimes = [r for r in info['runtimes'] if r['isAvailable'] and '.iOS-' in r['identifier']]
-    for runtime in sorted(runtimes, key=lambda r: list(map(int, r['version'].split('.'))), reverse=True):
-        types = [v for v in runtime.get('supportedDeviceTypes', info['devicetypes'])
-                 if v['name'].lower().startswith(device)]
-        if types:
-            kind = next((t for t in types if t['name'] in ['iPhone 17 Pro', 'iPad Pro 13-inch (M5)']), types[0])
-            return runtime['identifier'], kind['identifier'], runtime['version']
-    raise RuntimeError('No compatible simulator runtime for ' + device)
+    return {device: target(device, info, profile == 'duo') for device in PROFILES[profile]}
 
 
-def ios_lane(device, app, out, built_runtime=None):
-    runtime, kind, version = target(device)
+def ios_lane(device, app, out, selected, suites, built_runtime=None):
+    runtime, kind, version = selected
     harness = runpy.run_path(str(MOBILE / 'scripts/capture-store-assets.py'))
     start = time.monotonic()
 
@@ -122,7 +137,7 @@ def ios_lane(device, app, out, built_runtime=None):
     udid = sim('create', 'gtmux-qa-' + device, kind, runtime)
     try:
         prepare_simulator(udid, app, checkpoint)
-        if device == 'iphone':
+        if 'composer-photo-markup' in suites:
             checkpoint('seed-photo')
             sim('addmedia', udid, MOBILE / 'ios/GtmuxMobile/Images.xcassets/AppIcon.appiconset/icon-1024-tinted.png')
         # Compile outside the Appium session deadline. The next device can reuse
@@ -141,7 +156,7 @@ def ios_lane(device, app, out, built_runtime=None):
         # Cold hosted simulator launches can consume the default two-minute
         # Jest budget before the foreground/background cycle finishes.
         args = ['npm', 'run', 'test:e2e', '--', '--testTimeout=300000', '--runTestsByPath']
-        args.extend('e2e/__tests__/' + f + '.test.ts' for f in MATRIX[device])
+        args.extend('e2e/__tests__/' + f + '.test.ts' for f in suites)
         started = time.time_ns()
         subprocess.run(args + ['--testLocationInResults', '--json', '--outputFile', str(result)],
                        env=env, cwd=MOBILE, check=True)
@@ -200,9 +215,18 @@ def extract(device, results, shots, out, started):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('platform', choices=['ios', 'android', 'macos'])
-    parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--app', type=Path, required=True)
+    parser.add_argument('--profile', choices=PROFILES, default='full')
+    parser.add_argument('--preflight', action='store_true')
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--app', type=Path)
     args = parser.parse_args()
+    if args.platform != 'ios' and (args.preflight or args.profile != 'full'):
+        parser.error('Simulator profiles require iOS')
+    if args.preflight:
+        print(json.dumps(targets(args.profile)))
+        return
+    if not args.output or not args.app:
+        parser.error('--output and --app are required')
     out = args.output.resolve()
     app = args.app.resolve(strict=True)
     out.mkdir(parents=True, exist_ok=args.platform == 'android')
@@ -230,10 +254,13 @@ def main():
         require(sys.platform == 'darwin' and shutil.which('xcrun') and app.is_dir(), 'Requires a Mac simulator build')
         require(shutil.disk_usage(out).free >= 8*1024**3, 'Need 8 GiB available for a disposable simulator')
         rows = []
-        for device in MATRIX:
-            rows += ios_lane(device, app, out, rows[-1]['runtime'] if rows else None)
-        verify(rows)
-        receipt.update(kind='mobile-e2e', cases=rows)
+        for device, selected in targets(args.profile).items():
+            rows += ios_lane(device, app, out, selected, PROFILES[args.profile][device],
+                             rows[-1]['runtime'] if rows else None)
+        verify(rows, args.profile)
+        kind = 'mobile-e2e' if args.profile == 'full' else 'ios-' + args.profile
+        receipt.update(kind=kind, cases=rows)
+        print(f'{kind}: {len(required(args.profile))} required screenshots verified')
     if not hosted:
         receipt['checkoutDirty'] = bool(command('git', 'status', '--porcelain', cwd=MOBILE))
         receipt['buildVerified'] = False

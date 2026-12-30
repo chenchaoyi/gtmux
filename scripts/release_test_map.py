@@ -92,7 +92,7 @@ def identity(path, kind, name):
 
 def source_lines(ref, files):
     # Read only tracked source blobs from the selected product, never the working tree.
-    paths = [p for p in files if suite(p) in ('web', 'relay-worker', 'tunnel-worker', 'tooling', 'jest', 'mobile-e2e', 'swift', 'widgets', 'go', 'browser', 'android-emulator')
+    paths = [p for p in files if (p == 'scripts/ci.py' or suite(p) in ('web', 'relay-worker', 'tunnel-worker', 'tooling', 'jest', 'mobile-e2e', 'swift', 'widgets', 'go', 'browser', 'android-emulator'))
              and re.fullmatch(r'[\w./@+ -]+', p)]
     result = {}
     raw = subprocess.check_output(['git', 'cat-file', '--batch'],
@@ -197,6 +197,35 @@ def enforce(data):
     require(not missing, 'Required test evidence missing: ' + ', '.join(missing[:30]))
 
 
+def binding(case, text):
+    """Only relocate a table when its reviewed parent has exactly one Run site."""
+    if 'goParent' in case:
+        parent = case['goParent']
+        hits = [n for n, ln in enumerate(text, 1) if 't.Run(' in ln and go_parent(text, n) == parent]
+        require(case.get('kind') == 'subtest' and len(hits) == 1,
+                'Review changed Go table ' + case['id'] + ' in ' + parent)
+        return dict(case, line=hits[0])
+    if 'supportLine' in case:
+        line = case['supportLine']
+        hits = [n for n, ln in enumerate(text, 1) if ln.strip() == line]
+        require(case.get('kind') == 'reviewed-selector' and len(hits) == 1 and case['name'] in line
+                and (re.fullmatch(r'[A-Z][A-Z0-9_]* = [{]', line) or
+                     (line.startswith('await driver.$(') and '.waitForDisplayed(' in line)),
+                'Review changed support selector ' + case['id'])
+        return dict(case, line=hits[0])
+    return case
+
+
+def check_bindings(files, lines, rules):
+    for path, file in files.items():
+        for original in file['cases']:
+            text = lines.get(path, [])
+            case = binding(original, text)
+            if (suite(path) == 'go' and case.get('kind') == 'subtest' and case.get('dynamic')
+                    and case['id'] not in rules):
+                require(go_parent(text, case['line']), 'Unbound table ' + path + '#' + case['id'])
+
+
 def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=None, legacy=None, rules=None):
     children = defaultdict(list)
     by_id, locations = defaultdict(list), defaultdict(list)
@@ -226,10 +255,11 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
         if kind == 'jest':
             for item in file['cases']:
                 titles[item['line']].add(item['name'])
-        for case in file['cases']:
+        for original in file['cases']:
+            case = binding(original, text)
             name = case['name']
             role = case.get('kind')
-            support = role in ('TestMain harness', 'Benchmark') or kind == 'fixtures'
+            support = role in ('TestMain harness', 'Benchmark') or kind == 'fixtures' or 'supportLine' in case
             matrix = browser_matrix(case, text) if kind == 'browser' else []
             if kind == 'jest':
                 matrix = [candidate(path, kind, case, text, title) for title in literal_titles(text, case)]
@@ -280,7 +310,7 @@ def inventory(files, plans, previous, cases, lines=None, baseline=None, devices=
                 from registration import device_scope
                 if key not in required() and name in '\n'.join(text):
                     extra.update(status='outside', scope=device_scope(path, case))
-            if signature == digest and reason == 'support' and role == 'reviewed-selector':
+            if 'supportLine' in case or (signature == digest and reason == 'support' and role == 'reviewed-selector'):
                 groups = []
             matches = [row for group in groups for row in group]
             for pos, _ in matches:
@@ -566,9 +596,16 @@ def summary(review):
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument('--check-jest', required=True, type=argparse.FileType('r'))
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--check-bindings', action='store_true')
+    mode.add_argument('--check-jest', type=argparse.FileType('r'))
     args = parser.parse_args()
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    if args.check_bindings:
+        files, _ = snapshot(source)
+        check_bindings(files, source_lines(source, files), rules_for(source) or {})
+        print('Release source anchors verified')
+        raise SystemExit(0)
     doc = json.load(args.check_jest)
     require(doc['source'] == source and doc['kind'] == 'jest' and doc['cases'], 'Wrong Jest evidence')
     files, plans = snapshot(source)

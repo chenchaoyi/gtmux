@@ -360,7 +360,11 @@ Use the source entry ID and the job link to investigate gaps. An entry may have 
 
 ### Device regressions and gaps
 
-iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. The iPhone suite also checks numbered answers, empty lists, long tasks, guest access and empty knowledge. All 17 required journeys must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
+PRs selected for native iOS compile the unsigned app and extensions and run five iPhone checks covering connection, pairing, draft protection, busy sends and photo markup. See `ios-smoke-<attempt>`. Main and release validation require the full `acceptance-mobile-e2e-<attempt>` results. Run **iPhone Duo (optional)** manually for the 17 phone scenarios. Its `ios-duo-<attempt>` results are separate. A missing device fails preflight before dependencies install. An iPad screenshot timeout retries the capture once. Interactions and assertions never retry.
+
+For a local check, run `python3 scripts/device_journeys.py ios --profile full --preflight` before building. With dependencies installed and at least 8 GiB free for the simulator, use `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`. Reserve additional space for a cold build. Keep personal paths and logs private.
+
+iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. The iPhone suite also checks numbered answers, empty lists, long tasks, guest access and empty knowledge. All 18 required journeys including photo markup must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
 
 Open **Historical entries** in the HTML report to filter by result or search by ID. A declaration can own several parameter values. A duplicate links to its owner. Removed titles, setup steps and checks outside this run never add a pass. The native job also runs the Darwin launch test, two document programs and both App Store metadata suites.
 

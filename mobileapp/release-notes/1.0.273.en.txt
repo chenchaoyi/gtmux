@@ -1,1 +1,2 @@
 - Fixed a timing issue that could close the editor right after you selected a photo in Chat.
+- Drawing on a photo no longer takes you back to the session list on small screens.
