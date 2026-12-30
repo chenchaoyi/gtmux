@@ -6757,10 +6757,12 @@
   },
   "internal/server/web/state-duration.test.cjs": {
     "cases": [
-      "CSR-004"
+      "CSR-004",
+      "WCB-001"
     ],
     "selectors": [
-      "CSR-004 browser row"
+      "CSR-004 browser row",
+      "WCB-001 legacy working clock"
     ]
   },
   "internal/server/web/terminal-keys.test.cjs": {

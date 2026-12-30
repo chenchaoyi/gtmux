@@ -31329,15 +31329,24 @@
       "cases": [
         {
           "id": "MAP-ec276ea47d43",
-          "line": 19,
+          "line": 29,
           "kind": "reviewed-selector",
           "name": "CSR-004 browser row",
           "dynamic": false,
           "layer": "L2",
-          "design": "CSR-004"
+          "design": "CSR-004,WCB-001"
+        },
+        {
+          "id": "MAP-1086acdb006a",
+          "line": 43,
+          "kind": "reviewed-selector",
+          "name": "WCB-001 legacy working clock",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CSR-004,WCB-001"
         }
       ],
-      "sha256": "139fb3a9f2daeee0a4d9d57cb0d7cbab6c77ab68a2450fcf55eb71899c3eae6a"
+      "sha256": "6b8b49291855dbc791c342d91431c3bd26b618e74bf3f1296836ba32d1273fdc"
     },
     "internal/server/web/terminal-keys.test.cjs": {
       "sha256": "6578e7813f34df9311c81ed5c696e3eb770bbe2c99df1d581e6969b240bf453f",

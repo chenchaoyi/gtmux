@@ -4075,7 +4075,8 @@ MAP-9ae55673f21a,L2,reviewed implementation,internal/server/web/session-header.t
 MAP-b9a18ce7b270,L2,reviewed implementation,internal/server/web/session-header.test.cjs,37,reviewed-selector,WHS-001 unchanged polls,False,WHS-001
 MAP-f83b75552847,L2,reviewed implementation,internal/server/web/session-header.test.cjs,52,reviewed-selector,WHS-001 focused state,False,WHS-001
 MAP-5c9f2b1f6d63,L2,reviewed implementation,internal/server/web/session-header.test.cjs,60,reviewed-selector,WHS-001 calibrated header,False,WHS-001
-MAP-ec276ea47d43,L2,reviewed implementation,internal/server/web/state-duration.test.cjs,19,reviewed-selector,CSR-004 browser row,False,CSR-004
+MAP-ec276ea47d43,L2,reviewed implementation,internal/server/web/state-duration.test.cjs,29,reviewed-selector,CSR-004 browser row,False,"CSR-004,WCB-001"
+MAP-1086acdb006a,L2,reviewed implementation,internal/server/web/state-duration.test.cjs,43,reviewed-selector,WCB-001 legacy working clock,False,"CSR-004,WCB-001"
 LEG-3f958826505e,L2,Browser,internal/server/web/terminal-keys.test.cjs,26,test,unsupported combinations are not fabricated,False,legacy-not-retrospectively-reviewed
 LEG-7b336ba3e7c5,L2,Browser,internal/server/web/terminal-keys.test.cjs,31,test,legacy fallback stops after an uncertain response and cannot chain a digit or Enter,False,legacy-not-retrospectively-reviewed
 LEG-252588b882f8,L2,Browser,internal/server/web/terminal-keys.test.cjs,43,test,"real panel handler sends F2/Shift+F2, clears modifiers, serializes taps and preserves a draft outside the panel",False,legacy-not-retrospectively-reviewed

@@ -7,7 +7,7 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3225 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3226 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -1605,6 +1605,7 @@
 | WMU-002 | Composer receives returnSends, fontPref, and enabled={hqInputEnabled} (disabled for guests); TraceSheet receives onJumpToTurn wiring to jumpTarget. |
 | WMU-003 | Both sheets wrap modal content with SafeAreaProvider/SafeAreaView; LiveTerminalModal clears stale text across pane/server switches and shows an actionable Retry banner when refresh fails over existing output. |
 | WMU-004 | Matching pane becomes visible during search and collapses again when search is cleared. |
+| WCB-001 | The legacy row shows 0s then 1s. The uncertain row still hides its time. Only the test VM sees the fixed time. |
 | WDC-001 | Fresh agent Focus windows and Workbench tiles open in 'chat', plain shell panes open in 'term', explicit saved pos.mode='term' is honored, explicit gtmux.paneMode='term' opens new agent tiles in 'term', and #settings-reset restores preferredPaneMode and #default-mode-sel to 'chat'. |
 | WFP-001 | Untrusted markup is escaped via textContent/mdRender; bilingual title/body follows locale preference; pending candidates render inside collapsible details; empty and error states remain explicit. |
 | WFP-002 | Workbench All-Panes selection adds a terminal tile for plain panes and Back returns to workbench; disconnectBrowser clears TOKEN_KEY and gtmux.compose:* drafts and transitions to gate('unpaired'); app.js contains no window.prompt() calls and save-preset modal validates empty input. |
