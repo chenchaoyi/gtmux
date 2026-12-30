@@ -1,0 +1,68 @@
+{
+  "id": "optional-duo-and-ios-evidence",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-30",
+    "decision": "Exercise the actual selector and case verifier with mixed inventories. Check timeout isolation separately from Appium.",
+    "notes": "Synthetic inventories prove routing only. Require real execution for simulator claims. Do not turn missing captures into skips."
+  },
+  "cases": [
+    {
+      "id": "ODI-001",
+      "layer": "L2",
+      "description": "Select stable phone models across runtime order and availability",
+      "setup": "Mix Duo, regular phone, iPad and unavailable runtimes.",
+      "action": "Request standard and Duo devices in both inventory orders and with a missing target.",
+      "expected": "Ordinary phone never selects Duo. Missing target raises. The iPad and explicit Duo choose compatible runtimes.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "ODI-002",
+      "layer": "L2",
+      "description": "Keep optional and partial evidence outside release acceptance",
+      "setup": "Build complete synthetic case rows and an isolated phone subset.",
+      "action": "Validate scoped rows, omit a required row, and submit the subset to the release checker. Inspect the workflow triggers and artifacts.",
+      "expected": "Only the complete set satisfies release checks. Manual Duo has separate artifacts, explicit profile and no automatic trigger.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "ODI-003",
+      "layer": "L2",
+      "description": "Limit screenshot retries to a single system timeout",
+      "setup": "Inject a capture operation into the helper used by the iPad demo.",
+      "action": "Exercise success, timeout then success, persistent timeout and another error.",
+      "expected": "Only the timeout is retried. A second error propagates. A passing capture or other error executes once.",
+      "planned_files": [
+        "mobileapp/e2e/setup/captureRetry.test.ts"
+      ]
+    },
+    {
+      "id": "ODI-004",
+      "layer": "L3",
+      "description": "Preserve required iPad demo evidence on a slow runner",
+      "setup": "Run the iPad demo in landscape.",
+      "action": "Navigate from the overview to a task, capture and open the detail screen.",
+      "expected": "Save the original required task screenshot. A timed-out capture can repeat once without replaying the navigation. Other errors fail.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/ipad-demo.test.ts"
+      ]
+    },
+    {
+      "id": "ODI-005",
+      "layer": "L2",
+      "description": "Bound pull request smoke without reducing main coverage",
+      "setup": "Inspect the native job and exercise the smoke profile.",
+      "action": "Check smoke, radar, send and markup cases, and submit smoke evidence to the full verifier.",
+      "expected": "PR keeps native build and selected phone checks. Main and normal dispatch use full release verification. A smoke receipt alone cannot pass.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    }
+  ],
+  "seal": "7a5cd6e83c516b31692529c4ddf945115ef91e72ff0ee2945481b88ddf1b9afa"
+}
