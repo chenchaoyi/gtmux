@@ -134,4 +134,5 @@ it('a library photo goes through markup and reaches the Mac with the message', a
   expect(uploads[0].body.includes(Buffer.from([0xff, 0xd8, 0xff]))).toBe(true);
   const sends = fake.world.writesTo('/api/send') as Array<{id: string; text: string; enter: boolean}>;
   expect(sends[sends.length - 1]).toMatchObject({id: '%13', text: `look at this\n${uploads[0].path}`, enter: true});
-}, process.env.GTMUX_E2E_CAPTURE_CI === '1' ? 360_000 : 180_000);
+// Hosted Duo can take over 200s to reach Photos. Keep individual assertion deadlines.
+}, process.env.GTMUX_E2E_CAPTURE_CI === '1' ? 600_000 : 180_000);
