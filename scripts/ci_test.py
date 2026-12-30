@@ -830,8 +830,25 @@ class CapacityTests(unittest.TestCase):
         self.assertIn("go.mod\n            go.sum", workflow)
         self.assertIn("--build-cache", workflow)
         self.assertIn("hashFiles('tests/web/package-lock.json')", workflow)
-        self.assertIn("npx playwright install --with-deps chromium", workflow)
+        self.assertIn("npx playwright install --only-shell chromium", workflow)
         self.assertNotIn("actions: write", workflow)
+
+    def test_SRCI_003_browser_setup(self):
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+        web = workflow.split("\n  web:\n", 1)[1].split("\n  ios-native:", 1)[0]
+        setup, rendered = web.split("- name: Rendered desktop", 1)
+        self.assertIn("timeout-minutes: 20", rendered)
+        self.assertIn("node --test --test-concurrency=2 --test-reporter=tap *.test.cjs", rendered)
+        sh = setup.split("- name: Browser dependencies", 1)[1].split("run: |", 1)[1]
+        self.assertIn("chromium.launch()", sh)
+        for status in (0, 1):
+            mock = ("npm() { :; }\nnpx() { echo \"$@\"; }\nnode() { return " + str(status) + "; }\n")
+            result = subprocess.check_output(["bash", "-ec", mock + sh], text=True)
+            expected = ["playwright install --only-shell chromium"]
+            if status:
+                expected.append("playwright install-deps chromium")
+            self.assertEqual(result.splitlines(), expected)
+
 
 
 class StoreCaptureTests(unittest.TestCase):

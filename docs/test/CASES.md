@@ -7,7 +7,7 @@ The catalogue covers 1921 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3224 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3225 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1466,6 +1466,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SDF-001 | Returned skill and custom command descriptions preserve the entire text including trailing trigger keywords without premature ellipsis, while still bounding pathological >2000-rune inputs cleanly at a rune boundary. |
 | SDF-002 | Collapsed card clamps description to 3 lines and shows expand toggle; pressing toggle removes numberOfLines so full description renders without triggering onSelectSkill or closing the modal; toggling again restores clamping; pressing skill-item still selects the skill. |
 | SDF-003 | Long skill description starts clamped with an expand toggle; toggling expands and collapses in place without closing the palette or selecting the skill; clicking the item attaches the skill chip cleanly. |
+| SRCI-001 | Both handlers return within a bounded wait, both processes exit and the original cursor assertions hold. |
+| SRCI-002 | The chat and expected title appear without the action menu. A failed click is not repeated and image inspection remains mandatory. |
+| SRCI-003 | Only a failed launch triggers system dependencies. The regular browser suite remains mandatory and has a separate time budget. |
 | SUC-001 | Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands. |
 | SUC-002 | Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands. |
 | SDH-001 | Collapsed and expanded headings are byte-for-byte identical; single-action keeps its action name, two specific actions join cleanly by frequency, and 3+/generic-mixed renders Steps / 步骤 (never flipping to Tool calls on expand). |

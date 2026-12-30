@@ -192,7 +192,22 @@ func TestCHH006_AttachDeadPeerReapAndCursorSamplerGating(t *testing.T) {
 			return 1, 1, false, true
 		},
 	})
-	ts := httptest.NewServer(s.Handler())
+	// Hijacked sockets outlive httptest.Server.Close. The access log is
+	// written after the PTY exits, so join each handler before HOME cleanup.
+	handler := s.Handler()
+	returned := make(chan struct{}, 2)
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() { returned <- struct{}{} }()
+		handler.ServeHTTP(w, r)
+	}))
+	join := func(c *websocket.Conn) {
+		_ = c.Close()
+		select {
+		case <-returned:
+		case <-time.After(5 * time.Second):
+			t.Error("attach handler still active after disconnect")
+		}
+	}
 	t.Cleanup(ts.Close)
 	wsBase := strings.Replace(ts.URL, "http", "ws", 1)
 
@@ -216,6 +231,7 @@ func TestCHH006_AttachDeadPeerReapAndCursorSamplerGating(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer join(c0)
 	pid0 := readPID(1)
 	time.Sleep(200 * time.Millisecond)
 	_ = c0.Close()
@@ -230,6 +246,7 @@ func TestCHH006_AttachDeadPeerReapAndCursorSamplerGating(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer join(c1)
 	pid1 := readPID(2)
 	// Suppress automatic Pong replies so missed-pong deadline expires.
 	c1.SetPingHandler(func(string) error { return nil })
