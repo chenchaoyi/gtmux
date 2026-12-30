@@ -117,25 +117,39 @@ it('a library photo goes through markup and reaches the Mac with the message', a
     expect(await input.getAttribute('value')).toBe('look at this');
     expect(fake.world.writesTo('/api/upload')).toHaveLength(0);
     await chooseOne();
+
+    const undo = driver.$('~markup-undo');
+    expect(await undo.getAttribute('enabled')).toBe('false');
+    await driver.$('~markup-tool-redact').click();
+    const frame = driver.$('~markup-frame');
+    // XCUITest reports this non-accessible container as hidden even when
+    // its image is visible. Check geometry and the editor's readiness.
+    await frame.waitForExist({timeout: 15_000});
+    await driver.$('~markup-done').waitForEnabled({timeout: 15_000});
+    const {x, y} = await frame.getLocation();
+    const {width, height} = await frame.getSize();
+    expect(Math.min(width, height)).toBeGreaterThan(0);
+    const at = (u: number, v: number) => ({
+      x: Math.round(x + width * u),
+      y: Math.round(y + height * v),
+    });
+    await driver
+      .action('pointer', {parameters: {pointerType: 'touch'}})
+      .move(at(0.25, 0.42))
+      .down()
+      .pause(100)
+      .move({duration: 300, ...at(0.55, 0.5)})
+      .up()
+      .perform();
+    await driver.waitUntil(async () => {
+      const current = driver.$('~markup-undo');
+      return await current.isDisplayed() && await current.isEnabled();
+    }, {timeout: 15_000, timeoutMsg: 'Redaction did not enable Undo in the editor'});
+    await screenshot('photo-markup-drawn');
+    await driver.$('~markup-done').click();
   } catch (error) {
     await captureOnFailure('photo-editor-handoff', error);
   }
-  const win = await driver.getWindowSize();
-  const at = (x: number, y: number) => ({x: Math.round(win.width * x), y: Math.round(win.height * y)});
-  expect(await driver.$('~markup-undo').getAttribute('enabled')).toBe('false');
-  await driver.$('-ios predicate string:label CONTAINS "Redact" AND visible == 1').click();
-  await settle(500);
-  await driver
-    .action('pointer', {parameters: {pointerType: 'touch'}})
-    .move(at(0.25, 0.42))
-    .down()
-    .move({duration: 300, ...at(0.55, 0.5)})
-    .up()
-    .perform();
-  await settle(800);
-  expect(await driver.$('~markup-undo').getAttribute('enabled')).toBe('true');
-  await screenshot('photo-markup-drawn');
-  await driver.$('~markup-done').click();
   await settle(4000);
 
   expect(await input.getAttribute('value')).toBe('look at this');
