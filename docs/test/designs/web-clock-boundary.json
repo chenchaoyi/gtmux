@@ -1,0 +1,24 @@
+{
+  "id": "web-clock-boundary",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-31",
+    "decision": "Keep the existing exact assertions for the legacy activity clock and test the next second.",
+    "notes": "Use a private VM clock. No production changes, sleeps, tolerance bands or shared global time mocks."
+  },
+  "cases": [
+    {
+      "id": "WCB-001",
+      "layer": "L2",
+      "description": "Render the exact legacy working duration across a second boundary",
+      "setup": "Use an isolated application VM and a synthetic working row with no start time.",
+      "action": "Render at activity time, then in a fresh VM one second after that activity.",
+      "expected": "The legacy row shows 0s then 1s. The uncertain row still hides its time. Only the test VM sees the fixed time.",
+      "planned_files": [
+        "internal/server/web/state-duration.test.cjs"
+      ]
+    }
+  ],
+  "seal": "d287c6d6e4066150a86b3f5be3cc9c44efebe1e62566a7d4293568573be76c39"
+}

@@ -32,6 +32,20 @@ class RecoveryTests(unittest.TestCase):
             m.watch(tag, 300, False)
             build.assert_called_once_with(['macapp/release.sh', tag], check=True)
 
+    def test_MQP_001_preflight(self):
+        job = dict(status='queued', steps=[], created_at='2026-01-01T00:00:00Z',
+                   completed_at='2026-01-01T00:05:00Z')
+        self.assertFalse(m.queued(job, 300))
+        for runner in (None, 0):
+            pending = dict(job, runner_id=runner)
+            self.assertTrue(m.queued(pending, 300))
+            self.assertFalse(m.queued(pending, 301))
+            self.assertFalse(m.queued(dict(pending, steps=[{}]), 300))
+            self.assertFalse(m.queued(dict(pending, status='in_progress'), 300))
+        self.assertFalse(m.queued(dict(job, runner_id=123), 300))
+        cancelled = dict(job, runner_id=None, status='completed', conclusion='cancelled', labels=['xcode-27'])
+        self.assertFalse(m.capacity(cancelled, [dict(annotation_level='failure', message=m.CAPACITY)]))
+
     def test_VMF_002_host(self):
         ready = 10 * 1024**3
         self.assertEqual(m.prerequisites('Darwin', ready, ready, {'go': True}, {'key': 'secret'}), [])

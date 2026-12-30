@@ -6056,7 +6056,8 @@
       "CHH-005",
       "CHH-006",
       "CHH-007",
-      "GCF-002"
+      "GCF-002",
+      "SRCI-001"
     ],
     "selectors": [
       "TestCHH004_OnTallyAsyncBadgeAndHubSlowTickNonBlocking",
@@ -6756,10 +6757,12 @@
   },
   "internal/server/web/state-duration.test.cjs": {
     "cases": [
-      "CSR-004"
+      "CSR-004",
+      "WCB-001"
     ],
     "selectors": [
-      "CSR-004 browser row"
+      "CSR-004 browser row",
+      "WCB-001 legacy working clock"
     ]
   },
   "internal/server/web/terminal-keys.test.cjs": {
@@ -8699,7 +8702,8 @@
       "ESN-004",
       "ONB-004",
       "SST-003",
-      "ATR-001"
+      "ATR-001",
+      "SRCI-002"
     ],
     "selectors": [
       "async function check",
@@ -11731,7 +11735,8 @@
       "SCSCOPE-002",
       "ODI-001",
       "ODI-002",
-      "ODI-005"
+      "ODI-005",
+      "SRCI-003"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11759,7 +11764,8 @@
       "test_SCSCOPE_002_verify_only",
       "test_stable_devices",
       "test_duo_is_manual_and_separate",
-      "test_pr_smoke_cannot_pass_full_verification"
+      "test_pr_smoke_cannot_pass_full_verification",
+      "test_SRCI_003_browser_setup"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -11769,10 +11775,12 @@
       "VMF-003",
       "VMF-004",
       "VMF-005",
+      "MQP-001",
       "XCP-003"
     ],
     "selectors": [
       "test_VMF_001_capacity",
+      "test_MQP_001_preflight",
       "test_VMF_002_host",
       "test_VMF_003_binding",
       "test_VMF_004_race",

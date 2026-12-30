@@ -16,18 +16,33 @@ const scope = {__dirname, console, AbortController, setTimeout, clearTimeout, se
 vm.runInNewContext(fixture + '\nglobalThis.durationHarness = harness;', scope, {filename: fixturePath});
 const nodes = node => [node, ...(node.children || []).flatMap(nodes)];
 
-test('CSR-004 browser row hides uncertain time and updates when only uncertainty changes', () => {
+const activitySec = 1_700_000_000;
+function radarAt(seconds) {
   const h = scope.durationHarness({});
-  const now = Math.floor(Date.now() / 1000);
-  const row = {pane_id: '%17', agent: 'Codex', status: 'working', source: 'tmux',
-    task: 'Synthetic work', since: now - 60, activity_at: now};
+  h.context.Date = class extends Date {
+    static now() { return seconds * 1000; }
+  };
   const times = () => nodes(h.node('radar')).filter(n => n.className === 'time').map(n => n.textContent);
-  h.api.renderRadar([row]);
+  return {renderRadar: h.api.renderRadar, times};
+}
+
+test('CSR-004 browser row hides uncertain time and updates when only uncertainty changes', () => {
+  const {renderRadar, times} = radarAt(activitySec);
+  const row = {pane_id: '%17', agent: 'Codex', status: 'working', source: 'tmux',
+    task: 'Synthetic work', since: activitySec - 60, activity_at: activitySec};
+  renderRadar([row]);
   assert.deepEqual(times(), ['1m']);
-  h.api.renderRadar([{...row, since_uncertain: true}]);
+  renderRadar([{...row, since_uncertain: true}]);
   assert.deepEqual(times(), [], 'uncertainty alone must invalidate the row render signature');
-  h.api.renderRadar([{...row, since: 0, since_uncertain: true}]);
+  renderRadar([{...row, since: 0, since_uncertain: true}]);
   assert.deepEqual(times(), [], 'window activity is not a replacement for an uncertain clock');
-  h.api.renderRadar([{...row, since: 0}]);
+  renderRadar([{...row, since: 0}]);
   assert.deepEqual(times(), ['0s'], 'older servers retain their legacy working clock');
+});
+
+test('WCB-001 legacy working clock advances one second after activity', () => {
+  const {renderRadar, times} = radarAt(activitySec + 1);
+  renderRadar([{pane_id: '%17', agent: 'Codex', status: 'working', source: 'tmux',
+    task: 'Synthetic work', since: 0, activity_at: activitySec}]);
+  assert.deepEqual(times(), ['1s']);
 });

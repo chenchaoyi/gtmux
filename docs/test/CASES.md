@@ -7,11 +7,11 @@ The catalogue covers 1921 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3224 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3226 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 557 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 558 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -992,6 +992,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MBP-002 | Collapsed alert returns only the red machine row when tier is red and nil when healthy; banner doors hide when expanded and show when collapsed; .did maps to .activity while .machine maps to .resource(.machine). |
 | MBP-003 | Checking, failed, and blocking > 0 return .fullBanner; recommended-only returns .compactBadge(n); zero findings returns .hidden; idle version label is concise vX.Y.Z without 'by ccy'. |
 | MBP-004 | Valid preferredPaneID wins over recently viewed/last target; absent or nil preferredPaneID falls back cleanly to ScreenshotTargets.defaultTarget. |
+| MQP-001 | Only unassigned queued jobs at the threshold trigger a probe. A null runner ID cannot authorize publication. |
 | MACS-001 | Local builds without GTMUX_SIGN_ID auto-pick the keychain Developer ID Application identity (preferring the installed app's TeamIdentifier when multiple exist); CI=true without GTMUX_SIGN_ID, GTMUX_ALLOW_ADHOC=1, and GTMUX_SIGN_ID=- resolve to ad-hoc; explicit GTMUX_SIGN_ID is preserved verbatim. |
 | MACS-002 | Hover updates highlighted pane without advancing scrollRevision or scrollTarget; background refreshes never trigger programmatic scroll; initial open, keyboard move, and query changes advance scrollRevision to follow the target row. |
 | MDX-001 | Procs equals total unique PIDs in the pane subtree; TopCmd equals baseComm of the heaviest RSS process; TopRSSMB equals its RSS in MB; summed RSSMB and CPU remain unchanged. |
@@ -1466,6 +1467,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SDF-001 | Returned skill and custom command descriptions preserve the entire text including trailing trigger keywords without premature ellipsis, while still bounding pathological >2000-rune inputs cleanly at a rune boundary. |
 | SDF-002 | Collapsed card clamps description to 3 lines and shows expand toggle; pressing toggle removes numberOfLines so full description renders without triggering onSelectSkill or closing the modal; toggling again restores clamping; pressing skill-item still selects the skill. |
 | SDF-003 | Long skill description starts clamped with an expand toggle; toggling expands and collapses in place without closing the palette or selecting the skill; clicking the item attaches the skill chip cleanly. |
+| SRCI-001 | Both handlers return within a bounded wait, both processes exit and the original cursor assertions hold. |
+| SRCI-002 | The chat and expected title appear without the action menu. A failed click is not repeated and image inspection remains mandatory. |
+| SRCI-003 | Only a failed launch triggers system dependencies. The regular browser suite remains mandatory and has a separate time budget. |
 | SUC-001 | Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands. |
 | SUC-002 | Zero stays neutral, 450k stays at level 2 and 3.5M at 5, future stays blank and weekly totals use the same bands. |
 | SDH-001 | Collapsed and expanded headings are byte-for-byte identical; single-action keeps its action name, two specific actions join cleanly by frequency, and 3+/generic-mixed renders Steps / 步骤 (never flipping to Tool calls on expand). |
@@ -1601,6 +1605,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | WMU-002 | Composer receives returnSends, fontPref, and enabled={hqInputEnabled} (disabled for guests); TraceSheet receives onJumpToTurn wiring to jumpTarget. |
 | WMU-003 | Both sheets wrap modal content with SafeAreaProvider/SafeAreaView; LiveTerminalModal clears stale text across pane/server switches and shows an actionable Retry banner when refresh fails over existing output. |
 | WMU-004 | Matching pane becomes visible during search and collapses again when search is cleared. |
+| WCB-001 | The legacy row shows 0s then 1s. The uncertain row still hides its time. Only the test VM sees the fixed time. |
 | WDC-001 | Fresh agent Focus windows and Workbench tiles open in 'chat', plain shell panes open in 'term', explicit saved pos.mode='term' is honored, explicit gtmux.paneMode='term' opens new agent tiles in 'term', and #settings-reset restores preferredPaneMode and #default-mode-sel to 'chat'. |
 | WFP-001 | Untrusted markup is escaped via textContent/mdRender; bilingual title/body follows locale preference; pending candidates render inside collapsible details; empty and error states remain explicit. |
 | WFP-002 | Workbench All-Panes selection adds a terminal tile for plain panes and Back returns to workbench; disconnectBrowser clears TOKEN_KEY and gtmux.compose:* drafts and transitions to gate('unpaired'); app.js contains no window.prompt() calls and save-preset modal validates empty input. |

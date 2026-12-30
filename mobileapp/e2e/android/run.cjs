@@ -90,8 +90,12 @@ async function setLayout(wide) {
 async function open(pane = '%12') {
   const title=label('Show full title, knowledge on the phone');
   if(pane==='%12' && await shown(title) && await shown(id('detail-mode-chat'))) return;
-  const row=id('agent-row-'+pane);await seek(row,'down','radar-agent-list');await tap(row);
+  const row=id('agent-row-'+pane);await seek(row,'down','radar-agent-list');
+  // A delayed UiAutomator click can hold a row long enough to open its menu.
+  await row.waitForDisplayed({timeout:15000});
+  await driver.execute('mobile: clickGesture',{elementId:await row.elementId});
   await id('detail-mode-chat').waitForDisplayed({timeout:15000});
+  assert.equal(await shown(id('agent-sheet')),false,'Row opened the long-press menu');
   if(pane==='%12') await title.waitForDisplayed({timeout:15000});
 }
 async function setTraceQuery(query) {

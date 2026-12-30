@@ -192,7 +192,9 @@ def elapsed(job, field):
 
 
 def queued(job, threshold):
-    return (job['status'] == 'queued' and job.get('runner_id') == 0 and job.get('steps') == []
+    # Pending jobs can report null. This only probes readiness. Publication requires capacity().
+    return (job['status'] == 'queued' and 'runner_id' in job and job['runner_id'] in (None, 0)
+            and job.get('steps') == []
             and elapsed(job, 'completed_at') >= threshold)
 
 
