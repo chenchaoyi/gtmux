@@ -1,0 +1,35 @@
+{
+  "id": "duo-edge-start",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-30",
+    "decision": "Exercise negotiation before grant with the actual React Native PanResponder.",
+    "notes": "A pre-filled x0 in a mocked gesture hides the bug. Check real move history, child ownership and a positive edge swipe. Keep the existing two-pick Appium journey unchanged."
+  },
+  "cases": [
+    {
+      "id": "DES-001",
+      "layer": "L2",
+      "description": "Compact reader distinguishes a mid-image drag from edge navigation before grant",
+      "setup": "Open a compact split reader. Drive its real touch start and move capture handlers with time-stamped touch history.",
+      "action": "Drag right from inside the picture, repeat at the left edge with a second touch, then complete a single-finger left-edge swipe.",
+      "expected": "Neither middle nor multi-touch gestures are claimed. An intentional edge swipe still returns to the list.",
+      "planned_files": [
+        "mobileapp/src/screens/SplitShell.resize.test.tsx"
+      ]
+    },
+    {
+      "id": "DES-002",
+      "layer": "L2",
+      "description": "Keep a live single-finger redaction in the editor even at the edge",
+      "setup": "Open the markup frame and select redaction.",
+      "action": "Begin near the left edge, request responder transfer, move right and release. Check multi-touch handoff too.",
+      "expected": "The active stroke refuses a single-finger takeover and enables Undo. Multi-touch can still take over and cancellation clears the draft.",
+      "planned_files": [
+        "mobileapp/src/ui/ImageMarkup.test.tsx"
+      ]
+    }
+  ],
+  "seal": "b13e4add4a5acd3d61d06f3af11100e604a2c1226728368bb40a4f52b9148ba6"
+}
