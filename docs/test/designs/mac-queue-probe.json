@@ -1,0 +1,24 @@
+{
+  "id": "mac-queue-probe",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-31",
+    "decision": "Cover both GitHub representations for unallocated jobs at preflight.",
+    "notes": "Only a readiness probe is permitted while queued. Never relax the separate cancellation and annotation conditions for local publication."
+  },
+  "cases": [
+    {
+      "id": "MQP-001",
+      "layer": "L1",
+      "description": "Probe Mac readiness during an unassigned release queue",
+      "setup": "Model the hosted Mac release job at the threshold with no steps and an explicit null or zero runner ID.",
+      "action": "Check queue eligibility, then test assigned, started, incomplete, and premature jobs and a cancellation without proof.",
+      "expected": "Only unassigned queued jobs at the threshold trigger a probe. A null runner ID cannot authorize publication.",
+      "planned_files": [
+        "scripts/mac_fallback_test.py"
+      ]
+    }
+  ],
+  "seal": "50a8cd75b558d7ffd412f5fef28c8b36dec8c06e0d75503ef85e3083552e9c0d"
+}
