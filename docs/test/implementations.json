@@ -11773,10 +11773,12 @@
       "VMF-003",
       "VMF-004",
       "VMF-005",
+      "MQP-001",
       "XCP-003"
     ],
     "selectors": [
       "test_VMF_001_capacity",
+      "test_MQP_001_preflight",
       "test_VMF_002_host",
       "test_VMF_003_binding",
       "test_VMF_004_race",

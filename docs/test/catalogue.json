@@ -86269,46 +86269,55 @@
           "name": "test_VMF_001_capacity",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
         },
         {
           "id": "MAP-e4b44fe4cb65",
-          "line": 35,
+          "line": 49,
           "kind": "reviewed-selector",
           "name": "test_VMF_002_host",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
         },
         {
           "id": "MAP-f7479b24e142",
-          "line": 41,
+          "line": 55,
           "kind": "reviewed-selector",
           "name": "test_VMF_003_binding",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
         },
         {
           "id": "MAP-6afe81c64547",
-          "line": 54,
+          "line": 68,
           "kind": "reviewed-selector",
           "name": "test_VMF_004_race",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
         },
         {
           "id": "MAP-34f262cd23b3",
-          "line": 66,
+          "line": 80,
           "kind": "reviewed-selector",
           "name": "test_VMF_005_delivery",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
+        },
+        {
+          "id": "MAP-2a1bf5ebad3c",
+          "line": 35,
+          "kind": "reviewed-selector",
+          "name": "test_MQP_001_preflight",
+          "dynamic": false,
+          "layer": "G",
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
         }
       ],
-      "sha256": "45ca449baf505611c8f176e19daf5f60144899598898778d37642095339d0fef"
+      "sha256": "dad99ca8f4639b2db2592d3ce432a2634fec1a18f81c4e3cfe14c95330f8b1df"
     },
     "scripts/release_test_map_test.py": {
       "layer": "L2",

@@ -11,7 +11,7 @@ The catalogue covers 1921 test/harness source files. Each CSV row lists stable I
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 557 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 558 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -992,6 +992,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MBP-002 | Collapsed alert returns only the red machine row when tier is red and nil when healthy; banner doors hide when expanded and show when collapsed; .did maps to .activity while .machine maps to .resource(.machine). |
 | MBP-003 | Checking, failed, and blocking > 0 return .fullBanner; recommended-only returns .compactBadge(n); zero findings returns .hidden; idle version label is concise vX.Y.Z without 'by ccy'. |
 | MBP-004 | Valid preferredPaneID wins over recently viewed/last target; absent or nil preferredPaneID falls back cleanly to ScreenshotTargets.defaultTarget. |
+| MQP-001 | Only unassigned queued jobs at the threshold trigger a probe. A null runner ID cannot authorize publication. |
 | MACS-001 | Local builds without GTMUX_SIGN_ID auto-pick the keychain Developer ID Application identity (preferring the installed app's TeamIdentifier when multiple exist); CI=true without GTMUX_SIGN_ID, GTMUX_ALLOW_ADHOC=1, and GTMUX_SIGN_ID=- resolve to ad-hoc; explicit GTMUX_SIGN_ID is preserved verbatim. |
 | MACS-002 | Hover updates highlighted pane without advancing scrollRevision or scrollTarget; background refreshes never trigger programmatic scroll; initial open, keyboard move, and query changes advance scrollRevision to follow the target row. |
 | MDX-001 | Procs equals total unique PIDs in the pane subtree; TopCmd equals baseComm of the heaviest RSS process; TopRSSMB equals its RSS in MB; summed RSSMB and CPU remain unchanged. |

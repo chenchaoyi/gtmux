@@ -11,7 +11,7 @@
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 557 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 558 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -992,6 +992,7 @@
 | MBP-002 | Collapsed alert returns only the red machine row when tier is red and nil when healthy; banner doors hide when expanded and show when collapsed; .did maps to .activity while .machine maps to .resource(.machine). |
 | MBP-003 | Checking, failed, and blocking > 0 return .fullBanner; recommended-only returns .compactBadge(n); zero findings returns .hidden; idle version label is concise vX.Y.Z without 'by ccy'. |
 | MBP-004 | Valid preferredPaneID wins over recently viewed/last target; absent or nil preferredPaneID falls back cleanly to ScreenshotTargets.defaultTarget. |
+| MQP-001 | Only unassigned queued jobs at the threshold trigger a probe. A null runner ID cannot authorize publication. |
 | MACS-001 | Local builds without GTMUX_SIGN_ID auto-pick the keychain Developer ID Application identity (preferring the installed app's TeamIdentifier when multiple exist); CI=true without GTMUX_SIGN_ID, GTMUX_ALLOW_ADHOC=1, and GTMUX_SIGN_ID=- resolve to ad-hoc; explicit GTMUX_SIGN_ID is preserved verbatim. |
 | MACS-002 | Hover updates highlighted pane without advancing scrollRevision or scrollTarget; background refreshes never trigger programmatic scroll; initial open, keyboard move, and query changes advance scrollRevision to follow the target row. |
 | MDX-001 | Procs equals total unique PIDs in the pane subtree; TopCmd equals baseComm of the heaviest RSS process; TopRSSMB equals its RSS in MB; summed RSSMB and CPU remain unchanged. |

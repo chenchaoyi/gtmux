@@ -463,6 +463,7 @@ LEG-d7e7f47e97bb,G,CI / tooling,scripts/install_platform_test.py,96,unittest,tes
 LEG-0a6c8a046a0f,G,CI / tooling,scripts/install_platform_test.py,103,unittest,test_other_platform_is_refused_before_downloading,False,legacy-not-retrospectively-reviewed
 LEG-570b7a9ee467,G,CI / tooling,scripts/linux_ci_test.py,48,unittest,test_stopped_user_manager_does_not_mask_runtime_result,True,legacy-not-retrospectively-reviewed
 LEG-a53309dd85f9,G,CI / tooling,scripts/linux_ci_test.py,54,unittest,test_account_cleanup_failure_is_visible_without_hiding_test_failure,True,legacy-not-retrospectively-reviewed
+MAP-2a1bf5ebad3c,G,scripts:python,scripts/mac_fallback_test.py,35,reviewed-selector,test_MQP_001_preflight,False,"VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
 LEG-1c37868105a8,G,CI / tooling,scripts/mac_widget_test.py,15,unittest,test_only_parent_retains_automation_and_only_extension_is_sandboxed,False,legacy-not-retrospectively-reviewed
 LEG-febffd578225,G,CI / tooling,scripts/mac_widget_test.py,25,unittest,test_unsigned_build_cannot_claim_shared_access_and_invalid_team_is_rejected,False,legacy-not-retrospectively-reviewed
 LEG-d167c20547cb,G,CI / tooling,scripts/mac_widget_test.py,33,unittest,test_bundle_builder_signs_extension_before_parent_and_cli_has_no_group,False,legacy-not-retrospectively-reviewed
