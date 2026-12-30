@@ -2,16 +2,16 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1920 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1921 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3218 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3222 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 555 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 557 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -452,6 +452,8 @@
 | DAH-002 | Non-hinge devices resolve to posture 'none' with isFoldable=false; foldable states report exact crease axis, offset, pane dimensions, and angleDeg; HingeProvider subscribes/unsubscribes cleanly. |
 | DES-001 | Neither middle nor multi-touch gestures are claimed. An intentional edge swipe still returns to the list. |
 | DES-002 | The active stroke refuses a single-finger takeover and enables Undo. Multi-touch can still take over and cancellation clears the draft. |
+| EEB-001 | Only a unique site under the named parent binds. Broken anchors and missing children fail closed. |
+| EEB-002 | Only exact setup selectors are support. Unrecognized or stale declarations stay unresolved. |
 | ENG-001 | ci.yml cancels only pull_request runs; release/delivery/store-assets jobs declare timeout-minutes; check-design.sh has no undefined fail command, terminates CLI list at uninstall, and checks all generated web scripts; import-boundaries.sh enforces radar, hq, dispatchbridge, and internal/app boundaries. |
 | ENG-002 | refresh_catalogue updates reviewed-selector entries when mappings change, removes orphaned reviewed-selector entries, and assigns accurate stack labels instead of 'reviewed implementation'. |
 | ENG-003 | All tests pass cleanly with zero unawaited act warnings and safe afterEach fake-timer teardown. |
@@ -1122,6 +1124,11 @@
 | OSV-004 | Returns exit code 2 and prints tool/setup failure message without claiming drifted specs. |
 | OSV-005 | Valid JSON returns 'ok'; plain text returns 'tool'. |
 | OSV-006 | Case (a) returns 'ok', case (b) returns 'tool', and case (c) returns 'invalid' preserving only blocking issues for error reporting. |
+| ODI-001 | Ordinary phone never selects Duo. Missing target raises. The iPad and explicit Duo choose compatible runtimes. |
+| ODI-002 | Only the complete set satisfies release checks. Manual Duo has separate artifacts, explicit profile and no automatic trigger. |
+| ODI-003 | Only the timeout is retried. A second error propagates. A passing capture or other error executes once. |
+| ODI-004 | Save the original required task screenshot. A timed-out capture can repeat once without replaying the navigation. Other errors fail. |
+| ODI-005 | PR keeps native build and selected phone checks. Main and normal dispatch use full release verification. A smoke receipt alone cannot pass. |
 | P1C-001 | Ctrl+C and Ctrl+L render in the pinned quick-combo row and send `{key: 'c', modifiers: ['control']}` / `{key: 'l', modifiers: ['control']}` in one tap without requiring modifier toggles or category switches. |
 | P1C-002 | Only `bwh` is listed for import; tapping Import mints a fresh enrollCode via `/api/remote/bwh/api/enroll/mint`, redeems it directly against `bwh`'s URL, and saves the new owner PairedMac via AppContext.pair. |
 | PJH-001 | Fetch each job exactly once and reject any incomplete or inconsistent evidence. |

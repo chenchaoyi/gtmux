@@ -2,10 +2,12 @@
   {
     "version": "1.0.273",
     "en": [
-      "The keyboard stays hidden while you select or edit a photo."
+      "The keyboard stays hidden while you select or edit a photo.",
+      "Drawing on a photo no longer takes you back to the session list on small screens."
     ],
     "zh": [
-      "选图或编辑图片时，键盘不再自动弹出。"
+      "选图或编辑图片时，键盘不再自动弹出。",
+      "在小屏幕上编辑照片时，向右涂画不会再误退回会话列表。"
     ]
   },
   {

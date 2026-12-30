@@ -15,3 +15,23 @@ The release gate SHALL verify same-revision core mobile interactions and reject 
 #### Scenario: Review and compensation
 - **WHEN** a maintainer inspects a run
 - **THEN** the report shows baseline, gaps, devices, outcomes and available captures, with local results separate from hosted requirements
+
+### Requirement: Device-specific iOS checks
+The iOS release gate SHALL run the full regular iPhone and iPad journeys on compatible simulator runtimes. A manual iPhone Duo workflow SHALL use an exact Duo simulator and separate evidence. It SHALL NOT block regular CI or count toward required evidence.
+
+#### Scenario: Multiple runtime images
+- **WHEN** a newer or earlier-listed runtime supports only Duo
+- **THEN** standard checks select an available regular iPhone and iPad independently and manual checks request Duo explicitly
+
+#### Scenario: Missing requested model
+- **WHEN** the requested device family is unavailable
+- **THEN** that run reports the missing target before building and never substitutes another family
+
+#### Scenario: Screenshot command times out
+- **WHEN** an iPad capture times out
+- **THEN** retry only the capture once and fail if a fresh screenshot cannot be produced
+
+#### Scenario: Pull request feedback
+- **WHEN** pull request CI selects native iOS
+- **THEN** retain the unsigned app and extension checks and run a bounded phone smoke set with separately named evidence
+- **AND** main push and ordinary manual CI run every required iPhone and iPad scenario

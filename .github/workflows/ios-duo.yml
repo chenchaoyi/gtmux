@@ -1,0 +1,57 @@
+name: iPhone Duo (optional)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-duo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 80
+    env:
+      IOS_PROFILE: duo
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Runner space and SDK preflight
+        run: |
+          test "$(uname -m)" = arm64
+          source scripts/resolve-xcode.sh
+          python3 -c 'import shutil; n=shutil.disk_usage(".").free; print(f"Available: {n/1024**3:.1f} GiB"); assert n >= 25*1024**3, "Insufficient space for native CI build"'
+          python3 scripts/device_journeys.py ios --profile duo --preflight
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobileapp/package-lock.json
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          working-directory: mobileapp
+          bundler-cache: true
+      - name: Cache CocoaPods downloads (read-only lockfile key)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: cocoapods-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mobileapp/ios/Podfile.lock') }}
+      - name: Dependencies (no signing setup)
+        working-directory: mobileapp
+        run: npm ci && (cd ios && bundle exec pod install)
+      - name: Run iPhone Duo journeys
+        run: bash scripts/run-device-journeys.sh
+      - name: Preserve Duo results and synthetic screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-duo-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/journeys/ios-duo.json
+            ${{ runner.temp }}/journeys/screens/*.png
+          if-no-files-found: error
+          retention-days: 14

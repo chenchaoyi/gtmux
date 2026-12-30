@@ -15,6 +15,65 @@ import ci_recovery
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class IOSProfileTests(unittest.TestCase):
+    def test_stable_devices(self):
+        import device_journeys as d
+
+        def runtime(version, *names, available=True):
+            return dict(identifier='com.apple.CoreSimulator.SimRuntime.iOS-' + version, version=version,
+                        isAvailable=available, supportedDeviceTypes=[
+                            dict(name=n, identifier='com.apple.CoreSimulator.SimDeviceType.' + n.replace(' ', '-'))
+                            for n in names])
+
+        duo = runtime('27.3', 'iPhone Duo')
+        regular = runtime('27.2', 'iPhone 16', 'iPhone 17 Pro', 'iPad Air')
+        for order in ([duo, regular], [regular, duo]):
+            info = dict(runtimes=[*order, runtime('28.0', 'iPhone 20', available=False)])
+            self.assertTrue(d.target('iphone', info)[1].endswith('iPhone-17-Pro'))
+            self.assertEqual(d.target('iphone', info, True)[1], d.DUO)
+            self.assertTrue(d.target('ipad', info)[1].endswith('iPad-Air'))
+        with self.assertRaises(RuntimeError):
+            d.target('iphone', dict(runtimes=[duo]))
+        with self.assertRaises(RuntimeError):
+            d.target('iphone', dict(runtimes=[regular]), True)
+
+    @staticmethod
+    def cases(profile):
+        import device_journeys as d
+        return [dict(id=key, device=device, capture=shot + '.png', result='pass', sha256='a' * 64)
+                for key, (device, shot) in d.required(profile).items()]
+
+    def test_duo_is_manual_and_separate(self):
+        import device_journeys as d
+        rows = self.cases('duo')
+        d.verify(rows, 'duo')
+        with self.assertRaises(ValueError):
+            d.verify(rows[:-1], 'duo')
+        with self.assertRaises(ValueError):
+            d.verify(rows)
+        wf = (ROOT / '.github/workflows/ios-duo.yml').read_text()
+        self.assertEqual(wf.split('on:\n', 1)[1].split('permissions:', 1)[0].strip(), 'workflow_dispatch:')
+        self.assertIn('IOS_PROFILE: duo', wf)
+        self.assertIn('journeys/ios-duo.json', wf)
+        self.assertNotIn('acceptance-mobile-e2e', wf)
+        self.assertNotIn('continue-on-error', wf)
+
+    def test_pr_smoke_cannot_pass_full_verification(self):
+        import device_journeys as d
+        self.assertEqual(set(d.SMOKE), {'smoke', 'radar', 'composer-photo-markup', 'send-feedback'})
+        rows = self.cases('smoke')
+        d.verify(rows, 'smoke')
+        with self.assertRaises(ValueError):
+            d.verify(rows)
+        d.verify(self.cases('full'))
+        wf = (ROOT / '.github/workflows/ci.yml').read_text().split('  ios-native:', 1)[1].split('  relay-worker:', 1)[0]
+        self.assertIn("github.event_name == 'pull_request' && 'smoke' || 'full'", wf)
+        self.assertIn('journeys/ios-smoke.json', wf)
+        self.assertIn('journeys/mobile-e2e.json', wf)
+        self.assertLess(wf.index('--preflight'), wf.index('npm ci'))
+        self.assertIn('Compile app, Live Activity and notification extension', wf)
+
+
 class ScopeTests(unittest.TestCase):
     def test_RCC_001_follow_up(self):
         import sys
@@ -63,7 +122,7 @@ class ScopeTests(unittest.TestCase):
     def test_VRJ_003_simulator_receipt_contract(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         native = workflow.split('  ios-native:', 1)[1].split('  relay-worker:', 1)[0]
-        self.assertIn('Export acceptance mobile-e2e', native)
+        self.assertIn('Run iOS journeys', native)
         self.assertIn('acceptance-mobile-e2e-${{ github.run_attempt }}', native)
         self.assertIn('ios-journeys-${{ github.run_attempt }}', native)
         self.assertNotIn('continue-on-error', native)

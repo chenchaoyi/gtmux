@@ -8535,7 +8535,8 @@
   "mobileapp/e2e/__tests__/ipad-demo.test.ts": {
     "cases": [
       "IHJ-001",
-      "IDC-001"
+      "IDC-001",
+      "ODI-004"
     ],
     "selectors": [
       "is the regular shell over sample data"
@@ -11723,7 +11724,10 @@
       "XCP-001",
       "RCC-001",
       "SCSCOPE-001",
-      "SCSCOPE-002"
+      "SCSCOPE-002",
+      "ODI-001",
+      "ODI-002",
+      "ODI-005"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11748,7 +11752,10 @@
       "test_VRJ_003_simulator_receipt_contract",
       "test_RCC_001_follow_up",
       "test_SCSCOPE_001_isolated_store_scripts",
-      "test_SCSCOPE_002_verify_only"
+      "test_SCSCOPE_002_verify_only",
+      "test_stable_devices",
+      "test_duo_is_manual_and_separate",
+      "test_pr_smoke_cannot_pass_full_verification"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -11889,7 +11896,9 @@
       "TRC-004",
       "VRJ-002",
       "JEC-001",
-      "REC-001"
+      "REC-001",
+      "EEB-001",
+      "EEB-002"
     ],
     "selectors": [
       "test_RTM_001_inventory",
@@ -11900,7 +11909,9 @@
       "test_TRC_003_gate",
       "test_TRC_004_plan",
       "test_VRJ_002_legacy_is_bound_to_source",
-      "test_REC_001_reconcile"
+      "test_REC_001_reconcile",
+      "test_moved_table_binding",
+      "test_reviewed_setup_only"
     ]
   },
   "scripts/runner_evidence_test.py": {
@@ -12581,6 +12592,14 @@
     "selectors": [
       "IPDIS-007 isolates drawing gestures until the iOS editor closes",
       "DES-002 a live edge redaction keeps one finger and yields to multi-touch"
+    ]
+  },
+  "mobileapp/e2e/setup/captureRetry.test.ts": {
+    "cases": [
+      "ODI-003"
+    ],
+    "selectors": [
+      "only retries a timed out screenshot once"
     ]
   }
 }

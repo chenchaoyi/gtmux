@@ -10,6 +10,42 @@ import release_acceptance as report
 
 
 class ReleaseMapTests(unittest.TestCase):
+    def test_moved_table_binding(self):
+        path = 'internal/unit/file_test.go'
+        case = dict(id='entry', line=1, name='[dynamic subtest]', kind='subtest',
+                    dynamic=True, goParent='TestTable')
+        files = {path: dict(layer='L1', cases=[case])}
+        site = ' t.Run(c.name, func(t *testing.T) {})'
+        lines = ['func TestOther(t *testing.T) {', site, '}',
+                 'func TestTable(t *testing.T) {', ' // moved', site, '}']
+        mapping.check_bindings(files, {path: lines}, {})
+        self.assertEqual(mapping.binding(case, lines)['line'], 6)
+        for invalid in (lines[:-1] + [site, '}'], [s.replace('TestTable', 'TestRenamed') for s in lines]):
+            with self.assertRaises(ValueError):
+                mapping.check_bindings(files, {path: invalid}, {})
+        parent = record('unit', 'TestTable', 'pass')
+        child = dict(record('unit', 'TestTable/ok', 'pass'), test='TestTable', depth=1)
+        def check(rows):
+            return mapping.inventory(files, {}, {}, {'go': rows}, {path: lines}, legacy={'other': ('dynamic', '')})
+        self.assertEqual(check([parent, child])['matches'], {'pass': 1})
+        self.assertTrue(check([parent])['blocking'])
+
+    def test_reviewed_setup_only(self):
+        for path, name, line in [('scripts/ci.py', 'STORE_CAPTURES', 'STORE_CAPTURES = {'),
+                                 ('mobileapp/e2e/__tests__/appstore-shots.test.ts', 'quota',
+                                  'await driver.$("quota").waitForDisplayed({timeout: 10});')]:
+            setup = dict(id='setup', line=1, name=name, kind='reviewed-selector', supportLine=line)
+            executable = dict(id='test', line=1, name='actual', kind='reviewed-selector')
+            files = {path: dict(layer='G', cases=[setup, executable])}
+            lines = ['test("actual", action)', line]
+            result = mapping.inventory(files, {}, {}, {}, {path: lines})
+            self.assertEqual(result['matches']['support'], 1)
+            self.assertNotIn('pass', result['matches'])
+            with self.assertRaises(ValueError):
+                mapping.check_bindings(files, {path: lines[:1]}, {})
+            with self.assertRaises(ValueError):
+                mapping.binding(dict(executable, supportLine=lines[0]), lines)
+
     def test_REC_001_reconcile(self):
         path = 'tests/web/example.test.cjs'
         row = record('browser', 'alpha 320', 'pass')

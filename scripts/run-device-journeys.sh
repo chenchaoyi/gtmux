@@ -21,5 +21,5 @@ app="$dd/Build/Products/Release-iphonesimulator/gtmux.app"
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
 lipo "$app/$executable" -verify_arch "$arch"
 cd ..
-python3 scripts/device_journeys.py ios --output "$RUNNER_TEMP/journeys" \
+python3 scripts/device_journeys.py ios --profile "${IOS_PROFILE:-full}" --output "$RUNNER_TEMP/journeys" \
   --app "$app"

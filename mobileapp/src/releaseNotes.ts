@@ -15,9 +15,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     version: '1.0.273',
     en: [
       '- Fixed a timing issue that could close the editor right after you selected a photo in Chat.',
+      '- Drawing on a photo no longer takes you back to the session list on small screens.',
     ],
     zh: [
       '- 修复在聊天中从相册选择一张图片后，编辑页可能立即关闭的问题。',
+      '- 在小屏幕上编辑照片时，向右涂画不会再误退回会话列表。',
     ],
   },
   {
