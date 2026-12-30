@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {KeyBus} from '../keys/bus';
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
-import {BackHandler, Button as MockButton, PanResponder, StyleSheet, Text as MockText} from 'react-native';
+import {BackHandler, Button as MockButton, StyleSheet, Text as MockText} from 'react-native';
 import {NavigationContext} from '@react-navigation/native';
 import {WorkspaceProvider} from '../state/WorkspaceContext';
 import {
@@ -144,24 +144,49 @@ test('MSB-002 compact SplitShell supports left-edge swipe-back without hijacking
   expect(shouldCommitEdgeBackGesture(70, 0.1)).toBe(true);
   expect(shouldCommitEdgeBackGesture(32, 0.6)).toBe(true);
   expect(shouldCommitEdgeBackGesture(20, 0.1)).toBe(false);
+});
 
-  let captured: any;
-  const spy = jest.spyOn(PanResponder, 'create').mockImplementation(cfg => {
-    captured = cfg;
-    return {panHandlers: {}} as any;
-  });
+test('DES-001 negotiate compact back using real touch history before responder grant', () => {
   let tree!: renderer.ReactTestRenderer;
+  act(() => {tree = renderer.create(<Harness />);});
   try {
-    act(() => { tree = renderer.create(<Harness />); });
     act(() => tree.root.findAllByType(MockButton).find(x => x.props.title === 'Open')!.props.onPress());
-    expect(StyleSheet.flatten(tree.root.findByProps({testID: 'workspace-list'}).props.style).display).toBe('none');
-    expect(captured.onMoveShouldSetPanResponder(null, {x0: 14, dx: 24, dy: 2})).toBe(true);
-    expect(captured.onMoveShouldSetPanResponder(null, {x0: 120, dx: 40, dy: 2})).toBe(false);
-    act(() => captured.onPanResponderRelease(null, {x0: 14, dx: 80, dy: 2, vx: 0.2}));
-    expect(StyleSheet.flatten(tree.root.findByProps({testID: 'workspace-list'}).props.style).display).not.toBe('none');
-    act(() => tree.unmount());
+    const reader = tree.root.findByProps({testID: 'workspace-reader'}).props;
+    const list = () => StyleSheet.flatten(tree.root.findByProps({testID: 'workspace-list'}).props.style);
+    expect(list().display).toBe('none');
+
+    // React Native sets x0 only after negotiation. Drive capture and bubble
+    // with native coordinates instead of constructing a post-grant state.
+    function event(start: number, dx: number, time: number, count = 1) {
+      const pageX = start + dx;
+      return {
+        nativeEvent: {pageX, pageY: 200, touches: Array.from({length: count}, () => ({pageX}))},
+        touchHistory: {
+          numberActiveTouches: count, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time,
+          touchBank: [{touchActive: true, startPageX: start, startPageY: 200, startTimeStamp: 1,
+            previousPageX: start, previousPageY: 200, previousTimeStamp: 1,
+            currentPageX: pageX, currentPageY: 200, currentTimeStamp: time}],
+        },
+      };
+    }
+    function claim(start: number, secondFinger = false) {
+      reader.onStartShouldSetResponderCapture(event(start, 0, 1));
+      if (secondFinger) reader.onStartShouldSetResponderCapture(event(start, 0, 2, 2));
+      const move = event(start, 36, 3);
+      reader.onMoveShouldSetResponderCapture(move);
+      return reader.onMoveShouldSetResponder(move);
+    }
+    expect(claim(120)).toBe(false);
+    expect(claim(12, true)).toBe(false);
+    expect(claim(12)).toBe(true);
+    act(() => {
+      reader.onResponderGrant(event(12, 36, 3));
+      reader.onResponderMove(event(48, 80, 4));
+      reader.onResponderRelease(event(48, 80, 5));
+    });
+    expect(list().display).not.toBe('none');
   } finally {
-    spy.mockRestore();
+    act(() => tree.unmount());
   }
 });
 

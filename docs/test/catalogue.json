@@ -57859,7 +57859,7 @@
       ]
     },
     "mobileapp/src/ui/ImageMarkup.test.tsx": {
-      "sha256": "818f0c3a35a4657b4a52622362cf23a556b330e5fb49ae9b236bd76b883b6605",
+      "sha256": "fc3fcd27cb3a50a59c1fc79414fc863fab7378c643b131e15d24fb7527945bae",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -57926,7 +57926,16 @@
           "name": "IPDIS-007 isolates drawing gestures until the iOS editor closes",
           "dynamic": false,
           "layer": "L1",
-          "design": "IPDIS-007"
+          "design": "IPDIS-007,DES-002"
+        },
+        {
+          "id": "MAP-f7f9bb5c80e5",
+          "line": 321,
+          "kind": "reviewed-selector",
+          "name": "DES-002 a live edge redaction keeps one finger and yields to multi-touch",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "IPDIS-007,DES-002"
         }
       ]
     },
@@ -78254,7 +78263,7 @@
           "name": "resizing keeps the mounted detail state and back/reopen remains usable",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001,MSB-001,MSB-002,HSE-006"
+          "design": "DAH-001,MSB-001,MSB-002,HSE-006,DES-001"
         },
         {
           "id": "MAP-8eb16689bb98",
@@ -78263,7 +78272,7 @@
           "name": "folding after the wide workspace chooses its first session keeps that reader visible",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001,MSB-001,MSB-002,HSE-006"
+          "design": "DAH-001,MSB-001,MSB-002,HSE-006,DES-001"
         },
         {
           "id": "MAP-e8645aa44039",
@@ -78272,7 +78281,7 @@
           "name": "returning to the compact list survives expanding and folding the workspace",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001,MSB-001,MSB-002,HSE-006"
+          "design": "DAH-001,MSB-001,MSB-002,HSE-006,DES-001"
         },
         {
           "id": "MAP-add4c7e8de77",
@@ -78281,7 +78290,7 @@
           "name": "a hidden workspace does not consume Android back on another stack page",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001,MSB-001,MSB-002,HSE-006"
+          "design": "DAH-001,MSB-001,MSB-002,HSE-006,DES-001"
         },
         {
           "id": "MAP-ada362604f2d",
@@ -78290,7 +78299,7 @@
           "name": "MSB-001 shouldUseInlineSplitShell uses native stack on single-screen phones and inline SplitShell on iPad, foldables, and regular windows",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001,MSB-001,MSB-002,HSE-006"
+          "design": "DAH-001,MSB-001,MSB-002,HSE-006,DES-001"
         },
         {
           "id": "MAP-e98d4f504760",
@@ -78299,19 +78308,28 @@
           "name": "MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001,MSB-001,MSB-002,HSE-006"
+          "design": "DAH-001,MSB-001,MSB-002,HSE-006,DES-001"
         },
         {
           "id": "MAP-161b81d461e3",
-          "line": 168,
+          "line": 193,
           "kind": "reviewed-selector",
           "name": "HSE-006 sidebar hydration respects a newer tablet choice",
           "dynamic": false,
           "layer": "L1",
-          "design": "DAH-001,MSB-001,MSB-002,HSE-006"
+          "design": "DAH-001,MSB-001,MSB-002,HSE-006,DES-001"
+        },
+        {
+          "id": "MAP-7508c223ce2c",
+          "line": 149,
+          "kind": "reviewed-selector",
+          "name": "DES-001 negotiate compact back using real touch history before responder grant",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "DAH-001,MSB-001,MSB-002,HSE-006,DES-001"
         }
       ],
-      "sha256": "6e7f7620600f49b707e402003518b607c3a8f081cbfb0dd00710a139e7a29448"
+      "sha256": "253af744d339f2a76b39020021c8c42fcb7a904c2246f8d6d844a8524e0bb248"
     },
     "mobileapp/src/duo/DuoLayouts.test.tsx": {
       "layer": "L1",

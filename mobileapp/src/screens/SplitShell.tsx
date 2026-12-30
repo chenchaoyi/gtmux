@@ -38,7 +38,7 @@ export function shouldTriggerEdgeBackGesture(
   dy: number,
   enabled: boolean,
 ): boolean {
-  return enabled && x0 <= EDGE_BACK_ZONE_PX && dx > 14 && dx > Math.abs(dy) * 1.5;
+  return enabled && x0 >= 0 && x0 <= EDGE_BACK_ZONE_PX && dx > 14 && dx > Math.abs(dy) * 1.5;
 }
 
 export function shouldCommitEdgeBackGesture(dx: number, vx: number): boolean {
@@ -145,19 +145,31 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const onCompactBack = regular ? undefined : () => setShowList(true);
   const edgeBackEnabled = useRef(false);
   edgeBackEnabled.current = !regular && !showList && !!selection && !detailFullscreen;
-  const edgeBackResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_evt, g) =>
-          shouldTriggerEdgeBackGesture(g.x0, g.dx, g.dy, edgeBackEnabled.current),
-        onPanResponderRelease: (_evt, g) => {
-          if (edgeBackEnabled.current && shouldCommitEdgeBackGesture(g.dx, g.vx)) {
-            setShowList(true);
-          }
-        },
-      }),
-    [],
-  );
+  const edgeBackResponder = useMemo(() => {
+    // PanResponder leaves x0 at zero until grant. Using it during
+    // negotiation makes any rightward drag look like an edge swipe.
+    let startX: number | null = null;
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: ({nativeEvent}) => {
+        startX = edgeBackEnabled.current && nativeEvent.touches.length === 1
+          ? nativeEvent.pageX : null;
+        return false;
+      },
+      onMoveShouldSetPanResponder: (event, g) => {
+        if (event.nativeEvent.touches.length !== 1) startX = null;
+        return startX !== null && shouldTriggerEdgeBackGesture(startX, g.dx, g.dy, edgeBackEnabled.current);
+      },
+      onPanResponderStart: event => {
+        if (event.nativeEvent.touches.length !== 1) startX = null;
+      },
+      onPanResponderRelease: (_evt, g) => {
+        if (startX !== null && edgeBackEnabled.current && shouldCommitEdgeBackGesture(g.dx, g.vx)) {
+          setShowList(true);
+        }
+        startX = null;
+      },
+    });
+  }, []);
   const sidebarGeo = duoSplitSidebarGeometry(posture, sidebarWidth(width), insets.left);
   let hasMainHeader = false;
 

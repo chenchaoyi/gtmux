@@ -3237,6 +3237,8 @@ The iOS app SHALL adopt the single-window `UIWindowScene` lifecycle via `SceneDe
 ### Requirement: Mounted adaptive SplitShell preserves reader state across size-class transitions
 `SplitShell` SHALL keep the selected workspace reader (`DetailView`, `HQView`, or `PaneBrowserView`) and `RadarPanel` mounted across `compact ↔ regular` window resizes so folding, unfolding, or resizing never drops composer drafts, scroll position, Diff, or Trace state, while preserving horizontal safe-area insets on screens and modals.
 
+The compact reader SHALL reserve back navigation for a single touch starting at the left edge and SHALL NOT interrupt a photo annotation.
+
 #### Scenario: Folding and unfolding preserves mounted reader state
 - **WHEN** a user opens a session in `SplitShell`, edits draft state, expands from compact to regular, and folds back to compact
 - **THEN** the mounted `DetailView` instance and its state remain intact without remounting, and returning to the compact list or pressing hardware back works cleanly
