@@ -7,7 +7,7 @@ The catalogue covers 1920 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3216 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3218 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -450,6 +450,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | DPM-001 | Real repo and complete top-header fixtures pass; omitting or burying either ios-test-delivery.yml or android-test-delivery.yml past the top 80-line header fails closed. |
 | DAH-001 | Mounted DetailView state survives compact<->regular transitions; compact list visibility and Android back button behave accurately; inline selection routes cross-server taps cleanly without remount leaks. |
 | DAH-002 | Non-hinge devices resolve to posture 'none' with isFoldable=false; foldable states report exact crease axis, offset, pane dimensions, and angleDeg; HingeProvider subscribes/unsubscribes cleanly. |
+| DES-001 | Neither middle nor multi-touch gestures are claimed. An intentional edge swipe still returns to the list. |
+| DES-002 | The active stroke refuses a single-finger takeover and enables Undo. Multi-touch can still take over and cancellation clears the draft. |
 | ENG-001 | ci.yml cancels only pull_request runs; release/delivery/store-assets jobs declare timeout-minutes; check-design.sh has no undefined fail command, terminates CLI list at uninstall, and checks all generated web scripts; import-boundaries.sh enforces radar, hq, dispatchbridge, and internal/app boundaries. |
 | ENG-002 | refresh_catalogue updates reviewed-selector entries when mappings change, removes orphaned reviewed-selector entries, and assigns accurate stack labels instead of 'reviewed implementation'. |
 | ENG-003 | All tests pass cleanly with zero unawaited act warnings and safe afterEach fake-timer teardown. |

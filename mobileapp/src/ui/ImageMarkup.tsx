@@ -209,7 +209,8 @@ export function ImageMarkup({
     PanResponder.create({
       onStartShouldSetPanResponder: e => toolRef.current !== 'pan' && e.nativeEvent.touches.length < 2,
       onMoveShouldSetPanResponder: e => toolRef.current !== 'pan' && e.nativeEvent.touches.length < 2,
-      onPanResponderTerminationRequest: () => true,
+      // A parent swipe must not take a live stroke. Leave pinch zoom available.
+      onPanResponderTerminationRequest: e => draftRef.current === null || e.nativeEvent.touches.length > 1,
       onPanResponderTerminate: () => {draftRef.current = null; setTick(v => v + 1);},
       onPanResponderGrant: e => {
         if (toolRef.current === 'pan' || e.nativeEvent.touches.length > 1) return;

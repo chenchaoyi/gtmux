@@ -10259,7 +10259,8 @@
       "DAH-001",
       "MSB-001",
       "MSB-002",
-      "HSE-006"
+      "HSE-006",
+      "DES-001"
     ],
     "selectors": [
       "resizing keeps the mounted detail state and back/reopen remains usable",
@@ -10268,7 +10269,8 @@
       "a hidden workspace does not consume Android back on another stack page",
       "MSB-001 shouldUseInlineSplitShell uses native stack on single-screen phones and inline SplitShell on iPad, foldables, and regular windows",
       "MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures",
-      "HSE-006 sidebar hydration respects a newer tablet choice"
+      "HSE-006 sidebar hydration respects a newer tablet choice",
+      "DES-001 negotiate compact back using real touch history before responder grant"
     ]
   },
   "mobileapp/src/screens/UsageComparison.test.tsx": {
@@ -12573,10 +12575,12 @@
   },
   "mobileapp/src/ui/ImageMarkup.test.tsx": {
     "cases": [
-      "IPDIS-007"
+      "IPDIS-007",
+      "DES-002"
     ],
     "selectors": [
-      "IPDIS-007 isolates drawing gestures until the iOS editor closes"
+      "IPDIS-007 isolates drawing gestures until the iOS editor closes",
+      "DES-002 a live edge redaction keeps one finger and yields to multi-touch"
     ]
   }
 }

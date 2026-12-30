@@ -317,3 +317,30 @@ it('IPDIS-007 isolates drawing gestures until the iOS editor closes', async () =
     Object.defineProperty(Platform, 'OS', {configurable: true, value: platform});
   }
 });
+
+test('DES-002 a live edge redaction keeps one finger and yields to multi-touch', async () => {
+  let t!: renderer.ReactTestRenderer;
+  await act(async () => {
+    t = renderer.create(<ImageMarkup visible uri="file:///shot.png" lang="en" onCancel={jest.fn()} onDone={jest.fn()} />);
+  });
+  const wrap = t.root.findAll(n => typeof n.type === 'string' && typeof n.props.onLayout === 'function')[0];
+  act(() => {
+    wrap.props.onLayout({nativeEvent: {layout: {x: 0, y: 0, width: 378, height: 600}}});
+    t.root.findByProps({testID: 'markup-tool-redact'}).props.onPress();
+  });
+  const frame = host(t, 'markup-frame')[0];
+  const pad = frame.findAll(n => typeof n.type === 'string' && typeof n.props.onResponderGrant === 'function')[0].props;
+  const handoff = (count: number) => pad.onResponderTerminationRequest({nativeEvent: {touches: Array(count)}});
+  act(() => pad.onResponderGrant(touch(10, 20)));
+  expect(handoff(1)).toBe(false);
+  act(() => {
+    pad.onResponderMove(touch(100, 60));
+    pad.onResponderRelease(touch(100, 60));
+  });
+  expect(t.root.findByProps({testID: 'markup-undo'}).props.disabled).toBe(false);
+  act(() => pad.onResponderGrant(touch(12, 80)));
+  expect(handoff(2)).toBe(true);
+  act(() => pad.onResponderTerminate(touch(12, 80)));
+  expect(frame.findAllByType(Rect)).toHaveLength(1);
+  act(() => t.unmount());
+});
