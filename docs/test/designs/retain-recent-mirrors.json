@@ -1,0 +1,46 @@
+{
+  "id": "retain-recent-mirrors",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-31",
+    "decision": "Exercise the archive boundary with synthetic signed manifests and a recording bucket.",
+    "notes": "Tests verify target selection and refusal paths. Live storage and scheduling require separate operator readback."
+  },
+  "cases": [
+    {
+      "id": "RMR-001",
+      "layer": "L1",
+      "description": "Keep twenty complete mirrors across pages",
+      "setup": "Shuffle numeric versions, split pages and include a future upload, an incomplete version and unknown keys.",
+      "action": "Run an enabled sweep twice.",
+      "expected": "Only the oldest five known archives disappear. All other objects remain intact.",
+      "planned_files": [
+        "download-worker/test/retention.test.mjs"
+      ]
+    },
+    {
+      "id": "RMR-002",
+      "layer": "L1",
+      "description": "Require signed history and matching public GitHub archives",
+      "setup": "Use signed fixtures and vary GitHub status, tag, completeness, digest, size and availability.",
+      "action": "Run retention with an untrusted or missing backup or corrupt release metadata.",
+      "expected": "No deletion is performed.",
+      "planned_files": [
+        "download-worker/test/retention.test.mjs"
+      ]
+    },
+    {
+      "id": "RMR-003",
+      "layer": "L1",
+      "description": "Keep deletion outside CI and handle interrupted sweeps",
+      "setup": "Use a changed stable pointer, a broken cursor, an inactive Worker and a partial previous removal.",
+      "action": "Reconcile each state with a synthetic bucket.",
+      "expected": "Unsafe runs make no deletions. A valid retry removes only the remaining eligible archives. No HTTP handler is exposed.",
+      "planned_files": [
+        "download-worker/test/retention.test.mjs"
+      ]
+    }
+  ],
+  "seal": "07195382e6619736bf0be6ce5f0b6eb6f649fd222e743de4dd3381d95e539788"
+}
