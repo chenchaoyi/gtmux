@@ -114,7 +114,7 @@ func ObserveLaunch(parent context.Context, p Pane, childPID, bridgePID, peerPID 
 	defer cancel()
 	missingEvidence, observedConflict := false, false
 	snapshot := func() map[int]process {
-		procs := parseProcesses(launchRead(ctx, "ps", "-axo", "pid=,ppid=,pgid=,tpgid=,tty=,lstart=,comm="))
+		procs := parseProcesses(launchRead(ctx, "ps", "-axo", processFields))
 		if len(procs) > 0 {
 			missing, conflict := launchAncestryEvidence(procs, p.PID, childPID, bridgePID, peerPID)
 			missingEvidence = missingEvidence || missing
