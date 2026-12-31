@@ -1,0 +1,50 @@
+{
+  "id": "isolate-layout-window-animations",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Isolate fixture transitions across the high-volume matrices while keeping all production timing and layout assertions.",
+    "notes": "A second sample at worker exhaustion after pairing passed implicated cumulative window transitions. Compare serial execution with isolated tests."
+  },
+  "cases": [
+    {
+      "id": "MWF-001",
+      "layer": "L2",
+      "description": "Chat and environment layouts",
+      "setup": "Run the existing AppKit window fixtures in one process after the pairing matrix.",
+      "action": "Read a desktop conversation and open environment recovery controls in their existing layout matrices.",
+      "expected": "Chat folding and recovery affordances stay usable. Window transitions leave the worker pool available for HQ reads.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/DesktopChatPresentationTests.swift",
+        "macapp/Tests/GtmuxBarTests/EnvironmentHealthRecoveryPresentationTests.swift"
+      ]
+    },
+    {
+      "id": "MWF-002",
+      "layer": "L2",
+      "description": "HQ choice, overview and participant matrices",
+      "setup": "Run the existing AppKit window fixtures in one process after the pairing matrix.",
+      "action": "Render the choice editor, hidden goals and participant controls in sequence within one XCTest process.",
+      "expected": "Choice focus, navigation and participant actions still work, and following workspace loads complete.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQChoiceWindowTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQOverviewMoreWindowTests.swift",
+        "macapp/Tests/GtmuxBarTests/HQParticipantManagementTests.swift"
+      ]
+    },
+    {
+      "id": "MWF-003",
+      "layer": "L2",
+      "description": "HQ workspace and restore",
+      "setup": "Run the existing AppKit window fixtures in one process after the pairing matrix.",
+      "action": "Load resource pages and change sidebar geometry, then render pending recovery controls in the same process.",
+      "expected": "Resources settle before their layout checks, toolbar refresh completes and pending restore continues to render.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift",
+        "macapp/Tests/GtmuxBarTests/RestoreAvailabilityTests.swift"
+      ]
+    }
+  ],
+  "seal": "8670e1dc0601e9e1e599ddf8d2f53f291287767614d4553526b6e6a2c9fa52ef"
+}
