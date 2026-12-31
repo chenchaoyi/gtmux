@@ -7441,7 +7441,8 @@
       "MBPAIR-001",
       "MBPAIR-002",
       "MBPAIR-003",
-      "MBPAIR-004"
+      "MBPAIR-004",
+      "MBPAIR-005"
     ],
     "selectors": [
       "testMakeAddRemoteBodySmartDetectionAndClassification",
@@ -7544,11 +7545,15 @@
   "macapp/Tests/GtmuxBarTests/DesktopChatPresentationTests.swift": {
     "cases": [
       "SDH-003",
-      "SWK-003"
+      "SWK-003",
+      "MWF-001"
     ],
     "selectors": [
       "testSDH003StepGroupHeadingIsStateInvariantAndMatchesCrossSurfaceSummary",
-      "testSWK003_SystemWakeTurnsNeverRenderAsHuman"
+      "testSWK003_SystemWakeTurnsNeverRenderAsHuman",
+      "testNativeReaderFoldingAttributionAndToolInspectorAcrossLayouts",
+      "testHumanPromptKeepsItsBubbleWithoutARedundantSenderHeading",
+      "testRefreshPreservesHistoricalReadingAndExplicitLatestReturnsToTail"
     ]
   },
   "macapp/Tests/GtmuxBarTests/DesktopConversationTests.swift": {
@@ -7659,7 +7664,8 @@
   "macapp/Tests/GtmuxBarTests/HQChoiceWindowTests.swift": {
     "cases": [
       "MC-HQ-WINDOW",
-      "HPX-001"
+      "HPX-001",
+      "MWF-002"
     ],
     "selectors": [
       "testCompleteWindowPinsComposerAndNativeChoiceUpdatesAndFocusesEditor",
@@ -7805,7 +7811,8 @@
   },
   "macapp/Tests/GtmuxBarTests/HQOverviewMoreWindowTests.swift": {
     "cases": [
-      "MC-HQ-OVERVIEW-MORE"
+      "MC-HQ-OVERVIEW-MORE",
+      "MWF-002"
     ],
     "selectors": [
       "testBottomRemainingControlOpensAllAndSelectsHiddenGoalWithoutSending",
@@ -7900,7 +7907,8 @@
       "SBP-004",
       "HPX-001",
       "SUH-003",
-      "KDH-005"
+      "KDH-005",
+      "MWF-003"
     ],
     "selectors": [
       "testAllResourceEntrancesReuseWindowAndPreserveAllDraftScopes",
@@ -7908,7 +7916,14 @@
       "testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader",
       "testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner",
       "testCLIUsesLiteralStdinAndImmutableIdentity",
-      "testSwitchingDuringEarlierReadImmediatelyLoadsTheNewMatter"
+      "testSwitchingDuringEarlierReadImmediatelyLoadsTheNewMatter",
+      "testParticipantReaderKeepsItsEnvelopeAfterLoadingLongHistory",
+      "testNativeLayoutAndPreview",
+      "testReadableActivityFitsAndRendersWithoutRealHQ",
+      "testCachedConversationOpensAtLatestAndReselectionReturnsFromHistory",
+      "testReadingComponentsFitAndRenderInBothLanguagesAndAppearances",
+      "testSidebarChildrenAreIndentedAndStillSelectAndCollapse",
+      "testHumanChoiceUsesTheNativeButtonAndPreservesUserDraftsWithoutSending"
     ]
   },
   "macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift": {
@@ -8056,7 +8071,8 @@
   },
   "macapp/Tests/GtmuxBarTests/RestoreMenuActionTests.swift": {
     "cases": [
-      "RSR-008"
+      "RSR-008",
+      "MWF-005"
     ],
     "selectors": [
       "testRestoreDispatchPolicyKeepsActualProgressPopoverVisible"
@@ -8154,11 +8170,13 @@
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift": {
     "cases": [
-      "MSH-003"
+      "MSH-003",
+      "MWF-006"
     ],
     "selectors": [
       "testDeliveryLocksNativeEditorAndFailureRestoresWork",
-      "testSuccessKeepsTheCapturedDestinationAndCannotCloseANewerEditor"
+      "testSuccessKeepsTheCapturedDestinationAndCannotCloseANewerEditor",
+      "testDeliveryOverlayFitsBothLanguagesAndAppearances"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotPreviewAspectTests.swift": {
@@ -8219,7 +8237,8 @@
       "DCC-004",
       "SMU-003",
       "MSH-003",
-      "MWU-003"
+      "MWU-003",
+      "MWF-006"
     ],
     "selectors": [
       "testStatusLineSaysWhatHappened",
@@ -8230,7 +8249,14 @@
       "testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences",
       "testTitleBarCarriesCopyAndSave",
       "testSaveFailureKeepsTheEditorAndConfirmedSaveKeepsTheChosenFile",
-      "testMWU003_CanvasHandleResizePrioritySingleUndoZeroDeltaAndCancel"
+      "testMWU003_CanvasHandleResizePrioritySingleUndoZeroDeltaAndCancel",
+      "testMarksUndoAndRedoThroughTheWindowsUndoManager",
+      "testDefaultTargetPrefersWhatTheTerminalShowed",
+      "testRetryIsOfferedOnlyForAnUnconfirmedDelivery",
+      "testCopyFailurePreservesTheEditorAndSuccessfulCopyClosesIt",
+      "testLateSaveCallbackCannotCloseANewerEditor",
+      "testShowThePaneOnlyWhereALookHelps",
+      "testEditorFitsItsActualViewportAndCanEnlargeWithTheWindow"
     ]
   },
   "macapp/Tests/GtmuxBarTests/ScreenshotWorkCompletionOrderTests.swift": {
@@ -8250,7 +8276,8 @@
       "SMR-004",
       "MACS-002",
       "MSH-003",
-      "R2H-001"
+      "R2H-001",
+      "MWF-006"
     ],
     "selectors": [
       "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
@@ -8292,10 +8319,12 @@
   },
   "macapp/Tests/GtmuxBarTests/SurfaceTeardownTests.swift": {
     "cases": [
-      "CPH-007"
+      "CPH-007",
+      "MWF-005"
     ],
     "selectors": [
-      "testClosingPaneBrowserLeavesMenuPopoverVisibilityUntouched"
+      "testClosingPaneBrowserLeavesMenuPopoverVisibilityUntouched",
+      "testTheWindowAndItsContentSurviveAClose"
     ]
   },
   "macapp/Tests/GtmuxBarTests/UICopyPolishTests.swift": {
@@ -12612,6 +12641,76 @@
     ],
     "selectors": [
       "only retries a timed out screenshot once"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/EnvironmentHealthRecoveryPresentationTests.swift": {
+    "cases": [
+      "MWF-001"
+    ],
+    "selectors": [
+      "testHistoryAndOptionalFeaturesDoNotOfferUnnecessaryRepairs"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/HQParticipantManagementTests.swift": {
+    "cases": [
+      "MWF-002"
+    ],
+    "selectors": [
+      "testNativeAddAndRangeEditsDispatchOnlyScopedMetadata",
+      "testHistoryForcesBoundedReferenceAndFailureKeepsDraft",
+      "testNarrowBilingualAndDarkLayouts",
+      "testNativeRemovalMoveAndWholeMatterConfirmations",
+      "testNativeReadAndConfirmedRemoveSplitMergeNeverDispatch",
+      "testSourceReaderAtPhoneWidthKeepsItsControlsInBounds",
+      "testIdentityAndCollectionEndAreIndependentOfProcessState"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/RestoreAvailabilityTests.swift": {
+    "cases": [
+      "MWF-003"
+    ],
+    "selectors": [
+      "testPendingSectionExpandsAndStaysUntilRecoveryCompletes"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/WindowFixtureTests.swift": {
+    "cases": [
+      "MWF-004"
+    ],
+    "selectors": [
+      "testMWF004WindowTransitionsStayScopedToTheirFixture"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/MenuPopoverPresentationTests.swift": {
+    "cases": [
+      "MWF-005"
+    ],
+    "selectors": [
+      "testRestoreKeepsMenuUntilExplicitCloseAndNextOpeningIsTransient",
+      "testAutomaticReaderDoesNotReplaceMenuAndItsClicksAreAllowed",
+      "testEscapeInMenuClosesTheProtectedPresentation",
+      "testLocalOutsideClickClosesWithoutConsumingTheClick",
+      "testScreenshotSelectionKeepsMenuAndCancellationRestoresOutsideDismissal",
+      "testScreenshotSuccessClosesAndLateCompletionDoesNotCloseANewOpening"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/NewSessionControllerTests.swift": {
+    "cases": [
+      "MWF-005"
+    ],
+    "selectors": [
+      "testPromptOpensWithTheNameFieldReadyToType"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/WhatsNewTests.swift": {
+    "cases": [
+      "MWF-006"
+    ],
+    "selectors": [
+      "testUpgradeMigratesLaunchMarkerShowsSkippedVersionsAndAcknowledgesOnlyOnDismissal",
+      "testAutomaticFailureRecoversOnLaterMenuOpeningWithoutAdvancingSeenOrRepeatingSuccess",
+      "testClosingDuringReadDoesNotLoseNotesAndStaleAutomaticReadCannotReplaceHistory",
+      "testNotesRenderInCompactResizableHostWithLongChineseAndBothThemes"
     ]
   }
 }

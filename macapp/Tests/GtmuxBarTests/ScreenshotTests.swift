@@ -3,7 +3,7 @@ import SwiftUI
 import XCTest
 @testable import GtmuxBar
 
-final class ScreenshotTests: XCTestCase {
+final class ScreenshotTests: WindowFixtureTestCase {
 
     // MARK: hotkeys
 

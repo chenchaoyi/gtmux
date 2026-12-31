@@ -245,6 +245,7 @@ private final class WorkspaceFake: HQWorkspaceServing, @unchecked Sendable {
                 .background(Color(nsColor: .windowBackgroundColor)))
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 740),
                                   styleMask: [.borderless], backing: .buffered, defer: false)
+            window.animationBehavior = .none
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: .aqua)
             window.contentView = host
@@ -419,6 +420,7 @@ private final class WorkspaceFake: HQWorkspaceServing, @unchecked Sendable {
                 .environment(\.hqWorkspaceSheetSize, size)
             let host = NSHostingView(rootView: view)
             let window = NSWindow(contentRect: NSRect(origin: .zero, size: CGSize(width: size.width, height: min(600, size.height))), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.animationBehavior = .none
             window.isReleasedWhenClosed = false
             host.sizingOptions = []
             window.contentView = host
@@ -688,6 +690,7 @@ private final class WorkspaceFake: HQWorkspaceServing, @unchecked Sendable {
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 980, height: 740), styleMask: [.borderless],
                 backing: .buffered, defer: false)
+            window.animationBehavior = .none
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
             window.contentView = host
@@ -777,6 +780,7 @@ private final class WorkspaceFake: HQWorkspaceServing, @unchecked Sendable {
             let host = NSHostingView(rootView: HQWorkspaceView(l10n: .shared, store: store)
                 .environment(\.colorScheme, scheme).background(Color(nsColor: .windowBackgroundColor)))
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 760), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.animationBehavior = .none
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
             window.contentView = host
@@ -843,6 +847,7 @@ extension HQWorkspaceTests {
         })
             .font(HQTypography.body).environment(\.markdownTypography, .workspace))
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 480), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false; window.contentView = host; window.orderFront(nil)
         defer { window.close(); store.stop() }
         func scrollView(_ view: NSView) -> NSScrollView? {
@@ -981,6 +986,7 @@ extension HQWorkspaceTests {
             contentRect: NSRect(x: 0, y: 0, width: 800, height: 480),
             styleMask: [.borderless], backing: .buffered, defer: false
         )
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.orderFront(nil)
@@ -1042,6 +1048,7 @@ extension HQWorkspaceTests {
             contentRect: NSRect(x: 100, y: 100, width: 920, height: 640),
             styleMask: [.titled], backing: .buffered, defer: false
         )
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.orderFront(nil)
@@ -1104,6 +1111,7 @@ extension HQWorkspaceTests {
                         .font(HQTypography.body).environment(\.markdownTypography, .workspace)
                         .background(Color(nsColor: .windowBackgroundColor)))
                     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+                    window.animationBehavior = .none
                     window.isReleasedWhenClosed = false
                     window.appearance = NSAppearance(named: scheme == .light ? .aqua : .darkAqua)
                     window.contentView = host
@@ -1225,6 +1233,7 @@ extension HQWorkspaceTests {
         let host = NSHostingView(rootView: HQWorkspaceSidebar(l10n: .shared, store: store))
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 300, height: 800),
                               styleMask: [.titled], backing: .buffered, defer: false)
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.orderFront(nil)
@@ -1265,6 +1274,7 @@ extension HQWorkspaceTests {
         })
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 500, height: 380),
                               styleMask: [.titled], backing: .buffered, defer: false)
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false; window.contentView = host; window.orderFront(nil)
         defer { window.close(); store.stop() }
         try await Task.sleep(nanoseconds: 100_000_000); host.layoutSubtreeIfNeeded()

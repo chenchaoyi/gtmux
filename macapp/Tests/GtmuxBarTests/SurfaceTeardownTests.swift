@@ -42,7 +42,7 @@ final class MenuVisibilityTests: XCTestCase {
 
 /// The all-panes window keeps BOTH its frame and its content across a close: the frame so
 /// it reopens where the user left it, the content so it reopens already laid out.
-final class PaneBrowserWindowTests: XCTestCase {
+final class PaneBrowserWindowTests: WindowFixtureTestCase {
     func testTheWindowAndItsContentSurviveAClose() {
         let c = PaneBrowserController()
         c.show(l10n: L10n.shared, radar: AgentStore())

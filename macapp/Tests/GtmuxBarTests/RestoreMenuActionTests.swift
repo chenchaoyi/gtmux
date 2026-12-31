@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 @testable import GtmuxBar
-final class RestoreMenuActionTests: XCTestCase {
+final class RestoreMenuActionTests: WindowFixtureTestCase {
  func testRestoreDispatchPolicyKeepsActualProgressPopoverVisible() {
   _ = NSApplication.shared
   let window = NSWindow(contentRect: NSRect(x: 100,y: 100,width: 400,height: 300),styleMask: [.titled],backing: .buffered,defer: false)

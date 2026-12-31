@@ -82,6 +82,7 @@ import XCTest
                     model.loading = false; model.turns = [try fixture()]
                     let host = NSHostingView(rootView: DesktopConversationView(model: model, l10n: .shared).environment(\.colorScheme, dark ? .dark : .light))
                     let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: width, height: 720), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+                    window.animationBehavior = .none
                     window.isReleasedWhenClosed = false; window.title = "gtmux synthetic conversation preview"
                     window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua); window.contentView = host; window.orderBack(nil)
                     defer { window.close(); model.stop() }
@@ -119,6 +120,7 @@ import XCTest
                 let host = NSHostingView(rootView: DesktopConversationView(model: model, l10n: .shared)
                     .environment(\.colorScheme, dark ? .dark : .light))
                 let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: dark ? 520 : 840, height: 360), styleMask: [.titled], backing: .buffered, defer: false)
+                window.animationBehavior = .none
                 window.isReleasedWhenClosed = false; window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 window.contentView = host; window.orderBack(nil)
                 defer { window.close(); model.stop() }
@@ -143,6 +145,7 @@ import XCTest
             navigation = proxy; tailIsVisible = visible; entrySettled = settled
         }))
         let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 760, height: 640), styleMask: [.titled], backing: .buffered, defer: false)
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false; window.contentView = host; window.orderFront(nil)
         defer { window.close(); model.stop() }
         for _ in 0..<100 {
@@ -253,6 +256,7 @@ import XCTest
             L10n.shared.mode = mode
             let host = NSHostingView(rootView: ConversationToolSteps(steps: genericMix, l10n: .shared))
             let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 420, height: 240), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.animationBehavior = .none
             window.isReleasedWhenClosed = false; window.contentView = host; window.orderBack(nil)
             defer { window.close() }
             try await settle(host)

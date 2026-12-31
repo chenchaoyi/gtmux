@@ -29,6 +29,7 @@ import XCTest
                 XCTAssertFalse(model.failed)
                 let host = NSHostingView(rootView: EnvironmentHealthView(model: model, l10n: .shared).frame(width:720,height:600).background(Color(nsColor:.windowBackgroundColor)).environment(\.colorScheme, dark ? .dark : .light))
                 let window = NSWindow(contentRect: NSRect(x: 80,y:80,width:720,height:600), styleMask:[.titled,.resizable], backing:.buffered, defer:false)
+                window.animationBehavior = .none
                 window.isReleasedWhenClosed = false
                 window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 window.contentView = host; window.orderBack(nil)

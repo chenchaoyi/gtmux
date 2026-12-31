@@ -35791,7 +35791,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/DesktopChatPresentationTests.swift": {
-      "sha256": "3231b87388bea1a6534e52fa06749a484ecaeb1647aea39b75dee8f2a8d1ed8e",
+      "sha256": "09ff64ef06e4fa42214bd9cd49a0c11ce719c6ebb6b04d7ad134ea3eb960a113",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -35821,7 +35821,7 @@
         },
         {
           "id": "LEG-5253353ab93e",
-          "line": 109,
+          "line": 110,
           "kind": "XCTest",
           "name": "testHumanPromptKeepsItsBubbleWithoutARedundantSenderHeading",
           "dynamic": false,
@@ -35829,7 +35829,7 @@
         },
         {
           "id": "LEG-3686ae103d1e",
-          "line": 132,
+          "line": 134,
           "kind": "XCTest",
           "name": "testRefreshPreservesHistoricalReadingAndExplicitLatestReturnsToTail",
           "dynamic": false,
@@ -35837,12 +35837,12 @@
         },
         {
           "id": "MAP-184bc515e859",
-          "line": 216,
+          "line": 219,
           "kind": "reviewed-selector",
           "name": "testSDH003StepGroupHeadingIsStateInvariantAndMatchesCrossSurfaceSummary",
           "dynamic": false,
           "layer": "L1",
-          "design": "SDH-003,SWK-003"
+          "design": "SDH-003,SWK-003,MWF-001"
         },
         {
           "id": "MAP-2bdff0cc2bb9",
@@ -35851,7 +35851,7 @@
           "name": "testSWK003_SystemWakeTurnsNeverRenderAsHuman",
           "dynamic": false,
           "layer": "L1",
-          "design": "SDH-003,SWK-003"
+          "design": "SDH-003,SWK-003,MWF-001"
         }
       ]
     },
@@ -36306,7 +36306,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/EnvironmentHealthRecoveryPresentationTests.swift": {
-      "sha256": "ba1c88fda1b48ee85e487494831a7ffbb2a83571ffc52a6668bac1d4ee87d161",
+      "sha256": "86162bdbf2232907987405d2d6514acd587ec895c5a14f349f515fd902f8d1e2",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -36930,19 +36930,19 @@
           "name": "testCompleteWindowPinsComposerAndNativeChoiceUpdatesAndFocusesEditor",
           "dynamic": false,
           "layer": "L3",
-          "design": "MC-HQ-WINDOW,HPX-001"
+          "design": "MC-HQ-WINDOW,HPX-001,MWF-002"
         },
         {
           "id": "MAP-a11ab8aaa94d",
-          "line": 96,
+          "line": 97,
           "kind": "reviewed-selector",
           "name": "testCurrentQuestionRemainsUsableWhileConversationReadWaits",
           "dynamic": false,
           "layer": "L3",
-          "design": "MC-HQ-WINDOW,HPX-001"
+          "design": "MC-HQ-WINDOW,HPX-001,MWF-002"
         }
       ],
-      "sha256": "5e23a3aab853e0d12cb40e44d75d53d74af7bd1064a1c7bf6b2cf2379f44e218"
+      "sha256": "e7beedd8a60d9efc22819593025492d9be1f7952382a289a151238b34bca2062"
     },
     "macapp/Tests/GtmuxBarTests/HQConversationScrollIntentTests.swift": {
       "sha256": "db2dc89d2e8a9e77206e526eaffa6d63f5810f476063b0e04ce9ee294a3b9942",
@@ -37275,19 +37275,19 @@
           "name": "testBottomRemainingControlOpensAllAndSelectsHiddenGoalWithoutSending",
           "dynamic": false,
           "layer": "L3",
-          "design": "MC-HQ-OVERVIEW-MORE"
+          "design": "MC-HQ-OVERVIEW-MORE,MWF-002"
         },
         {
           "id": "MAP-9a63f420f1ec",
-          "line": 98,
+          "line": 99,
           "kind": "reviewed-selector",
           "name": "testFullyShownListHasNoRemainingControlAndUnknownRosterDoesNotSayIdle",
           "dynamic": false,
           "layer": "L3",
-          "design": "MC-HQ-OVERVIEW-MORE"
+          "design": "MC-HQ-OVERVIEW-MORE,MWF-002"
         }
       ],
-      "sha256": "6b9678313b56e9d142eac9e64eda3bf820454858426bb977ad1f8e71418ec7af"
+      "sha256": "abfde62c95a5c2ebfada4ce2179cb69f2f4e4ed69156eae35448c5c04d04d511"
     },
     "macapp/Tests/GtmuxBarTests/HQOverviewTests.swift": {
       "sha256": "abf0933a9139b90915914af50336c36b0ee0c08307480e76fe22745e90cacd7f",
@@ -37329,13 +37329,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQParticipantManagementTests.swift": {
-      "sha256": "37e5af39aa670e8ed5a1c11bc6c42a272babb96233d0e933654308907943057d",
+      "sha256": "6d666913b938b424889d9b19d22710c47c082d5e1faa696fad5fe5ed172537b7",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-7d05af01dde2",
-          "line": 87,
+          "line": 88,
           "kind": "XCTest",
           "name": "testNativeAddAndRangeEditsDispatchOnlyScopedMetadata",
           "dynamic": false,
@@ -37343,7 +37343,7 @@
         },
         {
           "id": "LEG-c104438d70f5",
-          "line": 120,
+          "line": 121,
           "kind": "XCTest",
           "name": "testHistoryForcesBoundedReferenceAndFailureKeepsDraft",
           "dynamic": false,
@@ -37351,7 +37351,7 @@
         },
         {
           "id": "LEG-05d1be3257b0",
-          "line": 144,
+          "line": 145,
           "kind": "XCTest",
           "name": "testNarrowBilingualAndDarkLayouts",
           "dynamic": false,
@@ -37359,7 +37359,7 @@
         },
         {
           "id": "LEG-9c556df4a5d5",
-          "line": 188,
+          "line": 189,
           "kind": "XCTest",
           "name": "testNativeRemovalMoveAndWholeMatterConfirmations",
           "dynamic": false,
@@ -37367,7 +37367,7 @@
         },
         {
           "id": "LEG-993f62d25f2e",
-          "line": 236,
+          "line": 237,
           "kind": "XCTest",
           "name": "testNativeReadAndConfirmedRemoveSplitMergeNeverDispatch",
           "dynamic": false,
@@ -37375,7 +37375,7 @@
         },
         {
           "id": "LEG-620c34856d90",
-          "line": 273,
+          "line": 274,
           "kind": "XCTest",
           "name": "testSourceReaderAtPhoneWidthKeepsItsControlsInBounds",
           "dynamic": false,
@@ -37383,7 +37383,7 @@
         },
         {
           "id": "LEG-8c8085d5e5f6",
-          "line": 289,
+          "line": 290,
           "kind": "XCTest",
           "name": "testIdentityAndCollectionEndAreIndependentOfProcessState",
           "dynamic": false,
@@ -37637,7 +37637,7 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift": {
-      "sha256": "ff3a04b0fb314fade31078c76406d1d52b02e0426eaabbfe7ef5cfb6966b049d",
+      "sha256": "2c033cb540c7c49436bd2c40efb5de7b953673d01dd69d7ac9fa2a29169b162d",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -37707,7 +37707,7 @@
         },
         {
           "id": "LEG-ff2758721ec7",
-          "line": 265,
+          "line": 266,
           "kind": "XCTest",
           "name": "testFailedSubmissionRetainsDraftAndRetryIDAndScope",
           "dynamic": false,
@@ -37715,7 +37715,7 @@
         },
         {
           "id": "LEG-9a629323c904",
-          "line": 286,
+          "line": 287,
           "kind": "XCTest",
           "name": "testMissingMatterCannotAccidentallySendGlobal",
           "dynamic": false,
@@ -37723,7 +37723,7 @@
         },
         {
           "id": "LEG-c3548dc65c8e",
-          "line": 299,
+          "line": 300,
           "kind": "XCTest",
           "name": "testNewTaskCommitsGoalAndInstructionTogether",
           "dynamic": false,
@@ -37731,7 +37731,7 @@
         },
         {
           "id": "LEG-151cd3522373",
-          "line": 316,
+          "line": 317,
           "kind": "XCTest",
           "name": "testReceiptIsNotCompletionAndSequenceOrdersSameSecond",
           "dynamic": false,
@@ -37739,7 +37739,7 @@
         },
         {
           "id": "LEG-663691758c06",
-          "line": 331,
+          "line": 332,
           "kind": "XCTest",
           "name": "testEarlierMessagesRemainLoadedAfterPollAndDoNotReopenFinishedPagination",
           "dynamic": false,
@@ -37747,7 +37747,7 @@
         },
         {
           "id": "LEG-ced8b6275ef2",
-          "line": 360,
+          "line": 361,
           "kind": "XCTest",
           "name": "testGlobalHistoryPagesMessagesAndSessionSourcesTogether",
           "dynamic": false,
@@ -37755,7 +37755,7 @@
         },
         {
           "id": "LEG-be73ae94a7e1",
-          "line": 390,
+          "line": 391,
           "kind": "XCTest",
           "name": "testWorkspaceControllerKeepsAUsableInitialWindowAndOneStore",
           "dynamic": false,
@@ -37763,7 +37763,7 @@
         },
         {
           "id": "LEG-4cd52bfa242a",
-          "line": 406,
+          "line": 407,
           "kind": "XCTest",
           "name": "testParticipantReaderKeepsItsEnvelopeAfterLoadingLongHistory",
           "dynamic": false,
@@ -37771,7 +37771,7 @@
         },
         {
           "id": "LEG-5559a6d09ade",
-          "line": 435,
+          "line": 437,
           "kind": "XCTest",
           "name": "testParticipantLabelsUseExactIdentityAndMarkSavedPanesHistorical",
           "dynamic": false,
@@ -37779,7 +37779,7 @@
         },
         {
           "id": "LEG-e5dcc2a86ece",
-          "line": 462,
+          "line": 464,
           "kind": "XCTest",
           "name": "testAllResourceEntrancesReuseWindowAndPreserveAllDraftScopes",
           "dynamic": false,
@@ -37787,7 +37787,7 @@
         },
         {
           "id": "LEG-cd8aab69d241",
-          "line": 508,
+          "line": 510,
           "kind": "XCTest",
           "name": "testResourceDestinationsFitCompactAndWideWorkspaceInBothAppearances",
           "dynamic": false,
@@ -37795,7 +37795,7 @@
         },
         {
           "id": "LEG-cdd93c95860b",
-          "line": 538,
+          "line": 540,
           "kind": "XCTest",
           "name": "testQuietPollSkipsUnchangedSourcesButReadsChangedPublicTranscript",
           "dynamic": false,
@@ -37803,7 +37803,7 @@
         },
         {
           "id": "LEG-d109451e5388",
-          "line": 556,
+          "line": 558,
           "kind": "XCTest",
           "name": "testOverviewIsReadOnlyAndDoesNotParseConversationUntilSelected",
           "dynamic": false,
@@ -37811,7 +37811,7 @@
         },
         {
           "id": "LEG-054ba33411cc",
-          "line": 584,
+          "line": 586,
           "kind": "XCTest",
           "name": "testReadFailureAndRetainedRefreshAreNotEmptyOrOffline",
           "dynamic": false,
@@ -37819,7 +37819,7 @@
         },
         {
           "id": "LEG-c921abb8962e",
-          "line": 608,
+          "line": 610,
           "kind": "XCTest",
           "name": "testDisclosuresAreIndependentAndSurviveNavigationAndReopen",
           "dynamic": false,
@@ -37827,7 +37827,7 @@
         },
         {
           "id": "LEG-902d7c1b3398",
-          "line": 625,
+          "line": 627,
           "kind": "XCTest",
           "name": "testOverviewAndSidebarGroupEachExplicitMatterExactlyOnce",
           "dynamic": false,
@@ -37835,7 +37835,7 @@
         },
         {
           "id": "LEG-957964fdded5",
-          "line": 648,
+          "line": 650,
           "kind": "XCTest",
           "name": "testOverviewConversationActivityAndLoadingFitCompactAndWideLayouts",
           "dynamic": false,
@@ -37843,7 +37843,7 @@
         },
         {
           "id": "LEG-07d9449fb1da",
-          "line": 677,
+          "line": 679,
           "kind": "XCTest",
           "name": "testNativeLayoutAndPreview",
           "dynamic": false,
@@ -37851,7 +37851,7 @@
         },
         {
           "id": "LEG-029d61491dca",
-          "line": 720,
+          "line": 723,
           "kind": "XCTest",
           "name": "testActivityTaxonomyKeepsUnknownAndFailedReceiptsVisible",
           "dynamic": false,
@@ -37859,7 +37859,7 @@
         },
         {
           "id": "LEG-c98f5468717d",
-          "line": 750,
+          "line": 753,
           "kind": "XCTest",
           "name": "testReadingScaleKeepsNavigationHierarchyAndUnrelatedMarkdownDefaults",
           "dynamic": false,
@@ -37867,7 +37867,7 @@
         },
         {
           "id": "LEG-a7b999151673",
-          "line": 762,
+          "line": 765,
           "kind": "XCTest",
           "name": "testReadableActivityFitsAndRendersWithoutRealHQ",
           "dynamic": false,
@@ -37875,7 +37875,7 @@
         },
         {
           "id": "LEG-22d99b39addc",
-          "line": 805,
+          "line": 809,
           "kind": "XCTest",
           "name": "testReselectingConversationRequestsLatestWithoutDiscardingDraftOrHistory",
           "dynamic": false,
@@ -37883,7 +37883,7 @@
         },
         {
           "id": "LEG-169251b58fbf",
-          "line": 823,
+          "line": 827,
           "kind": "XCTest",
           "name": "testCachedConversationOpensAtLatestAndReselectionReturnsFromHistory",
           "dynamic": false,
@@ -37891,7 +37891,7 @@
         },
         {
           "id": "LEG-5b0dd115039f",
-          "line": 1066,
+          "line": 1073,
           "kind": "XCTest",
           "name": "testReadingComponentsFitAndRenderInBothLanguagesAndAppearances",
           "dynamic": false,
@@ -37899,7 +37899,7 @@
         },
         {
           "id": "LEG-9478db2c2659",
-          "line": 1133,
+          "line": 1141,
           "kind": "XCTest",
           "name": "testToolbarGeometrySurvivesSidebarAndRefreshChanges",
           "dynamic": false,
@@ -37907,7 +37907,7 @@
         },
         {
           "id": "LEG-f5da34290e14",
-          "line": 1220,
+          "line": 1228,
           "kind": "XCTest",
           "name": "testSidebarChildrenAreIndentedAndStillSelectAndCollapse",
           "dynamic": false,
@@ -37915,7 +37915,7 @@
         },
         {
           "id": "LEG-0d184e37cc21",
-          "line": 1253,
+          "line": 1262,
           "kind": "XCTest",
           "name": "testHumanChoiceUsesTheNativeButtonAndPreservesUserDraftsWithoutSending",
           "dynamic": false,
@@ -37923,21 +37923,21 @@
         },
         {
           "id": "MAP-768dc3043a1a",
-          "line": 951,
+          "line": 956,
           "kind": "reviewed-selector",
           "name": "testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004,HPX-001,SUH-003,KDH-005"
+          "design": "SBP-004,HPX-001,SUH-003,KDH-005,MWF-003"
         },
         {
           "id": "MAP-3526a8bcfd4f",
-          "line": 1021,
+          "line": 1027,
           "kind": "reviewed-selector",
           "name": "testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner",
           "dynamic": false,
           "layer": "L1",
-          "design": "SBP-004,HPX-001,SUH-003,KDH-005"
+          "design": "SBP-004,HPX-001,SUH-003,KDH-005,MWF-003"
         }
       ]
     },
@@ -38321,13 +38321,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/MenuPopoverPresentationTests.swift": {
-      "sha256": "8c08307929e2bf099c2b81fcedf4d5de175a0bf17785beb61f907650f4172496",
+      "sha256": "8062b4b9b718f6217793dae66f43eb3ea94c617ff831f8c320896323cde23741",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-a4009ff4ba19",
-          "line": 24,
+          "line": 25,
           "kind": "XCTest",
           "name": "testRestoreKeepsMenuUntilExplicitCloseAndNextOpeningIsTransient",
           "dynamic": false,
@@ -38335,7 +38335,7 @@
         },
         {
           "id": "LEG-072a63844ed2",
-          "line": 46,
+          "line": 47,
           "kind": "XCTest",
           "name": "testAutomaticReaderDoesNotReplaceMenuAndItsClicksAreAllowed",
           "dynamic": false,
@@ -38343,7 +38343,7 @@
         },
         {
           "id": "LEG-d7bc7d59230c",
-          "line": 72,
+          "line": 73,
           "kind": "XCTest",
           "name": "testEscapeInMenuClosesTheProtectedPresentation",
           "dynamic": false,
@@ -38351,7 +38351,7 @@
         },
         {
           "id": "LEG-a576c750c180",
-          "line": 89,
+          "line": 90,
           "kind": "XCTest",
           "name": "testLocalOutsideClickClosesWithoutConsumingTheClick",
           "dynamic": false,
@@ -38359,7 +38359,7 @@
         },
         {
           "id": "LEG-3a5d091633c4",
-          "line": 104,
+          "line": 105,
           "kind": "XCTest",
           "name": "testScreenshotSelectionKeepsMenuAndCancellationRestoresOutsideDismissal",
           "dynamic": false,
@@ -38367,7 +38367,7 @@
         },
         {
           "id": "LEG-0c3c65cb9552",
-          "line": 128,
+          "line": 129,
           "kind": "XCTest",
           "name": "testScreenshotSuccessClosesAndLateCompletionDoesNotCloseANewOpening",
           "dynamic": false,
@@ -38375,7 +38375,7 @@
         },
         {
           "id": "LEG-86df5d7c23c6",
-          "line": 148,
+          "line": 149,
           "kind": "XCTest",
           "name": "testCaptureFlowProtectsBeforeSelectorAndFinishesCancellationOnce",
           "dynamic": false,
@@ -38749,7 +38749,7 @@
       "cases": []
     },
     "macapp/Tests/GtmuxBarTests/NewSessionControllerTests.swift": {
-      "sha256": "157a591dc222d58bae28f36cc74337b8b7987792827ebf04cbcb2ed48b1cab53",
+      "sha256": "e18ba43fc31b973aeb96aef0d4954c3c1d6397346610163bba9b19b3fee5e754",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -38763,7 +38763,7 @@
         },
         {
           "id": "LEG-fca044986549",
-          "line": 10,
+          "line": 11,
           "kind": "XCTest",
           "name": "testNamedSessionPassesOneTrimmedArgument",
           "dynamic": false,
@@ -38771,7 +38771,7 @@
         },
         {
           "id": "LEG-074b20be4222",
-          "line": 15,
+          "line": 16,
           "kind": "XCTest",
           "name": "testPromptOpensWithTheNameFieldReadyToType",
           "dynamic": false,
@@ -38779,7 +38779,7 @@
         },
         {
           "id": "LEG-9e007d5e5ecc",
-          "line": 31,
+          "line": 32,
           "kind": "XCTest",
           "name": "testCompactFormLayoutAndActionsInBothLanguagesAndAppearances",
           "dynamic": false,
@@ -38787,7 +38787,7 @@
         },
         {
           "id": "LEG-27aac7a6ac6c",
-          "line": 91,
+          "line": 92,
           "kind": "XCTest",
           "name": "testClearingTheSuggestionCreatesExactlyTheDisplayedName",
           "dynamic": false,
@@ -39752,13 +39752,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/RestoreAvailabilityTests.swift": {
-      "sha256": "79f8996440d5ac39f4eba450b9f7b7d6eb3e11741de48c0ce2a2ffd55a841bfb",
+      "sha256": "a0a34c8162a7cfbf98e82bb677780271cbdd63b5dda81c5bd9658eaf34dc2cef",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-2c994b1a1f74",
-          "line": 19,
+          "line": 20,
           "kind": "XCTest",
           "name": "testExternalHistoriesAndPartialFleetDoNotHideRestore",
           "dynamic": false,
@@ -39766,7 +39766,7 @@
         },
         {
           "id": "LEG-48914200afb3",
-          "line": 36,
+          "line": 37,
           "kind": "XCTest",
           "name": "testKnownEmptyHidesButRunningRestoreStaysVisible",
           "dynamic": false,
@@ -39774,7 +39774,7 @@
         },
         {
           "id": "LEG-52b17e1375ed",
-          "line": 49,
+          "line": 50,
           "kind": "XCTest",
           "name": "testFailedReadBecomesUnknownThenRecovers",
           "dynamic": false,
@@ -39782,7 +39782,7 @@
         },
         {
           "id": "LEG-fc406abc4685",
-          "line": 67,
+          "line": 68,
           "kind": "XCTest",
           "name": "testRestoreReadNeverRunsOnFastRadarRefresh",
           "dynamic": false,
@@ -39790,7 +39790,7 @@
         },
         {
           "id": "LEG-c88e3f431a01",
-          "line": 80,
+          "line": 81,
           "kind": "XCTest",
           "name": "testSubscriberCanImmediatelyRequestTheNextRead",
           "dynamic": false,
@@ -39798,7 +39798,7 @@
         },
         {
           "id": "LEG-bb40d3a7a366",
-          "line": 95,
+          "line": 96,
           "kind": "XCTest",
           "name": "testSlowRestoreReadDoesNotOverlap",
           "dynamic": false,
@@ -39806,7 +39806,7 @@
         },
         {
           "id": "LEG-cd538ac4e707",
-          "line": 127,
+          "line": 128,
           "kind": "XCTest",
           "name": "testPendingSectionExpandsAndStaysUntilRecoveryCompletes",
           "dynamic": false,
@@ -39814,7 +39814,7 @@
         },
         {
           "id": "LEG-dcbaaa41b810",
-          "line": 184,
+          "line": 185,
           "kind": "XCTest",
           "name": "testRestoreFailureRemainsVisibleAndRetryClearsIt",
           "dynamic": false,
@@ -39833,10 +39833,10 @@
           "name": "testRestoreDispatchPolicyKeepsActualProgressPopoverVisible",
           "dynamic": false,
           "layer": "L2",
-          "design": "RSR-008"
+          "design": "RSR-008,MWF-005"
         }
       ],
-      "sha256": "ead3e03ca310d8c17baa032007dbd4ab63b346f4cd53b737a72f7ecd5ec93ed9"
+      "sha256": "18220984cf375eef8108a6c381d21ad3263284c62367962904c679d35c162d9f"
     },
     "macapp/Tests/GtmuxBarTests/RotationAttentionTests.swift": {
       "layer": "L2",
@@ -40050,7 +40050,7 @@
       "sha256": "005f03f74026d0b4e930ee62186158adb0b474684a695cf9571d1918b22e5e03"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift": {
-      "sha256": "1f8415c88c0f6b956f108fa56aada8dbb844459060b8aa5eb2fd4ca66252663d",
+      "sha256": "df3ab7f765fbb7207c6394f32a0f908e0e021bbbb4a59f6247df276b4a091f16",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -40340,7 +40340,7 @@
       "sha256": "8417bd98aeea1b084b08033d32e984ba805fdbc471fbc8492529b0470f081e26"
     },
     "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift": {
-      "sha256": "23a95e293bef0315909b181c378d3baa506f4a4d3a9615ec16c2eba6c75d5e32",
+      "sha256": "7eda7f35b2d17963cf69d04c9417a5663de1c8c47661e327ab31266387dce6a4",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -40679,7 +40679,7 @@
           "name": "testRefusedWaitingWithoutEvidenceStaysUnconfirmed",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-003,DCC-004,SMU-003,MSH-003,MWU-003"
+          "design": "SCW-003,DCC-004,SMU-003,MSH-003,MWU-003,MWF-006"
         },
         {
           "id": "MAP-439b043b4e57",
@@ -40688,7 +40688,7 @@
           "name": "testSMU003_ContextualEditorToolsSelectionMoveDeleteCropAndRememberedPreferences",
           "dynamic": false,
           "layer": "L1",
-          "design": "SCW-003,DCC-004,SMU-003,MSH-003,MWU-003"
+          "design": "SCW-003,DCC-004,SMU-003,MSH-003,MWU-003,MWF-006"
         },
         {
           "id": "MAP-c45d8c3b5b2b",
@@ -40697,7 +40697,7 @@
           "name": "testMWU003_CanvasHandleResizePrioritySingleUndoZeroDeltaAndCancel",
           "dynamic": false,
           "layer": "L1",
-          "design": "SCW-003,DCC-004,SMU-003,MSH-003,MWU-003"
+          "design": "SCW-003,DCC-004,SMU-003,MSH-003,MWU-003,MWF-006"
         }
       ]
     },
@@ -40728,7 +40728,7 @@
           "name": "testSCW001WindowsKeepDraftsFilesAndLateReceiptsIndependent",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-a3ea176cccad",
@@ -40737,7 +40737,7 @@
           "name": "testSCW001CapacityPreservesEveryExistingDocument",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-67fd43e70193",
@@ -40746,7 +40746,7 @@
           "name": "testSCW002SearchUsesTitlesLocationsAndStableFuzzyMatches",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-a6ffb365d9b0",
@@ -40755,7 +40755,7 @@
           "name": "testSCW002ActualSearchFieldNavigationCompositionAndEmptyResults",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-685850c28e4c",
@@ -40764,7 +40764,7 @@
           "name": "testSCW003RefusalCategoriesNeverInventHumanApprovalOrDelivery",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-d734ea7663af",
@@ -40773,7 +40773,7 @@
           "name": "testSCW004NewCaptureIsSerializedThroughHandoffAndKeepsOldDraft",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-96208183d130",
@@ -40782,7 +40782,7 @@
           "name": "testSCW004CLIEditCanOpenBesideDraftAndResolveItsOwnStore",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-c62877f2ca18",
@@ -40791,7 +40791,7 @@
           "name": "testSCW004PermissionAndCapacityRefusalsPreserveWorkWithoutCapture",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-f191d296cb63",
@@ -40800,7 +40800,7 @@
           "name": "testSMR004QuitPromptDefaultsToKeepingServerMode",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         },
         {
           "id": "MAP-7e436185c36f",
@@ -40809,10 +40809,10 @@
           "name": "testMACS002HoverNeverTriggersScrollWhileKeyboardNavigationDoes",
           "dynamic": false,
           "layer": "L2",
-          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001"
+          "design": "SCW-001,SCW-002,SCW-003,SCW-004,SMR-004,MACS-002,MSH-003,R2H-001,MWF-006"
         }
       ],
-      "sha256": "c9560747dcf4bd9fd5f2b53dc4e0fb28f13d4e88117df28b0dd8badaa734a3ad"
+      "sha256": "b4c8079b8aabc2ab10b6c89be2299a561d0adfbdbebec1c1ee258db0c55e7a51"
     },
     "macapp/Tests/GtmuxBarTests/ServerModeStatusTests.swift": {
       "sha256": "0fb17de24dc7f9c1d22f1711a3778fbc66e40292d50eac8821da86389c51c2f3",
@@ -41028,7 +41028,7 @@
       "sha256": "e024d61d71d42013c1cf8df1ba8dce1b64985d8b50a51b7a2859c34858796a96"
     },
     "macapp/Tests/GtmuxBarTests/SurfaceTeardownTests.swift": {
-      "sha256": "569cd637ab268a92f855e185bdfc04cd86ac1b98da033803b4cc7ac7eeaf24ef",
+      "sha256": "c27ea7f5876238d27487705ae29010194fbd03142adadf69f36a316e3c4d5bb9",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
@@ -41087,7 +41087,7 @@
           "name": "testClosingPaneBrowserLeavesMenuPopoverVisibilityUntouched",
           "dynamic": false,
           "layer": "L2",
-          "design": "CPH-007"
+          "design": "CPH-007,MWF-005"
         }
       ]
     },
@@ -41131,13 +41131,13 @@
       ]
     },
     "macapp/Tests/GtmuxBarTests/WhatsNewTests.swift": {
-      "sha256": "276cce9440babb8af50a4e5e2005b2e63052bdc4784dea53fdf51317425f8a83",
+      "sha256": "6b14f365d3bd524ddbd0de8c3da29f7a477a6e75c2b6ac4837e643909bef5038",
       "layer": "L1",
       "stack": "macOS / Widgets Swift",
       "cases": [
         {
           "id": "LEG-fb42cb3160d3",
-          "line": 25,
+          "line": 26,
           "kind": "XCTest",
           "name": "testVersionOrderingAndLanguageFallback",
           "dynamic": false,
@@ -41145,7 +41145,7 @@
         },
         {
           "id": "LEG-576d83cbbbdc",
-          "line": 34,
+          "line": 35,
           "kind": "XCTest",
           "name": "testFreshSameVersionAndDowngradeNeverPopOrFetch",
           "dynamic": false,
@@ -41153,7 +41153,7 @@
         },
         {
           "id": "LEG-7279fcfd859d",
-          "line": 47,
+          "line": 48,
           "kind": "XCTest",
           "name": "testUpgradeMigratesLaunchMarkerShowsSkippedVersionsAndAcknowledgesOnlyOnDismissal",
           "dynamic": false,
@@ -41161,7 +41161,7 @@
         },
         {
           "id": "LEG-8a8949c1dc2f",
-          "line": 72,
+          "line": 73,
           "kind": "XCTest",
           "name": "testFailuresAndBadReceiptsPreserveUnreadVersionAndAllowManualRetry",
           "dynamic": false,
@@ -41169,7 +41169,7 @@
         },
         {
           "id": "LEG-297599f19e9d",
-          "line": 96,
+          "line": 97,
           "kind": "XCTest",
           "name": "testAutomaticFailureRecoversOnLaterMenuOpeningWithoutAdvancingSeenOrRepeatingSuccess",
           "dynamic": false,
@@ -41177,7 +41177,7 @@
         },
         {
           "id": "LEG-c55dad002986",
-          "line": 125,
+          "line": 126,
           "kind": "XCTest",
           "name": "testAutomaticReadsDoNotOverlapAndManualHistoryCancelsFutureAutomaticRetry",
           "dynamic": false,
@@ -41185,7 +41185,7 @@
         },
         {
           "id": "LEG-b1c7b8d009fb",
-          "line": 147,
+          "line": 148,
           "kind": "XCTest",
           "name": "testNoUserNotesIsQuietButMissingOlderHistoryIsDisclosed",
           "dynamic": false,
@@ -41193,7 +41193,7 @@
         },
         {
           "id": "LEG-8f77395acbf5",
-          "line": 161,
+          "line": 162,
           "kind": "XCTest",
           "name": "testReceiptRejectsFutureVersionsAndDuplicateOrUnorderedEntries",
           "dynamic": false,
@@ -41201,7 +41201,7 @@
         },
         {
           "id": "LEG-0dc62f167466",
-          "line": 172,
+          "line": 173,
           "kind": "XCTest",
           "name": "testManualHistoryOutsideSourceRangeIsNotReportedAsNoChanges",
           "dynamic": false,
@@ -41209,7 +41209,7 @@
         },
         {
           "id": "LEG-bbe016cb20ce",
-          "line": 181,
+          "line": 182,
           "kind": "XCTest",
           "name": "testClosingDuringReadDoesNotLoseNotesAndStaleAutomaticReadCannotReplaceHistory",
           "dynamic": false,
@@ -41217,7 +41217,7 @@
         },
         {
           "id": "LEG-6d5582efcedc",
-          "line": 209,
+          "line": 210,
           "kind": "XCTest",
           "name": "testNotesRenderInCompactResizableHostWithLongChineseAndBothThemes",
           "dynamic": false,
@@ -41225,7 +41225,7 @@
         },
         {
           "id": "LEG-7a3c062491fb",
-          "line": 260,
+          "line": 261,
           "kind": "XCTest",
           "name": "testMeasuredHeightFitsProseAndRespectsSmallDisplays",
           "dynamic": false,
@@ -41233,7 +41233,7 @@
         },
         {
           "id": "LEG-2f701129e1cc",
-          "line": 268,
+          "line": 269,
           "kind": "XCTest",
           "name": "testDelayedNotesResizeToActualWrappedContentInBothLanguagesAndThemes",
           "dynamic": false,
@@ -41241,7 +41241,7 @@
         },
         {
           "id": "LEG-4c6b0a8bb802",
-          "line": 317,
+          "line": 318,
           "kind": "XCTest",
           "name": "testLongHistoryRemainsScrollableAndKeepsOlderDisclosureAcrossRefresh",
           "dynamic": false,
@@ -41249,7 +41249,7 @@
         },
         {
           "id": "LEG-e4a63719ae4f",
-          "line": 345,
+          "line": 346,
           "kind": "XCTest",
           "name": "testManualSizeWinsWhenNotesAreRefreshed",
           "dynamic": false,
@@ -41257,7 +41257,7 @@
         },
         {
           "id": "LEG-81c8f4dd76ca",
-          "line": 362,
+          "line": 363,
           "kind": "XCTest",
           "name": "testPlainDismissActionRetainsReturnAndEscapeShortcuts",
           "dynamic": false,
@@ -85374,7 +85374,7 @@
           "name": "testMakeAddRemoteBodySmartDetectionAndClassification",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         },
         {
           "id": "MAP-2a6a8cfca072",
@@ -85383,7 +85383,7 @@
           "name": "testAddRemoteHostStateValidationLinkDetectionAndOSGuides",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         },
         {
           "id": "MAP-d78682b6ef57",
@@ -85392,7 +85392,7 @@
           "name": "testAddAndRemoveRemotePostToLocalServe",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         },
         {
           "id": "MAP-117212c0f2b8",
@@ -85401,7 +85401,7 @@
           "name": "testPairingCodeContentUpdatedMobileHint",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         },
         {
           "id": "MAP-f50bbee27ca8",
@@ -85410,7 +85410,7 @@
           "name": "testMBPAIR001OwnerLinkRequiresAnUnambiguousDestination",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         },
         {
           "id": "MAP-4a9706d7dc61",
@@ -85419,7 +85419,7 @@
           "name": "testMBPAIR002SwitchingCredentialsClearsOldSecrets",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         },
         {
           "id": "MAP-e8e191210bf3",
@@ -85428,7 +85428,7 @@
           "name": "testMBPAIR003DuplicateRetryAndSuccess",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         },
         {
           "id": "MAP-36f3dfb3192c",
@@ -85437,7 +85437,7 @@
           "name": "testMBPAIR003DelayedListCannotUndoNewSelection",
           "dynamic": false,
           "layer": "L1",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         },
         {
           "id": "MAP-c1f0096cc7d6",
@@ -85446,10 +85446,10 @@
           "name": "testMBPAIR004NativeSheetLayoutsAndViewAction",
           "dynamic": false,
           "layer": "L2",
-          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004"
+          "design": "ONB-005,MBPAIR-001,MBPAIR-002,MBPAIR-003,MBPAIR-004,MBPAIR-005"
         }
       ],
-      "sha256": "8de3c9335b9996e19b5afe8721ec4cf030cf826e2e39f4e9fc85d39d59026057"
+      "sha256": "b498a382acd59d9ed7ca2025da0cef50d26da76f7ecb988bedb612a38012e895"
     },
     "mobileapp/src/pairing/onboardingFlow.test.ts": {
       "layer": "L2",
@@ -86574,6 +86574,22 @@
         }
       ],
       "sha256": "c2ec27d9687d46ad4a92ca61a728f71899ffcba09464f5d519b680fb7bb4423d"
+    },
+    "macapp/Tests/GtmuxBarTests/WindowFixtureTests.swift": {
+      "layer": "L2",
+      "stack": "macapp:swift",
+      "cases": [
+        {
+          "id": "MAP-0ee7944a146b",
+          "line": 40,
+          "kind": "reviewed-selector",
+          "name": "testMWF004WindowTransitionsStayScopedToTheirFixture",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "MWF-004"
+        }
+      ],
+      "sha256": "eaf56c43dc29006e4e10f3d0e885304ff28b4ea9240b51ef43f97046cdc7eef2"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

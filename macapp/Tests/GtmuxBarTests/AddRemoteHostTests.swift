@@ -324,11 +324,17 @@ final class AddRemoteHostTests: XCTestCase {
                         XCTAssertLessThan(size.height, 580, name)
                         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                                               styleMask: [.titled], backing: .buffered, defer: false)
+                        // A matrix of animated closes can exhaust AppKit's worker pool.
+                        window.animationBehavior = .none
                         window.isReleasedWhenClosed = false
                         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                         window.contentView = host
                         window.orderBack(nil)
-                        defer { window.close() }
+                        defer {
+                            window.orderOut(nil)
+                            window.contentView = nil
+                            window.close()
+                        }
                         try await Task.sleep(nanoseconds: 60_000_000)
                         host.layoutSubtreeIfNeeded()
                         let view = phase == "success" || phase == "existing"
@@ -365,5 +371,10 @@ final class AddRemoteHostTests: XCTestCase {
                 }
             }
         }
+
+        // Use the same queue as notification badge rendering after the last fixture.
+        let ready = expectation(description: "Background work can run after the pairing previews")
+        DispatchQueue.global(qos: .userInitiated).async { ready.fulfill() }
+        await fulfillment(of: [ready], timeout: 5)
     }
 }

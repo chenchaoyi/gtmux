@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import GtmuxBar
 
-final class MenuPopoverPresentationTests: XCTestCase {
+final class MenuPopoverPresentationTests: WindowFixtureTestCase {
     private func fixture() -> (NSWindow, NSPopover, MenuPopoverPresentation) {
         _ = NSApplication.shared
         let window = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 500, height: 400),
