@@ -62,13 +62,7 @@ func agentHooksInstalled(inst agentInstaller) bool {
 		return agyHooksInstalled(inst.configPath())
 	}
 	if inst.format == formatKiroV3 {
-		for _, raw := range asArray(m["hooks"]) {
-			h := asObject(raw)
-			if isGtmuxHookCommand(asString(asObject(h["action"])["command"])) {
-				return true
-			}
-		}
-		return false
+		return hasKiroActions(m)
 	}
 	return len(gtmuxHookEventsIn(inst.configPath())) > 0
 }

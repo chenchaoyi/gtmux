@@ -1,4 +1,4 @@
-// `gtmux install [hooks|app|all]` and `gtmux uninstall [hooks|app|all]` — a
+// `gtmux install [hooks|app|all|skill]` and `gtmux uninstall [hooks|app|all|skill]` — a
 // symmetric pair, replacing the hyphenated `install-hooks` / `uninstall-hooks` /
 // `uninstall-app` (which still work, unannounced, so nobody's muscle memory breaks).
 //
@@ -79,6 +79,8 @@ func cmdInstall(args []string) int {
 		}
 	}
 	switch target {
+	case "skill":
+		return cmdSkill("install", rest)
 	case "cloudflared":
 		return installCloudflared(rest)
 	case "refresh-owned":
@@ -110,8 +112,8 @@ func cmdInstall(args []string) int {
 		}
 		return installAppAct()
 	default:
-		i18n.Sae("gtmux install: unknown target '"+target+"' (expected hooks, app, all, or cloudflared)",
-			"gtmux install: 未知安装目标 '"+target+"'（可选：hooks、app、all、cloudflared）")
+		i18n.Sae("gtmux install: unknown target '"+target+"' (expected hooks, app, all, skill, status, or cloudflared)",
+			"gtmux install: 未知安装目标 '"+target+"'（可选：hooks、app、all、skill、status、cloudflared）")
 		installHelp(true)
 		return 2
 	}
@@ -148,21 +150,24 @@ func cmdUninstall(args []string) int {
 		}
 	}
 	switch target {
+	case "skill":
+		return cmdSkill("uninstall", rest)
 	case "hooks":
 		return cmdUninstallHooks(rest)
 	case "app":
 		return cmdUninstallApp(rest)
 	case "all":
-		if rc := cmdUninstallHooks(rest); rc != 0 {
+		hooks, app := allRemovalArgs(rest)
+		if rc := cmdUninstallHooks(hooks); rc != 0 {
 			return rc
 		}
 		if !hostplatform.Current().MenuBar {
 			return 0
 		}
-		return cmdUninstallApp(rest)
+		return cmdUninstallApp(app)
 	default:
-		i18n.Sae("gtmux uninstall: unsupported target '"+target+"' (supported: hooks, app, all)",
-			"gtmux uninstall: 不支持卸载目标 '"+target+"'（支持：hooks、app、all）")
+		i18n.Sae("gtmux uninstall: unsupported target '"+target+"' (supported: hooks, app, all, skill)",
+			"gtmux uninstall: 不支持卸载目标 '"+target+"'（支持：hooks、app、all、skill）")
 		uninstallHelp(true)
 		return 2
 	}
@@ -219,7 +224,7 @@ func askTarget(install bool) string {
 		i18n.Say("  2  app     the menu-bar app and its login item; no more desktop notifications",
 			"  2  app     菜单栏 app 及登录项，桌面通知将停止")
 	}
-	i18n.Say("  3  all     both", "  3  all     两者")
+	i18n.Say("  3  all     hooks and app", "  3  all     hook 和应用")
 	i18n.Say("  q  cancel", "  q  取消")
 	os.Stdout.WriteString("> ")
 	line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
@@ -240,7 +245,9 @@ func installHelp(toStderr bool) {
 	if toStderr {
 		out = i18n.Sae
 	}
-	out("usage: gtmux install [hooks|app|all|cloudflared|refresh-owned]", "用法：gtmux install [hooks|app|all|cloudflared|refresh-owned]")
+	out("usage: gtmux install [hooks|app|all|skill|status|cloudflared|refresh-owned]", "用法：gtmux install [hooks|app|all|skill|status|cloudflared|refresh-owned]")
+	out("  skill [--dry-run] [--json]  install the gtmux skill", "  skill [--dry-run] [--json]  安装 gtmux 技能")
+	out("  status [--json]  inspect hooks, app, services and skill", "  status [--json]  查看 hook、应用、服务和技能状态")
 	out("  cloudflared [--yes]  install/update the Standard tunnel client through its original channel",
 		"  cloudflared [--yes]  通过原渠道安装或更新 Standard 隧道客户端")
 	out("  hooks  install the agent hooks (how the radar sees who's waiting)",
@@ -262,12 +269,13 @@ func uninstallHelp(toStderr bool) {
 	if toStderr {
 		out = i18n.Sae
 	}
-	out("usage: gtmux uninstall [hooks|app|all]", "用法：gtmux uninstall [hooks|app|all]")
+	out("usage: gtmux uninstall [hooks|app|all|skill]", "用法：gtmux uninstall [hooks|app|all|skill]")
+	out("  skill [--dry-run] [--json]  remove the unmodified skill", "  skill [--dry-run] [--json]  仅卸载未经修改的技能")
 	out("  hooks  remove the agent hooks (their direct state reports stop)",
 		"  hooks  卸载 agent 钩子（它们的直接状态上报将停止）")
 	out("  app    remove the menu-bar app + login item (no more desktop notifications)",
 		"  app    卸载菜单栏 app 及登录项（桌面通知将停止）")
-	out("  all    both", "  all    两者都卸载")
+	out("  all    registered hooks and user app; skill stays separate", "  all    卸载已登记的 hook 和用户目录应用，保留技能")
 	out("  With no target it asks, because the two have very different consequences.",
 		"  不给参数时会询问，两者的后果差别很大，不替你猜。")
 }
@@ -275,4 +283,20 @@ func uninstallHelp(toStderr bool) {
 func uninstallUsage() int {
 	uninstallHelp(false)
 	return 0
+}
+
+func allRemovalArgs(args []string) (hooks, app []string) {
+	selected := false
+	for _, a := range args {
+		if a == "--agent" || strings.HasPrefix(a, "--agent=") {
+			selected = true
+		}
+		if a == "-y" || a == "--yes" {
+			app = append(app, a)
+		}
+	}
+	if !selected {
+		hooks = []string{"--agent", "auto"}
+	}
+	return append(hooks, args...), app
 }

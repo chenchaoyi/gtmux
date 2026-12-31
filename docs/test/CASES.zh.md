@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1921 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1923 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4685 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4693 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3226 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
@@ -822,6 +822,9 @@
 | SPL-006 | Valid layouts and addressed v1 UTF-8 payloads remain readable. An invalid layout cannot create a lease or receipt. Damaged records retain their file, do not release addressed replay protection and never call the receiver. |
 | SPL-007 | A verified attachment can stay readable while write readiness is false. Startup, screenshot target resolution and doctor use one read-only predicate. The old handler cannot claim or publish an outcome after readiness is lost. |
 | SPL-019 | Each old ID returns outcome-unconfirmed with the same ID and no success or cached receipt. No raw text or Enter reaches tmux and the old claim is unchanged. Fresh IDs still submit through the selected compatible route exactly once. |
+| IAC-001 | Only the configured registration is selected, preview leaves files intact, unrelated settings survive and missing files are not created. |
+| IAC-002 | Custom metadata, foreign hook entries and non-gtmux groups survive unchanged. |
+| IAC-003 | Read-only reports actual role without enabling HQ messages, session names and body text stay out of aggregates. |
 | IPDIS-007 | While visible on iOS only, disable native back navigation gestures. Restore the stack default on hide and unmount. No changes on Android. |
 | IPDIS-008 | The pane read and visible back control must both be observed. Only Beta remains after foregrounding. |
 | IPDIS-009 | The original working copy and actual send must be present. No obsolete promise. |
@@ -1015,6 +1018,11 @@
 | MWU-003 | Dragging a handle resizes the mark instead of translating it; intermediate drag frames update movingPreview only and push zero undo actions; release commits exactly one undoable replace; undo restores the pre-drag geometry in one step; zero-delta drag registers zero undo actions; cancelling clears movingPreview without mutating the document. |
 | MWU-004 | trimIncompleteUtf8Tail removes only incomplete trailing UTF-8 sequences; decoded preview contains zero U+FFFD replacement characters; truncated markdown/text previews render a role=status .document-truncated-note banner with 'Preview truncated to 512 KB' (EN) or '预览已截断至 512 KB' (ZH); non-truncated documents omit the truncation banner; style.css defines .document-truncated-note with symmetric vertical padding. |
 | MWU-005 | Credentialed URLs ([secret](https://user:pass@example.org/p), [user](https://alice@example.org), [pass](http://:pw@localhost:8080/)) render as non-clickable span text with zero <a> elements and no href; valid HTTP(S) links (including https://example.org/user@name and long paths) and valid mailto: links render as <a> with target=_blank and rel='noopener noreferrer'. |
+| MACON-001 | Preview writes nothing, installation is idempotent and only the managed files are removed. |
+| MACON-002 | Refuse unowned content and never traverse symlinks. |
+| MACON-003 | No private identifiers in discovery, no scoped operations across callers. |
+| MACON-004 | One request per ID, conflicting content refused and only own replies visible. |
+| MACON-005 | Default to detected hooks and never send hook selectors to the app remover. |
 | AOP-006 | Return button, avatar, tile-identity and window controls occupy separate columns with no overlap; the identity wrapper uses flexible remaining width (at least 180px in maximized fixtures), and the title and complete pane ID share one line. At the 180px resize limit the title can truncate, keeping the entire real pane ID, and the read-only chip and action controls all stay visible and clear of each other. Narrow actual board keeps the named return control. Restore removes maximized state and returns original dimensions. Production strings/source/raw records unchanged. No device/VO or real-session acceptance claimed. Both direct avatar forms occupy column2 without covering the return control. |
 | MUN-001 | CLI-only exit:0 returns .complete immediately without waiting for app swap or failing; parseCheckResult preserves cliUpdate/appUpdate flags; detached environment preserves /opt/homebrew/bin and /usr/local/bin. |
 | MUN-002 | Every callback and waitingBanners mutation executes on Thread.isMainThread without data races. |

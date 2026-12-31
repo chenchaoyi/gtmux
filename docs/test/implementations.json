@@ -12613,5 +12613,33 @@
     "selectors": [
       "only retries a timed out screenshot once"
     ]
+  },
+  "internal/app/components_test.go": {
+    "cases": [
+      "IAC-001",
+      "IAC-002",
+      "IAC-003"
+    ],
+    "selectors": [
+      "TestIAC001ComponentPreview",
+      "TestIAC002ForeignContent",
+      "TestIAC003ReadOnlyDiscovery"
+    ]
+  },
+  "internal/app/connections_test.go": {
+    "cases": [
+      "MACON-001",
+      "MACON-002",
+      "MACON-003",
+      "MACON-004",
+      "MACON-005"
+    ],
+    "selectors": [
+      "TestMACON001SkillLifecycle",
+      "TestMACON002SkillConflicts",
+      "TestMACON003ContextIsolation",
+      "TestMACON004ScopedRelay",
+      "TestMACON005UninstallArgs"
+    ]
   }
 }

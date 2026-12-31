@@ -1,0 +1,5 @@
+- [x] 1. Seal the caller, installation and relay cases before implementation.
+- [x] 2. Implement bounded discovery and reversible skill installation.
+- [x] 3. Connect local tools to existing HQ semantics.
+- [x] 4. Validate isolated homes, CLI, tool boundaries and bilingual documentation.
+- [x] 5. Inventory integrations, preserve unrelated configuration and preview removals.

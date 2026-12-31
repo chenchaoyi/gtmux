@@ -1,5 +1,16 @@
 # Troubleshooting & footguns (living checklist)
 
+## New CLI entry works but fails the action catalogue check (2026-12-31)
+
+A new command can reuse a working writer and still be absent from the
+action trail's command index. For example, HQ messages from `gtmux mcp`
+and `gtmux relay` both emit `act.relay`. List both callers in
+`internal/diag/catalog.go` and refresh the action tables in both CLI guides.
+Check the mapping before the full race run with
+`go test ./internal/app -run 'TestEveryWritingCommandRecordsAnAct|TestTheActCatalogMatchesTheCode'`.
+Keep the write flag for opt-in mutations. Check previews and repeated
+no-ops in an isolated home to ensure they create no action records.
+
 ## Codex HQ wake stays in the composer despite a delivery audit (2026-12-23)
 
 Compare the same batch ID across paste, Enter, delivery and the HQ pane's

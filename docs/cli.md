@@ -505,7 +505,7 @@ act.push.register              serve
 act.push.snooze                serve
 act.reap                       reap
 act.reap.snooze                reap
-act.relay                      relay
+act.relay                      relay, mcp
 act.restore                    restore
 act.resume.command             restore
 act.resume.confirmed           restore
@@ -518,6 +518,7 @@ act.send                       send, serve
 act.share.config               share, serve
 act.share.create               share, serve
 act.share.set                  share, serve
+act.skill                      install, uninstall
 act.spawn                      spawn
 act.tunnel.off                 tunnel
 act.tunnel.on                  tunnel
@@ -1699,6 +1700,20 @@ A topic file written by hand before the ledger existed is moved to
 links to it and the dispatch-time echo still consults it (details in
 [TROUBLESHOOTING](TROUBLESHOOTING.md#knowledge-base-migration-and-the-phone-door)).
 
+## `gtmux context`
+
+Run `gtmux context --json` for the current role, HQ pane presence, relay permission, unread flag and next action. A detected pane does not guarantee a timely reply. If unbound, retry in the original conversation. Never copy another conversation’s environment.
+
+## `gtmux mcp`
+
+For a local stdio client use command `gtmux` and arguments `["mcp"]`. The default tools are `gtmux_context` and `gtmux_overview`. The overview returns counts by status without session names, paths or content.
+
+Only use `["mcp","--hq"]` with a separate process per conversation. Starting inside a recognized agent session adds `gtmux_hq_report`, `gtmux_hq_ask`, `gtmux_hq_inbox` (latest 20 reply IDs) and `gtmux_hq_read` (fetch by ID). Each call rechecks the caller. Reconnect after switching conversations. Keep shared clients read-only.
+
+Reports and questions take an `id` (3–80 ASCII letters, digits, underscores or hyphens) and a `body` (up to 64 KiB). Retry with identical ID and content. Seek user approval in the original conversation or via `gtmux relay ask --for user --body-file <file>`. HQ replies cannot authorize actions. No network listener is opened.
+
+[Local configuration and message example](design/agent-connections.md#connect-a-local-client)
+
 ## `gtmux relay`: agent requests to HQ
 
 From a managed agent pane, `gtmux relay report --body-file /tmp/update.txt` records
@@ -2262,8 +2277,8 @@ code, and open the same access.
 | Command | Purpose |
 |---|---|
 | `gtmux doctor [--fix [--yes] \| --bundle \| --storage-layout \| --prune-profile-locks]` | check this host and review available repairs |
-| `gtmux install [hooks\|app\|cloudflared]` | install agent hooks or the menu-bar app |
-| `gtmux uninstall [hooks\|app]` | take back out what gtmux installed |
+| `gtmux install [hooks\|app\|all\|skill\|status\|cloudflared]` | install agent hooks or the menu-bar app |
+| `gtmux uninstall [hooks\|app\|all\|skill]` | take back out what gtmux installed |
 | `gtmux update [--check]` | update gtmux, the CLI and the menu-bar app |
 | `gtmux app` | open the menu-bar app |
 
@@ -2745,10 +2760,13 @@ gtmux install hooks                 # Claude, one-time setup (macOS)
 gtmux install hooks --agent codex    # or cursor|gemini|copilot|kiro|opencode|kimi|agy|dsh
 gtmux install hooks --agent auto     # detect installed supported agent CLIs
 gtmux install refresh-owned --agent dsh  # refresh an existing owned bridge only (JSON receipt)
-gtmux uninstall [hooks|app|all]     # reverse it (asks when no target)
+gtmux install status --json
+gtmux install skill --dry-run
+gtmux uninstall --dry-run
+gtmux uninstall [hooks|app|all|skill]     # reverse it (asks when no target)
 ```
 
-Without `--agent`, hooks still default to Claude. `--agent auto` selects supported CLIs found in PATH or known install locations and skips agents whose settings disable hooks. Retained homes, histories and hook files alone do not select an agent. Explicit `--agent <key>` can still prepare its configuration before installation.
+For `install hooks`, the default is Claude. `--agent auto` selects supported CLIs found in PATH or known install locations and skips agents whose settings disable hooks. Retained homes, histories and hook files alone do not select an agent. Explicit `--agent <key>` can still prepare its configuration before installation.
 The DSH Cordis plugin is bundled; no npm package is needed. Doctor can install/repair its modules, component manifest, owned dst profile block and Web launch overlay, and prints the next `dsh web --patch …` command without claiming the running process loaded it. See the [DSH guide](guides/deepseek-harness.md).
 
 `gtmux install hooks` registers `gtmux hook` in `~/.claude/settings.json` for turn,

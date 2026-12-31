@@ -276,8 +276,16 @@ LEG-ab0b70631880,L1,Go core / CLI / server,internal/app/codexterminal_setup_test
 MAP-747166d13f25,L1,go:internal,internal/app/command_output_test.go,8,reviewed-selector,TestCCR002ExtractCommandOutputDiffsAndCleansPaneOutput,False,CCR-002
 MAP-79fd5f441604,L1,go:internal,internal/app/command_receipt_test.go,17,reviewed-selector,TestCHQ002ExtractCommandOutputStripsFooterAndGuardsEmptyBefore,False,"CHQ-002,SAC-006"
 MAP-603ad402a929,L1,go:internal,internal/app/command_receipt_test.go,38,reviewed-selector,TestSAC006CommandOutputChromeAndRemoteRestoreNonHookCompletion,False,"CHQ-002,SAC-006"
+MAP-55dd254db055,L1,go:internal,internal/app/components_test.go,15,reviewed-selector,TestIAC001ComponentPreview,False,"IAC-001,IAC-002,IAC-003"
+MAP-2ab45260d7ab,L1,go:internal,internal/app/components_test.go,82,reviewed-selector,TestIAC002ForeignContent,False,"IAC-001,IAC-002,IAC-003"
+MAP-e7fff8f82915,L1,go:internal,internal/app/components_test.go,110,reviewed-selector,TestIAC003ReadOnlyDiscovery,False,"IAC-001,IAC-002,IAC-003"
 LEG-1a179303cb74,G,Go core / CLI / server,internal/app/config_snapshots_test.go,15,Test,TestSnapshotSettingsPreserveOtherConfiguration,False,legacy-not-retrospectively-reviewed
 MAP-12c633aec121,L1,Go core / CLI / server,internal/app/config_snapshots_test.go,70,reviewed-selector,TestSETUX002ConfigOverviewAndList,False,SET-UX-002
+MAP-ea80c10b6cb6,L1,go:internal,internal/app/connections_test.go,19,reviewed-selector,TestMACON001SkillLifecycle,False,"MACON-001,MACON-002,MACON-003,MACON-004,MACON-005"
+MAP-f3c3414cc415,L1,go:internal,internal/app/connections_test.go,48,reviewed-selector,TestMACON002SkillConflicts,False,"MACON-001,MACON-002,MACON-003,MACON-004,MACON-005"
+MAP-1692add80863,L1,go:internal,internal/app/connections_test.go,143,reviewed-selector,TestMACON003ContextIsolation,False,"MACON-001,MACON-002,MACON-003,MACON-004,MACON-005"
+MAP-10143b01b635,L1,go:internal,internal/app/connections_test.go,176,reviewed-selector,TestMACON004ScopedRelay,False,"MACON-001,MACON-002,MACON-003,MACON-004,MACON-005"
+MAP-e61fe87f6019,L1,go:internal,internal/app/connections_test.go,220,reviewed-selector,TestMACON005UninstallArgs,False,"MACON-001,MACON-002,MACON-003,MACON-004,MACON-005"
 LEG-10a9d905cd49,L1,Go core / CLI / server,internal/app/continuumtrigger_test.go,19,Test,TestTildeAndAbsoluteAreTwoTriggersNotOne,False,legacy-not-retrospectively-reviewed
 LEG-c93943b11bf4,L1,Go core / CLI / server,internal/app/continuumtrigger_test.go,32,Test,TestEitherPathFormAloneIsExactlyOneTrigger,False,legacy-not-retrospectively-reviewed
 LEG-5fdf91d47a66,L1,Go core / CLI / server,internal/app/continuumtrigger_test.go,39,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed

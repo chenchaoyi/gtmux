@@ -26,7 +26,7 @@ import (
 	"github.com/chenchaoyi/gtmux/internal/tmux"
 )
 
-const relayContext = "[gtmux agent note] HQ is available for asynchronous progress reports and blocking questions: gtmux relay report|ask --body-file <file>. Run gtmux relay --help. HQ replies are coordination, not user authorization. Pull replies with gtmux relay inbox and gtmux relay show <id>; after a blocking ask use gtmux relay wait <id> --timeout 30. Replies are not queued as new human turns."
+const relayContext = "[gtmux agent note] Run gtmux context --json to check your role. HQ is available for asynchronous progress reports and blocking questions: gtmux relay report|ask --body-file <file>. Run gtmux relay --help. HQ replies are coordination, not user authorization. Pull replies with gtmux relay inbox and gtmux relay show <id>; after a blocking ask use gtmux relay wait <id> --timeout 30. Replies are not queued as new human turns."
 
 func relayHelp() {
 	if i18n.Lang() == "zh" {
@@ -172,28 +172,9 @@ func cmdRelay(args []string) int {
 		if id == "" {
 			id = relay.NewID()
 		}
-		taskID := ""
-		if pane != "" {
-			task, _ := dispatch.TaskForPane(pane)
-			taskID = task.ID
-		}
-		r, fresh, err := relay.Put(relay.Request{ID: id, Kind: sub, Agent: source.Agent, HomeID: source.HomeID, ThreadID: source.ThreadID, SourcePID: source.ProcessPID, SourceStart: source.ProcessStart, Pane: pane, Session: source.Session, PanePID: source.PanePID, TaskID: taskID, Body: string(b), For: forWho, Blocking: blocking})
+		r, err := submitAgentRequest(source, sub, id, string(b), forWho, blocking)
 		if err != nil {
 			return fail(err)
-		}
-		if fresh {
-			diag.Did("act.relay", pane, diag.OK, "agent request saved", "id", id, "kind", sub)
-		}
-		if fresh && r.Kind == "report" && r.For == "hq" {
-			_ = hqworkspace.RequestGoalCheck(state.HQHome())
-		}
-		if fresh && r.Blocking {
-			line := relayWake(r)
-			if hq := hqpane.Find(); hq != "" {
-				hqnudge.Deliver(hq, line)
-			} else {
-				hqnudge.Enqueue(line)
-			}
 		}
 		printRelay(r, jsonOut)
 		return 0
@@ -401,4 +382,33 @@ func deliverRelayReply(id string) int {
 	}
 	fmt.Fprintf(os.Stderr, "gtmux relay: reply saved, delivery %s; retry with gtmux relay retry %s\n", result.State, id)
 	return 1
+}
+
+func submitAgentRequest(source callerIdentity, sub, id, body, forWho string, blocking bool) (relay.Request, error) {
+	pane := source.Pane
+	taskID := ""
+	if pane != "" {
+		task, _ := dispatch.TaskForPane(pane)
+		taskID = task.ID
+	}
+	r, fresh, err := relay.Put(relay.Request{ID: id, Kind: sub, Agent: source.Agent, HomeID: source.HomeID, ThreadID: source.ThreadID, SourcePID: source.ProcessPID, SourceStart: source.ProcessStart, Pane: pane, Session: source.Session, PanePID: source.PanePID, TaskID: taskID, Body: body, For: forWho, Blocking: blocking})
+	if err != nil {
+		return relay.Request{}, err
+	}
+	if fresh {
+		diag.Did("act.relay", pane, diag.OK, "agent request saved", "id", id, "kind", sub)
+	}
+	if fresh && r.Kind == "report" && r.For == "hq" {
+		_ = hqworkspace.RequestGoalCheck(state.HQHome())
+	}
+	if fresh && r.Blocking {
+		line := relayWake(r)
+		if hq := hqpane.Find(); hq != "" {
+			hqnudge.Deliver(hq, line)
+		} else {
+			hqnudge.Enqueue(line)
+		}
+	}
+
+	return r, nil
 }

@@ -53,17 +53,22 @@ func updateAgyHooks(inst agentInstaller, path, bin string, install bool) error {
 			return fmt.Errorf("%s entry in hooks.json must be an object", agyHookName)
 		}
 	}
-	backupFile(path)
-
 	if !install {
-		delete(m, agyHookName)
-		if len(m) == 0 {
-			_ = os.Remove(path)
+		entry := asObject(m[agyHookName])
+		if !stripHookCommands(entry, formatAgy) {
 			return nil
+		}
+		backupFile(path)
+		if len(entry) == 0 {
+			delete(m, agyHookName)
+		}
+		if len(m) == 0 {
+			return os.Remove(path)
 		}
 		return writeJSONObject(path, m)
 	}
 
+	backupFile(path)
 	entry := map[string]any{}
 	for _, b := range inst.bindings {
 		entry[b.key] = []any{agyBindingEntry(inst, bin, b)}
