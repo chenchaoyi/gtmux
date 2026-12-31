@@ -364,6 +364,8 @@ PRs selected for native iOS compile the unsigned app and extensions and run five
 
 For a local check, run `python3 scripts/device_journeys.py ios --profile full --preflight` before building. With dependencies installed and at least 8 GiB free for the simulator, use `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`. Reserve additional space for a cold build. Keep personal paths and logs private.
 
+For a functional check without a build, run `python3 scripts/device_journeys.py ios --profile duo --probe` in the account that runs tests. This boots a disposable device, launches Settings and deletes the device. A migration warning remains visible even if launch succeeds. Only the actual journeys count as test evidence. Duo remains optional.
+
 iPhone checks invalid addresses, pairing, session details, usage in both languages and themes, draft protection, busy sends, notifications and server switching. iPad checks split view, HQ, tasks and session navigation. Run simulators serially. The iPhone suite also checks numbered answers, empty lists, long tasks, guest access and empty knowledge. All 18 required journeys including photo markup must pass with captures bound to the revision, producing attempt and file digests. A live-server scenario is separate. No nightly full run is scheduled.
 
 Open **Historical entries** in the HTML report to filter by result or search by ID. A declaration can own several parameter values. A duplicate links to its owner. Removed titles, setup steps and checks outside this run never add a pass. The native job also runs the Darwin launch test, two document programs and both App Store metadata suites.

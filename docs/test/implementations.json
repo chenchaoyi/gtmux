@@ -11736,7 +11736,9 @@
       "ODI-001",
       "ODI-002",
       "ODI-005",
-      "SRCI-003"
+      "SRCI-003",
+      "VSR-001",
+      "VSR-002"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11765,7 +11767,9 @@
       "test_stable_devices",
       "test_duo_is_manual_and_separate",
       "test_pr_smoke_cannot_pass_full_verification",
-      "test_SRCI_003_browser_setup"
+      "test_SRCI_003_browser_setup",
+      "test_VSR_001_migration_warning",
+      "test_VSR_002_probe_cleanup"
     ]
   },
   "scripts/mac_fallback_test.py": {

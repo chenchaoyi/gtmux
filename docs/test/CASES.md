@@ -7,7 +7,7 @@ The catalogue covers 1921 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3226 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3228 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1596,6 +1596,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | VRJ-001 | Prefer native flags, keep the requested effort, never replace a user file and leave old clients usable. |
 | VRJ-002 | Reject new gaps and preserve missing or skipped status without inferring success. |
 | VRJ-003 | Reject incomplete required evidence, keep local probes separate and show only comparable deltas. |
+| VSR-001 | Require a Settings PID before installing. Never swallow a failed launch. |
+| VSR-002 | Delete only the created device even on failure, and preflight before building. |
 | WKR-001 | Recognize only the exact session including the optional command suffix. |
 | WKR-002 | The live record gains exactly one hit. Unknown keys are ignored. |
 | W2H-001 | Stale v1 index resets cleanly to schema v2 without keeping legacy entries; shell variables inside code spans or bare single-word identifiers ($code, $id, $hammer, $RUN_ID) are excluded while real hyphenated/colon/path/tool skills are counted; GenerateReview produces English prose under en and Chinese prose under zh with no mixed-language headlines or cards. |

@@ -1,0 +1,3 @@
+- [x] 1. Review and test readiness boundaries.
+- [x] 2. Add preflight, launch verification and cleanup.
+- [x] 3. Document limitations and validate.

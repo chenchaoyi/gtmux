@@ -16,6 +16,37 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class IOSProfileTests(unittest.TestCase):
+    def test_VSR_001_migration_warning(self):
+        import device_journeys as d
+        for error in ('Data Migration Failed', 'Status=3, isTerminal=YES'):
+            with patch.object(d, 'sim', side_effect=[error, '']) as sim, self.assertRaises(ValueError):
+                d.prepare_simulator('device', 'app', lambda _: None)
+            self.assertEqual([c.args[0] for c in sim.call_args_list], ['bootstatus', 'launch'])
+            with patch.object(d, 'sim', side_effect=[error, 'com.apple.Preferences: 12', '', '', 'file.app']) as sim:
+                d.prepare_simulator('device', 'app', lambda _: None)
+            self.assertEqual([c.args[0] for c in sim.call_args_list],
+                             ['bootstatus', 'launch', 'terminate', 'install', 'get_app_container'])
+
+    def test_VSR_002_probe_cleanup(self):
+        import device_journeys as d
+        with patch.object(d, 'sim', side_effect=['created', TimeoutError(), subprocess.CalledProcessError(1, 'shutdown'), '']) as sim, self.assertRaises(TimeoutError):
+            d.probe_simulator(('runtime', 'model', 'version'))
+        sim.assert_called_with('delete', 'created')
+        with patch.object(d, 'sim', side_effect=['created', 'Finished', 'com.apple.Preferences: 42', '', '', '']) as sim:
+            self.assertEqual(d.probe_simulator(('runtime', 'model', 'version')),
+                             dict(model='model', version='version', launch=True, migrationWarning=False))
+        sim.assert_called_with('delete', 'created')
+        with patch('sys.argv', ['journeys', 'ios', '--preflight']), patch.object(d, 'sim', return_value='{"runtimes":[]}'):
+            with self.assertRaisesRegex(SystemExit, 'simctl list runtimes'):
+                d.main()
+        with patch('sys.argv', ['journeys', 'ios', '--probe']), patch.dict(os.environ, GITHUB_ACTIONS=''), \
+                patch.object(d, 'targets', return_value={}), patch.object(d.shutil, 'disk_usage') as usage:
+            usage.return_value.free = 8 * 1024**3 - 1
+            with self.assertRaisesRegex(SystemExit, '8 GiB'):
+                d.main()
+        script = (ROOT / 'scripts/run-device-journeys.sh').read_text()
+        self.assertLess(script.index('--preflight'), script.index('xcodebuild'))
+
     def test_stable_devices(self):
         import device_journeys as d
 

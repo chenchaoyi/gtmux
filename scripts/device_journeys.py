@@ -81,11 +81,41 @@ def sim(*args, timeout=240):
     return command('xcrun', 'simctl', *args, timeout=timeout)
 
 
+def boot_simulator(udid, probe=False):
+    output = sim('bootstatus', udid, '-b', timeout=600)
+    # CoreSimulator can exit zero with a terminal migration failure.
+    degraded = 'Data Migration Failed' in output or bool(re.search(r'Status=3,\s*isTerminal=YES', output))
+    if degraded:
+        print('Simulator migration failed. Checking application launch.', file=sys.stderr)
+    if probe or degraded:
+        app = 'com.apple.Preferences'
+        pid = sim('launch', udid, app, timeout=60)
+        require(re.fullmatch(r'com\.apple\.Preferences: [1-9]\d*', pid), 'Simulator failed to launch Settings')
+        sim('terminate', udid, app, timeout=30)
+    return degraded
+
+
+def probe_simulator(selected):
+    runtime, kind, version = selected
+    udid = sim('create', 'gtmux-readiness', kind, runtime)
+    require(bool(udid), 'No disposable simulator created')
+    try:
+        degraded = boot_simulator(udid, probe=True)
+        return dict(model=kind, version=version, launch=True, migrationWarning=degraded)
+    finally:
+        try:
+            sim('shutdown', udid, timeout=60)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            # Boot can fail before the device is running. Still attempt cleanup.
+            pass
+        sim('delete', udid)
+
+
 def prepare_simulator(udid, app, checkpoint):
     # Boot and monitor in one call. The simulator can still be provisioning
     # services when a separate boot command returns on a cold runner.
     checkpoint('boot')
-    sim('bootstatus', udid, '-b', timeout=600)
+    boot_simulator(udid)
     checkpoint('install')
     # Match the Store capture budget for the first install on a fresh device.
     sim('install', udid, app, timeout=900)
@@ -216,14 +246,30 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('platform', choices=['ios', 'android', 'macos'])
     parser.add_argument('--profile', choices=PROFILES, default='full')
-    parser.add_argument('--preflight', action='store_true')
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument('--preflight', action='store_true')
+    checks.add_argument('--probe', action='store_true', help='Boot a disposable simulator and verify Settings launches')
     parser.add_argument('--output', type=Path)
     parser.add_argument('--app', type=Path)
     args = parser.parse_args()
-    if args.platform != 'ios' and (args.preflight or args.profile != 'full'):
+    if args.platform != 'ios' and (args.probe or args.preflight or args.profile != 'full'):
         parser.error('Simulator profiles require iOS')
-    if args.preflight:
-        print(json.dumps(targets(args.profile)))
+    if args.preflight or args.probe:
+        try:
+            selected = targets(args.profile)
+        except RuntimeError as exc:
+            raise SystemExit(f'{exc}. Check xcrun simctl list runtimes in the account running the tests. '
+                             'A Ready disk image alone is insufficient.') from None
+        except (OSError, subprocess.SubprocessError, ValueError):
+            raise SystemExit('Cannot query CoreSimulator. Check xcrun simctl list in the test account.') from None
+        if not os.getenv('GITHUB_ACTIONS') and shutil.disk_usage(Path.home()).free < 8 * 1024**3:
+            raise SystemExit('Need 8 GiB available for a disposable simulator.')
+        if args.probe:
+            try:
+                selected = {device: probe_simulator(choice) for device, choice in selected.items()}
+            except (OSError, subprocess.SubprocessError, ValueError):
+                raise SystemExit('Simulator readiness probe failed. Check boot, launch and cleanup in the test account.') from None
+        print(json.dumps(selected))
         return
     if not args.output or not args.app:
         parser.error('--output and --app are required')
