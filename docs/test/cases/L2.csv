@@ -192,6 +192,10 @@ MAP-f9c9dd791852,L2,reviewed implementation,internal/app/relay_inbox_test.go,12,
 MAP-a70b04134255,L2,reviewed implementation,internal/app/relay_inbox_test.go,63,reviewed-selector,TestRBL003CompactNoticeHasVerifiedHQProvenanceAndHumanCopiesDoNot,False,RBL-003
 MAP-93c5d85ec366,L2,reviewed implementation,internal/app/relay_sender_contract_test.go,52,reviewed-selector,TestHRS003ReceiptAwareSharedTranscript,False,HRS-003
 MAP-d400cc0846af,L2,reviewed implementation,internal/app/relay_sender_contract_test.go,89,reviewed-selector,TestHRS003EarlierPagesKeepFirstAttribution,False,HRS-003
+MAP-4e8747fb0bc3,L2,go:internal,internal/app/remote_mcp_test.go,140,reviewed-selector,TestRAC001RemoteAuthorization,False,"RAC-001,RAC-002,RAC-003,RAC-004"
+MAP-c61cd8c27325,L2,go:internal,internal/app/remote_mcp_test.go,180,reviewed-selector,TestRAC002ScopeAndRevocation,False,"RAC-001,RAC-002,RAC-003,RAC-004"
+MAP-5a37325aca9f,L2,go:internal,internal/app/remote_mcp_test.go,236,reviewed-selector,TestRAC003ConversationBoundary,False,"RAC-001,RAC-002,RAC-003,RAC-004"
+MAP-9290e0179aac,L2,go:internal,internal/app/remote_mcp_test.go,288,reviewed-selector,TestRAC004PrivateTransport,False,"RAC-001,RAC-002,RAC-003,RAC-004"
 MAP-976c1a497291,L2,go:internal,internal/app/remotescmd_code_test.go,12,reviewed-selector,TestC2GC006RemotesAddURLWithCodeRedeemsOwnerAndRejectsGuest,False,C2GC-006
 MAP-b52ebe89d9f0,L2,reviewed implementation,internal/app/restore_closed_test.go,27,reviewed-selector,TestClosedRestoreUsesPrivateTmux,False,"CLSR-001,CLSR-002,CLSR-003"
 MAP-d98076e1e157,L2,reviewed implementation,internal/app/restore_dispatch_boundary_test.go,15,reviewed-selector,TestRSDHistoricalSourceBeforeDispatch,False,"RSD-001,RSD-002,RSD-003"
@@ -1315,6 +1319,9 @@ MAP-15be1c0121a1,L2,macapp:swift,macapp/Tests/GtmuxBarTests/HQProposalsTests.swi
 MAP-0b674bdf7094,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQResourceStoreTests.swift,222,reviewed-selector,testHMQ005MachineRefreshPopulatesPaneAgentsWarnKeyAndTimestamp,False,"KBS-006,KBV-005,HMQ-005,KBP1-007,INS-004,INS2-004,R1WM-009,USG-POL-002"
 MAP-e41c7c0b88a0,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/HQUsageComparisonTests.swift,60,reviewed-selector,testUSGCMP004_AgentScopeAndComparativeInsights,False,"USG-CMP-004,AGY-LMT-002,USG-POL-003"
 MAP-527b9c80cc3c,L2,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQUsagePresentationTests.swift,71,reviewed-selector,testSAM002_UsageBurnRateFormatsCompactPerMinute,False,SAM-002
+MAP-caf9530cbb93,L2,macapp:swift,macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift,18,reviewed-selector,testRAC005ReviewBoundaries,False,"RAC-005,RAC-006,RAC-007"
+MAP-2be0184e9f9c,L2,macapp:swift,macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift,37,reviewed-selector,testRAC006SelectiveExecution,False,"RAC-005,RAC-006,RAC-007"
+MAP-925a2719884b,L2,macapp:swift,macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift,65,reviewed-selector,testRAC007IntegrationLayout,False,"RAC-005,RAC-006,RAC-007"
 MAP-c4231cd4ede9,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,6,reviewed-selector,testLAP005CanonicalFileLinkUsesSeparateArguments,False,LAP-005
 MAP-51e8de4c5d0c,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,10,reviewed-selector,testLAP005RejectsOtherRoutesAndCommandText,False,LAP-005
 MAP-1598cc2e00ce,L2,reviewed implementation,macapp/Tests/GtmuxBarTests/LocalArtifactPreviewTests.swift,16,reviewed-selector,testLAP005BundleDeclaresFileSchemeAndPreservesUsage,False,LAP-005

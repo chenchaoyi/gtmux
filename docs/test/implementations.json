@@ -12641,5 +12641,31 @@
       "TestMACON004ScopedRelay",
       "TestMACON005UninstallArgs"
     ]
+  },
+  "internal/app/remote_mcp_test.go": {
+    "cases": [
+      "RAC-001",
+      "RAC-002",
+      "RAC-003",
+      "RAC-004"
+    ],
+    "selectors": [
+      "TestRAC001RemoteAuthorization",
+      "TestRAC002ScopeAndRevocation",
+      "TestRAC003ConversationBoundary",
+      "TestRAC004PrivateTransport"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift": {
+    "cases": [
+      "RAC-005",
+      "RAC-006",
+      "RAC-007"
+    ],
+    "selectors": [
+      "testRAC005ReviewBoundaries",
+      "testRAC006SelectiveExecution",
+      "testRAC007IntegrationLayout"
+    ]
   }
 }

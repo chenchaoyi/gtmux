@@ -505,6 +505,7 @@ act.push.register              serve
 act.push.snooze                serve
 act.reap                       reap
 act.reap.snooze                reap
+act.mcp                        mcp
 act.relay                      relay, mcp
 act.restore                    restore
 act.resume.command             restore
@@ -1710,7 +1711,9 @@ For a local stdio client use command `gtmux` and arguments `["mcp"]`. The defaul
 
 Only use `["mcp","--hq"]` with a separate process per conversation. Starting inside a recognized agent session adds `gtmux_hq_report`, `gtmux_hq_ask`, `gtmux_hq_inbox` (latest 20 reply IDs) and `gtmux_hq_read` (fetch by ID). Each call rechecks the caller. Reconnect after switching conversations. Keep shared clients read-only.
 
-Reports and questions take an `id` (3–80 ASCII letters, digits, underscores or hyphens) and a `body` (up to 64 KiB). Retry with identical ID and content. Seek user approval in the original conversation or via `gtmux relay ask --for user --body-file <file>`. HQ replies cannot authorize actions. No network listener is opened.
+Reports and questions take an `id` (3–80 ASCII letters, digits, underscores or hyphens) and a `body` (up to 64 KiB). Retry with identical ID and content. Seek user approval in the original conversation or via `gtmux relay ask --for user --body-file <file>`. HQ replies cannot authorize actions. These stdio modes open no network listener.
+
+`gtmux mcp --remote-config FILE` starts a separate loopback HTTP resource. Supply an absolute path to a private OAuth policy. Configure an HTTPS proxy and token introspection before connecting. See [remote setup and scopes](design/agent-connections.md#4-connect-a-remote-assistant).
 
 [Local configuration and message example](design/agent-connections.md#connect-a-local-client)
 

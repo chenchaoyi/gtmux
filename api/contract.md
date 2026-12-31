@@ -7,6 +7,10 @@ the contract generation, not the product release: the mobile app has shipped,
 and the current routes below use `/api/…`, without a `/v0` prefix. Changes must
 account for clients already in use.
 
+## Separate MCP listener
+
+`gtmux mcp --remote-config FILE` owns an independent loopback listener. It supports stateless Streamable HTTP `POST /mcp` and `GET /.well-known/oauth-protected-resource[/mcp]`. It never adds a route to `gtmux serve`. Each POST requires a resource-specific OAuth bearer token. The body limit is 96 KiB. See [policy and scopes](../docs/design/agent-connections.md#4-connect-a-remote-assistant).
+
 ## Conventions
 
 - Base: `http://<mac-host>:<port>` on a reachable local network, or the HTTPS

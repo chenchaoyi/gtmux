@@ -56,6 +56,7 @@ var Catalog = []CatalogEntry{
 	{"act.push.snooze", []string{"serve"}},
 	{"act.reap", []string{"reap"}},
 	{"act.reap.snooze", []string{"reap"}},
+	{"act.mcp", []string{"mcp"}},
 	{"act.relay", []string{"relay", "mcp"}},
 	{"act.restore", []string{"restore"}},
 	{"act.resume.command", []string{"restore"}},

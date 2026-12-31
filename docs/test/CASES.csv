@@ -796,6 +796,10 @@ LEG-fdc3ff52c3ac,L1,Go core / CLI / server,internal/app/releaseinstall_test.go,3
 LEG-7a7256b7c5b1,L1,Go core / CLI / server,internal/app/releaseinstall_test.go,363,Test,TestReportPartialInstallPreservesComponentFacts,False,legacy-not-retrospectively-reviewed
 LEG-98994f65a25c,G,Go core / CLI / server,internal/app/releaseinstall_test.go,379,Test,TestSignedMirrorArchivesRequireExactDigestAndSize,False,legacy-not-retrospectively-reviewed
 LEG-801ddcb495b4,L1,Go core / CLI / server,internal/app/releaseinstall_test.go,383,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
+MAP-4e8747fb0bc3,L2,go:internal,internal/app/remote_mcp_test.go,140,reviewed-selector,TestRAC001RemoteAuthorization,False,"RAC-001,RAC-002,RAC-003,RAC-004"
+MAP-c61cd8c27325,L2,go:internal,internal/app/remote_mcp_test.go,180,reviewed-selector,TestRAC002ScopeAndRevocation,False,"RAC-001,RAC-002,RAC-003,RAC-004"
+MAP-5a37325aca9f,L2,go:internal,internal/app/remote_mcp_test.go,236,reviewed-selector,TestRAC003ConversationBoundary,False,"RAC-001,RAC-002,RAC-003,RAC-004"
+MAP-9290e0179aac,L2,go:internal,internal/app/remote_mcp_test.go,288,reviewed-selector,TestRAC004PrivateTransport,False,"RAC-001,RAC-002,RAC-003,RAC-004"
 MAP-976c1a497291,L2,go:internal,internal/app/remotescmd_code_test.go,12,reviewed-selector,TestC2GC006RemotesAddURLWithCodeRedeemsOwnerAndRejectsGuest,False,C2GC-006
 MAP-a5ffb5478d86,L1,go:internal,internal/app/remotescmd_test.go,16,reviewed-selector,TestRemotesCLIAddListRenameRemove,False,SSD-003
 LEG-90d7d25461f8,G,Go core / CLI / server,internal/app/restore_app_env_test.go,11,Test,TestRestoreAppInheritedTmuxDoesNotTriggerNestedTerminalGuard,False,legacy-not-retrospectively-reviewed
@@ -4949,6 +4953,9 @@ LEG-f5da34290e14,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspace
 LEG-0d184e37cc21,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1253,XCTest,testHumanChoiceUsesTheNativeButtonAndPreservesUserDraftsWithoutSending,False,legacy-not-retrospectively-reviewed
 MAP-768dc3043a1a,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,951,reviewed-selector,testSUH003_ViewportShrinkAfterSettleKeepsTailViewerAtTailAndPreservesHistoryReader,False,"SBP-004,HPX-001,SUH-003,KDH-005"
 MAP-3526a8bcfd4f,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/HQWorkspaceTests.swift,1021,reviewed-selector,testSUH003_OccupiedDraftCopiesToClipboardAndShowsDismissibleBanner,False,"SBP-004,HPX-001,SUH-003,KDH-005"
+MAP-caf9530cbb93,L2,macapp:swift,macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift,18,reviewed-selector,testRAC005ReviewBoundaries,False,"RAC-005,RAC-006,RAC-007"
+MAP-2be0184e9f9c,L2,macapp:swift,macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift,37,reviewed-selector,testRAC006SelectiveExecution,False,"RAC-005,RAC-006,RAC-007"
+MAP-925a2719884b,L2,macapp:swift,macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift,65,reviewed-selector,testRAC007IntegrationLayout,False,"RAC-005,RAC-006,RAC-007"
 LEG-3fc6f99f64d1,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,28,XCTest,testLongMultilineLeadStaysInsideACompactSidebarRow,False,legacy-not-retrospectively-reviewed
 LEG-074206f10cd3,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,38,XCTest,testFullLeadGrowsTheDetailDocumentRatherThanClippingIt,False,legacy-not-retrospectively-reviewed
 LEG-d8ad9d6693f9,L1,macOS / Widgets Swift,macapp/Tests/GtmuxBarTests/KBCandidateLayoutTests.swift,48,XCTest,testTheLastLineIsActuallyDrawnInTheDetail,False,legacy-not-retrospectively-reviewed

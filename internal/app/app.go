@@ -303,7 +303,11 @@ func Run(argv []string) int {
 		return cmdRoute(args)
 	case "mcp":
 		// Release the command lease before waiting on the long-lived transport.
-		source, valid := currentCaller()
+		var source callerIdentity
+		var valid bool
+		if len(args) == 0 || args[0] != "--remote-config" {
+			source, valid = currentCaller()
+		}
 		lease.Close()
 		return cmdMCP(args, source, valid)
 	case "context":

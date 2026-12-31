@@ -95,6 +95,7 @@ Exit 3 after a CLI installation means the optional app step failed. For an old a
 
 Run `gtmux install status` to inspect registered hooks, app, service files and skill. Add `--json` for scripts. A service file does not imply the service is running.
 
+- On macOS, open Settings → General → Agent integrations. Install the skill or review individual components for removal. Stopping remote access disconnects devices. History and pairings are retained.
 - Preview with `gtmux install skill --dry-run`, then run `gtmux install skill`. Clients supporting shared skills can read `~/.agents/skills/gtmux/SKILL.md`. Restart the client if needed. The skill grants no permissions and sets up no network access. See [local MCP](cli.md#gtmux-mcp).
 - `gtmux uninstall skill` removes only an unmodified skill with a matching installation receipt. Add `--dry-run` to preview. Local edits, unowned directories and symlinks are preserved. To update an older skill, uninstall and reinstall.
 - `gtmux uninstall hooks --agent codex` removes one integration. Plain `uninstall hooks` defaults to Claude. Use `--agent auto` to find registered hooks in existing configuration even after removing the client.

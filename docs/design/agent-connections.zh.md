@@ -43,13 +43,36 @@ MCP 通过标准输入输出通信，默认只开放前两个工具。明确传�
 
 `install status` 查看已登记的 hook、应用路径是否存在、服务配置和技能安装凭据。仅发现助手可执行文件时不会删除配置。`uninstall --dry-run` 预览 `uninstall all` 的范围。技能单独安装、单独卸载。凭据保存内容摘要，遇到链接、缺少凭据或用户修改时保留原件，卸载也保留同目录其他文件。
 
-## 4. 后续阶段
+在 macOS「设置 → 通用 → 助手集成」中展开「管理集成」。可以单独安装技能，也可以勾选要移除的钩子、托管技能和远程访问。移除远程访问会停止后台服务和隧道，已连接的设备会断开。确认时会重新核对清单，执行后再验证结果。若未能核实，请刷新。应用、CLI、历史记录和设备配对都会保留。
 
-- 图形界面复用命令行清单，单独选择是否关闭远程服务。程序本体走原安装渠道。将来若提供清除个人数据功能，应先提供导出，再单独确认。
-- 远程个人助手和 ChatGPT 连接器需要独立身份、逐项授权、独立收件箱、撤销和审计。不能把本地进程、窗格身份或所有者令牌转给远程客户端。本阶段未开放网络接入。
+## 4. 接入远程助手
 
-### 远程助手接入草案
+本机助手用上面的标准输入输出方式即可。远程 MCP 客户端需要独立的 HTTPS 地址和 OAuth 授权服务。安装技能或开启手机访问都不会启动远程助手接口。
 
-用户把一个助手配对到一台 gtmux 服务器。默认只给状态计数，汇报、提问、读本次连接的回复分别授权。服务器根据授权识别发送者，每份授权独立管理请求 ID 和收件箱。一个助手服务多个对话时，先验证能区分对话，再开放读回复。
+1. 在授权服务中配置客户端注册、用户同意和 PKCE。按[客户端接入要求](https://developers.openai.com/apps-sdk/build/auth/)核对回调地址和注册方式。授权服务须支持 HTTPS 令牌自省及客户端密钥 Basic 认证。分别注册资源服务和助手。
+2. 在仓库外创建仅本人可读写的文件（权限 `0600`），按下例填入实际配置。`grants` 里填助手的客户端 ID 和授权服务返回的用户标识。`resource` 填以 `/mcp` 结尾的公网 HTTPS 地址。
+3. 运行 `gtmux mcp --remote-config /绝对路径/policy.json`。HTTPS 反向代理只转发 `POST /mcp` 和 `GET /.well-known/oauth-protected-resource/mcp`（也支持去掉末尾的 `/mcp`）。上游地址和 Host 均设为 `127.0.0.1:9080`。保留 Authorization，拒绝浏览器来源，配置限流，关闭请求头和正文日志。不要转发手机服务或提供所有者令牌。
+4. 在客户端连接 `resource` 地址，试问「几个助手在等我回复？」用 `gtmux_context` 查看实际权限。按需在本地授权表和授权服务两边添加权限。删掉授权项后，下次请求即被拒绝。修改端点或自省凭据需要重启。此进程与 `gtmux serve` 分开停止。
 
-上线前需验证三件事。另一份授权读不到原收件箱，重试不会重复唤醒 HQ，撤销后已连接的客户端下次调用立即被拒绝。访问日志只记时间、连接、操作和结果。远程工具不开放终端输入、会话原文、文件访问或所有者凭据。
+```json
+{
+  "port": 9080,
+  "resource": "https://assistant.example.org/mcp",
+  "issuer": "https://login.example.org",
+  "introspection_endpoint": "https://login.example.org/introspect",
+  "introspection_client_id": "resource-server",
+  "introspection_client_secret": "REPLACE_LOCALLY",
+  "grants": [
+    { "id": "personal", "client_id": "registered-client", "sub": "account-id", "scopes": ["gtmux.read"] }
+  ]
+}
+```
+
+| 权限 | 工具 | 范围 |
+| --- | --- | --- |
+| `gtmux.read`（必需） | `gtmux_context`、`gtmux_overview` | 权限和各状态数量 |
+| `gtmux.report` | `gtmux_hq_report` | 汇报已获准发送的进展 |
+| `gtmux.ask` | `gtmux_hq_ask` | 提交阻塞问题，可唤醒 HQ |
+| `gtmux.inbox` | `gtmux_hq_inbox`、`gtmux_hq_read` | 只读当前会话的回复，须有可信会话标识 |
+
+每次请求都核验令牌是否有效、`exp`、可选的 `nbf`、`iss`、`aud`、`client_id`、`sub` 和以空格分隔的 `scope`。授权服务须能识别专供此接口使用的访问令牌。只有授权服务能将 `gtmux_conversation` 绑定到唯一会话时才开收件箱。提问前先看 `can_read_replies`。请求头和工具参数都不能指定会话。每次汇报或提问生成一个随机 ID（3 到 40 个英文字母、数字、连字符或下划线），重试保持 ID 和内容不变。摘要最多 4096 字节，不要粘贴私人对话。HQ 保存摘要和回复，`act.mcp` 操作日志记录授权项 ID、工具和结果。来自助手和 HQ 的信息仅供协作，不能代替用户授权。

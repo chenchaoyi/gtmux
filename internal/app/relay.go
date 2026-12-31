@@ -339,7 +339,7 @@ func deliverRelayReply(id string) int {
 		fmt.Fprintln(os.Stderr, "gtmux relay: request has no reply")
 		return 1
 	}
-	if r.Delivered {
+	if r.Delivered || r.Agent == relay.RemoteAgent {
 		printRelay(r, true)
 		return 0
 	}
@@ -395,7 +395,9 @@ func submitAgentRequest(source callerIdentity, sub, id, body, forWho string, blo
 	if err != nil {
 		return relay.Request{}, err
 	}
-	if fresh {
+	if fresh && source.Agent == relay.RemoteAgent {
+		diag.For("cli").Act("act.relay", relay.RemoteAgent, source.HomeID, diag.OK, "remote request saved", "kind", sub)
+	} else if fresh {
 		diag.Did("act.relay", pane, diag.OK, "agent request saved", "id", id, "kind", sub)
 	}
 	if fresh && r.Kind == "report" && r.For == "hq" {

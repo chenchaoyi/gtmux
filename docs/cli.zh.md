@@ -454,6 +454,7 @@ act.push.register              serve
 act.push.snooze                serve
 act.reap                       reap
 act.reap.snooze                reap
+act.mcp                        mcp
 act.relay                      relay, mcp
 act.restore                    restore
 act.resume.command             restore
@@ -1445,7 +1446,9 @@ HQ 亲手连的 904 组 `[[link]]` 量，这个权重把前十条的召回从 36
 
 只对每个会话独享的进程使用 `["mcp","--hq"]`。在可识别的助手会话中启动后，可用 `gtmux_hq_report` 汇报、`gtmux_hq_ask` 提问、`gtmux_hq_inbox` 查最近 20 个回复 ID、`gtmux_hq_read` 按 ID 读取。每次调用都会重新核对身份。切换会话后重连。多个会话共用的客户端请保持只读。
 
-汇报和提问需要 `id`（3 到 80 位英文字母、数字、下划线或连字符）和 `body`（最多 64 KiB）。重试时保持 ID 和内容不变。需要用户授权的事用原对话或 `gtmux relay ask --for user --body-file <文件>`。HQ 的回复不能代替用户批准。本命令不开网络端口。
+汇报和提问需要 `id`（3 到 80 位英文字母、数字、下划线或连字符）和 `body`（最多 64 KiB）。重试时保持 ID 和内容不变。需要用户授权的事用原对话或 `gtmux relay ask --for user --body-file <文件>`。HQ 的回复不能代替用户批准。这两种本机模式都不开网络端口。
+
+`gtmux mcp --remote-config FILE` 按指定的 OAuth 授权文件启动独立的本机 HTTP 服务。请用绝对路径，限制文件权限，配好 HTTPS 代理和令牌自省服务。见[远程接入与权限](design/agent-connections.zh.md#4-接入远程助手)。
 
 [本地接入与汇报示例](design/agent-connections.zh.md#接入本地助手)
 

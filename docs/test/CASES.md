@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1923 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1925 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4693 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3226 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3233 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1303,6 +1303,13 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RTM-003 | Never borrow an older attempt. Missing profiles stay unavailable. Markdown and HTML expose review sections. |
 | RWN-001 | Only annotated vX.Y.Z tags targeting the exact green-CI commit with non-empty, contiguous user: and user-zh: blocks pass; lightweight tags, missing language blocks, split/orphan bullets, and fenced-only markers fail closed before goreleaser or Mac builds run. |
 | RWN-002 | Selecting only macos_release_source guard scripts keeps full=False and selected=[], running unit tests in the mandatory policy job without unrelated mobile or desktop builds. |
+| RAC-001 | Only the pinned issuer, audience, subject and client succeed. No token or secret in responses. Redirects and invalid configuration fail closed. |
+| RAC-002 | Only intersected capabilities appear. Unbound callers cannot read. Removal takes effect without restarting. No owner operations. |
+| RAC-003 | One record per identical retry, separate IDs across grants, only original conversation gets its reply. No pane delivery. |
+| RAC-004 | Reject public binding, insecure URLs, browser origin, oversized bodies and invalid grants before privileged work. |
+| RAC-005 | No automatic selection or wildcard, unowned files protected, stale selection cannot execute. Service explicit. |
+| RAC-006 | Execute only the chosen arguments, verify actual state and expose partial failure. Installation remains separate. |
+| RAC-007 | Labels, review and retention fit. Save synthetic previews on request. No live changes. |
 | RLR-001 | Both remote-link and tunnel-client invoke the Direct client handler and exit 1 immediately when unconfigured rather than returning unknown command (exit 2), and neither is required in public helpCommands. |
 | RLR-002 | New Direct install writes com.gtmux.remotelink with [selfPath, remote-link, --port, <port>] and removes both com.gtmux.tunnel and com.gtmux.selftunnel; legacy com.gtmux.selftunnel alone is still detected as Direct backend, reported in status, and removed by LAN switch, Standard switch, and Off teardown. |
 | RLR-003 | Active legacy selftunnel is written to com.gtmux.remotelink with preserved executable path and remote-link --port <port>, legacy is unloaded and removed before loading com.gtmux.remotelink, and no duplicate service file remains; inactive legacy selftunnel migrates on disk without being started; already-current com.gtmux.remotelink simply restarts. |

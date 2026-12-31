@@ -190,6 +190,9 @@ func (c localConnection) server() *mcp.Server {
 }
 
 func cmdMCP(args []string, source callerIdentity, valid bool) int {
+	if len(args) == 2 && args[0] == "--remote-config" {
+		return runRemoteMCP(args[1])
+	}
 	if len(args) > 0 && !slices.Equal(args, []string{"--hq"}) {
 		commandHelp("mcp")
 		return 2

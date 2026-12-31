@@ -8,7 +8,7 @@ enum PreferencesTab: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     private var labels: (en: String, zh: String, icon: String, keywords: String) {
         switch self {
-        case .general: return ("General", "通用", "gearshape", "language launch at login startup hotkey keyboard shortcut screenshot command palette 语言 开机自启 热键 快捷键 截图 命令面板")
+        case .general: return ("General", "通用", "gearshape", "language launch at login startup hotkey keyboard shortcut screenshot command palette 语言 开机自启 热键 快捷键 截图 命令面板 integrations skill hooks uninstall 集成 技能 钩子 卸载")
         case .machine: return ("This Mac", "这台 Mac", "desktopcomputer", "server mode sleep awake lid menu bar shows dot count refresh interval 服务器模式 合盖 睡眠 菜单栏显示 圆点 数字 刷新间隔")
         case .updates: return ("Software update", "软件更新", "arrow.down.circle", "check version release what's new 检查更新 当前版本 更新内容")
         case .notifications: return ("Notifications", "通知", "bell", "alert sound test permission tab tmux waiting completion 通知 提醒 权限 测试 声音 标签页 等待 完成")
@@ -330,6 +330,10 @@ struct PreferencesView: View {
                     } label: {
                         prefLabel("Global hotkey", "全局热键", symbol: "command")
                     }
+                }
+
+                Section(l10n.tr("Agent integrations", "助手集成")) {
+                    IntegrationSettings(l10n: l10n)
                 }
 
             case .machine:

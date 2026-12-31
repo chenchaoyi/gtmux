@@ -544,7 +544,7 @@ var helpCommands = []command{
 	{Name: "route", Group: "more", OwnHelp: true,
 		EN: "inspect model and reasoning-effort routing presets", ZH: "查看与解析模型和推理强度路由档位"},
 	{Name: "context", Args: "[--json]", Group: "more", EN: "check your role and HQ availability", ZH: "查看当前身份和 HQ 窗格状态", Flags: []cmdFlag{{Name: "--json", EN: "show capabilities without session details", ZH: "输出可用操作，不含会话详情"}}},
-	{Name: "mcp", Args: "[--hq]", Group: "more", Writes: true, EN: "serve local agent tools over stdio", ZH: "通过标准输入输出提供本地助手工具", Flags: []cmdFlag{{Name: "--hq", EN: "allow HQ messages for one bound conversation", ZH: "允许当前绑定的会话与 HQ 通信"}}},
+	{Name: "mcp", Args: "[--hq | --remote-config FILE]", Group: "more", Writes: true, EN: "serve assistant tools over stdio or a private HTTP listener", ZH: "通过标准输入输出或本机 HTTP 端口提供助手工具", Flags: []cmdFlag{{Name: "--remote-config FILE", EN: "use a private OAuth policy for remote assistants", ZH: "按指定的 OAuth 授权文件接入远程助手"}, {Name: "--hq", EN: "allow HQ messages for one bound conversation", ZH: "允许当前绑定的会话与 HQ 通信"}}},
 	{Name: "relay", Group: "more", Writes: true, OwnHelp: true,
 		EN: "coordinate with HQ through requests and an inbox", ZH: "向 HQ 汇报、提问并读取收件箱",
 		DetailEN: "Use report/ask to save a request, inbox to list your unread replies, show to fetch one, or wait --timeout 30 after a blocking ask. Codex full replies are never queued as human turns; only a fresh, coalesced active-turn hint is attempted. Hint accepted is not read. Run relay --help for verbs and flags.",
