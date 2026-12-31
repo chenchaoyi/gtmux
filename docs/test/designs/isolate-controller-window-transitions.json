@@ -1,0 +1,52 @@
+{
+  "id": "isolate-controller-window-transitions",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Opt in controller-heavy suites only. Limit observation to each case and do not weaken assertions or timeout budgets.",
+    "notes": "The HQ fixture gates passed but the dispatch thread ceiling was reached again around editor teardown in the same process."
+  },
+  "cases": [
+    {
+      "id": "MWF-004",
+      "layer": "L2",
+      "description": "Controller fixtures release animation workers",
+      "setup": "Shared-process macOS XCTest controller harness with synthetic inputs.",
+      "action": "Post a test-window notification, end observation and repeat on a new window.",
+      "expected": "The fixture disables automatic transitions only during the test. No subscription survives teardown.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/WindowFixtureTests.swift"
+      ]
+    },
+    {
+      "id": "MWF-005",
+      "layer": "L2",
+      "description": "Menu and session controller teardown",
+      "setup": "Shared-process macOS XCTest controller harness with synthetic inputs.",
+      "action": "Open and dismiss menus and sessions in the existing fixture process.",
+      "expected": "Focus, explicit dismissal and native controller teardown still work without accumulating window transition jobs.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/MenuPopoverPresentationTests.swift",
+        "macapp/Tests/GtmuxBarTests/NewSessionControllerTests.swift",
+        "macapp/Tests/GtmuxBarTests/RestoreMenuActionTests.swift",
+        "macapp/Tests/GtmuxBarTests/SurfaceTeardownTests.swift"
+      ]
+    },
+    {
+      "id": "MWF-006",
+      "layer": "L2",
+      "description": "Editor and update window teardown",
+      "setup": "Shared-process macOS XCTest controller harness with synthetic inputs.",
+      "action": "Exercise multiple editors before update and release note actions.",
+      "expected": "CLI editing preserves the earlier draft. Completion callbacks run, and release notes still respect unread state.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/ScreenshotDeliveryTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotTests.swift",
+        "macapp/Tests/GtmuxBarTests/ScreenshotWorkflowTests.swift",
+        "macapp/Tests/GtmuxBarTests/WhatsNewTests.swift"
+      ]
+    }
+  ],
+  "seal": "692704c758ac489751bd82faafefd9c34ee6ac473f07058754b67b0c26cd8c6c"
+}
