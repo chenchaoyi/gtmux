@@ -7,6 +7,18 @@
       "TestAgentIconEmbedded"
     ]
   },
+  "download-worker/test/retention.test.mjs": {
+    "cases": [
+      "RMR-001",
+      "RMR-002",
+      "RMR-003"
+    ],
+    "selectors": [
+      "retention keeps twenty numeric versions and preserves metadata across pages",
+      "retention refuses invalid signatures and missing or mismatched archives",
+      "retention fails closed on pointer or cursor changes and resumes partial cleanup"
+    ]
+  },
   "download-worker/test/service.test.mjs": {
     "cases": [
       "WKH-005",

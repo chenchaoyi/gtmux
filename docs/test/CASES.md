@@ -2,11 +2,11 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1921 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1922 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4685 | [L1.csv](cases/L1.csv) |
+| L1 · Unit / pure logic | 4688 | [L1.csv](cases/L1.csv) |
 | L2 · Component / contract | 3226 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
@@ -1341,6 +1341,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RWC-001 | Cancellation returns cancelled, leaves both identities unclaimed and sends neither text nor Enter to either pane. In the control, both identities are claimed and receive exactly one literal and one Enter each. |
 | RCC-001 | Pre-release pushes include all jobs even if the latest diff omits the version. After a stable tag normal selection resumes. A missing baseline fails safe. |
 | RCC-002 | Both screenshots complete within the established capture budget. Local runs keep the normal limit. Element failures remain failures. |
+| RMR-001 | Only the oldest five known archives disappear. All other objects remain intact. |
+| RMR-002 | No deletion is performed. |
+| RMR-003 | Unsafe runs make no deletions. A valid retry removes only the remaining eligible archives. No HTTP handler is exposed. |
 | RCR-001 | A retired Codex record on a pane running a known non-Codex agent (such as agy, claude, or Claude semver) does not attach SubmitNative and does not suppress non-Codex hook events, whereas an unretired Codex record or a retired Codex record on a shell/codex/gtmux foreground keeps SubmitNative attached and fails closed. |
 | SIR-001 | No additional install. One bounded retry on timeout only. Reject malformed results and propagate failures. |
 | SSI-001 | Active eligible thread uses turn/steer with exact expectedTurnId; no queue/start, interrupt, full-history read or duplicate accepted input. Only explicitly unsupported read/steer methods can fall back to original queue behavior; generic errors/uncertain write never replay. Waiting flags and target/home/peer mismatch refuse before input. Byte/deadline bounds remain. |

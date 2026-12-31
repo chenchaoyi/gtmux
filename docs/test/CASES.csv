@@ -14,6 +14,9 @@ LEG-ead2a9e19092,L1,Go core / CLI / server,deploy/self-tunnel/nginx_install_test
 LEG-3d9c8881f99e,L1,Go core / CLI / server,deploy/self-tunnel/nginx_install_test.go,132,Test,TestABoxBrokenElsewhereIsNotReloaded,False,legacy-not-retrospectively-reviewed
 LEG-2031eb28f256,G,Go core / CLI / server,deploy/self-tunnel/nginx_install_test.go,151,Test,TestAnEnabledFileComesBackAsAFile,False,legacy-not-retrospectively-reviewed
 LEG-c393c2f84b48,L1,Go core / CLI / server,deploy/self-tunnel/nginx_install_test.go,169,Test,TestAGoodSiteIsInstalledAndReloaded,False,legacy-not-retrospectively-reviewed
+MAP-27238ccb334c,L1,worker:js,download-worker/test/retention.test.mjs,61,reviewed-selector,retention keeps twenty numeric versions and preserves metadata across pages,False,"RMR-001,RMR-002,RMR-003"
+MAP-4e1f0b10eabe,L1,worker:js,download-worker/test/retention.test.mjs,70,reviewed-selector,retention refuses invalid signatures and missing or mismatched archives,False,"RMR-001,RMR-002,RMR-003"
+MAP-9b493b8e5c2e,L1,worker:js,download-worker/test/retention.test.mjs,88,reviewed-selector,retention fails closed on pointer or cursor changes and resumes partial cleanup,False,"RMR-001,RMR-002,RMR-003"
 LEG-4c54c34843ac,G,Worker,download-worker/test/routing.test.mjs,6,test,Pages handles certificate validation while downloads and publication stay behind the worker,False,legacy-not-retrospectively-reviewed
 LEG-dc83f4e46721,L2,Worker,download-worker/test/service.test.mjs,59,test,publication is authenticated and host/path scoped before bucket writes,False,legacy-not-retrospectively-reviewed
 LEG-3189bf281235,L2,Worker,download-worker/test/service.test.mjs,69,test,only complete signed releases advance stable; exact bytes stay on both hosts,False,legacy-not-retrospectively-reviewed

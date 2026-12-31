@@ -16,6 +16,14 @@ RSA-3072/SHA256 authenticates the original payload bytes; signed SHA256 and byte
 
 Direct download links use `https://downloads.ccy.dev/gtmux/latest/macos.zip` or `latest/darwin-arm64.tar.gz` (also `darwin-amd64`, `linux-arm64`, `linux-amd64`). These resolve to immutable version paths. GitHub Releases retain the complete official archives and checksums. Homebrew continues to use its existing GitHub casks.
 
+## Mirror retention
+
+R2 keeps the newest 20 complete versions through stable. For older binaries use [GitHub Releases](https://github.com/chenchaoyi/gtmux/releases). Versioned mirror links can return 404 after eviction. Signed manifests, checksums and installers stay available. The installer and updater can fall back to GitHub with the signed digest and size.
+
+A separate scheduled Worker checks the signed stable pointer every 15 minutes, including after a manual recovery. It verifies the 20 retained manifests and file sizes before retiring at most one older version per run. Each archive needs a matching R2 checksum and a matching asset on a published GitHub release. A missing digest, a changed pointer or an incomplete inventory prevents deletion. Review failed invocations, persistent pending counts and the 12-page scan limit in Workers logs.
+
+Public CI runs `npm --prefix download-worker test`. Keep production authority at Cloudflare. Copy `download-worker/retention.example.toml` outside Git, set the entry path to the reviewed `download-worker/retention.mjs` and bind only the public release bucket. Deploy with `wrangler deploy --config <private-config>` in audit mode first. Check the scheduled result, then explicitly set `RETENTION_MODE` to `apply` and redeploy. Keep HTTP routes and previews off. Keep account credentials out of GitHub workflows. To pause, return to audit mode. To restore a package, match the GitHub bytes against the retained signed manifest and publish only that missing file through the authenticated publisher.
+
 ## Build and publication
 
 GitHub Actions still builds the cgo-free CLI and signs, notarizes and staples the universal Mac app. Only when both exact-source jobs succeed may `release.yml` publish the same bytes. The publisher rechecks GitHub API asset size/digests and the CLI checksum list, signs canonical metadata, uploads immutable objects, verifies both public download routes, then promotes stable last. Missing assets, bad digests, failed signing/jobs, changed version objects, downgrade or concurrent stable changes stop publication. No partial release becomes the stable pointer.

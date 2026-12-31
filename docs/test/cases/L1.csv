@@ -12,6 +12,9 @@ LEG-7c135bfff50e,L1,Go core / CLI / server,deploy/self-tunnel/nginx_install_test
 LEG-ead2a9e19092,L1,Go core / CLI / server,deploy/self-tunnel/nginx_install_test.go,120,Test,TestAFailedFreshInstallLeavesNoSite,False,legacy-not-retrospectively-reviewed
 LEG-3d9c8881f99e,L1,Go core / CLI / server,deploy/self-tunnel/nginx_install_test.go,132,Test,TestABoxBrokenElsewhereIsNotReloaded,False,legacy-not-retrospectively-reviewed
 LEG-c393c2f84b48,L1,Go core / CLI / server,deploy/self-tunnel/nginx_install_test.go,169,Test,TestAGoodSiteIsInstalledAndReloaded,False,legacy-not-retrospectively-reviewed
+MAP-27238ccb334c,L1,worker:js,download-worker/test/retention.test.mjs,61,reviewed-selector,retention keeps twenty numeric versions and preserves metadata across pages,False,"RMR-001,RMR-002,RMR-003"
+MAP-4e1f0b10eabe,L1,worker:js,download-worker/test/retention.test.mjs,70,reviewed-selector,retention refuses invalid signatures and missing or mismatched archives,False,"RMR-001,RMR-002,RMR-003"
+MAP-9b493b8e5c2e,L1,worker:js,download-worker/test/retention.test.mjs,88,reviewed-selector,retention fails closed on pointer or cursor changes and resumes partial cleanup,False,"RMR-001,RMR-002,RMR-003"
 LEG-a19b36ea5da3,L1,Go core / CLI / server,internal/advice/advice_test.go,21,Test,TestAdviceRoundTrip,False,legacy-not-retrospectively-reviewed
 LEG-689ff969bc96,L1,Go core / CLI / server,internal/advice/advice_test.go,76,Test,TestMarkRefusesWhatItCannotRecord,False,legacy-not-retrospectively-reviewed
 LEG-6bc149b910b1,L1,Go core / CLI / server,internal/advice/advice_test.go,94,Test,TestTallyCountsAnswersNotSilence,False,legacy-not-retrospectively-reviewed
