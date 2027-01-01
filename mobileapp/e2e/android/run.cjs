@@ -22,6 +22,7 @@ const output = path.resolve(process.env.GTMUX_ANDROID_E2E_OUTPUT || path.join(ro
 const app = 'com.gtmux.app.qa';
 const port = Number(process.env.GTMUX_ANDROID_APPIUM_PORT || 14823);
 const {createJourney}=require('./journey.cjs');
+const {tapRow}=require('./rowTap.cjs');
 const journey=createJourney({only:process.env.GTMUX_ANDROID_E2E_ONLY,blocks:process.env.GTMUX_ANDROID_E2E_BLOCKS,
  setup:async spec=>{
    // Reset only the owned QA app. Each group can start from another group's final page.
@@ -91,9 +92,8 @@ async function open(pane = '%12') {
   const title=label('Show full title, knowledge on the phone');
   if(pane==='%12' && await shown(title) && await shown(id('detail-mode-chat'))) return;
   const row=id('agent-row-'+pane);await seek(row,'down','radar-agent-list');
-  // A delayed UiAutomator click can hold a row long enough to open its menu.
-  await row.waitForDisplayed({timeout:15000});
-  await driver.execute('mobile: clickGesture',{elementId:await row.elementId});
+  // Never dismiss the long-press menu and tap again to pass a failed navigation.
+  await tapRow(row,driver,adb);
   await id('detail-mode-chat').waitForDisplayed({timeout:15000});
   assert.equal(await shown(id('agent-sheet')),false,'Row opened the long-press menu');
   if(pane==='%12') await title.waitForDisplayed({timeout:15000});
