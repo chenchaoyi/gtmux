@@ -1,0 +1,24 @@
+{
+  "id": "single-attachment-menu-check",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Reuse the existing iPhone journey and bilingual component coverage. Remove repeated UI enumeration while preserving the native cancel, reopen, edit and send path.",
+    "notes": "The native keyboard-to-sheet transition justifies one visibility assertion and menu screenshot. VIDATT-009 owns bilingual labels, order and callback timing. This is a refinement of existing coverage, not a second UI run."
+  },
+  "cases": [
+    {
+      "id": "LHW-002",
+      "layer": "L4",
+      "description": "Check the attachment menu once across a cancel and reopen cycle",
+      "setup": "Select one seeded image in iPhone Chat with the keyboard open and some text drafted.",
+      "action": "Inspect and capture the menu on first open, cancel the editor, reopen the library and draw using the current frame bounds before sending.",
+      "expected": "The first menu still exposes Video. Both picker handoffs reach the editor, cancel preserves the draft without uploading, and the edited image is sent once. Reopening does not repeat the video control check.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/composer-photo-markup.test.ts"
+      ]
+    }
+  ],
+  "seal": "135930c220bfaa96ac635a8d836446edbf782c6971df2becd94141573358d03a"
+}
