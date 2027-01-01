@@ -41768,7 +41768,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/composer-photo-markup.test.ts": {
-      "sha256": "1fa9b2ab178ebea7f9f9fc0f65f5e3c21bfde94933fb718199536c7caa44f752",
+      "sha256": "c9d529b10120c859dcff7e044972fa10e7a121830d42e573a11062a9d92b91fa",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [
@@ -56309,13 +56309,13 @@
       ]
     },
     "mobileapp/src/ui/AttachSheet.test.tsx": {
-      "sha256": "f9b1fc7de1c65e8914587a0fa2cb660279dc6b4ec70ac5b93d047d254a033ae1",
+      "sha256": "9e3781b9cbcf48f142b1b37f74372ed0bd22232e93e650b2260b0f572eb94e69",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-e89458cc2d7c",
-          "line": 33,
+          "line": 34,
           "kind": "it",
           "name": "leads with Photo Library, which is what it is opened for",
           "dynamic": false,
@@ -56323,7 +56323,7 @@
         },
         {
           "id": "LEG-1d2f9a8fb63f",
-          "line": 38,
+          "line": 39,
           "kind": "it",
           "name": "speaks the attachment choice instead of its automation id",
           "dynamic": false,
@@ -56331,7 +56331,7 @@
         },
         {
           "id": "LEG-e6e7b244f26a",
-          "line": 43,
+          "line": 44,
           "kind": "it",
           "name": "closes without an animation once you have chosen, so the picker follows immediately",
           "dynamic": false,
@@ -56339,7 +56339,7 @@
         },
         {
           "id": "LEG-a2ee828f06f8",
-          "line": 56,
+          "line": 57,
           "kind": "it",
           "name": "still slides when you dismiss it by the backdrop — there the motion IS the answer",
           "dynamic": false,
@@ -56347,7 +56347,7 @@
         },
         {
           "id": "LEG-9ebc3d2fb720",
-          "line": 63,
+          "line": 64,
           "kind": "it",
           "name": "runs the chosen action only after the sheet has actually gone",
           "dynamic": false,
@@ -56355,7 +56355,7 @@
         },
         {
           "id": "LEG-8b9b6cbb1dad",
-          "line": 76,
+          "line": 77,
           "kind": "it",
           "name": "slides again the next time it opens",
           "dynamic": false,
@@ -56363,12 +56363,21 @@
         },
         {
           "id": "MAP-08ffbed7a9aa",
-          "line": 86,
+          "line": 87,
           "kind": "reviewed-selector",
           "name": "scrollable attachment choices hand off only the first tap",
           "dynamic": false,
           "layer": "L2",
-          "design": "ATCHK-001"
+          "design": "ATCHK-001,VIDATT-009"
+        },
+        {
+          "id": "MAP-1fed7c6f9f0b",
+          "line": 101,
+          "kind": "reviewed-selector",
+          "name": "VIDATT-009 localized Video follows photos and waits for dismissal without renumbering actions",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "ATCHK-001,VIDATT-009"
         }
       ]
     },
@@ -68319,7 +68328,7 @@
           "name": "pending photo reading blocks button Return and captured callbacks until all photos stage",
           "dynamic": false,
           "layer": "L2",
-          "design": "PPR-001,PPR-002,PPR-003"
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
         },
         {
           "id": "MAP-dac1fa753f4c",
@@ -68328,7 +68337,7 @@
           "name": "cancel error and rejection release photo reading while preserving the existing draft",
           "dynamic": false,
           "layer": "L2",
-          "design": "PPR-001,PPR-002,PPR-003"
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
         },
         {
           "id": "MAP-c0f8e3373076",
@@ -68337,10 +68346,64 @@
           "name": "a successful send removes only its snapshot and preserves a file returned during upload",
           "dynamic": false,
           "layer": "L2",
-          "design": "PPR-001,PPR-002,PPR-003"
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
+        },
+        {
+          "id": "MAP-e2975812f5c3",
+          "line": 101,
+          "kind": "reviewed-selector",
+          "name": "VIDATT-001 stages a video without markup and sends its saved path on Send",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
+        },
+        {
+          "id": "MAP-31e9f6aa8ff2",
+          "line": 120,
+          "kind": "reviewed-selector",
+          "name": "VIDATT-002 cancelled unreadable and oversized videos preserve the draft",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
+        },
+        {
+          "id": "MAP-05157964310d",
+          "line": 143,
+          "kind": "reviewed-selector",
+          "name": "VIDATT-003 a pending video blocks stale send and photo actions and retains MOV metadata",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
+        },
+        {
+          "id": "MAP-f271641715d4",
+          "line": 160,
+          "kind": "reviewed-selector",
+          "name": "VIDATT-004 late library results cannot cross drafts or revive after a round trip",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
+        },
+        {
+          "id": "MAP-652968d9d65e",
+          "line": 189,
+          "kind": "reviewed-selector",
+          "name": "VIDATT-005 a content URI video stays staged through failure and only sends on explicit retry",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
+        },
+        {
+          "id": "MAP-12fc1b5f40f4",
+          "line": 221,
+          "kind": "reviewed-selector",
+          "name": "VIDATT-006 refuses malformed picker results and recovers local movie metadata safely",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PPR-001,PPR-002,PPR-003,VIDATT-001,VIDATT-002,VIDATT-003,VIDATT-004,VIDATT-005,VIDATT-006"
         }
       ],
-      "sha256": "a254eb457bc7771410315a83f41ccfb6568a903fa2e7a5b1429adb6ce057d5eb"
+      "sha256": "5b3d5f1b8c8ecc755707fdbfa6ca12cdc3309bd48deab4af1028012aa23a819c"
     },
     "mobileapp/src/screens/KnowledgeSheet.reading.test.tsx": {
       "layer": "L2",
@@ -86574,10 +86637,19 @@
           "name": "IPDIS-001 Photos waits for dismissal and image loading before returning to the composer",
           "dynamic": false,
           "layer": "G",
-          "design": "IPDIS-001"
+          "design": "IPDIS-001,VIDATT-007"
+        },
+        {
+          "id": "MAP-1a1ad50a8fc1",
+          "line": 18,
+          "kind": "reviewed-selector",
+          "name": "VIDATT-007 iOS movie copies have unique destinations and fail closed on provider errors",
+          "dynamic": false,
+          "layer": "G",
+          "design": "IPDIS-001,VIDATT-007"
         }
       ],
-      "sha256": "503bc8992c86c30e4aab708c8e25cd28f26f6cf9a0dd0767391740a63a252850"
+      "sha256": "6b4536022f245e9d9c0580392d9fefd13dc6cc03651c0356b8d635b821cffdf5"
     },
     "mobileapp/e2e/setup/photos-fixture.test.ts": {
       "layer": "L1",

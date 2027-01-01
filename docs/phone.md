@@ -81,6 +81,12 @@ Full flags: [`gtmux pair`](cli.md#gtmux-pair-enroll-your-own-devices-full-contro
 
 After sending, the temporary chat bubble distinguishes Sending from Sent to terminal. The latter confirms terminal delivery, not that the agent has read or finished it. The bubble is removed when a new matching prompt reaches the transcript, even if later turns arrive in the same refresh; it does not reappear as the conversation advances.
 
+### Send a screen recording
+
+Tap **+ → Video** and choose one clip from your library (up to 30 MB). Add a caption or photos, then tap **Send**. To remove the clip before sending, tap ×. If the upload fails, the draft stays in place for retry.
+
+The app uploads the clip to the paired host and includes its path in the message. Video analysis depends on the agent and its tools. They may send content to a cloud service. Trim sensitive sections before sharing.
+
 ## Availability and notifications
 
 The Mac must remain awake for remote access. A closed MacBook normally sleeps;

@@ -7,11 +7,11 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4701 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3245 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3252 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 558 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 559 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -1080,6 +1080,15 @@
 | KRDS-001 | History API and extra ordinary title words remain current; exact supported titles with clear descriptors can fold, headings inside fences/quotes remain current; ordered source bytes remain identical |
 | KRDS-002 | Historical subheadings can stay in history; same/higher following headings cause conservative whole-body current fallback, retaining original order and all text. Non-heading code/quote lookalikes do not end history |
 | KRDS-003 | Hidden comment markers/content never become visible. Conservative whole-body fallback retains the exact source. Ordinary supported split still retains guidance and history; existing reference-definition fallback stays unchanged |
+| VIDATT-001 | No markup or early upload. File name and MIME reach upload and the path follows the caption and photos. |
+| VIDATT-002 | No video stages or uploads. The draft is usable and size errors give a limit. |
+| VIDATT-003 | No duplicate picker or premature send. The recovered video has a usable file name and type. |
+| VIDATT-004 | No stale video, error or upload in the new draft. An initial binding on the same pane keeps the clip. |
+| VIDATT-005 | No message on failure, metadata and caption survive retry, only host path sent once, removal never uploads. |
+| VIDATT-006 | Refuse invalid selections, recover recognized local clips with safe upload names, never leak URI parameters. |
+| VIDATT-007 | Unavailable source and failed file operations return a failure. Each pick uses a unique path and retains the display name. |
+| VIDATT-008 | Video is visible with a localized label, menu screenshot captured; the existing photo still reaches markup and sends. |
+| VIDATT-009 | The existing IDs are unchanged. A single video request follows dismissal and the localized hint includes size and cloud use. |
 | LVR-005 | The latest capture and both later frames display without another scroll. If old content still overflows, browsing stays held until the reader reaches the bottom at the new viewport height. Unknown or zero dimensions cannot establish a fit. |
 | LVR-006 | The 1,000-line capture renders inside a column View as bounded selectable Text chunks of at most 32 rows each so no single native paragraph layer approaches the 16,384-pixel GPU texture height limit on @3x displays. Unchanged leading chunks keep stable memoized props when new lines append below 1,000 lines, and held scrollback preserves the frozen chunks until resumed. |
 | LVR-007 | The 200-column row stays on a single unwrapped line for horizontal scrolling, while the 900-column row wraps cleanly at the 320-cell ceiling without splitting surrogate pairs or losing ANSI color/bold styles, keeping every chunk within both width and height GPU texture bounds. |

@@ -50,6 +50,7 @@ import type {
 } from '../api/client';
 import {newSendId} from '../api/sendId';
 import {CommandPaletteSheet} from './CommandPaletteSheet';
+import {libraryVideo} from './libraryVideo';
 import {AttachmentUploadStatus} from './AttachmentUploadStatus';
 import {Lang} from '../i18n';
 import {Diag} from '../diag';
@@ -64,7 +65,7 @@ import {SnippetsModal} from './SnippetsModal';
 import {SnippetsPicker} from './SnippetsPicker';
 import {AttachSheet} from './AttachSheet';
 import {HistoryModal} from './HistoryModal';
-import {KeyboardIcon, KeyboardDismissIcon, HistoryIcon, ExpandIcon, FileIcon, SlashCommandIcon} from './Icons';
+import {KeyboardIcon, KeyboardDismissIcon, HistoryIcon, ExpandIcon, FileIcon, VideoIcon, SlashCommandIcon} from './Icons';
 import {DisclosureChevron} from './DisclosureChevron';
 import {loadSnippets, saveSnippets} from '../state/snippets';
 import {HistoryStore, clearScopeHistory, emptyStore, historyFor, loadHistory, pushHistory, removeHistory, saveHistory} from '../state/history';
@@ -743,6 +744,8 @@ export const Composer = React.memo(function Composer({
         }
         return;
       }
+      // A later return to the same pane must not revive its old picker.
+      if (libraryRead.current) libraryRead.current.cancelled = true;
       if (!demo && oldKey && dirtyRef.current) {
         dirtyRef.current = false;
         const snapshot = textRef.current;
@@ -800,8 +803,8 @@ export const Composer = React.memo(function Composer({
   }, []);
   const [sending, setSending] = useState(false);
   const sendInFlight = useRef(false);
-  const photoReadInFlight = useRef(false);
-  const [readingPhotos, setReadingPhotos] = useState(false);
+  const libraryRead = useRef<{cancelled: boolean} | null>(null);
+  const [reading, setReading] = useState<'photo' | 'video' | null>(null);
   const [progress, setProgress] = useState<Record<string, UploadState>>({});
   const [failedUpload, setFailedUpload] = useState<string | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -847,7 +850,7 @@ export const Composer = React.memo(function Composer({
   // keeps the terminal full-height and stops an accidental tap from popping the
   // keyboard. Any action that needs the field (snippets/history/attach) opens it.
   const [composing, setComposing] = useState(false);
-  const panelOpen = fullCompose || keysOpen || commandsOpen || attachOpen || readingPhotos || !!markupUri;
+  const panelOpen = fullCompose || keysOpen || commandsOpen || attachOpen || !!reading || !!markupUri;
   blockingPanelOpenRef.current = panelOpen;
   const blockingPanelMountedRef = useRef(false);
   useEffect(() => {
@@ -942,7 +945,7 @@ export const Composer = React.memo(function Composer({
     // clear a local draft when Return/captured callbacks are invoked.
     if (!enabled || !onSend) return false;
     if (terminalKeys.isBlocked()) return false;
-    if (sending || sendInFlight.current || photoReadInFlight.current) return false;
+    if (sending || sendInFlight.current || libraryRead.current) return false;
     const body = text.trim();
     if (!body && attachments.length === 0 && selectedSkills.length === 0 && !selectedCommand) return false;
     const now = Date.now();
@@ -1135,15 +1138,28 @@ export const Composer = React.memo(function Composer({
   const editPhoto = (a: {uri?: string}) => {
     if (a.uri) setMarkupUri(a.uri); // markupFor stays null — onDone STAGES it
   };
-  const pickPhoto = async () => {
-    if (!mounted.current || photoReadInFlight.current || sendInFlight.current || sending) return;
-    photoReadInFlight.current = true;
-    setReadingPhotos(true);
+  const pickLibrary = async (kind: 'photo' | 'video') => {
+    if (!mounted.current || draftKey !== draftKeyRef.current || libraryRead.current || sendInFlight.current || sending) return;
+    const read = {cancelled: false};
+    libraryRead.current = read;
+    setReading(kind);
+    const zh = lang === 'zh';
+    const failure = kind === 'video'
+      ? (zh ? '无法读取视频，请重新选择。' : 'Could not read the video. Choose it again.')
+      : (zh ? '无法读取照片，请重新选择。' : 'Could not read the photos. Choose them again.');
     try {
-      const r = await launchImageLibrary({mediaType: 'photo', quality: 0.8, selectionLimit: 0});
-      if (!mounted.current || r.didCancel) return;
-      if (r.errorCode) {
-        setSendError(lang === 'zh' ? '无法读取照片，请重新选择。' : 'Could not read the photos. Choose them again.');
+      const r = await launchImageLibrary(kind === 'video'
+        ? {mediaType: 'video', selectionLimit: 1}
+        : {mediaType: 'photo', quality: 0.8, selectionLimit: 0});
+      if (!mounted.current || read.cancelled || r.didCancel) return;
+      if (r.errorCode) return setSendError(failure);
+      if (kind === 'video') {
+        const clip = libraryVideo(r.assets);
+        if (clip === 'too-large') {
+          return setSendError(zh ? '视频超过 30 MB，请剪短后再添加。' : 'Video exceeds 30 MB. Trim it and try again.');
+        }
+        if (clip === 'unreadable') return setSendError(failure);
+        addAttachment(clip.uri, clip.name, clip.type, false);
         return;
       }
       const photos = (r.assets ?? []).filter(a => !!a.uri);
@@ -1155,10 +1171,10 @@ export const Composer = React.memo(function Composer({
         openCompose();
       }
     } catch {
-      // cancelled or unsupported — ignore.
+      if (mounted.current && !read.cancelled) setSendError(failure);
     } finally {
-      photoReadInFlight.current = false;
-      if (mounted.current) setReadingPhotos(false);
+      libraryRead.current = null;
+      if (mounted.current) setReading(null);
     }
   };
   const takePhoto = async () => {
@@ -1246,7 +1262,7 @@ export const Composer = React.memo(function Composer({
   // with upload feedback on each thumbnail and a × to remove before sending.
   const canSend =
     !keyBlocked &&
-    !readingPhotos &&
+    !reading &&
     (text.trim().length > 0 || attachments.length > 0 || selectedSkills.length > 0 || selectedCommand !== null);
   const inlineTrigger = useMemo(
     () =>
@@ -1489,7 +1505,7 @@ export const Composer = React.memo(function Composer({
                 </TouchableOpacity>
               ) : (
                 <View style={styles.thumbFile}>
-                  <FileIcon size={20} color={pal.fg2} />
+                  {att.type.startsWith('video/') ? <VideoIcon size={20} color={pal.fg2} /> : <FileIcon size={20} color={pal.fg2} />}
                   <Text numberOfLines={1} style={[styles.thumbName, {color: pal.fg2}]}>
                     {att.name}
                   </Text>
@@ -1511,7 +1527,13 @@ export const Composer = React.memo(function Composer({
           ))}
         </ScrollView>
       )}
-      {readingPhotos && <Text testID="composer-photo-reading" accessibilityLiveRegion="polite" style={{color: pal.fg2, fontSize: 12, lineHeight: 18, marginHorizontal: 12, marginBottom: 4}}>{lang === 'zh' ? '正在读取照片…' : 'Reading photos…'}</Text>}
+      {reading && (
+        <Text testID={`composer-${reading}-reading`} accessibilityLiveRegion="polite" style={{color: pal.fg2, fontSize: 12, lineHeight: 18, marginHorizontal: 12, marginBottom: 4}}>
+          {reading === 'video'
+            ? (lang === 'zh' ? '正在读取视频…' : 'Reading video…')
+            : (lang === 'zh' ? '正在读取照片…' : 'Reading photos…')}
+        </Text>
+      )}
       {blockedPrefill && (
         <View
           testID="composer-prefill-notice"
@@ -1552,14 +1574,14 @@ export const Composer = React.memo(function Composer({
           testID={TestIds.composer.attach}
           accessibilityLabel={lang === 'zh' ? '添加附件' : 'Add attachment'}
           onPress={() => {
-            if (blockingPanelOpenRef.current || photoReadInFlight.current || sendInFlight.current) return;
+            if (blockingPanelOpenRef.current || libraryRead.current || sendInFlight.current) return;
             blockingPanelOpenRef.current = true;
             cancelFocusTimers();
             Keyboard.dismiss();
             inputRef.current?.blur?.();
             setAttachOpen(true);
           }}
-          disabled={!enabled || sending || readingPhotos || !onUpload}
+          disabled={!enabled || sending || !!reading || !onUpload}
           style={[styles.attach, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
           <Text allowFontScaling={false} style={[styles.attachText, {color: pal.fg2}]}>+</Text>
         </TouchableOpacity>
@@ -1744,7 +1766,8 @@ export const Composer = React.memo(function Composer({
         pal={pal}
         lang={lang}
         onClose={() => setAttachOpen(false)}
-        onPhoto={pickPhoto}
+        onPhoto={() => pickLibrary('photo')}
+        onVideo={() => pickLibrary('video')}
         onCamera={takePhoto}
         onFile={pickFile}
         onPaste={paste}

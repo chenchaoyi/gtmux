@@ -10678,10 +10678,12 @@
   },
   "mobileapp/src/ui/AttachSheet.test.tsx": {
     "cases": [
-      "ATCHK-001"
+      "ATCHK-001",
+      "VIDATT-009"
     ],
     "selectors": [
-      "scrollable attachment choices hand off only the first tap"
+      "scrollable attachment choices hand off only the first tap",
+      "VIDATT-009 localized Video follows photos and waits for dismissal without renumbering actions"
     ]
   },
   "mobileapp/src/ui/AttachmentUploadStatus.test.tsx": {
@@ -10946,12 +10948,24 @@
     "cases": [
       "PPR-001",
       "PPR-002",
-      "PPR-003"
+      "PPR-003",
+      "VIDATT-001",
+      "VIDATT-002",
+      "VIDATT-003",
+      "VIDATT-004",
+      "VIDATT-005",
+      "VIDATT-006"
     ],
     "selectors": [
       "pending photo reading blocks button Return and captured callbacks until all photos stage",
       "cancel error and rejection release photo reading while preserving the existing draft",
-      "a successful send removes only its snapshot and preserves a file returned during upload"
+      "a successful send removes only its snapshot and preserves a file returned during upload",
+      "VIDATT-001 stages a video without markup and sends its saved path on Send",
+      "VIDATT-002 cancelled unreadable and oversized videos preserve the draft",
+      "VIDATT-003 a pending video blocks stale send and photo actions and retains MOV metadata",
+      "VIDATT-004 late library results cannot cross drafts or revive after a round trip",
+      "VIDATT-005 a content URI video stays staged through failure and only sends on explicit retry",
+      "VIDATT-006 refuses malformed picker results and recovers local movie metadata safely"
     ]
   },
   "mobileapp/src/ui/Composer.prefill.test.tsx": {
@@ -12617,16 +12631,19 @@
   },
   "mobileapp/src/ui/imagePickerDismissal.test.ts": {
     "cases": [
-      "IPDIS-001"
+      "IPDIS-001",
+      "VIDATT-007"
     ],
     "selectors": [
-      "IPDIS-001 Photos waits for dismissal and image loading before returning to the composer"
+      "IPDIS-001 Photos waits for dismissal and image loading before returning to the composer",
+      "VIDATT-007 iOS movie copies have unique destinations and fail closed on provider errors"
     ]
   },
   "mobileapp/e2e/__tests__/composer-photo-markup.test.ts": {
     "cases": [
       "IPDIS-002",
-      "IPDIS-004"
+      "IPDIS-004",
+      "VIDATT-008"
     ],
     "selectors": [
       "a library photo goes through markup and reaches the Mac with the message"

@@ -80,9 +80,13 @@ it('a library photo goes through markup and reaches the Mac with the message', a
   await driver.$(`~${TestIds.composer.input}`).waitForDisplayed({timeout: 8000});
   const input = driver.$(`~${TestIds.composer.input}`);
   await input.setValue('look at this');
-  const chooseOne = async () => {
+  const chooseOne = async (captureMenu = false) => {
     await driver.$(`~${TestIds.composer.attach}`).click();
     await driver.$('~attach-0').waitForDisplayed({timeout: 8000});
+    const video = driver.$('~attach-video');
+    await video.waitForDisplayed({timeout: 8000});
+    expect(await video.getAttribute('label')).toBe('Video');
+    if (captureMenu) await screenshot('composer-attachment-menu');
     await driver.$('~attach-0').click();
     if (process.env.GTMUX_E2E_CAPTURE_CI === '1') {
       await chooseSeededPhoto();
@@ -111,7 +115,7 @@ it('a library photo goes through markup and reaches the Mac with the message', a
     expect(await driver.$('~markup-done').isDisplayed()).toBe(true);
   };
   try {
-    await chooseOne();
+    await chooseOne(true);
     await label('Cancel').click();
     await driver.$('~markup-done').waitForExist({reverse: true, timeout: 8000});
     expect(await input.getAttribute('value')).toBe('look at this');
