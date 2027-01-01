@@ -6763,7 +6763,7 @@
     ],
     "selectors": [
       "CSR-004 browser row",
-      "WCB-001 legacy working clock"
+      "WCB-001 legacy working clock advances one second after activity"
     ]
   },
   "internal/server/web/terminal-keys.test.cjs": {
