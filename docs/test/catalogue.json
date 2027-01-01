@@ -31337,10 +31337,10 @@
           "design": "CSR-004,WCB-001"
         },
         {
-          "id": "MAP-1086acdb006a",
+          "id": "MAP-26d4b800f5b9",
           "line": 43,
           "kind": "reviewed-selector",
-          "name": "WCB-001 legacy working clock",
+          "name": "WCB-001 legacy working clock advances one second after activity",
           "dynamic": false,
           "layer": "L2",
           "design": "CSR-004,WCB-001"
