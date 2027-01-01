@@ -987,5 +987,39 @@ class StoreCaptureTests(unittest.TestCase):
         self.assertIn("inputs.stage == 'capture' && needs.capture.result == 'success'", render)
 
 
+class AndroidImageTests(unittest.TestCase):
+    def test_AJR_001_retry_only_a_broken_android_image(self):
+        action = ROOT / '.github/actions/android-emulator'
+        workflow = (action / 'action.yml').read_text()
+        with tempfile.TemporaryDirectory() as directory:
+            sdk = Path(directory) / 'sdkmanager'
+            sdk.write_text("""#!/bin/bash
+echo "$*" >> calls
+if [[ "$MODE" == ok ]]; then exit 0; fi
+if [[ "$MODE" == license ]]; then echo "License not accepted" >&2; exit 7; fi
+if [[ $(wc -l < calls) -eq 2 ]]; then
+    if [[ "$MODE" == recover ]]; then exit 0; fi
+    exit 9
+fi
+echo "Warning: Error on ZipFile unknown archive" >&2
+exit 1
+""")
+            sdk.chmod(0o700)
+            calls = Path(directory) / 'calls'
+            for mode, code, count in [('ok', 0, 1), ('recover', 0, 2), ('broken', 9, 2), ('license', 7, 1)]:
+                with self.subTest(mode=mode):
+                    calls.write_text('')
+                    env = dict(os.environ, MODE=mode, PATH=directory + os.pathsep + os.environ['PATH'])
+                    result = subprocess.run(['bash', action / 'prepare-image.sh'], cwd=directory,
+                                            env=env, text=True, capture_output=True, timeout=5)
+                    self.assertEqual(result.returncode, code, result.stderr)
+                    image = ';'.join(re.search(rf'^ +{key}: (\S+)$', workflow, re.M)[1]
+                                     for key in ('api-level', 'target', 'arch'))
+                    self.assertEqual(calls.read_text().splitlines(),
+                                     [f'--install system-images;android-{image} --channel=0'] * count)
+        self.assertLess(workflow.index('prepare-image.sh'), workflow.index('reactivecircus/android-emulator-runner@'))
+        self.assertEqual(workflow.count('device_journeys.py android '), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

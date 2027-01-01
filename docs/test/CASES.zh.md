@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1928 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1929 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4701 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3253 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3255 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -98,6 +98,8 @@
 | ACS-003 | Bind each latest effective success to its unique actual execution attempt. Older successes only qualify when copied from the same runner/start/end and expected run/source. Missing history, newer non-success and conflicting identities fail. |
 | ACS-004 | Retain successful tablet receipts for 35 days and QA APK and diagnostics for seven. An unavailable receipt still fails the summary. A missing receipt requires its producer, and a missing APK requires the native build or the whole workflow. |
 | DTV-006 | One Back only; delayed close cannot finish before visibility is false; reverse wait has10s upper bound; stuck close and original transport errors reject, and the final false assertion cannot be replaced by a successful wait alone. Other journey assertions/setup/budgets stay unchanged. |
+| AJR-001 | Only a corrupt archive triggers a second install. Unrelated errors and a failed second attempt stop the job. The device checks still run once. |
+| AJR-002 | Send one input tap at integer coordinates inside the row. Reject invalid bounds before touching. A command failure propagates without another gesture. |
 | ATR-001 | Search accepts text after rendering, opens the nested Python command and exposes the native file actions. Missing input fails within a bounded wait. |
 | APPFIX-BOOT-ISOLATION | Server starts and contains only the requested session; caller PATH reaches server, caller config marker does not; HOME/socket belong to fixture. Failure cleanup stays scoped to the test. |
 | APPFIX-NAME-STABILITY | No rename/options change for empty slug; regular slugs still include pane IDs and headless marker. No sleeps, retries or relaxed equality. |

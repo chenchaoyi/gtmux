@@ -3011,3 +3011,9 @@ in docs/test/CASES.csv. Keep the actual test and remove duplicate helper
 selectors. Run the binding check at planning time and verify exact main
 evidence before tagging. An unshipped tag must not hide new tests in the
 next comparison. Keep the failed tag and advance the candidate version.
+
+### Android tablet fails before boot or opens the wrong screen
+
+- If the SDK reports `Error on ZipFile unknown archive`, check the system image package name in the installer log. No UI case has run yet. Retry the same package once, then surface the error.
+- If the local emulator cannot reach the synthetic server at `10.0.2.2`, check whether it inherited an HTTP proxy. Start just the disposable emulator with `env -u http_proxy -u HTTP_PROXY emulator …` and verify the connection. Leave the host proxy unchanged.
+- If the failure image shows the session menu, inspect the view tree for `agent-sheet` and `detail-mode-chat`. A delayed press can open the long-press menu. Use one device-scoped `input tap` at the visible row center and keep both navigation checks.

@@ -66,6 +66,8 @@ test delivery relies on.
 
 When Android is selected, both phone and tablet run two parallel shards (`Android phone emulator shard <number>` and `Android tablet emulator shard <number>`). All four emulator shard jobs use one verified QA APK. `Android phone emulator flows` and `Android tablet emulator flows` each verify that their device completed every registered case once against the native build's receipt. Both summaries resolve each shard's original execution attempt, so a failure-only rerun can reuse an earlier successful shard from the same run. Missing or conflicting receipts, incomplete coverage, or a shard that did not succeed fail the check.
 
+The Android job retries the system image download once if the SDK reports a corrupt ZIP. Other installation errors stop the job. Each session row receives one short tap. A long-press menu or missing Chat view fails the case.
+
 ### Recover expired Android CI artifacts
 
 Phone and tablet shard coverage receipts are retained for 35 days, which covers GitHub's 30-day

@@ -8726,6 +8726,14 @@
       "ACP-002 registered journey preserves"
     ]
   },
+  "mobileapp/e2e/android/rowTap.test.ts": {
+    "cases": [
+      "AJR-002"
+    ],
+    "selectors": [
+      "AJR002 taps the displayed session row once and propagates errors"
+    ]
+  },
   "mobileapp/e2e/android/run.cjs": {
     "cases": [
       "CT-ANDROID",
@@ -8737,7 +8745,8 @@
       "ONB-004",
       "SST-003",
       "ATR-001",
-      "SRCI-002"
+      "SRCI-002",
+      "AJR-002"
     ],
     "selectors": [
       "async function check",
@@ -11791,7 +11800,8 @@
       "VSR-003",
       "VSR-004",
       "LHW-001",
-      "MRP-001"
+      "MRP-001",
+      "AJR-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11825,7 +11835,8 @@
       "test_VSR_002_probe_cleanup",
       "test_VSR_003_disposable_lifecycle",
       "test_VSR_004_preflight_evidence",
-      "test_LHW_001_local_simulator_window"
+      "test_LHW_001_local_simulator_window",
+      "test_AJR_001_retry_only_a_broken_android_image"
     ]
   },
   "scripts/mac_fallback_test.py": {

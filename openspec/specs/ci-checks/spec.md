@@ -338,6 +338,7 @@ Android phone and tablet CI SHALL each execute across two verified shards under 
 #### Scenario: Android phone and tablet shard verification
 - **WHEN** Android CI runs on a mobile change
 - **THEN** both phone and tablet verify all 31 cases across two parallel shards under `Android phone emulator flows` and `Android tablet emulator flows`
+- **AND** a corrupt system image archive permits one download retry before boot, without replaying gestures or assertions
 
 ### Requirement: Release source gate enforces annotated tags and bilingual What's New notes
 Before building or publishing release artifacts on a `refs/tags/vX.Y.Z` push, `Resolve release source` (`scripts/macos_release_source.py`) SHALL verify that the tag is an annotated tag pointing to the exact `GITHUB_SHA` commit with passing `main` push CI and contiguous, non-empty `user:` and `user-zh:` What's New blocks without orphan bullets. `--check-notes <file>` SHALL validate tag notes locally before tagging.
