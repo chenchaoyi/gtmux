@@ -2953,3 +2953,13 @@ distinguishes confirmed exit/replaced incarnation from unknown evidence; it neve
 resumes or rebinds a session. A stopped frontend cannot recover by waiting. Inspect
 that terminal and resume that conversation normally when appropriate; do not restart
 other agents or choose a nearby transcript by modification time.
+
+### Foreground HQ confirmation fails only on busy hosts
+
+If a Claude or Antigravity reset leaves a missing foreground observation, time the
+process snapshot and stdin check separately, discarding output. Two host-wide
+process scans can consume the two-second verification budget. Reproduce with
+`go test -race -count=5 ./internal/hook -run 'TestHQClaudeHookFollowsForegroundShellChild|TestAHR002_HQAgyDetachedHookWitnessesForegroundClient'`.
+Check the pane terminal, foreground group, process birth, and the parent chain.
+A detached hook may need a full scan. An incomplete observation must never confirm
+the client or cause another reset.

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -49,10 +50,12 @@ func Resolve(panes []Pane) map[string]Client {
 	return liveInspector(ctx).resolve(panes)
 }
 
+const processFields = "pid=,ppid=,pgid=,tpgid=,tty=,lstart=,comm="
+
 func liveInspector(ctx context.Context) inspector {
 	return inspector{
 		snapshot: func() map[int]process {
-			return parseProcesses(run(ctx, "ps", "-axo", "pid=,ppid=,pgid=,tpgid=,tty=,lstart=,comm="))
+			return parseProcesses(run(ctx, "ps", "-axo", processFields))
 		},
 		stdin: func(pid int) string { return stdinTTY(ctx, pid) },
 		pane: func(p Pane) bool {
@@ -60,6 +63,40 @@ func liveInspector(ctx context.Context) inspector {
 			return paneMatches(p, raw)
 		},
 	}
+}
+
+var paneTerminal = regexp.MustCompile(`^(ttys[0-9]+|pts/[0-9]+)$`)
+
+// A hook observes one terminal. Enumerating the entire machine twice can
+// exhaust the observation deadline on busy hosts. Keep the original full
+// snapshot for unusual terminals, detached hooks or an incomplete ancestry.
+func paneInspector(ctx context.Context, p Pane, hookPID int) inspector {
+	i := liveInspector(ctx)
+	device := tty(p.TTY)
+	if !paneTerminal.MatchString(device) {
+		return i
+	}
+	all := i.snapshot
+	i.snapshot = func() map[int]process {
+		rows := parseProcesses(run(ctx, "ps", "-t", device, "-o", processFields))
+		if _, ok := rows[p.PID]; !ok {
+			return all()
+		}
+		if hookPID > 0 {
+			if _, ok := rows[hookPID]; !ok {
+				return all()
+			}
+		}
+		for pid, proc := range rows {
+			if pid != p.PID {
+				if _, ok := rows[proc.parent]; !ok {
+					return all()
+				}
+			}
+		}
+		return rows
+	}
+	return i
 }
 
 // ForegroundClaude verifies the live interactive Claude process, including one
@@ -85,7 +122,7 @@ func ForegroundClaude(pane string, hookPID int) (Client, bool) {
 		}
 		return client, chain, code
 	}
-	o := liveInspector(ctx).observeWith([]Pane{p}, inspect)[pane]
+	o := paneInspector(ctx, p, hookPID).observeWith([]Pane{p}, inspect)[pane]
 	return o.Client, o.Code == "" && o.PID > 1 && ctx.Err() == nil
 }
 
@@ -112,7 +149,7 @@ func ForegroundAgy(pane string, hookPID int) (Client, bool) {
 		}
 		return client, chain, code
 	}
-	o := liveInspector(ctx).observeWith([]Pane{p}, inspect)[pane]
+	o := paneInspector(ctx, p, hookPID).observeWith([]Pane{p}, inspect)[pane]
 	return o.Client, o.Code == "" && o.PID > 1 && ctx.Err() == nil
 }
 
