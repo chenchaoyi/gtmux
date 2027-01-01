@@ -311,6 +311,7 @@ def delivery_report(tag, source, definition, run, job, ci, sha, installed, mirro
                   local=True, cli_run=run, tested_run=None, delivery=rows,
                   go_gate='Original CLI job / 见原 CLI 任务', ci=ci,
                   builds=[reports.job_record(j, run, source) for j in jobs])
+    report['localBuild'] = reports.release_timing.mac_handoff(os.environ)
     prefix = f'delivery-{tag}-local-{run}-{mirror_status}'
     reports.publish(report, prefix, os.devnull)
 

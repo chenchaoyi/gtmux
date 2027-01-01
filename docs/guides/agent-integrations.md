@@ -14,6 +14,25 @@ chain, `GET /api/participant-profile` serves observed participant facts on deman
 the [per-agent profile design](../design/agent-profiles.md), which distinguishes
 observed fields from future sources.
 
+## Let an assistant find gtmux and HQ
+
+Choose the connection that matches where the assistant runs.
+
+| Client | Setup | Available actions |
+| --- | --- | --- |
+| Local CLI agent | Run `gtmux context --json`. Use `gtmux install skill` for persistent instructions | Discover the current role, HQ and available actions. The skill grants no permissions |
+| Desktop client with local MCP | Add a **stdio** server. Use the output of `command -v gtmux` as the executable and `mcp` as its argument | Read context and counts by status |
+| ChatGPT Desktop | If local plugins are available, open Plugins → Add (+) and ask Plugin Creator to include the local MCP app below | Desktop use only. Keep phone pairing links private |
+| ChatGPT web and remote assistants | Use an administrator-configured remote MCP connection | A separately authorized HTTPS endpoint and OAuth scopes |
+
+Example for the desktop plugin creator:
+
+> Create a local plugin called gtmux. Run the installed gtmux over stdio with the single argument mcp. Call gtmux_context, then use gtmux_overview to tell me how many sessions need input.
+
+Keep shared processes read-only. Use `gtmux mcp --hq` only with an identifiable process dedicated to one conversation. Check `can_relay` first. With approval, call `gtmux_hq_report` for progress or `gtmux_hq_ask` for a question, then use the receipt ID with `gtmux_hq_read` to retrieve the reply.
+
+[Setup and permissions](https://github.com/chenchaoyi/gtmux/blob/main/docs/design/agent-connections.md) · [ChatGPT plugin availability](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)
+
 ## Shared architecture
 
 An **agent key** such as `codex` selects an adapter. A **hook** is a callback the agent

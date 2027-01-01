@@ -179,13 +179,39 @@ def validate(root, catalogue, mappings, plans, paths, retired=None):
     return errors
 
 
-def history_errors(root, base, head, mappings, plans):
+def review_errors(body, changed, mappings, previous):
+    """Check explicit review decisions, never infer a bug from the title."""
+    fields = {}
+    for line in (body or '').splitlines():
+        key, sep, value = line.strip().removeprefix('- ').partition(':')
+        if sep and key in ('Regression', 'Suite review', 'Manual check'):
+            if key in fields:
+                return ['Duplicate test review decision']
+            fields[key] = value.strip()
+    errors = []
+    risk = fields.get('Regression', '')
+    if risk != 'change':
+        cases = risk.split()
+        historical = {key for item in previous.values() for key in item.get('cases', [])}
+        fresh = {key for path in changed if path in mappings and not mappings[path].get('removed')
+                 for key in mappings[path].get('cases', [])} - historical
+        if len(cases) < 2 or cases[0] != 'fix' or not set(cases[1:]) <= fresh:
+            errors.append('Use Regression: change or Regression: fix CASE-ID with new cases on changed tests')
+    if not re.fullmatch(r'(keep|merge|move|remove|replace) +\S.*', fields.get('Suite review', '')):
+        errors.append('Explain the suite decision: keep, merge, move, remove or replace')
+    manual = fields.get('Manual check', '')
+    if manual != 'none' and not re.fullmatch(r'\S.* -> \S.*', manual):
+        errors.append('Use Manual check: none or Manual check: action -> expected observation')
+    return errors
+
+
+def history_errors(root, base, head, mappings, plans, review=None):
     if not all(re.fullmatch('[0-9a-f]{40}', x or '') for x in (base, head)):
         return ['PR history requires exact base and head commits']
     changed = [p for p in subprocess.check_output(['git', 'diff', '--name-only', '--no-renames', '-z', base + '...' + head], cwd=root).decode().rstrip('\0').split('\0') if p]
     old = json.loads(subprocess.check_output(['git', 'show', base + ':' + CATALOGUE], cwd=root)) if subprocess.run(['git', 'cat-file', '-e', base + ':' + CATALOGUE], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 else {'files': {}}
     old_mappings = json.loads(subprocess.check_output(['git', 'show', base + ':' + MAPPING], cwd=root)) if subprocess.run(['git', 'cat-file', '-e', base + ':' + MAPPING], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0 else {}
-    errors = []
+    errors = review_errors(review, changed, mappings, old_mappings) if review is not None else []
     for path in changed:
         if not is_test(path) and path not in old['files'] and path not in mappings:
             continue
@@ -347,6 +373,8 @@ def main():
     parser.add_argument('--base')
     parser.add_argument('--head')
     parser.add_argument('--pr-history', action='store_true')
+    parser.add_argument('--pr-event', type=Path, help='GitHub pull request event with review decisions')
+    parser.add_argument('--review-file', type=Path, help='Local pull request description')
     parser.add_argument('--write-index', action='store_true')
     parser.add_argument('--refresh', action='store_true', help='Refresh only reviewed/mapped test source changes and the case CSV')
     parser.add_argument('--seal-plan', help='Seal an already reviewed design record; does not approve it')
@@ -394,7 +422,10 @@ def main():
             elif not summary_path.is_file() or summary_path.read_text() != summary:
                 errors.append('Case summary drift: ' + summary_path.name)
         if args.pr_history:
-            errors += history_errors(root, args.base, args.head, mappings, plans)
+            review = args.review_file.read_text() if args.review_file else None
+            if args.pr_event:
+                review = json.loads(args.pr_event.read_text())['pull_request']['body'] or ''
+            errors += history_errors(root, args.base, args.head, mappings, plans, review)
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         errors = ['Cannot validate test design: ' + (str(error) if type(error) is ValueError else type(error).__name__)]
     for error in errors:

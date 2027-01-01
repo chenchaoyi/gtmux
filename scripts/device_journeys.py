@@ -45,7 +45,7 @@ IPAD = {'ipad-demo': {'the demo on an iPad is the regular shell over sample data
 MATRIX = {'iphone': IPHONE, 'ipad': IPAD}
 
 
-SMOKE = {name: IPHONE[name] for name in ('smoke', 'radar', 'send-feedback', 'composer-photo-markup')}
+SMOKE = {name: IPHONE[name] for name in ('smoke', 'radar', 'send-feedback')}
 PROFILES = {'full': MATRIX, 'smoke': {'iphone': SMOKE}, 'duo': {'iphone': IPHONE}}
 DUO = 'com.apple.CoreSimulator.SimDeviceType.iPhone-Duo'
 
@@ -318,7 +318,17 @@ def main():
                              rows[-1]['runtime'] if rows else None)
         verify(rows, args.profile)
         kind = 'mobile-e2e' if args.profile == 'full' else 'ios-' + args.profile
+        # Checkpoints have already been written by this run in a fresh directory.
         receipt.update(kind=kind, cases=rows)
+        try:
+            events = [json.loads(line) for line in (out / 'progress.jsonl').read_text().splitlines()]
+            receipt['events'] = [{key: e[key] for key in ('time', 'slot', 'phase')} for e in events]
+        except (OSError, ValueError, KeyError, TypeError):
+            print('Simulator phase timing unavailable', file=sys.stderr)
+        if not hosted and os.getenv('GTMUX_IOS_LOCAL_START'):
+            receipt['localStart'] = os.environ['GTMUX_IOS_LOCAL_START']
+            if os.getenv('GTMUX_IOS_FALLBACK_JOB'):
+                receipt['fallbackJob'] = int(os.environ['GTMUX_IOS_FALLBACK_JOB'])
         print(f'{kind}: {len(required(args.profile))} required screenshots verified')
     if not hosted:
         receipt['checkoutDirty'] = bool(command('git', 'status', '--porcelain', cwd=MOBILE))

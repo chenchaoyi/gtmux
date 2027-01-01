@@ -1,2 +1,3 @@
 - Insights keeps session totals after you clear a log and marks sessions whose original log is gone.
 - Tool failures are matched to their calls. Automated wake-ups no longer count as your prompts.
+- In Chat, tap + and choose Video to attach one clip up to 30 MB from your library.

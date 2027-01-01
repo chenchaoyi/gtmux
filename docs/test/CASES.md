@@ -11,7 +11,7 @@ The catalogue covers 1928 test/harness source files. Each CSV row lists stable I
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 559 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 568 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -1032,6 +1032,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MWU-003 | Dragging a handle resizes the mark instead of translating it; intermediate drag frames update movingPreview only and push zero undo actions; release commits exactly one undoable replace; undo restores the pre-drag geometry in one step; zero-delta drag registers zero undo actions; cancelling clears movingPreview without mutating the document. |
 | MWU-004 | trimIncompleteUtf8Tail removes only incomplete trailing UTF-8 sequences; decoded preview contains zero U+FFFD replacement characters; truncated markdown/text previews render a role=status .document-truncated-note banner with 'Preview truncated to 512 KB' (EN) or '预览已截断至 512 KB' (ZH); non-truncated documents omit the truncation banner; style.css defines .document-truncated-note with symmetric vertical padding. |
 | MWU-005 | Credentialed URLs ([secret](https://user:pass@example.org/p), [user](https://alice@example.org), [pass](http://:pw@localhost:8080/)) render as non-clickable span text with zero <a> elements and no href; valid HTTP(S) links (including https://example.org/user@name and long paths) and valid mailto: links render as <a> with target=_blank and rel='noopener noreferrer'. |
+| MRP-001 | Smoke has no photo fixture. Full retains the editor journey and rejects the smaller result. |
+| MRP-002 | Only a new case on a changed test satisfies the fix. All iterations record a suite decision and manual scope. Invalid text is never executed or echoed. |
 | MACON-001 | Preview writes nothing, installation is idempotent and only the managed files are removed. |
 | MACON-002 | Refuse unowned content and never traverse symlinks. |
 | MACON-003 | No private identifiers in discovery, no scoped operations across callers. |
@@ -1353,6 +1355,13 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RSR-007 | Nothing starts on mount/refresh; explicit confirm starts once; progress reattaches by read on reopen; unknown only checks status using same ID; no cross-host late update/mutation; failure not success; no polling after close |
 | RSR-008 | Restore bypasses generic close, keeps progress without focus theft/reopen; explicit close wins; all other actions retain their behavior |
 | RSR-009 | Clear server identity and explicit restoration scope; owner entry available remotely, guest absent; sheet scrolls with content and safe-area controls |
+| XTM-001 | Span includes the gap. Cumulative execution counts the failed attempt once. Rank measured steps by duration and preserve their original links. |
+| XTM-002 | Do not infer execution for cancelled unassigned or skipped jobs. Label incomplete totals and preserve measured zeroes. Exclude invalid and out-of-bounds intervals. |
+| XTM-003 | No raw command or runner identity is exported. The summary separates CI from release jobs. Old data can render without invented measurements. |
+| XTM-004 | Count the carried job once, associate an observed iOS case with its owning test and exclude skips. No claims about unmeasured cases. |
+| XTM-005 | Rows preserve job creation and step intervals on one axis per run. No fabricated start for an unassigned job. |
+| XTM-006 | Show only allowlisted intervals, keep local evidence distinct from hosted CI, reject incorrect job or source and never change gate results. |
+| XTM-007 | Show decision, start and finish only with valid monotonic observations. Do not combine with CI elapsed time. |
 | MACON-006 | Preserve customized commands and unrelated hooks while recognizing plain, explicit-event and generated agent commands. |
 | MACON-007 | Remove only the managed pair. Preserve notes, refuse unowned installs, and distinguish absence of the managed files from a modified skill. |
 | MACON-008 | Keep foreign commands and disabled policy. Do not duplicate hooks. Refuse malformed lists without overwriting them. |

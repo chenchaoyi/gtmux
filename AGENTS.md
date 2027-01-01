@@ -121,6 +121,10 @@ snapshot after squash. These checks do not replace semantic review. Existing cat
 entries are a migration baseline, not invented historical review or pass evidence.
 Capture/diagnostic tools are explicit manual entries, not ordinary regression passes.
 
+### Regression ownership
+
+For every fix, reproduce the defect at the lowest reliable layer and add or strengthen a regression case. Prefer types, unit tests, Jest, properties and contract tests. Reserve UI automation for behavior that depends on real interaction. Every PR reviews existing tests for overlap, stale expectations and removal. Record the decision and any human checks in the three PR template fields. Validate locally with `python3 scripts/test_design.py --pr-history --base "$(git rev-parse origin/main)" --head "$(git rev-parse HEAD)" --review-file <PR-body-file>`. See [test maintenance](docs/test/DESIGN-WORKFLOW.md).
+
 ### Spec, code and test consistency
 
 Read the [consistency checklist](docs/maintainers/consistency.md) before changing behavior or reviewing a PR. In the same PR, update the affected specs, tests, docs and references. For CLI changes update this registry, both languages in `internal/app/helpdata.go`, `docs/cli.md` and any affected API contract. Archive completed changes before merge. Record pending manual acceptance separately.

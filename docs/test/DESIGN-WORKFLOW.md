@@ -10,6 +10,21 @@ Design and review precede test implementation. This initial record was self-revi
 4. CI checks the catalogue, seals, mappings and PR commit order. It does not judge whether prose is true or whether a human genuinely reviewed it. The reviewer must assess assertion quality and design/code agreement.
 5. Legacy catalogue entries describe existing source, not retrospective reviewed designs or execution passes. No mass backfill of fictional reviews.
 
+## Review each iteration
+
+Add these three lines to the PR body. Use the same file for the local check and PR creation.
+
+```text
+- Regression: fix EXAMPLE-001
+- Suite review: move input permutations to Jest, keep the native modal handoff
+- Manual check: pick a video on an iPhone -> the draft keeps its text and shows one clip
+```
+
+- Each defect gets a new design ID on an added or strengthened test. Show the failed behavior on the old code or a controlled mutation, then the passing result. Separate IDs with spaces. Use `Regression: change` only for an iteration without a fix.
+- Start the suite decision with `keep`, `move`, `merge`, `replace` or `remove`. Explain which assertions still matter, and where retained coverage lives. Retire obsolete mappings through the existing removal ledger. Slow or intermittent checks need diagnosis before retirement.
+- Use `Manual check: none` when there is no human review. Otherwise give a device, action and visible result. Record the build, reviewer, outcome and evidence separately after installation. Pending checks never count as automated passes.
+- Run `python3 scripts/test_design.py --pr-history --base "$(git rev-parse origin/main)" --head "$(git rev-parse HEAD)" --review-file <file>`. CI checks the PR event before requesting devices. If the body changes, validate again and push the reviewed revision. CI can check identities and mappings. A reviewer verifies that the change classification, assertion and maintenance decision match the risk.
+
 ## Commands and record format
 
 Use `designs/test-system-20261105.json` as a concrete record example. Each case has

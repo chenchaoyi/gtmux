@@ -14,6 +14,7 @@ import zipfile
 
 from acceptance_cases import safe
 import release_test_map
+import release_timing
 from macos_release_source import REPO, TAG, SHA, gh, require, recovery
 from delivery_source import latest_main_push_run
 
@@ -70,13 +71,16 @@ def job_record(job, run, source):
     steps = []
     for step in job.get('steps', []):
         label = step['name']
-        if label.startswith('Run ') or '://' in label or not re.fullmatch(r'[\w .,+()/:@=\[\]-]{1,150}', label):
+        if label in ('Run iOS journeys (full)', 'Run iOS journeys (smoke)'):
+            label = label[4:]
+        elif label.startswith('Run ') or '://' in label or not re.fullmatch(r'[\w .,+()/:@=\[\]-]{1,150}', label):
             label = 'Step ' + str(number(step['number']))
         steps.append({'name': label, 'result': step['conclusion'],
                       'url': f"{url}#step:{number(step['number'])}:1"})
-    return {'name': safe(job['name']), 'url': url, 'attempt': number(job['run_attempt']),
-            'result': job['conclusion'], 'start': job.get('started_at'), 'end': job.get('completed_at'),
-            'steps': steps}
+    record = dict(name=safe(job['name']), url=url, attempt=number(job['run_attempt']),
+                  result=job['conclusion'], steps=steps)
+    release_timing.measure(job, record)
+    return record
 
 
 def download(artifact, kind):
@@ -196,7 +200,12 @@ def collect(source, api=gh, fetch=download, legacy=False):
     with ThreadPoolExecutor(max_workers=4) as pool:
         pending = {k: pool.submit(fetch, a, k) for k, (a, _) in selected.items()}
         for kind, future in pending.items():
-            reports[kind] = validate_cases(future.result(), source, run, selected[kind][1], kind)
+            body = future.result()
+            reports[kind] = validate_cases(body, source, run, selected[kind][1], kind)
+            if kind == 'mobile-e2e' and body.get('events'):
+                job = next(j for j in records if j['name'] == SUITES[kind])
+                if 'seconds' in job:
+                    job['phases'] = release_timing.phases(body['events'], job['start'], job['end'])
     evidence = []
     for a in artifacts:
         digest = a.get('digest') or ''
@@ -205,6 +214,7 @@ def collect(source, api=gh, fetch=download, legacy=False):
             url=f"{BASE}/actions/runs/{run}/artifacts/{number(a['id'])}"))
     result = dict(run=run, attempt=number(ci['run_attempt']), jobs=records, earlier_jobs=prior,
                   artifacts=evidence, cases=reports)
+    result['timing'] = release_timing.summary(result, ci.get('created_at'))
     result['review'] = release_test_map.review(source, result)
     if result['review'].get('baseline') and 'mobile-e2e' in reports:
         from journey_review import trend
@@ -233,6 +243,7 @@ def markdown(report):
             lines.append('- iPhone + iPad · ' + str(len(review['screens'])) + ' verified images / 张已核验截图')
         if 'coverage' in review.get('trend', {}):
             lines.append(f"- Go coverage / 覆盖率变化 · {review['trend']['coverage']:+.2f} pp")
+    lines.extend(release_timing.markdown(ci))
     if report.get('delivery'):
         lines.extend(['', '## Delivery / 交付验收', ''])
         lines.extend(f'- {en} / {zh} · {value}' for en, zh, value in report['delivery'])
@@ -258,8 +269,15 @@ def markdown(report):
             lines.extend(['', '## ' + title, ''])
         for j in jobs:
             lines.append(f"- [{j['name']}]({j['url']}) · {j['result']} · attempt {j['attempt']}")
+            lines.extend(release_timing.job_markdown(j))
             for step in j['steps']:
-                lines.append(f"  - [{step['name']}]({step['url']}) · {step['result']}")
+                lines.append(f"  - [{step['name']}]({step['url']}) · {step['result']}" +
+                             release_timing.interval(step))
+    for key in ('localBuild', 'localUI'):
+        if report.get(key):
+            item = report[key]
+            lines.extend(['', '## ' + item['name'], *release_timing.job_markdown(item)])
+            lines.extend('  - ' + s['name'] + release_timing.interval(s) for s in item['steps'])
     lines.extend(['', '## Evidence / 执行证据', '',
                   'CI logs and artifacts can expire. / CI 日志与附件有保留期限。'])
     for item in ci['artifacts']:
@@ -362,11 +380,25 @@ def local(tag, digest=None):
                 release_url=f'{BASE}/actions/runs/{run}', local=True, cli_run=run, tested_run=None,
                 go_gate='Original CLI job / 见原 CLI 任务', ci=ci,
                 builds=[job_record(j, run, source) for j in jobs])
+    data['localBuild'] = release_timing.mac_handoff(os.environ)
     publish(data, f"acceptance-{tag}-local-{number(matches[0]['id'])}", os.devnull)
 
 
+def private_preview(original, receipt, output):
+    """Render a separate local copy from trusted acceptance files. Never publish it."""
+    data = json.loads(Path(original).read_text(encoding="utf8"))
+    local = json.loads(Path(receipt).read_text(encoding="utf8"))
+    data.update(localUI=release_timing.local_ios(data, local), preview=True)
+    destination = Path(output)
+    destination.mkdir(mode=0o700)
+    for suffix, content in [('html', html_report(data)), ('md', markdown(data)), ('json', json.dumps(data))]:
+        (destination / ('timing.' + suffix)).write_text(content, encoding="utf8")
+
+
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] == '--verify':
+    if len(sys.argv) == 5 and sys.argv[1] == '--with-ios-timing':
+        private_preview(*sys.argv[2:])
+    elif len(sys.argv) == 3 and sys.argv[1] == '--verify':
         require(SHA.fullmatch(sys.argv[2]), 'Invalid release source')
         release_test_map.enforce(collect(sys.argv[2])['review'])
     elif len(sys.argv) in (3, 4) and sys.argv[1] == '--local':

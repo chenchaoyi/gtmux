@@ -6,6 +6,10 @@
 是实现技术或运行环境，不是并列的测试层次；同一种技术可以出现在多层。
 构建、静态检查、截图和真实设备操作，各自能证明的事情不同。
 
+## 选择能稳定复现问题的最低层
+
+结构约束先用类型和静态检查，逻辑分支用单测或 Jest，组合和不变量用属性测试，适配器用契约测试。只有真实弹窗、手势冲突、生命周期切换等依赖界面的行为才上 UI 自动化。边界组合下移后，界面层保留一条有代表性的流程。手感、观感、特定真机权限更适合人判断时，单列待验收项。每次迭代都要[复查旧用例](DESIGN-WORKFLOW.zh.md)。
+
 ## 测试分层
 
 | 层次 | 要回答的问题与可观察结果 | gtmux 中的例子 | 环境与限制 |
@@ -66,7 +70,7 @@ HQ 发言身份、Markdown 和会话范围内的文件动作。只比较共享�
 | `cross-build` | CLI 无 cgo 交叉编译 | 核心/共享影响；是构建门禁，不是运行测试 |
 | `mobile` | npm ci、tsc、eslint、完整 Jest、交付工具与 creative-layout（L1/L2 + G） | RN 或下游影响；mock bridge 不证明原生体验 |
 | `web` | 完整 Node 逻辑与 Chromium 实际渲染（L1/L3） | 浏览器资源、测试或移动端共享呈现变更 |
-| `ios-native` | `check-native-documents.py` 执行生产 Swift HTML/Markdown 断言（L1）；Ruby Widget 边界；Release ARM64 App 与两个嵌入扩展无签名编译/架构检查（G） | iOS/RN/共享变更；不启动设备、不做 UI 自动化、签名或上传 |
+| `ios-native` | `check-native-documents.py` 执行生产 Swift HTML/Markdown 断言（L1）；Ruby Widget 边界；Release ARM64 App 与两个嵌入扩展无签名编译/架构检查（G） | iOS/RN/共享变更；PR 运行无需导入照片的 iPhone 冒烟，主线跑完整 iPhone、iPad 流程，含系统相册交接。不做真机签名或上传 |
 | `android-native` | `assembleQa testQaUnitTest lintQa`、源码封印、包/ABI/16KiB 检查（L1 + G） | Android/RN/共享输入变更 |
 | `android-phone`、`android-emulator-shards` 和 `android-emulator` | 手机执行完整 UI 套件（L4），平板在两台远端模拟器上分片运行并汇总覆盖。两端用同一份已核源码的 QA APK，每项用例各通过一次。 | 与 Android 构建一同选择 |
 | `menubar` | Swift 通用架构构建、UsageWidgets 与菜单栏测试、Widget 构建/设计（L1/L2 + G） | 菜单栏或共享/未知影响；实际视觉/焦点另验 |

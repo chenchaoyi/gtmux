@@ -16,10 +16,12 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     en: [
       '- Insights keeps session totals after you clear a log and marks sessions whose original log is gone.',
       '- Tool failures are matched to their calls. Automated wake-ups no longer count as your prompts.',
+      '- In Chat, tap + and choose Video to attach one clip up to 30 MB from your library.',
     ],
     zh: [
       '- 清理原日志后，洞察仍保留会话统计，并在会话列表中标明。',
       '- 工具报错按对应的调用统计，自动唤醒消息不再计入你的提示。',
+      '- 在聊天中点「+」选「视频」，可从相册添加一个不超过 30 MB 的视频。',
     ],
   },
   {

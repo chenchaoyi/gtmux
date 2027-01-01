@@ -139,7 +139,9 @@ class IOSProfileTests(unittest.TestCase):
 
     def test_pr_smoke_cannot_pass_full_verification(self):
         import device_journeys as d
-        self.assertEqual(set(d.SMOKE), {'smoke', 'radar', 'composer-photo-markup', 'send-feedback'})
+        self.assertEqual(set(d.SMOKE), {'smoke', 'radar', 'send-feedback'})
+        self.assertIn('composer-photo-markup', d.PROFILES['full']['iphone'])
+        self.assertNotIn('composer-photo-markup', d.PROFILES['smoke']['iphone'])
         rows = self.cases('smoke')
         d.verify(rows, 'smoke')
         with self.assertRaises(ValueError):
