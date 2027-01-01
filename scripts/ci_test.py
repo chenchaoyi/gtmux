@@ -16,6 +16,85 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class IOSProfileTests(unittest.TestCase):
+    udid = '88888888-1111-2222-3333-444444444444'
+
+    def test_VSR_001_migration_warning(self):
+        import device_journeys as d
+        for error in ('Data Migration Failed', 'Status=3, isTerminal=YES'):
+            with patch.object(d, 'sim', side_effect=[error, '']) as sim, self.assertRaises(ValueError):
+                d.prepare_simulator('device', 'app', lambda _: None)
+            self.assertEqual([c.args[0] for c in sim.call_args_list], ['bootstatus', 'launch'])
+            with patch.object(d, 'sim', side_effect=[error, 'com.apple.Preferences: 12', '', '', 'file.app']) as sim:
+                d.prepare_simulator('device', 'app', lambda _: None)
+            self.assertEqual([c.args[0] for c in sim.call_args_list],
+                             ['bootstatus', 'launch', 'terminate', 'install', 'get_app_container'])
+
+    def test_VSR_002_probe_cleanup(self):
+        import device_journeys as d
+        with patch.object(d, 'sim', side_effect=[self.udid, TimeoutError(), subprocess.CalledProcessError(1, 'shutdown'), '']) as sim, self.assertRaises(TimeoutError):
+            d.probe_simulator(('runtime', 'model', 'version'))
+        sim.assert_called_with('delete', self.udid, timeout=60)
+        with patch.object(d, 'sim', side_effect=[self.udid, 'Finished', 'com.apple.Preferences: 42', '', '', '']) as sim:
+            self.assertEqual(d.probe_simulator(('runtime', 'model', 'version')),
+                             dict(model='model', version='version', launch=True, migrationWarning=False))
+        sim.assert_called_with('delete', self.udid, timeout=60)
+        with patch('sys.argv', ['journeys', 'ios', '--preflight']), patch.object(d, 'sim', return_value='{"runtimes":[]}'):
+            with self.assertRaisesRegex(SystemExit, 'simctl list runtimes'):
+                d.main()
+        with patch('sys.argv', ['journeys', 'ios', '--probe']), patch.dict(os.environ, GITHUB_ACTIONS=''), \
+                patch.object(d, 'targets', return_value={}), patch.object(d.shutil, 'disk_usage') as usage:
+            usage.return_value.free = 8 * 1024**3 - 1
+            with self.assertRaisesRegex(SystemExit, '8 GiB'):
+                d.main()
+        script = (ROOT / 'scripts/run-device-journeys.sh').read_text()
+        self.assertLess(script.index('--preflight'), script.index('xcodebuild'))
+
+    def test_VSR_003_disposable_lifecycle(self):
+        import device_journeys as d
+        selected = ('runtime', 'model', 'version')
+        for invalid in ('', 'all', 'unavailable', self.udid + '\nextra'):
+            with patch.object(d, 'sim', return_value=invalid) as sim, self.assertRaises(ValueError):
+                d.probe_simulator(selected)
+            sim.assert_called_once_with('create', 'gtmux-readiness', 'model', 'runtime')
+
+        def command(*args, timeout=None):
+            if args[0] == 'create':
+                return self.udid
+            if args[0] == 'bootstatus':
+                raise ValueError('boot failure')
+            self.assertEqual(timeout, 60)
+            raise subprocess.TimeoutExpired(args[0], timeout)
+
+        with tempfile.TemporaryDirectory() as out, patch.object(d.runpy, 'run_path', return_value={'progress': lambda *a, **k: None}), \
+                patch.object(d, 'sim', side_effect=command) as sim, self.assertRaisesRegex(ValueError, 'boot failure'):
+            d.ios_lane('iphone', 'app', Path(out), selected, [])
+        self.assertEqual([c.args[0] for c in sim.call_args_list], ['create', 'bootstatus', 'shutdown', 'delete'])
+        sim.assert_called_with('delete', self.udid, timeout=60)
+        with patch.object(d, 'sim', side_effect=[self.udid, '', 'com.apple.Preferences: 2', '', '',
+                                                subprocess.TimeoutExpired('delete', 60)]), self.assertRaises(subprocess.TimeoutExpired):
+            d.probe_simulator(selected)
+
+    def test_VSR_004_preflight_evidence(self):
+        import device_journeys as d
+
+        def output(args, **kwargs):
+            if args[2] == 'bootstatus':
+                return 'Data Migration Failed' if kwargs.get('stderr') == subprocess.STDOUT else ''
+            return ''
+
+        with patch.object(subprocess, 'check_output', side_effect=output) as run, self.assertRaisesRegex(ValueError, 'Settings'):
+            d.prepare_simulator(self.udid, 'app', lambda _: None)
+        self.assertEqual([c.args[0][2] for c in run.call_args_list], ['bootstatus', 'launch'])
+        with patch('sys.argv', ['journeys', 'ios', '--preflight']):
+            for invalid in ('{}', '{"runtimes":null}', '{"runtimes":[{}]}'):
+                with patch.object(d, 'sim', return_value=invalid), self.assertRaisesRegex(SystemExit, 'simctl list'):
+                    d.main()
+            with patch.dict(os.environ, GITHUB_ACTIONS='false'), patch.object(d, 'targets', return_value={}), \
+                    patch.object(d.shutil, 'disk_usage') as usage, self.assertRaisesRegex(SystemExit, '8 GiB'):
+                usage.return_value.free = 8 * 1024**3 - 1
+                d.main()
+
+
     def test_stable_devices(self):
         import device_journeys as d
 

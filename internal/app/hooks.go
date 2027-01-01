@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/agents"
@@ -246,7 +247,7 @@ func uninstallHooks(args []string) int {
 	}
 	if agent == "auto" {
 		rc := 0
-		for _, key := range detectedHookAgents() {
+		for _, key := range registeredHookAgents() {
 			if r := uninstallHooks([]string{"--agent", key}); r != 0 {
 				rc = r
 			}
@@ -258,6 +259,10 @@ func uninstallHooks(args []string) int {
 	}
 	if agent == "kimi" {
 		return installKimiHooks(false)
+	}
+	if agent == "kiro" {
+		// The global adapter also cleans both legacy profile formats.
+		return uninstallAgentHooks(kiroInstaller(true))
 	}
 	if inst, ok := selectedAgentInstaller(agent); ok {
 		if agent == "codex" {
@@ -332,9 +337,18 @@ func updateSettings(path, bin string, install bool) error {
 			return fmt.Errorf("hooks must be an object")
 		}
 	}
-	backupFile(path) // no-op if the file doesn't exist yet
-
 	hooks := asObject(m["hooks"])
+	if !install {
+		if !stripHookCommands(hooks, formatNested) {
+			return nil
+		}
+		backupFile(path)
+		if len(hooks) == 0 {
+			delete(m, "hooks")
+		}
+		return writeJSONObject(path, m)
+	}
+	backupFile(path)
 	cmd := bin + " hook"
 	events := append([]claudeHook(nil), hookEvents...)
 	// Remove our optional old binding even when a downgraded CLI cannot load it.
@@ -345,38 +359,33 @@ func updateSettings(path, bin string, install bool) error {
 	} else {
 		hooks[optional] = optionalList
 	}
-	if install && supportsProfileHooks("claude", profileVersionProbe("claude")) {
+	if supportsProfileHooks("claude", profileVersionProbe("claude")) {
 		events = append(events, claudeHook{event: optional})
 	}
 	for _, h := range events {
 		list := removeGtmuxEntries(asArray(hooks[h.event]))
-		if install {
-			list = append(list, map[string]any{
-				"matcher": h.matcher,
-				"hooks": []any{map[string]any{
-					"type":    "command",
-					"command": cmd,
-					"async":   true,
-				}},
-			})
-		}
-		if len(list) == 0 {
-			delete(hooks, h.event)
-		} else {
-			hooks[h.event] = list
-		}
+		hooks[h.event] = append(list, map[string]any{
+			"matcher": h.matcher,
+			"hooks": []any{map[string]any{
+				"type":    "command",
+				"command": cmd,
+				"async":   true,
+			}},
+		})
 	}
-	if len(hooks) == 0 {
-		delete(m, "hooks")
-	} else {
-		m["hooks"] = hooks
-	}
+	m["hooks"] = hooks
 	return writeJSONObject(path, m)
 }
 
 // removeGtmuxEntries drops gtmux-hook commands from a settings hook list,
 // dropping any entry left with no hooks. Preserves all non-gtmux entries.
 func removeGtmuxEntries(list []any) []any {
+	kept, _ := removeNestedCommands(list)
+	return kept
+}
+
+func removeNestedCommands(list []any) ([]any, bool) {
+	changed := false
 	out := make([]any, 0, len(list))
 	for _, raw := range list {
 		entry, ok := raw.(map[string]any)
@@ -385,6 +394,10 @@ func removeGtmuxEntries(list []any) []any {
 			continue
 		}
 		inner := asArray(entry["hooks"])
+		if len(inner) == 0 {
+			out = append(out, raw)
+			continue
+		}
 		kept := make([]any, 0, len(inner))
 		for _, h := range inner {
 			hm, ok := h.(map[string]any)
@@ -392,23 +405,26 @@ func removeGtmuxEntries(list []any) []any {
 				kept = append(kept, h)
 			}
 		}
+		if len(kept) == len(inner) {
+			out = append(out, raw)
+			continue
+		}
+		changed = true
 		if len(kept) == 0 {
 			continue // whole entry was gtmux's — drop it
 		}
 		entry["hooks"] = kept
 		out = append(out, entry)
 	}
-	return out
+	return out, changed
 }
 
-// isGtmuxHookCommand matches our registered command regardless of install path,
-// so reinstalling (even from a moved binary) replaces rather than duplicates and
-// uninstall reliably removes it. Matches "<anything>/gtmux hook …" and bare
-// "gtmux hook …" by basename — covering both Claude's plain `gtmux hook` and the
-// per-agent `gtmux hook --agent <key> <event>` form. Not a brittle string suffix.
+// Recognize complete registrations, including older paths and the plain
+// Claude command. A shell pipeline or compound command belongs to the user.
+var registeredHook = regexp.MustCompile(`^(?:[/\pL\pN_.+@~-]*/)?gtmux[ \t]+hook(?:[ \t]+(?:--agent[ \t]+[\w.-]+[ \t]+)?[\w][\w.:-]*)?$`)
+
 func isGtmuxHookCommand(cmd string) bool {
-	f := strings.Fields(cmd)
-	return len(f) >= 2 && f[1] == "hook" && filepath.Base(f[0]) == "gtmux"
+	return registeredHook.MatchString(strings.TrimSpace(cmd))
 }
 
 // --- small generic JSON-object helpers (preserve unknown fields) ---

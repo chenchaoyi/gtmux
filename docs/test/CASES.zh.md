@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1922 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1927 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3227 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4701 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3240 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -124,6 +124,8 @@
 | BRU-001 | Matching sections, children, and ask items are returned with auto-expand keys; unmatched items are dropped; live panes are deduplicated, omit closed panes, and sort waiting before working before idle. |
 | BRU-002 | Search auto-expands matches and restores prior open state on clear; live pane chips invoke onOpenPane with waiting panes first; expand/collapse-all toggles all ### entries in a section; boardMdColors uses high-contrast reading link color and forwards file/localhost taps. |
 | ASG-001 | Only a ready response starts a session. Stop on early exit or a bounded deadline and clean up the owned startup on failure. Local mode keeps its shorter budget. |
+| VSR-003 | Only a newly returned UUID can reach lifecycle operations. Bounded shutdown and delete, deletion still attempted on shutdown failure. Preserve the original failure if teardown also fails. |
+| VSR-004 | Migration evidence triggers a functional check, bad inventory fails clearly and local execution enforces the disk floor. |
 | STOR-004 | At most 256 new lock files outside the data root top level. Old per-session lock and profile bytes are untouched by new writes. New observations stay isolated during contention, mixed reads retain independent facts, stale model options or cleared mode do not reappear, and a new identity is never attached to foreign data. |
 | STOR-005 | Refuse before writing or verifying/downloading. Reuse existing successful task-owned staging tests and preserve old output on rejection. |
 | AOP-004 | Restore button belongs to tile header and precedes its other children, never floats over the title or terminal. Header grid reserves its column; narrow layout shows a named return icon and leaves title/actions usable. Only one restore control exists. Restoring removes it and restores prior tile dimensions; other tiles and existing terminal-fit/Escape behavior are unchanged. No real user session or service is driven. |
@@ -209,6 +211,7 @@
 | LCL-003 | Initial requests opt into recent20, prior API call defaults preserved. Shared chat offers real load-earlier control for server-dropped records/cursor; already fetched earlier turns survive live polling; duplicate IDs not doubled; no stale result or content crosses target/client/home/session. Loading/error/retry is explicit; transient failures retain shown content and allow retry instead of blank or endless spinner. Source history error retains content/cursor. No caching credentials or unverified identities. Actual RN interaction assertions cover both screens and shared UI; no native/device performance claim. Prefer stable record_id for disclosure keys across prepends. Verify actual GtmuxClient recent query opt-in and default URL compatibility. History401/403 retires its exact displayed snapshot and prefix immediately; a fresh authoritative snapshot recovers, while a stale denial does not overwrite newer content. Existing current-session pages and explicit predecessor-session stitching stay chronological; source paging grows the mounted window by at most20, with anchor retained on both source and in-memory prepends. Unmount/identity abort releases the deadline timer without waiting for a noncooperative reader; no update reaches the disposed view. |
 | CPG-008 | Exactly one transcript request, original signal not aborted before completion, full prompt bar appears at6s; after match automatic timer stops. OldS should fail signal/count/render expectations because the4s timer retires normal slow read. |
 | CPG-009 | At10s only two requests, second signal remains active through normal completion, If-None-Match retained on second and subsequent reads; no repeated unconditional fetch or starvation. Explicit Retry recovery tests remain unchanged and passing. |
+| VSR-005 | Only boot combines diagnostic and output streams. Path reads keep clean stdout and installation is not repeated. |
 | CIS-001 | Recognized OpenSpec metadata and quality-job guards select [] (policy/docs only); scripts/check-design.sh and Go security guards select ['test']; scripts/ci.py and unknown scripts still force full CI. |
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |
@@ -822,6 +825,9 @@
 | SPL-006 | Valid layouts and addressed v1 UTF-8 payloads remain readable. An invalid layout cannot create a lease or receipt. Damaged records retain their file, do not release addressed replay protection and never call the receiver. |
 | SPL-007 | A verified attachment can stay readable while write readiness is false. Startup, screenshot target resolution and doctor use one read-only predicate. The old handler cannot claim or publish an outcome after readiness is lost. |
 | SPL-019 | Each old ID returns outcome-unconfirmed with the same ID and no success or cached receipt. No raw text or Enter reaches tmux and the old claim is unchanged. Fresh IDs still submit through the selected compatible route exactly once. |
+| IAC-001 | Only the configured registration is selected, preview leaves files intact, unrelated settings survive and missing files are not created. |
+| IAC-002 | Custom metadata, foreign hook entries and non-gtmux groups survive unchanged. |
+| IAC-003 | Read-only reports actual role without enabling HQ messages, session names and body text stay out of aggregates. |
 | IPDIS-007 | While visible on iOS only, disable native back navigation gestures. Restore the stack default on hide and unmount. No changes on Android. |
 | IPDIS-008 | The pane read and visible back control must both be observed. Only Beta remains after foregrounding. |
 | IPDIS-009 | The original working copy and actual send must be present. No obsolete promise. |
@@ -1021,6 +1027,11 @@
 | MWU-003 | Dragging a handle resizes the mark instead of translating it; intermediate drag frames update movingPreview only and push zero undo actions; release commits exactly one undoable replace; undo restores the pre-drag geometry in one step; zero-delta drag registers zero undo actions; cancelling clears movingPreview without mutating the document. |
 | MWU-004 | trimIncompleteUtf8Tail removes only incomplete trailing UTF-8 sequences; decoded preview contains zero U+FFFD replacement characters; truncated markdown/text previews render a role=status .document-truncated-note banner with 'Preview truncated to 512 KB' (EN) or '预览已截断至 512 KB' (ZH); non-truncated documents omit the truncation banner; style.css defines .document-truncated-note with symmetric vertical padding. |
 | MWU-005 | Credentialed URLs ([secret](https://user:pass@example.org/p), [user](https://alice@example.org), [pass](http://:pw@localhost:8080/)) render as non-clickable span text with zero <a> elements and no href; valid HTTP(S) links (including https://example.org/user@name and long paths) and valid mailto: links render as <a> with target=_blank and rel='noopener noreferrer'. |
+| MACON-001 | Preview writes nothing, installation is idempotent and only the managed files are removed. |
+| MACON-002 | Refuse unowned content and never traverse symlinks. |
+| MACON-003 | No private identifiers in discovery, no scoped operations across callers. |
+| MACON-004 | One request per ID, conflicting content refused and only own replies visible. |
+| MACON-005 | Default to detected hooks and never send hook selectors to the app remover. |
 | AOP-006 | Return button, avatar, tile-identity and window controls occupy separate columns with no overlap; the identity wrapper uses flexible remaining width (at least 180px in maximized fixtures), and the title and complete pane ID share one line. At the 180px resize limit the title can truncate, keeping the entire real pane ID, and the read-only chip and action controls all stay visible and clear of each other. Narrow actual board keeps the named return control. Restore removes maximized state and returns original dimensions. Production strings/source/raw records unchanged. No device/VO or real-session acceptance claimed. Both direct avatar forms occupy column2 without covering the return control. |
 | MUN-001 | CLI-only exit:0 returns .complete immediately without waiting for app swap or failing; parseCheckResult preserves cliUpdate/appUpdate flags; detached environment preserves /opt/homebrew/bin and /usr/local/bin. |
 | MUN-002 | Every callback and waitingBanners mutation executes on Thread.isMainThread without data races. |
@@ -1192,6 +1203,7 @@
 | XCP-001 | Require 27.3 build 27C47, preserve ARM64 and universal checks, reject mismatches and retry only verified capacity failures. |
 | XCP-002 | Both use the qualified ARM runner and matching compiler before signing. |
 | XCP-003 | Only a confirmed unassigned job on the qualified image is eligible. |
+| MACON-009 | Reinstallation preserves the disabled policy required by agent-integration. Once the user enables the group, doctor finds all expected bindings including the repaired matcher. |
 | PHQ-001 | HQ consult returns the matching preference card within budget; generic worker consult excludes unscoped HQ preference entries. |
 | PHQ-002 | Only the noisy category (>=5 decided and <30% taken rate) sets ShouldThrottle=true; healthy and small-sample categories report ShouldThrottle=false; OpenOlderThan returns only open entries older than cutoff. |
 | PHQ-003 | Timestamps inside quiet hours or enabled weekend quiet resolve to critical; timestamps outside resolve to normal; explicit env overrides take precedence. |
@@ -1279,6 +1291,9 @@
 | PWR-003 | SSE uses fresh producer, REST reads its cache rather than second gather; role/completion/follow/native identity unchanged; no real services/power settings touched |
 | RHT-001 | Short names get 20pt 1-line (18pt sidebar); 'ccy Office MBP2025' on 390pt iPhone fits on 1 line at <= 18pt with adjustsFontSizeToFit enabled; ultra-long / CJK / reconnecting names switch to numberOfLines=2 with 15pt font and 18pt lineHeight (36pt <= 40pt); ellipsizeMode is always 'middle'. |
 | RHT-002 | All ordering, hitSlop, and adaptive title wiring assertions pass without regressing existing radarTitle contracts. |
+| RAC-008 | Refuse unavailable or retired policy before forwarding any token. A change in flight also denies the tool call. Restoring the original policy restores access. |
+| RAC-009 | Advertise supported scopes only where configured. Do not expose secrets or client identities. Never return stale discovery for a retired endpoint. |
+| RMR-004 | No unsafe delete, no false success after a partial removal. Retry only files left behind. |
 | REC-001 | Only direct, distinct results count as executed. Expose source or manual scope otherwise. |
 | REC-002 | Require all supplemental checks exactly once and reject partial or invented matches. |
 | REC-003 | Preserve runner links and display counts and caveats including non-execution. |
@@ -1302,6 +1317,13 @@
 | RTM-003 | Never borrow an older attempt. Missing profiles stay unavailable. Markdown and HTML expose review sections. |
 | RWN-001 | Only annotated vX.Y.Z tags targeting the exact green-CI commit with non-empty, contiguous user: and user-zh: blocks pass; lightweight tags, missing language blocks, split/orphan bullets, and fenced-only markers fail closed before goreleaser or Mac builds run. |
 | RWN-002 | Selecting only macos_release_source guard scripts keeps full=False and selected=[], running unit tests in the mandatory policy job without unrelated mobile or desktop builds. |
+| RAC-001 | Only the pinned issuer, audience, subject and client succeed. No token or secret in responses. Redirects and invalid configuration fail closed. |
+| RAC-002 | Only intersected capabilities appear. Unbound callers cannot read. Removal takes effect without restarting. No owner operations. |
+| RAC-003 | One record per identical retry, separate IDs across grants, only original conversation gets its reply. No pane delivery. |
+| RAC-004 | Reject public binding, insecure URLs, browser origin, oversized bodies and invalid grants before privileged work. |
+| RAC-005 | No automatic selection or wildcard, unowned files protected, stale selection cannot execute. Service explicit. |
+| RAC-006 | Execute only the chosen arguments, verify actual state and expose partial failure. Installation remains separate. |
+| RAC-007 | Labels, review and retention fit. Save synthetic previews on request. No live changes. |
 | RLR-001 | Both remote-link and tunnel-client invoke the Direct client handler and exit 1 immediately when unconfigured rather than returning unknown command (exit 2), and neither is required in public helpCommands. |
 | RLR-002 | New Direct install writes com.gtmux.remotelink with [selfPath, remote-link, --port, <port>] and removes both com.gtmux.tunnel and com.gtmux.selftunnel; legacy com.gtmux.selftunnel alone is still detected as Direct backend, reported in status, and removed by LAN switch, Standard switch, and Off teardown. |
 | RLR-003 | Active legacy selftunnel is written to com.gtmux.remotelink with preserved executable path and remote-link --port <port>, legacy is unloaded and removed before loading com.gtmux.remotelink, and no duplicate service file remains; inactive legacy selftunnel migrates on disk without being started; already-current com.gtmux.remotelink simply restarts. |
@@ -1317,6 +1339,9 @@
 | RSR-007 | Nothing starts on mount/refresh; explicit confirm starts once; progress reattaches by read on reopen; unknown only checks status using same ID; no cross-host late update/mutation; failure not success; no polling after close |
 | RSR-008 | Restore bypasses generic close, keeps progress without focus theft/reopen; explicit close wins; all other actions retain their behavior |
 | RSR-009 | Clear server identity and explicit restoration scope; owner entry available remotely, guest absent; sheet scrolls with content and safe-area controls |
+| MACON-006 | Preserve customized commands and unrelated hooks while recognizing plain, explicit-event and generated agent commands. |
+| MACON-007 | Remove only the managed pair. Preserve notes, refuse unowned installs, and distinguish absence of the managed files from a modified skill. |
+| MACON-008 | Keep foreign commands and disabled policy. Do not duplicate hooks. Refuse malformed lists without overwriting them. |
 | RBR-001 | 1) maybeBackstopSave() skips immediately without launching save.sh while restoreExecutionLease() is held; 2) If restore acquires the lease during backstopArmedYield, maybeBackstopSave() stands down without running save.sh; 3) Backstop saves are suppressed while @gtmux_restore_completed_at is within backstopRestoreGrace (3m) and permitted once elapsed or unset; 4) deferAutosaveForRestore(now) sets both @continuum-save-last-timestamp and @gtmux_restore_completed_at to now.Unix() via tmux set-option -gq. |
 | RBR-002 | 1) Non-Codex records return handled=false from tryNativeRestoreContext and are NOT falsely rejected as target-changed, allowing issueCompatibleRestore to proceed; 2) Codex records still fail closed with target-changed when the archive path, digest, or incumbent changes, and unchangedReason returns the exact non-empty diagnostic reason string. |
 | RQO-001 | The stable second target receives its literal and Enter once. Each changed case issues neither and records a changed target. |
@@ -1348,6 +1373,9 @@
 | RWC-001 | Cancellation returns cancelled, leaves both identities unclaimed and sends neither text nor Enter to either pane. In the control, both identities are claimed and receive exactly one literal and one Enter each. |
 | RCC-001 | Pre-release pushes include all jobs even if the latest diff omits the version. After a stable tag normal selection resumes. A missing baseline fails safe. |
 | RCC-002 | Both screenshots complete within the established capture budget. Local runs keep the normal limit. Element failures remain failures. |
+| RMR-001 | Only the oldest five known archives disappear. All other objects remain intact. |
+| RMR-002 | No deletion is performed. |
+| RMR-003 | Unsafe runs make no deletions. A valid retry removes only the remaining eligible archives. No HTTP handler is exposed. |
 | RCR-001 | A retired Codex record on a pane running a known non-Codex agent (such as agy, claude, or Claude semver) does not attach SubmitNative and does not suppress non-Codex hook events, whereas an unretired Codex record or a retired Codex record on a shell/codex/gtmux foreground keeps SubmitNative attached and fails closed. |
 | SIR-001 | No additional install. One bounded retry on timeout only. Reject malformed results and propagate failures. |
 | SSI-001 | Active eligible thread uses turn/steer with exact expectedTurnId; no queue/start, interrupt, full-history read or duplicate accepted input. Only explicitly unsupported read/steer methods can fall back to original queue behavior; generic errors/uncertain write never replay. Waiting flags and target/home/peer mismatch refuse before input. Byte/deadline bounds remain. |
@@ -1603,6 +1631,9 @@
 | VRJ-001 | Prefer native flags, keep the requested effort, never replace a user file and leave old clients usable. |
 | VRJ-002 | Reject new gaps and preserve missing or skipped status without inferring success. |
 | VRJ-003 | Reject incomplete required evidence, keep local probes separate and show only comparable deltas. |
+| RAC-010 | The removal verifies only when no skill files remain. Never offer installation into a reserved folder or removal of edited content. |
+| VSR-001 | Require a Settings PID before installing. Never swallow a failed launch. |
+| VSR-002 | Delete only the created device even on failure, and preflight before building. |
 | WKR-001 | Recognize only the exact session including the optional command suffix. |
 | WKR-002 | The live record gains exactly one hit. Unknown keys are ignored. |
 | W2H-001 | Stale v1 index resets cleanly to schema v2 without keeping legacy entries; shell variables inside code spans or bare single-word identifiers ($code, $id, $hammer, $RUN_ID) are excluded while real hyphenated/colon/path/tool skills are counted; GenerateReview produces English prose under en and Chinese prose under zh with no mixed-language headlines or cards. |

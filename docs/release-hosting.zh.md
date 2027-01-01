@@ -16,6 +16,14 @@ RSA-3072／SHA256 验证原始载荷，签名内的 SHA256 和字节数覆盖每
 
 直接下载可用 `https://downloads.ccy.dev/gtmux/latest/macos.zip` 或 `latest/darwin-arm64.tar.gz`，另有 `darwin-amd64`、`linux-arm64`、`linux-amd64`；短链接会转到固定版本路径。GitHub Releases 仍完整保存正式包和摘要，Homebrew 仍沿用 GitHub cask。
 
+## 镜像保留策略
+
+R2 保留截至稳定版最新的 20 个完整版本。更早的安装包请从 [GitHub Releases](https://github.com/chenchaoyi/gtmux/releases) 下载，旧版镜像直链可能返回 404。签名清单、校验文件和安装脚本长期保留。安装器和更新器可回退到 GitHub，仍按签名清单核对摘要和大小。
+
+独立的定时 Worker 每 15 分钟检查一次稳定版指针，手动恢复发布也适用。它先核验 20 个保留版本的签名清单和文件大小，每次最多清理一个旧版本。每个大包都要核对 R2 校验值和 GitHub 正式版附件。摘要缺失、指针变化或清单分页不完整时停止删除。在 Workers 日志中关注执行失败、持续积压及扫描达到 12 页上限的情况。 核对 GitHub 后，清理任务会再次检查候选版本的清单和安装包。删除后逐个复查，若仍有文件则报错，后续只重试剩余文件。
+
+公开 CI 运行 `npm --prefix download-worker test`。生产权限留在 Cloudflare。把 `download-worker/retention.example.toml` 复制到 Git 之外，入口指向经审查的 `download-worker/retention.mjs`，只绑定公开发布桶。先用 `wrangler deploy --config <private-config>` 部署审计模式。核对定时任务结果，再把 `RETENTION_MODE` 改为 `apply` 重新部署。保持 HTTP 路由和预览关闭，GitHub 工作流无需账户凭据。切回审计模式即可暂停清理。恢复旧包时，先用保留的签名清单核对 GitHub 文件，再通过鉴权发布接口补传缺失的包。
+
 ## 在哪打包、如何发布
 
 GitHub Actions 继续构建不依赖 cgo 的 CLI，并为通用 Mac App 签名、公证、装订。两个精确源码任务都成功后，`release.yml` 才能发布同一份文件。上传器重新核 GitHub API 的文件大小／摘要和 CLI 摘要表，签名规范化清单，上传不可覆盖的对象，经两个公开下载域完整读回，最后才切 stable。缺文件、摘要错、签名／构建失败、已有版本被改、降级或 stable 并发变化都会停下，不把半套产物变成最新版本。

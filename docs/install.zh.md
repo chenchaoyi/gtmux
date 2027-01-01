@@ -91,7 +91,16 @@ go install github.com/chenchaoyi/gtmux/cmd/gtmux@latest
 
 CLI 安装后返回退出码 3，表示可选的 App 步骤失败。旧 App 可重试 `gtmux update`；未安装时用 `gtmux install app`。
 
-`gtmux uninstall app` 删除脚本安装的 App 和登录项，`gtmux uninstall hooks` 删除 gtmux 的 agent hook。`gtmux uninstall all` 两者都做，保留 CLI 二进制和已有记录。Homebrew 安装则用 `brew uninstall --cask gtmux-app` 和 `brew uninstall --cask gtmux` 删除对应组件。
+### 助手接入与卸载
+
+先运行 `gtmux install status` 查看已登记的 hook、菜单栏应用、服务配置和技能。加上 `--json` 可供脚本读取。服务配置存在不代表服务在线。
+
+- macOS 可在「设置 → 通用 → 助手集成」中安装技能，或逐项选择要移除的组件。移除远程访问会断开设备。历史记录和配对都会保留。
+- 想让本地助手了解 HQ，可先用 `gtmux install skill --dry-run` 预览，再运行 `gtmux install skill`。支持共享技能目录的客户端可从 `~/.agents/skills/gtmux/SKILL.md` 读取。按需重启客户端。技能不授予权限，也不会配置网络。另见[本地 MCP](cli.zh.md#gtmux-mcp)。
+- `gtmux uninstall skill` 只删除安装凭据匹配的原版技能。可加 `--dry-run` 预览。遇到用户改动、同名目录或符号链接时保留原件。更新旧版技能时先卸载再安装。 目录里只剩个人文件时，状态显示为 `unmanaged`。如需重新安装，先移走该目录。维护 hook 时保留组合命令、自定义处理程序和 Antigravity 组的停用设置。
+- `gtmux uninstall hooks --agent codex` 只移除指定助手的接入。单独运行 `uninstall hooks` 默认选择 Claude。用 `--agent auto` 按现有配置查找已登记的 hook，即使客户端已移除也可清理。
+- `gtmux uninstall --dry-run` 预览 `gtmux uninstall all` 的范围。后者移除已登记的 hook，以及 macOS 用户目录应用和登录项。只移除应用可用 `gtmux uninstall app`。这几项都会保留 CLI、技能、远程服务、配对和个人记录。
+- 如果还要关闭远程访问，先在本机运行 `gtmux serve --unservice`，远程连接会中断。Homebrew 用户最后用 `brew uninstall --cask gtmux-app` 和 `brew uninstall --cask gtmux` 卸载对应组件。
 
 ## 下载失败
 
