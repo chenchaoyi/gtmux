@@ -11790,6 +11790,7 @@
       "VSR-002",
       "VSR-003",
       "VSR-004",
+      "LHW-001",
       "MRP-001"
     ],
     "selectors": [
@@ -11823,7 +11824,8 @@
       "test_VSR_001_migration_warning",
       "test_VSR_002_probe_cleanup",
       "test_VSR_003_disposable_lifecycle",
-      "test_VSR_004_preflight_evidence"
+      "test_VSR_004_preflight_evidence",
+      "test_LHW_001_local_simulator_window"
     ]
   },
   "scripts/mac_fallback_test.py": {

@@ -7,7 +7,7 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4701 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3252 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3253 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -995,6 +995,7 @@
 | LAP-012 | The pending change is saved in the old profile when the switch is processed, never in the new profile. |
 | LAP-013 | The mark and page-only feedback survive the redraw, removal works, and no bookmark is persisted. |
 | LAP-011 | No private composer data or bookmarks are restored. Normal credential changes still save drafts only for their original identity. |
+| LHW-001 | A local run defaults to the Simulator window. Only a local explicit 1 or a GitHub Actions run forces headless mode. The device stays scoped to the new UUID. No failed command is retried or reported as a pass. |
 | MCD-001 | Wide displays (>=960pt) produce proportional dual-pane widths clamped to [820, 1120] and body heights bounded by screen budget minus measured chrome; narrow displays (<960pt) auto-collapse to single-pane within screen margins; anchoredFrame pins maxY across height and width transitions. |
 | MCD-002 | Sections render in exact menu-bar order (HQ -> HQ Attention -> Needs you -> Errored -> Needs review -> Working -> Idle -> Watched -> Elsewhere -> External -> Quick actions); HQ Attention omits itself when empty; Needs review carries its own unique SwiftUI ID without colliding with Errored or Idle; Idle collapses past 3 rows when total fleet > 10 and query is empty, expanding fully on search or toggle. |
 | MCD-003 | reset() focuses Waiting > HQ Blocking > Errored > Needs review > HQ Proposal > Working > HQ > 0; Tab/Shift+Tab and !/?/>/% filter entries deterministically; moveSection jumps cleanly to the first entry of the next/previous section with wrap-around. |

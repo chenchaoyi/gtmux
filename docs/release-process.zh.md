@@ -268,6 +268,8 @@ ASC_ISSUER_ID，三项需同时提供。
 
 本地先运行 `python3 scripts/device_journeys.py ios --profile full --preflight`。安装好依赖、为模拟器预留至少 8 GiB 后，运行 `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`。首次编译还需额外空间。个人路径和日志仅留在本机。
 
+本机跑 iOS 交互测试会打开模拟器窗口，请保持桌面登录。确认这台 Mac 在无窗口模式下能启动 XCTest 后，才可用 `GTMUX_E2E_HEADLESS=1` 关闭窗口。GitHub Actions 保持无窗口模式。模拟器启动、装包成功后，还需确认 Appium 能建立会话。
+
 想先确认模拟器能否打开应用，可在执行测试的账号下运行 `python3 scripts/device_journeys.py ios --profile duo --probe`。脚本会新建临时设备，打开系统设置，检查完就删除设备。即使能启动，也会保留迁移异常提示。探测不算测试通过，Duo 仍是可选项。 探测和正式测试只清理本次创建的模拟器。关机和删除各限时 60 秒，删除失败不会报通过。
 
 发版前，iPhone 验证错误地址、连接、会话详情、用量、中英文与明暗主题、草稿保护、忙碌提示、通知与切换服务器。iPad 验证分栏、HQ、任务和会话跳转。两个模拟器串行执行。iPhone 还检查编号回答、空列表、长任务、访客权限和空知识库。含照片标注在内的 18 个必验场景都要通过，截图须匹配同一提交、任务轮次和文件摘要。需真实服务器的附加场景单列。未配置夜间全量回归。

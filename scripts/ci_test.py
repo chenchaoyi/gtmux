@@ -94,6 +94,25 @@ class IOSProfileTests(unittest.TestCase):
                 usage.return_value.free = 8 * 1024**3 - 1
                 d.main()
 
+    def test_LHW_001_local_simulator_window(self):
+        import device_journeys as d
+        selected = ('runtime', 'model', 'version')
+        for actions, override, expected in (
+                ('', '', None), ('false', '0', None), ('', '1', '1'), ('true', '0', '1')):
+            env = {'GITHUB_ACTIONS': actions, 'GTMUX_E2E_HEADLESS': override, 'GTMUX_E2E_UDID': 'stale'}
+            with self.subTest(actions=actions, override=override), tempfile.TemporaryDirectory() as out, \
+                    patch.dict(os.environ, env), patch.object(d, 'sim', side_effect=[self.udid, '', '']) as sim, \
+                    patch.object(d.runpy, 'run_path', return_value={'progress': lambda *a, **k: None}), \
+                    patch.object(d, 'prepare_simulator'), \
+                    patch.object(d.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'npm')) as run:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    d.ios_lane('iphone', 'app', Path(out), selected, d.SMOKE, built_runtime='runtime')
+                run.assert_called_once()
+                self.assertIn('e2e/__tests__/smoke.test.ts', run.call_args.args[0])
+                launch = run.call_args.kwargs['env']
+                self.assertEqual(launch.get('GTMUX_E2E_HEADLESS'), expected)
+                self.assertEqual(launch['GTMUX_E2E_UDID'], self.udid)
+                sim.assert_called_with('delete', self.udid, timeout=60)
 
     def test_stable_devices(self):
         import device_journeys as d
