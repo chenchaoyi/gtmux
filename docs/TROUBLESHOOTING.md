@@ -3002,3 +3002,12 @@ established a session and interacted with the connection page.
 the smoke profile with a new output directory. Check session creation, test
 results and screenshots separately. A successful install alone cannot establish
 UI coverage. Do not reset permissions or delete unrelated simulators.
+
+### Release stops at a helper selector after green CI
+
+Run 53187669316 stopped before publication. The MRP-002 test ran, but a
+second selector for its Python helper had no runner. Check the source ID
+in docs/test/CASES.csv. Keep the actual test and remove duplicate helper
+selectors. Run the binding check at planning time and verify exact main
+evidence before tagging. An unshipped tag must not hide new tests in the
+next comparison. Keep the failed tag and advance the candidate version.

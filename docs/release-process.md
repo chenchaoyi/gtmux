@@ -352,6 +352,8 @@ exported ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID together.
 
 ### Required test evidence
 
+Map the executable test, not a second selector for the helper it calls. CI checks unbound helper selectors before scheduling devices. Run `python3 scripts/release_acceptance.py --verify <main-sha>` after main CI passes and before tagging. The v1.0.275 tag stopped before publication, so its changes are compared against v1.0.274.
+
 Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. Every main push before the prepared version ships selects all test jobs. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
 
 Use the source entry ID and the job link to investigate gaps. An entry may have multiple runner rows. A literal browser width loop needs every declared width. Jest groups instances at the reported source line and cannot prove parameters that the runner never enumerated. Source selectors can refer to helpers. Register the executable test title or method in the reviewed mapping for new automated checks. Benchmarks, harnesses and fixtures are listed separately. Manual and device-only checks without a supported exporter still require separate review. Replays show what the current checks would require, without changing historical results.

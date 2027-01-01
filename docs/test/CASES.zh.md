@@ -11,7 +11,7 @@
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 568 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 569 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -212,6 +212,8 @@
 | CPG-008 | Exactly one transcript request, original signal not aborted before completion, full prompt bar appears at6s; after match automatic timer stops. OldS should fail signal/count/render expectations because the4s timer retires normal slow read. |
 | CPG-009 | At10s only two requests, second signal remains active through normal completion, If-None-Match retained on second and subsequent reads; no repeated unconditional fetch or starvation. Explicit Retry recovery tests remain unchanged and passing. |
 | VSR-005 | Only boot combines diagnostic and output streams. Path reads keep clean stdout and installation is not repeated. |
+| REB-001 | The helper fails planning unless it has an exact support identity. A real test remains eligible for execution and never inherits the helper status. |
+| REB-002 | Before publication the baseline remains v1.0.274. The next release compares to v1.0.276 normally. |
 | CIS-001 | Recognized OpenSpec metadata and quality-job guards select [] (policy/docs only); scripts/check-design.sh and Go security guards select ['test']; scripts/ci.py and unknown scripts still force full CI. |
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |

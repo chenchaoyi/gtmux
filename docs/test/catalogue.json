@@ -65815,15 +65815,6 @@
           "dynamic": false,
           "layer": "G",
           "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002,MRP-002"
-        },
-        {
-          "id": "MAP-67938a66768e",
-          "line": 182,
-          "kind": "reviewed-selector",
-          "name": "def review_errors(",
-          "dynamic": false,
-          "layer": "G",
-          "design": "TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002,MRP-002"
         }
       ],
       "sha256": "ee04b392596ca9c33778cfafa55aa3af05e24b0f94711d15804417e80f1461ed"
@@ -86523,105 +86514,123 @@
       "cases": [
         {
           "id": "MAP-1ca9e93c0a7c",
-          "line": 105,
+          "line": 141,
           "kind": "reviewed-selector",
           "name": "test_RTM_001_inventory",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-4615fe529dc3",
-          "line": 124,
+          "line": 160,
           "kind": "reviewed-selector",
           "name": "test_RTM_002_statements",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-6b7cc9e3247f",
-          "line": 135,
+          "line": 171,
           "kind": "reviewed-selector",
           "name": "test_RTM_003_attempt",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-c9f1018baa14",
-          "line": 152,
+          "line": 188,
           "kind": "reviewed-selector",
           "name": "test_TRC_001_lineage",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-d4201de22dbe",
-          "line": 183,
+          "line": 219,
           "kind": "reviewed-selector",
           "name": "test_TRC_002_scope",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-897fbf46e6e9",
-          "line": 197,
+          "line": 233,
           "kind": "reviewed-selector",
           "name": "test_TRC_003_gate",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-f8311445a645",
-          "line": 217,
+          "line": 253,
           "kind": "reviewed-selector",
           "name": "test_TRC_004_plan",
           "dynamic": false,
           "layer": "L2",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-bba020644171",
-          "line": 73,
+          "line": 109,
           "kind": "reviewed-selector",
           "name": "test_VRJ_002_legacy_is_bound_to_source",
           "dynamic": false,
           "layer": "G",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-a1c476baf203",
-          "line": 49,
+          "line": 85,
           "kind": "reviewed-selector",
           "name": "test_REC_001_reconcile",
           "dynamic": false,
           "layer": "G",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-2af112051253",
-          "line": 13,
+          "line": 49,
           "kind": "reviewed-selector",
           "name": "test_moved_table_binding",
           "dynamic": false,
           "layer": "G",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         },
         {
           "id": "MAP-dc157b88016c",
-          "line": 33,
+          "line": 69,
           "kind": "reviewed-selector",
           "name": "test_reviewed_setup_only",
           "dynamic": false,
           "layer": "G",
-          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
+        },
+        {
+          "id": "MAP-3205054c50da",
+          "line": 16,
+          "kind": "reviewed-selector",
+          "name": "test_REB_001_helper_requires_support_binding",
+          "dynamic": false,
+          "layer": "G",
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
+        },
+        {
+          "id": "MAP-2fcfcdf20fd9",
+          "line": 30,
+          "kind": "reviewed-selector",
+          "name": "test_REB_002_last_shipped_baseline",
+          "dynamic": false,
+          "layer": "G",
+          "design": "RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
         }
       ],
-      "sha256": "bce3ef236fbe79a93c401705630f9cd550d7f2456e4d7d53dc206e6be3ff5253"
+      "sha256": "fc5f620adf86eed9d56aa95df7f0885eab56894b8394e9f0faf87b7f3e729a2c"
     },
     "scripts/runner_evidence_test.py": {
       "layer": "L2",

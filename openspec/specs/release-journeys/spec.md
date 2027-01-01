@@ -8,6 +8,10 @@ Tie release decisions to executed device scenarios, revision-bound receipts and 
 
 ### Requirement: Auditable release journeys
 The release gate SHALL verify same-revision core mobile interactions and reject new unmapped executable selectors. Manual and environment-bound checks must remain distinguishable from automated passes.
+#### Scenario: Unbound helper in a test map
+- **WHEN** a helper selector in a file outside test runners has no reviewed support binding
+- **THEN** planning rejects it before scheduling device jobs and the executable test retains its own evidence requirement
+
 #### Scenario: Partial device evidence
 - **WHEN** a required simulator scenario is missing, skipped or fails
 - **THEN** publication is blocked even if compilation succeeded

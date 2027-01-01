@@ -536,16 +536,17 @@ LEG-3b2a0a11f0dd,G,CI / tooling,scripts/release_feed_test.py,128,unittest,test_p
 LEG-3ec2e6ea4c71,G,CI / tooling,scripts/release_feed_test.py,144,unittest,test_latest_failed_build_cannot_reuse_an_old_pass,False,legacy-not-retrospectively-reviewed
 LEG-f96cb8fa1137,G,CI / tooling,scripts/release_feed_test.py,154,unittest,test_frozen_recovery_source_requires_identical_current_installer_bytes,False,legacy-not-retrospectively-reviewed
 LEG-a773f7b44f33,G,CI / tooling,scripts/release_feed_test.py,167,unittest,test_slow_trickling_public_readback_stops_at_total_deadline,False,legacy-not-retrospectively-reviewed
-MAP-bba020644171,G,scripts:python,scripts/release_test_map_test.py,73,reviewed-selector,test_VRJ_002_legacy_is_bound_to_source,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
-MAP-a1c476baf203,G,scripts:python,scripts/release_test_map_test.py,49,reviewed-selector,test_REC_001_reconcile,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
-MAP-2af112051253,G,scripts:python,scripts/release_test_map_test.py,13,reviewed-selector,test_moved_table_binding,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
-MAP-dc157b88016c,G,scripts:python,scripts/release_test_map_test.py,33,reviewed-selector,test_reviewed_setup_only,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002"
+MAP-bba020644171,G,scripts:python,scripts/release_test_map_test.py,109,reviewed-selector,test_VRJ_002_legacy_is_bound_to_source,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
+MAP-a1c476baf203,G,scripts:python,scripts/release_test_map_test.py,85,reviewed-selector,test_REC_001_reconcile,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
+MAP-2af112051253,G,scripts:python,scripts/release_test_map_test.py,49,reviewed-selector,test_moved_table_binding,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
+MAP-dc157b88016c,G,scripts:python,scripts/release_test_map_test.py,69,reviewed-selector,test_reviewed_setup_only,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
+MAP-3205054c50da,G,scripts:python,scripts/release_test_map_test.py,16,reviewed-selector,test_REB_001_helper_requires_support_binding,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
+MAP-2fcfcdf20fd9,G,scripts:python,scripts/release_test_map_test.py,30,reviewed-selector,test_REB_002_last_shipped_baseline,False,"RTM-001,RTM-002,RTM-003,TRC-001,TRC-002,TRC-003,TRC-004,VRJ-002,JEC-001,REC-001,EEB-001,EEB-002,REB-001,REB-002"
 MAP-500e17b76db5,G,scripts:python,scripts/runner_evidence_test.py,15,reviewed-selector,test_VRJ_002_immediate_subtest_outcomes,False,"RRE-001,RRE-002,RRE-003,RRE-004,VRJ-002"
 MAP-253bbd74b924,G,reviewed implementation,scripts/test_design.py,59,reviewed-selector,def validate(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002,MRP-002"
 MAP-0fe56134bb6e,G,reviewed implementation,scripts/test_design.py,208,reviewed-selector,def history_errors(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002,MRP-002"
 MAP-c8a2197482da,G,reviewed implementation,scripts/test_design.py,316,reviewed-selector,def refresh_catalogue(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002,MRP-002"
 MAP-d1428cf67e2d,G,reviewed implementation,scripts/test_design.py,24,reviewed-selector,def load_retired(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002,MRP-002"
-MAP-67938a66768e,G,reviewed implementation,scripts/test_design.py,182,reviewed-selector,def review_errors(,False,"TD-001,TD-002,TD-003,TD-004,TD-005,WFH-001,ENG-002,WODH-001,WODH-002,MRP-002"
 TD-001-bb7e1e,G,CI / tooling,scripts/test_design_test.py,44,test,test_TD_001_valid_review_and_changed_source_guard,False,TD-001
 TD-002-bb7e1e,G,CI / tooling,scripts/test_design_test.py,56,test,test_TD_002_seal_required_fields_layers_paths,False,TD-002
 TD-003-bb7e1e,G,CI / tooling,scripts/test_design_test.py,69,test,test_TD_003_unlisted_test_missing_source_and_missing_case,False,TD-003

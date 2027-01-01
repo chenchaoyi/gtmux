@@ -11,7 +11,7 @@ The catalogue covers 1928 test/harness source files. Each CSV row lists stable I
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 568 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 569 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -212,6 +212,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | CPG-008 | Exactly one transcript request, original signal not aborted before completion, full prompt bar appears at6s; after match automatic timer stops. OldS should fail signal/count/render expectations because the4s timer retires normal slow read. |
 | CPG-009 | At10s only two requests, second signal remains active through normal completion, If-None-Match retained on second and subsequent reads; no repeated unconditional fetch or starvation. Explicit Retry recovery tests remain unchanged and passing. |
 | VSR-005 | Only boot combines diagnostic and output streams. Path reads keep clean stdout and installation is not repeated. |
+| REB-001 | The helper fails planning unless it has an exact support identity. A real test remains eligible for execution and never inherits the helper status. |
+| REB-002 | Before publication the baseline remains v1.0.274. The next release compares to v1.0.276 normally. |
 | CIS-001 | Recognized OpenSpec metadata and quality-job guards select [] (policy/docs only); scripts/check-design.sh and Go security guards select ['test']; scripts/ci.py and unknown scripts still force full CI. |
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |

@@ -1,6 +1,9 @@
 """Release maps use synthetic source indexes and archives only."""
 import hashlib
 import io
+import os
+import subprocess
+import tempfile
 import unittest
 import zipfile
 
@@ -10,6 +13,39 @@ import release_acceptance as report
 
 
 class ReleaseMapTests(unittest.TestCase):
+    def test_REB_001_helper_requires_support_binding(self):
+        path = 'scripts/test_design.py'
+        helper = dict(id='helper', name='def review_errors(', line=1, kind='reviewed-selector')
+        test = dict(id='case', name='test_review_decisions', line=1, kind='reviewed-selector')
+        files = {path: dict(cases=[helper]), 'scripts/test_design_test.py': dict(cases=[test])}
+        lines = {path: ['def review_errors(body):']}
+        with self.assertRaisesRegex(ValueError, 'Unbound helper'):
+            mapping.check_bindings(files, lines, {})
+        legacy = {'helper': ['support', record(path, helper['name'], 'pass')['id']]}
+        mapping.check_bindings(files, lines, {}, legacy)
+        helper['name'] = 'def unrelated('
+        with self.assertRaisesRegex(ValueError, 'Unbound helper'):
+            mapping.check_bindings(files, lines, {}, legacy)
+
+    def test_REB_002_last_shipped_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args):
+                subprocess.run(['git', '-C', tmp, '-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+                                '-c', 'commit.gpgSign=false', '-c', 'tag.gpgSign=false', *args], check=True)
+
+            git('init', '-q')
+            for version in ('v1.0.274', 'v1.0.275', 'v1.0.276'):
+                git('commit', '-q', '--allow-empty', '-m', version)
+                git('tag', version)
+            git('commit', '-q', '--allow-empty', '-m', 'next')
+            previous = os.getcwd()
+            try:
+                os.chdir(tmp)
+                self.assertEqual(mapping.prior_tag('v1.0.276'), 'v1.0.274')
+                self.assertEqual(mapping.prior_tag('HEAD'), 'v1.0.276')
+            finally:
+                os.chdir(previous)
+
     def test_moved_table_binding(self):
         path = 'internal/unit/file_test.go'
         case = dict(id='entry', line=1, name='[dynamic subtest]', kind='subtest',
