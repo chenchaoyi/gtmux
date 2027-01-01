@@ -1,0 +1,36 @@
+{
+  "id": "android-journey-reliability",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Separate failures before boot from failures after a gesture. Preserve the existing SRCI-002 single click and all document assertions.",
+    "notes": "The tablet failed while downloading the Android 36 image. The phone trace shows the long press menu instead of Chat. Exercise the installer with a fake SDK and the tap with a fake driver. Do not add another device journey, retry a UI action, or repeat an assertion until it passes."
+  },
+  "cases": [
+    {
+      "id": "AJR-001",
+      "layer": "G",
+      "description": "Retry a corrupt Android system image download once before emulator creation",
+      "setup": "Run the install step with a fake sdkmanager for the same image as the emulator runner.",
+      "action": "Simulate a normal install, a truncated archive then recovery, two broken downloads and an unrelated failure.",
+      "expected": "Only a corrupt archive triggers a second install. Unrelated errors and a failed second attempt stop the job. The device checks still run once.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "AJR-002",
+      "layer": "L2",
+      "description": "Use one native short tap at the visible session row",
+      "setup": "Give the Android harness a displayed row, its bounds and a device-bound command spy.",
+      "action": "Open the row, then independently simulate unusable bounds and a failing touch command.",
+      "expected": "Send one input tap at integer coordinates inside the row. Reject invalid bounds before touching. A command failure propagates without another gesture.",
+      "planned_files": [
+        "mobileapp/e2e/android/rowTap.test.ts",
+        "mobileapp/e2e/android/run.cjs"
+      ]
+    }
+  ],
+  "seal": "a8a0f61d65c02924ae7f4114063f4b4c085c992ff3568d38504bb980f54ef8b9"
+}
