@@ -1,0 +1,24 @@
+{
+  "id": "local-simulator-window",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Exercise the subprocess boundary with a synthetic device. A new device scenario would duplicate the existing smoke journey.",
+    "notes": "A successful boot and app install did not establish XCTest readiness. Keep assertion failures final and verify the selected mode on the actual Jest command."
+  },
+  "cases": [
+    {
+      "id": "LHW-001",
+      "layer": "L1",
+      "description": "Select a window for local iOS journeys and isolate hosted runs",
+      "setup": "Use a disposable simulator double with local, explicitly headless and GitHub Actions environments, including stale device overrides.",
+      "action": "Run the iPhone lane until its Jest command exits unsuccessfully. Inspect its arguments, device and environment.",
+      "expected": "A local run defaults to the Simulator window. Only a local explicit 1 or a GitHub Actions run forces headless mode. The device stays scoped to the new UUID. No failed command is retried or reported as a pass.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    }
+  ],
+  "seal": "0683748a136fb6dbf9cc0c24bc305034a7c57c2aef68a76092a95dab3b4eaa31"
+}
