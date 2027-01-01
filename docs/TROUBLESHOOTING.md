@@ -1,5 +1,15 @@
 # Troubleshooting & footguns (living checklist)
 
+## Retention reports "Invalid redirect value" after a release (2027-01-01)
+
+A successful run with no older archives does not exercise the GitHub lookup.
+The retention Worker rejects redirects. Older Workers compatibility dates
+need `fetch_redirect_error` in the **private** configuration, including in
+audit mode. Keep redirect rejection enabled. With an eligible version, verify
+that audit reports the expected target and file count with `applied: false`.
+After enabling cleanup, check the next run for 20 retained versions and
+zero pending. See [release hosting](release-hosting.md).
+
 ## New CLI entry works but fails the action catalogue check (2026-12-31)
 
 A new command can reuse a working writer and still be absent from the

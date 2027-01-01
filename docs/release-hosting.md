@@ -24,6 +24,8 @@ A separate scheduled Worker checks the signed stable pointer every 15 minutes, i
 
 Public CI runs `npm --prefix download-worker test`. Keep production authority at Cloudflare. Copy `download-worker/retention.example.toml` outside Git, set the entry path to the reviewed `download-worker/retention.mjs` and bind only the public release bucket. Deploy with `wrangler deploy --config <private-config>` in audit mode first. Check the scheduled result, then explicitly set `RETENTION_MODE` to `apply` and redeploy. Keep HTTP routes and previews off. Keep account credentials out of GitHub workflows. To pause, return to audit mode. To restore a package, match the GitHub bytes against the retained signed manifest and publish only that missing file through the authenticated publisher.
 
+For existing deployments, copy the `fetch_redirect_error` flag from the template into the private Worker configuration. A run with no pending archives skips GitHub verification. Before enabling cleanup, use audit mode with an eligible older version and confirm its version, archive count and `applied: false`.
+
 ## Build and publication
 
 GitHub Actions still builds the cgo-free CLI and signs, notarizes and staples the universal Mac app. Only when both exact-source jobs succeed may `release.yml` publish the same bytes. The publisher rechecks GitHub API asset size/digests and the CLI checksum list, signs canonical metadata, uploads immutable objects, verifies both public download routes, then promotes stable last. Missing assets, bad digests, failed signing/jobs, changed version objects, downgrade or concurrent stable changes stop publication. No partial release becomes the stable pointer.
