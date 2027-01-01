@@ -5,7 +5,7 @@
     "reviewer": "Implementation agent, author self-review",
     "date": "2027-01-01",
     "decision": "Approve measured main CI timing cases",
-    "notes": "No independent approval claimed. Inspect desktop, medium and phone layouts separately. Do not infer runner capacity or publish logs."
+    "notes": "No independent approval claimed. Inspect desktop, medium and phone layouts separately. Do not infer runner capacity or publish logs. Extend review to explicit local handoffs, time bounds, source mismatch and mobile layouts."
   },
   "cases": [
     {
@@ -51,7 +51,40 @@
       "planned_files": [
         "scripts/release_acceptance_test.py"
       ]
+    },
+    {
+      "id": "XTM-005",
+      "layer": "L2",
+      "description": "Shared UTC timeline",
+      "setup": "Overlapping jobs with distinct starts, a skipped step and a job with no assigned runner",
+      "action": "Render full CI and release timelines",
+      "expected": "Rows preserve job creation and step intervals on one axis per run. No fabricated start for an unassigned job.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-006",
+      "layer": "L2",
+      "description": "iOS phases and local evidence",
+      "setup": "Ordered simulator phases, wrong revision, unbound fallback or malformed times",
+      "action": "Summarize simulator events and add measured local evidence",
+      "expected": "Show only allowlisted intervals, keep local evidence distinct from hosted CI, reject incorrect job or source and never change gate results.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-007",
+      "layer": "L2",
+      "description": "Mac fallback timeline",
+      "setup": "Guarded release fallback with or without observed timestamps",
+      "action": "Build recovery rows",
+      "expected": "Show decision, start and finish only with valid monotonic observations. Do not combine with CI elapsed time.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
     }
   ],
-  "seal": "b2d4f5ece9fcc67d6237450d27766d5e1d2b65bb5cc8bfe65999b361ee003a3b"
+  "seal": "64ebf07a58ac3914b10de0d0a5e21b4d9065245d28ac9d6278daf3f406f5eab5"
 }
