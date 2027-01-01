@@ -1,0 +1,35 @@
+{
+  "id": "check-evidence-before-release",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Use existing release-map unit tests and CI planning. Remove the extra helper selector, keep the executable MRP-002 case and all existing evidence requirements.",
+    "notes": "Reproduce the blocked v1.0.275 publication before changing mapping. Verify an altered selector cannot reuse a support identity. Test the first-parent walk with an unpublished tag between published releases. No device action is needed for catalogue rules."
+  },
+  "cases": [
+    {
+      "id": "REB-001",
+      "layer": "G",
+      "description": "Reject a source helper with no execution binding before scheduling expensive jobs",
+      "setup": "A reviewed selector in a support script and its separate unit test",
+      "action": "Plan the workflow with no binding, a matching reviewed support identity and then an altered selector",
+      "expected": "The helper fails planning unless it has an exact support identity. A real test remains eligible for execution and never inherits the helper status.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    },
+    {
+      "id": "REB-002",
+      "layer": "G",
+      "description": "Compare against the shipped version after a failed publication",
+      "setup": "An isolated first-parent history with published v1.0.274 and a v1.0.275 tag stopped before CLI publication",
+      "action": "Resolve the baseline before and after v1.0.276 ships",
+      "expected": "Before publication the baseline remains v1.0.274. The next release compares to v1.0.276 normally.",
+      "planned_files": [
+        "scripts/release_test_map_test.py"
+      ]
+    }
+  ],
+  "seal": "1a7d559933f1b8463552f214eba8a18f30a33f88ac2328d0de0f8524c643d290"
+}

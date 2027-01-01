@@ -17,3 +17,6 @@ The iOS harness SHALL reject unavailable runtimes before a standalone build and 
 #### Scenario: A disposable device cannot shut down
 - **WHEN** a probe or journey encounters a shutdown failure
 - **THEN** bound each cleanup command, attempt deletion only for the newly allocated UUID, and report a failed deletion without masking an earlier test failure
+#### Scenario: Local XCTest needs a Simulator window
+- **WHEN** a local iOS journey starts Appium
+- **THEN** allow a Simulator window unless the operator explicitly requests headless mode, keep GitHub Actions headless, and propagate session and journey failures

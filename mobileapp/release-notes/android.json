@@ -1,6 +1,6 @@
 [
   {
-    "version": "1.0.275",
+    "version": "1.0.276",
     "en": [
       "Insights keeps session totals after you clear a log and marks sessions whose original log is gone.",
       "Tool failures are matched to their calls. Automated wake-ups no longer count as your prompts.",

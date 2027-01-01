@@ -2986,3 +2986,28 @@ process scans can consume the two-second verification budget. Reproduce with
 Check the pane terminal, foreground group, process birth, and the parent chain.
 A detached hook may need a full scan. An incomplete observation must never confirm
 the client or cause another reset.
+
+## Simulator installs the app but XCTest fails before the first interaction
+
+**Symptom.** Appium reports HTTP 500 when creating the session. The WebDriverAgent
+log shows `XCTDaemonErrorDomain Code=19` and `AXDisableAccessibilityOnTermination:
+kAXErrorCannotComplete` before any test starts.
+
+**Observed cause.** The journey launcher forced headless mode even on a local
+desktop. On one Mac running Xcode 27.3 with iOS 26.5, opening Settings worked
+but XCTest failed on two fresh headless devices. A windowed run of the same app
+established a session and interacted with the connection page.
+
+**Check.** In the signed-in desktop session, unset `GTMUX_E2E_HEADLESS` and run
+the smoke profile with a new output directory. Check session creation, test
+results and screenshots separately. A successful install alone cannot establish
+UI coverage. Do not reset permissions or delete unrelated simulators.
+
+### Release stops at a helper selector after green CI
+
+Run 53187669316 stopped before publication. The MRP-002 test ran, but a
+second selector for its Python helper had no runner. Check the source ID
+in docs/test/CASES.csv. Keep the actual test and remove duplicate helper
+selectors. Run the binding check at planning time and verify exact main
+evidence before tagging. An unshipped tag must not hide new tests in the
+next comparison. Keep the failed tag and advance the candidate version.

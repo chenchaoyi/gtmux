@@ -216,11 +216,18 @@ def binding(case, text):
     return case
 
 
-def check_bindings(files, lines, rules):
+def check_bindings(files, lines, rules, legacy=None):
     for path, file in files.items():
         for original in file['cases']:
             text = lines.get(path, [])
             case = binding(original, text)
+            # A helper in a non-runner file cannot produce a test result.
+            # Match the same frozen support identities as the release inventory.
+            if (suite(path) == 'other' and case.get('kind') == 'reviewed-selector'
+                    and 'supportLine' not in case):
+                reason, digest = (legacy or {}).get(case['id'], (None, None))
+                require(reason == 'support' and digest == record(path, case['name'], 'pass')['id'],
+                        'Unbound helper ' + path + '#' + case['id'] + ': map the executable test instead')
             if (suite(path) == 'go' and case.get('kind') == 'subtest' and case.get('dynamic')
                     and case['id'] not in rules):
                 require(go_parent(text, case['line']), 'Unbound table ' + path + '#' + case['id'])
@@ -481,8 +488,11 @@ def fetch_profile(artifact):
 
 
 def prior_tag(source):
+    # Run 53187669316 stopped before publication. Preserve the immutable
+    # tag without treating its unshipped scenarios as existing regressions.
     tag = subprocess.check_output(['git', 'describe', '--tags', '--first-parent',
                                    '--abbrev=0', '--match', 'v[0-9]*', '--exclude', '*-*',
+                                   '--exclude', 'v1.0.275',
                                    source+'^'], text=True, stderr=subprocess.DEVNULL).strip()
     require(TAG.fullmatch(tag), 'No stable release baseline')
     return tag
@@ -603,7 +613,7 @@ if __name__ == '__main__':
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if args.check_bindings:
         files, _ = snapshot(source)
-        check_bindings(files, source_lines(source, files), rules_for(source) or {})
+        check_bindings(files, source_lines(source, files), rules_for(source) or {}, legacy_gaps(source))
         print('Release source anchors verified')
         raise SystemExit(0)
     doc = json.load(args.check_jest)

@@ -352,6 +352,8 @@ exported ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID together.
 
 ### Required test evidence
 
+Map the executable test, not a second selector for the helper it calls. CI checks unbound helper selectors before scheduling devices. Run `python3 scripts/release_acceptance.py --verify <main-sha>` after main CI passes and before tagging. The v1.0.275 tag stopped before publication, so its changes are compared against v1.0.274.
+
 Expand **Required checks** in the acceptance report. The denominator counts source entries, including four regression checks for draft safety, working state and HQ delivery. New entries in instrumented suites are compared with the preceding stable tag. Every main push before the prepared version ships selects all test jobs. Before a new tag publishes or a local Mac package is built, missing baselines, missing core declarations, ambiguous matches, skipped instances and missing passes block delivery. Historical recovery retains its original evidence rules.
 
 Use the source entry ID and the job link to investigate gaps. An entry may have multiple runner rows. A literal browser width loop needs every declared width. Jest groups instances at the reported source line and cannot prove parameters that the runner never enumerated. Source selectors can refer to helpers. Register the executable test title or method in the reviewed mapping for new automated checks. Benchmarks, harnesses and fixtures are listed separately. Manual and device-only checks without a supported exporter still require separate review. Replays show what the current checks would require, without changing historical results.
@@ -363,6 +365,8 @@ Use the source entry ID and the job link to investigate gaps. An entry may have 
 PRs selected for native iOS compile the unsigned app and extensions and run four iPhone checks covering connection, pairing, draft protection and busy sends. Only the full and optional Duo profiles seed a photo and test native editor handoff. See `ios-smoke-<attempt>`. Main and release validation require the full `acceptance-mobile-e2e-<attempt>` results. Run **iPhone Duo (optional)** manually for the 17 phone scenarios. Its `ios-duo-<attempt>` results are separate. A missing device fails preflight before dependencies install. An iPad screenshot timeout retries the capture once. Interactions and assertions never retry.
 
 For a local check, run `python3 scripts/device_journeys.py ios --profile full --preflight` before building. With dependencies installed and at least 8 GiB free for the simulator, use `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`. Reserve additional space for a cold build. Keep personal paths and logs private.
+
+Local iOS journeys open Simulator by default. Keep the desktop session signed in. Set `GTMUX_E2E_HEADLESS=1` only on a host where XCTest works without a window. GitHub Actions always uses headless mode. Booting the simulator and installing the app do not verify the Appium session.
 
 For a functional check without a build, run `python3 scripts/device_journeys.py ios --profile duo --probe` in the account that runs tests. This boots a disposable device, launches Settings and deletes the device. A migration warning remains visible even if launch succeeds. Only the actual journeys count as test evidence. Duo remains optional. Both the probe and the full run limit shutdown and deletion to 60 seconds each, targeting only the UUID returned by creation. A failed cleanup cannot yield a pass.
 

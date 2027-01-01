@@ -195,9 +195,12 @@ def ios_lane(device, app, out, selected, suites, built_runtime=None):
         env = {k: v for k, v in os.environ.items() if not k.startswith('GTMUX_E2E_')}
         env.update(GTMUX_E2E_CAPTURE_CI='1', GTMUX_E2E_OS=version,
                    GTMUX_E2E_UDID=udid, GTMUX_E2E_DEVICE='gtmux-qa-' + device,
-                   GTMUX_E2E_SOFT_KEYBOARD='1', GTMUX_E2E_HEADLESS='1', GTMUX_E2E_ACCEPT_ALERTS='1',
+                   GTMUX_E2E_SOFT_KEYBOARD='1', GTMUX_E2E_ACCEPT_ALERTS='1',
                    GTMUX_E2E_WDA_DERIVED=str(out / 'wda'), GTMUX_E2E_APPIUM_PORT='14721',
                    GTMUX_E2E_WDA_PORT='18471')
+        # Local XCTest can fail to initialize accessibility without a Simulator window.
+        if os.getenv('GITHUB_ACTIONS') == 'true' or os.getenv('GTMUX_E2E_HEADLESS') == '1':
+            env['GTMUX_E2E_HEADLESS'] = '1'
         checkpoint('appium')
         result = out / (device + '.json')
         # Cold hosted simulator launches can consume the default two-minute

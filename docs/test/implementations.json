@@ -11790,6 +11790,7 @@
       "VSR-002",
       "VSR-003",
       "VSR-004",
+      "LHW-001",
       "MRP-001"
     ],
     "selectors": [
@@ -11823,7 +11824,8 @@
       "test_VSR_001_migration_warning",
       "test_VSR_002_probe_cleanup",
       "test_VSR_003_disposable_lifecycle",
-      "test_VSR_004_preflight_evidence"
+      "test_VSR_004_preflight_evidence",
+      "test_LHW_001_local_simulator_window"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -11983,7 +11985,9 @@
       "JEC-001",
       "REC-001",
       "EEB-001",
-      "EEB-002"
+      "EEB-002",
+      "REB-001",
+      "REB-002"
     ],
     "selectors": [
       "test_RTM_001_inventory",
@@ -11996,7 +12000,9 @@
       "test_VRJ_002_legacy_is_bound_to_source",
       "test_REC_001_reconcile",
       "test_moved_table_binding",
-      "test_reviewed_setup_only"
+      "test_reviewed_setup_only",
+      "test_REB_001_helper_requires_support_binding",
+      "test_REB_002_last_shipped_baseline"
     ]
   },
   "scripts/runner_evidence_test.py": {
@@ -12033,8 +12039,7 @@
       "def validate(",
       "def history_errors(",
       "def refresh_catalogue(",
-      "def infer_stack",
-      "def review_errors("
+      "def infer_stack"
     ]
   },
   "scripts/test_design_test.py": {
@@ -12662,7 +12667,8 @@
     "cases": [
       "IPDIS-002",
       "IPDIS-004",
-      "VIDATT-008"
+      "VIDATT-008",
+      "LHW-002"
     ],
     "selectors": [
       "a library photo goes through markup and reaches the Mac with the message"

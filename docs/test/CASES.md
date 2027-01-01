@@ -7,11 +7,11 @@ The catalogue covers 1928 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4701 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3252 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3253 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 568 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 569 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -212,6 +212,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | CPG-008 | Exactly one transcript request, original signal not aborted before completion, full prompt bar appears at6s; after match automatic timer stops. OldS should fail signal/count/render expectations because the4s timer retires normal slow read. |
 | CPG-009 | At10s only two requests, second signal remains active through normal completion, If-None-Match retained on second and subsequent reads; no repeated unconditional fetch or starvation. Explicit Retry recovery tests remain unchanged and passing. |
 | VSR-005 | Only boot combines diagnostic and output streams. Path reads keep clean stdout and installation is not repeated. |
+| REB-001 | The helper fails planning unless it has an exact support identity. A real test remains eligible for execution and never inherits the helper status. |
+| REB-002 | Before publication the baseline remains v1.0.274. The next release compares to v1.0.276 normally. |
 | CIS-001 | Recognized OpenSpec metadata and quality-job guards select [] (policy/docs only); scripts/check-design.sh and Go security guards select ['test']; scripts/ci.py and unknown scripts still force full CI. |
 | CIS-002 | CLI/core Go and embedded HQ playbook select ['cross-build', 'test']; relay Go adds 'relay-worker'; artifact Go adds 'menubar' and 'web'; server Go adds 'menubar', 'mobile', and 'web'; api/contract.md, tests/contracts/, assets/, and go.mod remain full. |
 | CIS-003 | Renaming a Go file into docs/ retains Go checks rather than collapsing to docs-only; renaming api/contract.md into docs/ remains full; symlink changes raise ValueError. |
@@ -995,6 +997,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | LAP-012 | The pending change is saved in the old profile when the switch is processed, never in the new profile. |
 | LAP-013 | The mark and page-only feedback survive the redraw, removal works, and no bookmark is persisted. |
 | LAP-011 | No private composer data or bookmarks are restored. Normal credential changes still save drafts only for their original identity. |
+| LHW-001 | A local run defaults to the Simulator window. Only a local explicit 1 or a GitHub Actions run forces headless mode. The device stays scoped to the new UUID. No failed command is retried or reported as a pass. |
 | MCD-001 | Wide displays (>=960pt) produce proportional dual-pane widths clamped to [820, 1120] and body heights bounded by screen budget minus measured chrome; narrow displays (<960pt) auto-collapse to single-pane within screen margins; anchoredFrame pins maxY across height and width transitions. |
 | MCD-002 | Sections render in exact menu-bar order (HQ -> HQ Attention -> Needs you -> Errored -> Needs review -> Working -> Idle -> Watched -> Elsewhere -> External -> Quick actions); HQ Attention omits itself when empty; Needs review carries its own unique SwiftUI ID without colliding with Errored or Idle; Idle collapses past 3 rows when total fleet > 10 and query is empty, expanding fully on search or toggle. |
 | MCD-003 | reset() focuses Waiting > HQ Blocking > Errored > Needs review > HQ Proposal > Working > HQ > 0; Tab/Shift+Tab and !/?/>/% filter entries deterministically; moveSection jumps cleanly to the first entry of the next/previous section with wrap-around. |
@@ -1517,6 +1520,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MBPAIR-002 | Only one input is shown initially. Manual credentials never leak across modes. Busy and incomplete states cannot submit. Both help paths keep copyable commands. |
 | MBPAIR-003 | Existing hosts can open without POST. Re-pairing stays possible. Only rejected codes are cleared. Success clears credentials and view selects the returned host. Failure text never echoes a payload. |
 | MBPAIR-004 | Content fits the requested width with reachable actions. Capture native PNG evidence when requested. No real clipboard, network, credentials or device pairing. |
+| LHW-002 | The first menu still exposes Video. Both picker handoffs reach the editor, cancel preserves the draft without uploading, and the edited image is sent once. Reopening does not repeat the video control check. |
 | SBP-001 | Structured payload extracts decisions with suggestion flags, live-correlated panes sorted by priority, untracked/gone drift counts, stable handoff IDs, standing cards, freshness/oversize metrics; HTTP GET sets Cache-Control: no-store and preserves exists/updated_at/text; POST returns 405. |
 | SBP-002 | KPI strip displays fleet/decision/health metrics; decisions lift above fleet with working composer prefill callbacks; live pane cards trigger onFocusPane; Shell/Reaped drawer starts collapsed; search filters panes and handoffs; Raw toggle renders full Markdown including _underscore_ italics; fold toggles use SVG icons >= 14px. |
 | SBP-003 | Loading and error states render explicitly with Retry (never flashing empty); decisions offer inline Accept/Reply without native Alert truncation; search filters and reveals matching pane/handoff details; HQResourceCards displays board-specific summary separate from machine resource alerts. |
