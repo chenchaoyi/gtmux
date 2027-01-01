@@ -1,0 +1,112 @@
+{
+  "id": "insights-archive-quality",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner (self-review)",
+    "date": "2027-01-01",
+    "decision": "Proceed",
+    "notes": "Reviewed native field shapes, migration under budget, failure boundaries and compatibility. All fixtures are synthetic. Rendering checks do not prove a device journey."
+  },
+  "cases": [
+    {
+      "id": "IAQ-001",
+      "layer": "L2",
+      "description": "Persist valid historical summaries",
+      "setup": "Isolated ledger with human and empty logs, including v3",
+      "action": "Remove sources, omit a root, sync and query windows",
+      "expected": "Only confirmed deletions archive valid summaries. Missing originals are marked and excluded from samples while totals survive. Empty files can be pruned.",
+      "planned_files": [
+        "internal/insights/insights_test.go",
+        "internal/insights/archive_test.go"
+      ],
+      "surfaces": [
+        "CLI",
+        "HTTP",
+        "Web",
+        "macOS",
+        "phone",
+        "iPad"
+      ]
+    },
+    {
+      "id": "IAQ-002",
+      "layer": "L2",
+      "description": "Handle path changes and compressed histories",
+      "setup": "Temporary plain and compressed Codex rollouts and DSH v4 frames",
+      "action": "Move, compress, coexist, corrupt and rescan with filters",
+      "expected": "One session per agent and ID, no partial replacement on error, no unchanged decode. DSH appends yield public prompts, tool and usage totals.",
+      "planned_files": [
+        "internal/insights/archive_test.go"
+      ],
+      "surfaces": [
+        "CLI",
+        "HTTP",
+        "Web",
+        "macOS",
+        "phone",
+        "iPad"
+      ]
+    },
+    {
+      "id": "IAQ-003",
+      "layer": "L1",
+      "description": "Attribute outcomes once",
+      "setup": "Mixed Agy batches split across passes and explicit ID calls, successful output quoting errors",
+      "action": "Replay duplicates, unknown errors, successes and consecutive failures",
+      "expected": "Reject unmatched errors, clear streak on success, count one loop per run. Preserve correct failure samples and denominator.",
+      "planned_files": [
+        "internal/insights/archive_test.go"
+      ],
+      "surfaces": [
+        "CLI",
+        "HTTP",
+        "Web",
+        "macOS",
+        "phone",
+        "iPad"
+      ]
+    },
+    {
+      "id": "IAQ-004",
+      "layer": "L1",
+      "description": "Measure human prompts and repository activity",
+      "setup": "Wake, relay, workspace, slash and real correction prompts, linked worktree and placeholders",
+      "action": "Fold prompts, aggregate metrics and generate a localized review",
+      "expected": "Only human events affect heatmap and buckets, no built-in skill, git root used, no unsupported causal or tiny-sample claim.",
+      "planned_files": [
+        "internal/insights/archive_test.go"
+      ],
+      "surfaces": [
+        "CLI",
+        "HTTP",
+        "Web",
+        "macOS",
+        "phone",
+        "iPad"
+      ]
+    },
+    {
+      "id": "IAQ-005",
+      "layer": "L2",
+      "description": "Explain original availability",
+      "setup": "CLI temporary logs, Web mock, Swift decoder and RN sheet fixtures",
+      "action": "Render missing-original rows and legacy reports",
+      "expected": "CLI and clients show missing status for flagged summaries only. Legacy data remains readable.",
+      "planned_files": [
+        "internal/app/insights_test.go",
+        "internal/server/web/hq-insights.test.cjs",
+        "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift",
+        "mobileapp/src/screens/InsightsSheet.test.tsx"
+      ],
+      "surfaces": [
+        "CLI",
+        "HTTP",
+        "Web",
+        "macOS",
+        "phone",
+        "iPad"
+      ]
+    }
+  ],
+  "seal": "347ad43af6e1447c8e07eae03f1eb0d4498596777e23c25f6118e01f46e3de04"
+}
