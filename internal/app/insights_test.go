@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -86,6 +87,14 @@ func TestINS003_CLIInsightsJSONAndSessions(t *testing.T) {
 	if code3 != 0 || textOut == "" {
 		t.Fatalf("text mode failed: code=%d out=%q", code3, textOut)
 	}
+	if err := os.Remove(claudeFile); err != nil {
+		t.Fatal(err)
+	}
+	code, out = captureStdoutRun(t, func() int { return cmdInsights([]string{"--sessions", "--refresh"}) })
+	if code != 0 || !strings.Contains(out, "s1") || !(strings.Contains(out, "Original log removed") || strings.Contains(out, "原日志已清理")) {
+		t.Fatal(out)
+	}
+
 }
 
 func TestINS2_003_CLIInsightsReviewAndKBCapture(t *testing.T) {

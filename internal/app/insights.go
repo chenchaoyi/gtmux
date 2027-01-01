@@ -26,28 +26,27 @@ func insightsMachineHeads() map[string]bool {
 	return mine.HeadsFromSendSummaries(sums)
 }
 
-func loadOrSyncInsights(days int, agent, project string, refresh bool) (insights.Report, error) {
-	now := time.Now()
+func currentInsights(now time.Time, refresh bool) (insights.Index, int64, error) {
 	dir := insights.Dir()
 	idx, size, err := insights.LoadIndex(dir)
+	if err != nil || !refresh && idx.LastSyncAt != 0 && now.Unix()-idx.LastSyncAt <= 600 {
+		return idx, size, err
+	}
+	budget := 1500 * time.Millisecond
+	if refresh {
+		budget = 0
+	}
+	if _, err := insights.Sync(dir, insights.SyncOptions{Now: now, MachineHeads: insightsMachineHeads(), Budget: budget}); err != nil {
+		return insights.Index{}, 0, err
+	}
+	return insights.LoadIndex(dir)
+}
+
+func loadOrSyncInsights(days int, agent, project string, refresh bool) (insights.Report, error) {
+	now := time.Now()
+	idx, size, err := currentInsights(now, refresh)
 	if err != nil {
 		return insights.Report{}, err
-	}
-	// Sync immediately when explicitly requested, cold index, or stale (> 10 min).
-	if refresh || idx.LastSyncAt == 0 || now.Unix()-idx.LastSyncAt > 600 {
-		budget := 1500 * time.Millisecond
-		if refresh {
-			budget = 0
-		}
-		_, _ = insights.Sync(dir, insights.SyncOptions{
-			Now:          now,
-			MachineHeads: insightsMachineHeads(),
-			Budget:       budget,
-		})
-		idx, size, err = insights.LoadIndex(dir)
-		if err != nil {
-			return insights.Report{}, err
-		}
 	}
 	rep := insights.BuildReport(idx, size, insights.QueryOptions{
 		Now:     now,
@@ -55,7 +54,7 @@ func loadOrSyncInsights(days int, agent, project string, refresh bool) (insights
 		Agent:   agent,
 		Project: project,
 	})
-	if rev, rerr := insights.LoadLatestReview(dir); rerr == nil && rev != nil {
+	if rev, rerr := insights.LoadLatestReview(insights.Dir()); rerr == nil && rev != nil && rev.Days == rep.Days && rev.Agent == agent && rev.Project == project {
 		rep.LatestReview = rev
 	}
 	return rep, nil
@@ -67,23 +66,11 @@ func loadInsightsLatestReview() (*insights.ReviewReport, error) {
 
 func runInsightsReview(days int, agent, project string) (insights.ReviewReport, error) {
 	now := time.Now()
-	dir := insights.Dir()
-	idx, _, err := insights.LoadIndex(dir)
+	idx, _, err := currentInsights(now, false)
 	if err != nil {
 		return insights.ReviewReport{}, err
 	}
-	if idx.LastSyncAt == 0 || now.Unix()-idx.LastSyncAt > 600 {
-		_, _ = insights.Sync(dir, insights.SyncOptions{
-			Now:          now,
-			MachineHeads: insightsMachineHeads(),
-			Budget:       2 * time.Second,
-		})
-		idx, _, err = insights.LoadIndex(dir)
-		if err != nil {
-			return insights.ReviewReport{}, err
-		}
-	}
-	return insights.GenerateReview(dir, idx, insights.ReviewOptions{
+	return insights.GenerateReview(insights.Dir(), idx, insights.ReviewOptions{
 		Now:     now,
 		Days:    days,
 		Agent:   agent,
@@ -112,22 +99,14 @@ func captureInsightsKB(topic, lesson, reviewID, recID string) (map[string]any, e
 }
 
 func loadOrSyncInsightsSessions(days int, agent, project string, frictionOnly bool, limit int) (insights.SessionsResponse, error) {
+	return queryInsightsSessions(days, agent, project, frictionOnly, limit, false)
+}
+
+func queryInsightsSessions(days int, agent, project string, frictionOnly bool, limit int, refresh bool) (insights.SessionsResponse, error) {
 	now := time.Now()
-	dir := insights.Dir()
-	idx, _, err := insights.LoadIndex(dir)
+	idx, _, err := currentInsights(now, refresh)
 	if err != nil {
 		return insights.SessionsResponse{}, err
-	}
-	if idx.LastSyncAt == 0 {
-		_, _ = insights.Sync(dir, insights.SyncOptions{
-			Now:          now,
-			MachineHeads: insightsMachineHeads(),
-			Budget:       1500 * time.Millisecond,
-		})
-		idx, _, err = insights.LoadIndex(dir)
-		if err != nil {
-			return insights.SessionsResponse{}, err
-		}
 	}
 	return insights.ListSessions(idx, insights.QueryOptions{
 		Now:          now,
@@ -206,7 +185,7 @@ func cmdInsights(args []string) int {
 	}
 
 	if sessionsOnly {
-		res, err := loadOrSyncInsightsSessions(days, agent, project, frictionOnly, limit)
+		res, err := queryInsightsSessions(days, agent, project, frictionOnly, limit, refresh)
 		if err != nil {
 			i18n.Sae("gtmux insights: "+err.Error(), "gtmux insights: "+err.Error())
 			return 1
@@ -265,18 +244,27 @@ func renderInsightsText(rep insights.Report) {
 			if b.Prompts == 0 {
 				continue
 			}
-			fmt.Printf("  %-14s %4d prompts  %5.1f%% rework  %.1f avg turns\n",
-				b.ID, b.Prompts, b.CorrectionRate*100, b.AvgTurns)
+			label := map[string]string{
+				insights.BucketShortVague: i18n.Tr("Short (<20 chars)", "短提示（不足 20 字）"),
+				insights.BucketMedium:     i18n.Tr("Medium", "中等长度"),
+				insights.BucketStructured: i18n.Tr("Long or multiline", "长文或多行"),
+				insights.BucketGrounded:   i18n.Tr("Grounded", "带上下文"),
+			}[b.ID]
+			fmt.Printf(i18n.Tr("  %-18s %4d prompts  %5.1f%% corrections  %.1f messages/prompt\n", "  %-12s %4d 条提示  %5.1f%% 纠偏  每条平均 %.1f 条消息\n"),
+				label, b.Prompts, b.CorrectionRate*100, b.AvgTurns)
 		}
 	}
 
+	if rep.PromptFinding != "" {
+		fmt.Println("  " + rep.PromptFinding)
+	}
 	if len(rep.Skills) > 0 {
 		fmt.Println("\n" + i18n.Tr("Top skills & commands:", "高频 Skills 与命令："))
 		for i, sk := range rep.Skills {
 			if i >= 8 {
 				break
 			}
-			fmt.Printf("  %-28s %4d calls  (%d sessions)\n", sk.Name, sk.Invocations, sk.Sessions)
+			fmt.Printf(i18n.Tr("  %-28s %4d calls  (%d sessions)\n", "  %-28s %4d 次（%d 个会话）\n"), sk.Name, sk.Invocations, sk.Sessions)
 		}
 	}
 	if len(rep.DormantSkills) > 0 {
@@ -289,7 +277,7 @@ func renderInsightsText(rep insights.Report) {
 			if i >= 8 {
 				break
 			}
-			fmt.Printf("  %-18s %5d calls  %5.1f%% fail  %2d loops\n", tl.Tool, tl.Calls, tl.FailureRate*100, tl.Loops)
+			fmt.Printf(i18n.Tr("  %-18s %d/%d failed (%5.1f%%)  %d loops  %d sessions affected\n", "  %-18s %d/%d 次失败（%5.1f%%）  连续失败 %d 组  涉及 %d 个会话\n"), tl.Tool, tl.Errors, tl.Calls, tl.FailureRate*100, tl.Loops, tl.AffectedSessions)
 		}
 	}
 }
@@ -394,7 +382,7 @@ func renderInsightsReviewText(rev insights.ReviewReport) {
 		}
 	}
 	if len(rev.Recommendations) > 0 {
-		fmt.Println("\n" + i18n.Tr("Actionable recommendations:", "可执行沉淀建议："))
+		fmt.Println("\n" + i18n.Tr("Actionable recommendations:", "下次可以试试："))
 		for _, rec := range rev.Recommendations {
 			saved := ""
 			if rec.SavedToKB {
@@ -408,8 +396,15 @@ func renderInsightsReviewText(rev insights.ReviewReport) {
 func renderInsightsSessionsText(res insights.SessionsResponse) {
 	fmt.Printf("%s (%d)\n", i18n.Tr("gtmux insights · sessions", "gtmux 会话洞察 · 会话明细"), res.Total)
 	for _, s := range res.Sessions {
-		fmt.Printf("  [%2d] %-7s %-16s %3d prompts  %2d errs  %2d loops  %s\n",
-			s.FrictionScore, s.Agent, s.Project, s.Prompts, s.ToolErrors, s.ToolLoops, strings.Join(s.FrictionReasons, ","))
+		status := ""
+		if s.Corrections > 0 {
+			status = fmt.Sprintf(i18n.Tr(" · corrections %d (%.1f%%)", " · 纠偏 %d 次（%.1f%%）"), s.Corrections, s.CorrectionRate*100)
+		}
+		if s.SourceDeleted {
+			status += " · " + i18n.Tr("Original log removed", "原日志已清理")
+		}
+		fmt.Printf(i18n.Tr("  [%2d] %-7s %-16s %3d prompts  %2d errs  %2d loops  %s%s\n", "  [%2d] %-7s %-16s %3d 条提示  %2d 次失败  连续失败 %2d 组  %s%s\n"),
+			s.FrictionScore, s.Agent, s.Project, s.Prompts, s.ToolErrors, s.ToolLoops, s.SessionID, status)
 	}
 }
 

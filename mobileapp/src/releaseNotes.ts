@@ -12,6 +12,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.275',
+    en: [
+      '- Insights keeps session totals after you clear a log and marks sessions whose original log is gone.',
+      '- Tool failures are matched to their calls. Automated wake-ups no longer count as your prompts.',
+    ],
+    zh: [
+      '- 清理原日志后，洞察仍保留会话统计，并在会话列表中标明。',
+      '- 工具报错按对应的调用统计，自动唤醒消息不再计入你的提示。',
+    ],
+  },
+  {
     version: '1.0.273',
     en: [
       '- Fixed a timing issue that could close the editor right after you selected a photo in Chat.',

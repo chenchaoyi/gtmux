@@ -50,16 +50,11 @@ func scanCursor(path string, start int64, acc *sessionAccumulator) (int64, int64
 		if json.Unmarshal([]byte(line), &rec) != nil {
 			return
 		}
-		if rec.SessionID != "" || rec.CWD != "" {
-			sid := rec.SessionID
-			if sid == "" {
-				sid = fallbackSession
-			}
-			cwd := rec.CWD
-			if cwd == "" {
-				cwd = fallbackProject
-			}
-			acc.meta(sid, cwd)
+		if rec.SessionID != "" {
+			acc.s.SessionID = rec.SessionID
+		}
+		if rec.CWD != "" {
+			acc.s.Project = normalizeProject(rec.CWD)
 		}
 		role := rec.Role
 		if role == "" && rec.Message != nil {
@@ -129,7 +124,7 @@ func scanCursor(path string, start int64, acc *sessionAccumulator) (int64, int64
 				case "image", "input_image":
 					hasImage = true
 				case "tool_result":
-					acc.toolResult(b.ToolUseID, "", b.IsError, flattenRawText(b.Content), ts)
+					acc.toolResult(b.ToolUseID, b.IsError, flattenRawText(b.Content), ts)
 				}
 			}
 			if joined := strings.TrimSpace(strings.Join(texts, "\n")); joined != "" {
@@ -170,7 +165,7 @@ func scanGemini(path string, start int64, acc *sessionAccumulator) (int64, int64
 	project := geminiProjectFromPath(path)
 	fallbackSession := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(path), ".jsonl"), ".json")
 	fallbackTS := fileMtimeUnix(path)
-	acc.meta(fallbackSession, project)
+	defer acc.meta(fallbackSession, project)
 
 	if strings.HasSuffix(strings.ToLower(path), ".jsonl") {
 		return readLinesFrom(path, start, func(line string) {
@@ -181,6 +176,9 @@ func scanGemini(path string, start int64, acc *sessionAccumulator) (int64, int64
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return start, 0, err
+	}
+	if !json.Valid(raw) {
+		return start, 0, os.ErrInvalid
 	}
 	applyGeminiSnapshot(raw, fallbackSession, project, fallbackTS, acc)
 	return int64(len(raw)), int64(len(raw)), nil
@@ -245,7 +243,8 @@ func applyGeminiJSONRecord(raw []byte, fallbackSession, project string, fallback
 		return
 	}
 	if rec.SessionID != "" {
-		acc.meta(rec.SessionID, project)
+		acc.s.SessionID = rec.SessionID
+		acc.meta("", project)
 	}
 	if rec.Message != nil {
 		applyGeminiMessage(*rec.Message, fallbackTS, acc)
@@ -302,7 +301,11 @@ func applyGeminiMessage(m geminiMessage, fallbackTS int64, acc *sessionAccumulat
 			body = flattenRawText(tc.Result)
 		}
 		if isErr || status == "success" || status == "completed" {
-			acc.toolResult(tc.ID, tc.Name, isErr, body, ts)
+			if tc.ID == "" {
+				acc.outcome(normalizeToolName(tc.Name), isErr, body, ts)
+			} else {
+				acc.toolResult(tc.ID, isErr, body, ts)
+			}
 		}
 	}
 }

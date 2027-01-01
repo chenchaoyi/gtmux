@@ -226,7 +226,7 @@
     if (id === 'grounded') return t(zh, 'Grounded (files / logs / images)', '具象上下文（文件/报错/截图）');
     if (id === 'structured') return t(zh, 'Structured (detailed / multi-line)', '结构化长指令');
     if (id === 'medium') return t(zh, 'Medium (single intent)', '中等单意图');
-    if (id === 'short_vague') return t(zh, 'Short & vague (<20 chars)', '简短模糊（<20字）');
+    if (id === 'short_vague') return t(zh, 'Short (<20 chars)', '短提示（不足 20 字）');
     return String(id || '');
   }
 
@@ -1169,6 +1169,9 @@
         sid.title = fs.session_id;
         sid.setAttribute('data-session-id', fs.session_id);
         identity.appendChild(sid);
+      }
+      if (fs.source_deleted) {
+        identity.appendChild(makeEl(doc, 'span', 'hq-ins-friction-time', t(zh, 'Original log removed', '原日志已清理')));
       }
       var ts = formatTimestamp(fs.last_at);
       if (ts) {

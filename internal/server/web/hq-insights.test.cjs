@@ -116,6 +116,7 @@ function sampleReport() {
     friction_sessions: [
       {
         session_id: 'sess-alpha-123456789',
+        source_deleted: true,
         agent: 'Codex',
         project: 'gtmux',
         last_at: 1765348800,
@@ -210,6 +211,7 @@ test('INS-004 Web HQ Insights renders populated report, filters, SVG dormant tog
   // Friction session renders project, agent, score badge, and formatted reasons.
   const frictionRows = nodes.filter(n => n.attrs['data-testid'] === 'hq-ins-friction-row');
   assert.equal(frictionRows.length, 1);
+  assert.match(allText(frictionRows[0]), /Original log removed/);
   assert.match(allText(frictionRows[0]), /Score 82/);
   assert.match(allText(frictionRows[0]), /Tool loop ×2/);
   assert.match(allText(frictionRows[0]), /High rework 44%/);
@@ -280,6 +282,7 @@ test('INS-004 Web HQ Insights renders localized ZH labels, loading, error retry,
     showDormant: true,
   }, { zh: true });
   const zhText = allText(container);
+  assert.match(zhText, /原日志已清理/);
   assert.match(zhText, /沉睡 Skills（2）/);
   assert.match(zhText, /摩擦分 82/);
   assert.match(zhText, /工具循环 ×2/);

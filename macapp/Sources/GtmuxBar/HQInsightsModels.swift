@@ -482,7 +482,7 @@ struct HQInsightsToolStat: Codable, Equatable, Sendable, Identifiable {
 
 /// One high-friction or drillable session summary.
 struct HQInsightsFrictionSession: Codable, Equatable, Sendable, Identifiable {
-    var id: String { sessionId.isEmpty ? "\(agent)-\(lastAt)-\(frictionScore)" : sessionId }
+    var id: String { sessionId.isEmpty ? "\(agent)-\(lastAt)-\(frictionScore)" : "\(agent):\(sessionId)" }
     let sessionId: String
     let agent: String
     let project: String
@@ -495,6 +495,7 @@ struct HQInsightsFrictionSession: Codable, Equatable, Sendable, Identifiable {
     let toolLoops: Int
     let frictionScore: Int
     let frictionReasons: [String]
+    let sourceDeleted: Bool
     let sourcePath: String
 
     enum CodingKeys: String, CodingKey {
@@ -510,6 +511,7 @@ struct HQInsightsFrictionSession: Codable, Equatable, Sendable, Identifiable {
         case toolLoops = "tool_loops"
         case frictionScore = "friction_score"
         case frictionReasons = "friction_reasons"
+        case sourceDeleted = "source_deleted"
         case sourcePath = "source_path"
     }
 
@@ -526,6 +528,7 @@ struct HQInsightsFrictionSession: Codable, Equatable, Sendable, Identifiable {
         toolLoops: Int = 0,
         frictionScore: Int = 0,
         frictionReasons: [String] = [],
+        sourceDeleted: Bool = false,
         sourcePath: String = ""
     ) {
         self.sessionId = sessionId
@@ -540,6 +543,7 @@ struct HQInsightsFrictionSession: Codable, Equatable, Sendable, Identifiable {
         self.toolLoops = toolLoops
         self.frictionScore = frictionScore
         self.frictionReasons = frictionReasons
+        self.sourceDeleted = sourceDeleted
         self.sourcePath = sourcePath
     }
 
@@ -557,6 +561,7 @@ struct HQInsightsFrictionSession: Codable, Equatable, Sendable, Identifiable {
         toolLoops = try c.decodeIfPresent(Int.self, forKey: .toolLoops) ?? 0
         frictionScore = try c.decodeIfPresent(Int.self, forKey: .frictionScore) ?? 0
         frictionReasons = try c.decodeIfPresent([String].self, forKey: .frictionReasons) ?? []
+        sourceDeleted = try c.decodeIfPresent(Bool.self, forKey: .sourceDeleted) ?? false
         sourcePath = try c.decodeIfPresent(String.self, forKey: .sourcePath) ?? ""
     }
 }

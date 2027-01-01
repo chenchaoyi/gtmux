@@ -11,9 +11,9 @@ Cleaning a log currently erases the session from historical reports. Compressed 
 - session-insights: archive coverage, metric attribution and review evidence.
 
 ## Surfaces
-- Terminal: show missing originals in session rows and print measured comparisons.
-- Menubar: macOS session rows identify missing originals.
-- Phone: shared session details carry the same label.
+- terminal: show missing originals in session rows and print measured comparisons.
+- menubar: macOS session rows identify missing originals.
+- phone: shared session details carry the same label.
 - iPad: reuse the phone details in the adaptive sheet.
 - Web: show the same status in friction rows.
 

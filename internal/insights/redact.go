@@ -215,27 +215,7 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 
 	cutoff := windowCutoff(now, days)
 
-	var matching []SessionSummary
-	for _, entry := range idx.Files {
-		s := entry.Summary
-		if s.PromptCount == 0 {
-			continue
-		}
-		ts := s.LastAt
-		if ts == 0 {
-			ts = s.FirstAt
-		}
-		if cutoff > 0 && ts > 0 && ts < cutoff {
-			continue
-		}
-		if opts.Agent != "" && !strings.EqualFold(s.Agent, opts.Agent) {
-			continue
-		}
-		if opts.Project != "" && !strings.EqualFold(s.Project, opts.Project) {
-			continue
-		}
-		matching = append(matching, s)
-	}
+	matching := selectSessions(idx, qopts, cutoff, nil, nil)
 
 	half := maxSamples / 2
 	if half < 1 {
@@ -245,7 +225,7 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 	// Pick top high-friction sessions.
 	var friction []SessionSummary
 	for _, s := range matching {
-		if s.FrictionScore > 0 {
+		if !s.SourceDeleted && s.FrictionScore >= 25 {
 			friction = append(friction, s)
 		}
 	}
@@ -253,13 +233,13 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 		if friction[i].FrictionScore != friction[j].FrictionScore {
 			return friction[i].FrictionScore > friction[j].FrictionScore
 		}
-		return friction[i].LastAt > friction[j].LastAt
+		return sampleEarlier(friction[i], friction[j])
 	})
 
 	// Pick top high-efficiency sessions (zero friction, grounded prompts or low turns).
 	var efficient []SessionSummary
 	for _, s := range matching {
-		if s.FrictionScore == 0 && s.PromptCount > 0 {
+		if !s.SourceDeleted && s.FrictionScore == 0 && s.PromptCount > 0 {
 			efficient = append(efficient, s)
 		}
 	}
@@ -272,7 +252,7 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 		if efficient[i].CorrectionCount != efficient[j].CorrectionCount {
 			return efficient[i].CorrectionCount < efficient[j].CorrectionCount
 		}
-		return efficient[i].LastAt > efficient[j].LastAt
+		return sampleEarlier(efficient[i], efficient[j])
 	})
 
 	seen := map[string]bool{}
@@ -335,4 +315,14 @@ func BuildRedactedSamplePack(idx Index, opts ReviewOptions) RedactedSamplePack {
 		Report:       rep,
 		Samples:      samples,
 	}
+}
+
+func sampleEarlier(a, b SessionSummary) bool {
+	if a.LastAt != b.LastAt {
+		return a.LastAt > b.LastAt
+	}
+	if a.Agent != b.Agent {
+		return a.Agent < b.Agent
+	}
+	return a.SessionID < b.SessionID
 }

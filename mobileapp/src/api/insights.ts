@@ -84,6 +84,7 @@ export interface InsightsToolStat {
 export interface InsightsFrictionSession {
   failing_tools?: InsightsToolStat[];
   session_id: string;
+  source_deleted?: boolean;
   agent: string;
   project?: string;
   last_at: number;

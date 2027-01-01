@@ -1305,7 +1305,8 @@
   "internal/app/insights_test.go": {
     "cases": [
       "INS-003",
-      "INS2-003"
+      "INS2-003",
+      "IAQ-005"
     ],
     "selectors": [
       "TestINS003_CLIInsightsJSONAndSessions",
@@ -4554,7 +4555,8 @@
       "INS-002",
       "SWK-002",
       "R3H-001",
-      "FRIX-001"
+      "FRIX-001",
+      "IAQ-001"
     ],
     "selectors": [
       "TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning",
@@ -6640,7 +6642,8 @@
     "cases": [
       "INS-004",
       "INS2-004",
-      "HPX-002"
+      "HPX-002",
+      "IAQ-005"
     ],
     "selectors": [
       "INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",
@@ -7686,7 +7689,8 @@
       "INS-004",
       "INS2-004",
       "HPX-001",
-      "R1WM-010"
+      "R1WM-010",
+      "IAQ-005"
     ],
     "selectors": [
       "testINS004_InsightsDecodeAndResourcePageMetadata",
@@ -9807,7 +9811,8 @@
       "INS2-004",
       "SUH-006",
       "R3H-002",
-      "FRIX-002"
+      "FRIX-002",
+      "IAQ-005"
     ],
     "selectors": [
       "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
@@ -12801,6 +12806,21 @@
       "testAutomaticFailureRecoversOnLaterMenuOpeningWithoutAdvancingSeenOrRepeatingSuccess",
       "testClosingDuringReadDoesNotLoseNotesAndStaleAutomaticReadCannotReplaceHistory",
       "testNotesRenderInCompactResizableHostWithLongChineseAndBothThemes"
+    ]
+  },
+  "internal/insights/archive_test.go": {
+    "cases": [
+      "IAQ-001",
+      "IAQ-002",
+      "IAQ-003",
+      "IAQ-004"
+    ],
+    "selectors": [
+      "TestInsightsRetainsMissingV3Summary",
+      "TestInsightsCompressedRolloutHandoff",
+      "TestInsightsDSHCommittedFrames",
+      "TestInsightsToolAttribution",
+      "TestInsightsHumanSignalsAndReview"
     ]
   }
 }

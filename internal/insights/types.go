@@ -9,12 +9,10 @@ package insights
 
 import "time"
 
-// Bump indexSchemaVersion whenever prompt or skill extraction semantics change
-// so existing incremental index.json ledgers rebuild cleanly on the next sync
-// (v2: exclude gtmux system wakes and filter shell-variable skill false positives;
-// v3: filter Codex AGENTS.md/harness envelopes, drop wake-reply turn leakage, and
-// recognize gtmux coordination envelopes).
+// Keep v3 readable. Refresh available sources independently so a budgeted
+// migration never drops the only surviving summary of a missing transcript.
 const indexSchemaVersion = 3
+const extractionVersion = 1
 
 // Prompt style bucket identifiers used across CLI, HTTP API, Web, macOS, and Mobile.
 const (
@@ -45,6 +43,7 @@ type SessionSummary struct {
 	SessionID       string                       `json:"session_id"`
 	Agent           string                       `json:"agent"`
 	Project         string                       `json:"project,omitempty"`
+	SourceDeleted   bool                         `json:"source_deleted,omitempty"`
 	SourcePath      string                       `json:"source_path"`
 	FirstAt         int64                        `json:"first_at"`
 	LastAt          int64                        `json:"last_at"`
@@ -65,26 +64,28 @@ type SessionSummary struct {
 // carryState preserves cross-chunk incremental parsing context so splitting any
 // JSONL stream at arbitrary byte offsets yields identical summaries to a full pass.
 type carryState struct {
-	HasAssistant    bool              `json:"has_assistant,omitempty"`
-	LastBucket      string            `json:"last_bucket,omitempty"`
-	PendingTools    map[string]string `json:"pending_tools,omitempty"` // call_id -> normalized tool name
-	ToolStreaks     map[string]int    `json:"tool_streaks,omitempty"`  // tool name -> current consecutive error count
-	LoopCounted     map[string]bool   `json:"loop_counted,omitempty"`  // tool name -> already counted current >=3 streak
-	LastCumIn       int64             `json:"last_cum_in,omitempty"`
-	LastCumCached   int64             `json:"last_cum_cached,omitempty"`
-	LastCumOut      int64             `json:"last_cum_out,omitempty"`
-	SeenPromptHeads int               `json:"seen_prompt_heads,omitempty"`
+	HasAssistant  bool              `json:"has_assistant,omitempty"`
+	LastBucket    string            `json:"last_bucket,omitempty"`
+	PendingTools  map[string]string `json:"pending_tools,omitempty"` // call_id -> normalized tool name
+	ToolStreaks   map[string]int    `json:"tool_streaks,omitempty"`  // tool name -> current consecutive error count
+	LoopCounted   map[string]bool   `json:"loop_counted,omitempty"`  // tool name -> already counted current >=3 streak
+	LastCumIn     int64             `json:"last_cum_in,omitempty"`
+	LastCumCached int64             `json:"last_cum_cached,omitempty"`
+	LastCumOut    int64             `json:"last_cum_out,omitempty"`
+	Subagent      bool              `json:"subagent,omitempty"`
+	AgyBatch      []pendingStep     `json:"agy_batch,omitempty"`
 }
 
 // fileEntry tracks one source transcript file's incremental watermark and summary.
 type fileEntry struct {
-	Path    string         `json:"path"`
-	Agent   string         `json:"agent"`
-	Size    int64          `json:"size"`
-	Mtime   int64          `json:"mtime"`
-	Offset  int64          `json:"offset"`
-	Summary SessionSummary `json:"summary"`
-	Carry   carryState     `json:"carry"`
+	Extractor int            `json:"extractor,omitempty"`
+	Path      string         `json:"path"`
+	Agent     string         `json:"agent"`
+	Size      int64          `json:"size"`
+	Mtime     int64          `json:"mtime"`
+	Offset    int64          `json:"offset"`
+	Summary   SessionSummary `json:"summary"`
+	Carry     carryState     `json:"carry"`
 }
 
 // Index is the single-ledger store persisted at state.StorePath("insights", "index.json").
@@ -335,6 +336,7 @@ type FrictionSession struct {
 	ToolLoops       int        `json:"tool_loops"`
 	FrictionScore   int        `json:"friction_score"`
 	FrictionReasons []string   `json:"friction_reasons"`
+	SourceDeleted   bool       `json:"source_deleted,omitempty"`
 	SourcePath      string     `json:"source_path,omitempty"`
 }
 
