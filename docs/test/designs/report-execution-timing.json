@@ -1,0 +1,57 @@
+{
+  "id": "report-execution-timing",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2027-01-01",
+    "decision": "Approve measured main CI timing cases",
+    "notes": "No independent approval claimed. Inspect desktop, medium and phone layouts separately. Do not infer runner capacity or publish logs."
+  },
+  "cases": [
+    {
+      "id": "XTM-001",
+      "layer": "L2",
+      "description": "Parallel jobs and retries",
+      "setup": "One failed attempt and concurrent successful jobs with a gap",
+      "action": "Build the timing summary from original producers and the selected jobs",
+      "expected": "Span includes the gap. Cumulative execution counts the failed attempt once. Rank measured steps by duration and preserve their original links.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-002",
+      "layer": "L2",
+      "description": "Unassigned runners and incomplete records",
+      "setup": "An unassigned cancellation with start/end, a skipped job, reversed or missing timestamps and a valid zero duration",
+      "action": "Normalize the job and step intervals",
+      "expected": "Do not infer execution for cancelled unassigned or skipped jobs. Label incomplete totals and preserve measured zeroes. Exclude invalid and out-of-bounds intervals.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-003",
+      "layer": "L2",
+      "description": "Privacy and historical release rendering",
+      "setup": "A job with private runner metadata, raw shell step and a report without timing",
+      "action": "Render JSON, Markdown and offline bilingual HTML",
+      "expected": "No raw command or runner identity is exported. The summary separates CI from release jobs. Old data can render without invented measurements.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-004",
+      "layer": "L2",
+      "description": "Selected run and measured cases",
+      "setup": "A partial rerun carrying a prior success with timed and skipped iOS cases",
+      "action": "Collect the final report and inspect measured bottlenecks",
+      "expected": "Count the carried job once, associate an observed iOS case with its owning test and exclude skips. No claims about unmeasured cases.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    }
+  ],
+  "seal": "b2d4f5ece9fcc67d6237450d27766d5e1d2b65bb5cc8bfe65999b361ee003a3b"
+}
