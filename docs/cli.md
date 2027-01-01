@@ -172,6 +172,12 @@ gtmux insights review [--days 30] [--agent codex] [--project gtmux] [--cached] [
 
 Surfaces KPI totals (real prompts, sessions, avg turns, tokens & cache hit rate, correction/rework rate, high-friction count), a 24h × 7d activity heatmap, prompt-style vs. rework breakdown, Skills & slash-command rankings plus dormant installed skills, tool failure rates & consecutive error loops (`>= 3`), and an opt-in redacted 3-column coaching review (`gtmux insights review`) whose recommendations can be captured directly into HQ Knowledge.
 
+For a complete historical pass, run `gtmux insights --days 0 --refresh` before generating a review. Background scans work in short batches. The first pass also streams compressed Codex rollouts in `sessions` and `archived_sessions`. Unchanged archives reuse their summaries. DSH uses committed v4 records. Cursor counts Agent transcripts only.
+
+Removing a log keeps its local summary, including counters, project and short error samples. Session rows say **Original log removed**. These sessions still count, but review sampling skips them. Existing summaries survive the upgrade even when older heuristics cannot be recomputed. Copies of one agent session count once. Days select whole sessions by last activity, so a session spanning the cutoff may include earlier turns.
+
+The heatmap counts prompts with timestamps. Known wakes, relay envelopes, Codex subagents and built-in controls are excluded. Corrections are estimated from follow-up wording. A short reply can be a confirmation. The prompt comparison shows observed counts, without estimating task duration. Failure rate divides matched failures by recorded calls. Three or more consecutive failures of one tool in a session count as one loop until it succeeds. A sample error is an example, not a frequency ranking.
+
 ## `gtmux usage`: token watch
 
 ```

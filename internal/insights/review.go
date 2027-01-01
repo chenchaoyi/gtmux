@@ -35,7 +35,22 @@ func LoadLatestReview(dir string) (*ReviewReport, error) {
 	if err := json.Unmarshal(b, &rev); err != nil || rev.Version != reviewSchemaVersion {
 		return nil, nil
 	}
+	rev.ensureLists()
 	return &rev, nil
+}
+
+// Clients render these lists directly, including on an empty review or a
+// partial response from a custom runner.
+func (rev *ReviewReport) ensureLists() {
+	if rev.Strengths == nil {
+		rev.Strengths = []ReviewItem{}
+	}
+	if rev.Improvements == nil {
+		rev.Improvements = []ReviewItem{}
+	}
+	if rev.Recommendations == nil {
+		rev.Recommendations = []ReviewRecommendation{}
+	}
 }
 
 // SaveReview persists a ReviewReport atomically inside the insights store directory.
@@ -80,6 +95,7 @@ func GenerateReview(dir string, idx Index, opts ReviewOptions) (ReviewReport, er
 		rev = synthesizeDeterministicReview(pack)
 	}
 
+	rev.ensureLists()
 	rev.Version = reviewSchemaVersion
 	if rev.GeneratedAt == 0 {
 		rev.GeneratedAt = now.Unix()
@@ -187,302 +203,80 @@ func synthesizeDeterministicReview(pack RedactedSamplePack) ReviewReport {
 	if rep.Summary.Sessions == 0 {
 		rev.Headline = i18n.Tr(
 			"No sessions in this window yet — run a few agent sessions and regenerate.",
-			"该时间窗口内暂无会话记录，运行若干 agent 会话后再生成复盘。",
+			"这段时间没有可复盘的会话。可以扩大时间范围再试。",
 		)
 		return rev
 	}
 
-	// Find prompt bucket comparisons.
-	buckets := map[string]PromptBucket{}
-	for _, b := range rep.PromptBuckets {
-		buckets[b.ID] = b
-	}
-	grounded := buckets[BucketGrounded]
-	structured := buckets[BucketStructured]
-	shortVague := buckets[BucketShortVague]
-
-	// 1. Strengths
-	if rep.Summary.CacheHitRate >= 0.55 && rep.Summary.TotalTokens > 0 {
+	summary := rep.Summary
+	rev.Headline = trf("Reviewed %d sessions with %d prompts. %d sessions had high friction.",
+		"已复盘 %d 个会话，共 %d 条提示，%d 个会话出现较多返工或工具失败。", summary.Sessions, summary.Prompts, summary.HighFrictionCount)
+	if summary.CacheHitRate >= 0.55 {
 		rev.Strengths = append(rev.Strengths, ReviewItem{
-			Title: i18n.Tr("Strong prompt cache reuse", "提示词缓存复用率高"),
-			Detail: i18n.Tr(
-				"Long-lived context stays warm across turns, reducing redundant input token cost.",
-				"长上下文在多轮对话中保持热缓存，显著降低重复输入 Token 开销。",
-			),
-			Evidence: trf(
-				"%d sessions · %.0f%% cache hit rate",
-				"%d 个会话 · %.0f%% 缓存命中率",
-				rep.Summary.Sessions, rep.Summary.CacheHitRate*100,
-			),
-			Metric:   trf("%.0f%% cache", "%.0f%% 缓存", rep.Summary.CacheHitRate*100),
-			Severity: "positive",
-		})
+			Title:    i18n.Tr("Most recorded input came from cache", "多数输入命中了缓存"),
+			Detail:   i18n.Tr("Only agents reporting token usage contribute to this share.", "这个比例只涵盖上报了用量的工具。"),
+			Evidence: trf("%d of %d input tokens were cached", "输入共 %[2]d 个 token，其中 %[1]d 个命中缓存", summary.CachedTokens, summary.InputTokens+summary.CachedTokens),
+			Metric:   trf("%.1f%% cached", "缓存占 %.1f%%", summary.CacheHitRate*100), Severity: "positive"})
 	}
-	if grounded.Prompts > 0 && (shortVague.Prompts == 0 || grounded.AvgTurns <= shortVague.AvgTurns || grounded.CorrectionRate <= shortVague.CorrectionRate) {
-		detail := i18n.Tr(
-			"Prompts anchored with file paths, error excerpts, or commands converge cleanly with fewer follow-up clarifications.",
-			"带文件路径、报错片段或明确命令的提示词能更快收敛，明显减少追问与返工。",
-		)
-		ev := trf(
-			"Grounded: %.1f avg turns, %.0f%% rework (%d prompts)",
-			"有依据提示：均 %.1f 轮，%.0f%% 纠偏（%d 条）",
-			grounded.AvgTurns, grounded.CorrectionRate*100, grounded.Prompts,
-		)
-		if shortVague.Prompts > 0 {
-			ev += trf(
-				" vs Short/vague: %.1f avg turns, %.0f%% rework",
-				"；对比简短模糊：均 %.1f 轮，%.0f%% 纠偏",
-				shortVague.AvgTurns, shortVague.CorrectionRate*100,
-			)
-		}
-		rev.Strengths = append(rev.Strengths, ReviewItem{
-			Title:    i18n.Tr("File-grounded prompts drive fast convergence", "带文件与上下文依据的提示收敛更快"),
-			Detail:   detail,
-			Evidence: ev,
-			Metric:   trf("%.1f turns", "%.1f 轮", grounded.AvgTurns),
-			Severity: "positive",
-		})
-	} else if structured.Prompts > 0 {
-		rev.Strengths = append(rev.Strengths, ReviewItem{
-			Title: i18n.Tr("Structured multi-step instructions stay on track", "结构化多步指令执行更稳"),
-			Detail: i18n.Tr(
-				"Detailed task checklists help agents execute autonomously with low rework.",
-				"清晰的分步清单能让 agent 自主推进并保持较低返工率。",
-			),
-			Evidence: trf(
-				"Structured: %.1f avg turns, %.0f%% rework (%d prompts)",
-				"结构化提示：均 %.1f 轮，%.0f%% 纠偏（%d 条）",
-				structured.AvgTurns, structured.CorrectionRate*100, structured.Prompts,
-			),
-			Metric:   trf("%.0f%% rework", "%.0f%% 纠偏", structured.CorrectionRate*100),
-			Severity: "positive",
-		})
-	}
-	if len(rep.Skills) > 0 {
+	if len(rep.Skills) > 0 && rep.Skills[0].Sessions >= 2 {
 		top := rep.Skills[0]
 		rev.Strengths = append(rev.Strengths, ReviewItem{
-			Title: trf("Reusable workflow anchored around %s", "已围绕 %s 形成可复用工作流", top.Name),
-			Detail: i18n.Tr(
-				"Repeatedly invoking standard skills/commands keeps execution consistent across sessions.",
-				"跨会话反复调用标准 Skill/命令，有助于保持一致的执行质量。",
-			),
-			Evidence: trf(
-				"%s used %dx across %d sessions",
-				"%s 共调用 %d 次（覆盖 %d 个会话）",
-				top.Name, top.Invocations, top.Sessions,
-			),
-			Metric:   fmt.Sprintf("%dx", top.Invocations),
-			Severity: "positive",
-		})
+			Title:    trf("%s appeared in multiple sessions", "多个会话用到了 %s", top.Name),
+			Detail:   i18n.Tr("Check which steps you reuse when updating this workflow.", "更新这套流程时，可以先核对哪些步骤在不同任务中都用得上。"),
+			Evidence: trf("%d recorded uses across %d sessions", "共记录到 %d 次使用，分布在 %d 个会话中", top.Invocations, top.Sessions),
+			Metric:   trf("%d sessions", "%d 个会话", top.Sessions), Severity: "positive"})
 	}
 	if len(rev.Strengths) == 0 {
 		rev.Strengths = append(rev.Strengths, ReviewItem{
-			Title: i18n.Tr("Steady multi-session execution rhythm", "多会话执行节奏平稳"),
-			Detail: i18n.Tr(
-				"Sessions stay reasonably bounded in turn depth across your active workspace.",
-				"活跃工作区内的会话轮次保持在合理区间内。",
-			),
-			Evidence: trf(
-				"%d sessions · %d prompts · %.1f avg turns",
-				"%d 个会话 · %d 条提示 · 均 %.1f 轮",
-				rep.Summary.Sessions, rep.Summary.Prompts, rep.Summary.AvgTurns,
-			),
-			Metric:   trf("%.1f turns", "%.1f 轮", rep.Summary.AvgTurns),
-			Severity: "positive",
-		})
+			Title:    i18n.Tr("Sessions below the friction threshold", "未达到高摩擦阈值的会话"),
+			Detail:   i18n.Tr("A low score alone cannot confirm that a task succeeded.", "分数低只能说明记录里的摩擦信号少，任务是否完成还要看验收结果。"),
+			Evidence: trf("%d of %d sessions scored below 25", "共 %[2]d 个会话，%[1]d 个低于 25 分", summary.Sessions-summary.HighFrictionCount, summary.Sessions),
+			Metric:   trf("%d sessions", "%d 个会话", summary.Sessions-summary.HighFrictionCount), Severity: "neutral"})
 	}
 
-	// 2. Friction & Improvements
-	if shortVague.Prompts >= 3 && (shortVague.CorrectionRate >= 0.15 || (grounded.Prompts > 0 && shortVague.AvgTurns >= grounded.AvgTurns*1.4)) {
+	if rep.PromptFinding != "" {
 		rev.Improvements = append(rev.Improvements, ReviewItem{
-			Title: i18n.Tr("Short under-specified prompts trigger extra rework", "过短且缺少上下文的提示带来额外轮次"),
-			Detail: i18n.Tr(
-				"Very short prompts without file paths or expected behavior require noticeably more turns and steering.",
-				"未附带文件路径或验收标准的简短指令，往往需要更多来回澄清与纠偏。",
-			),
-			Evidence: trf(
-				"Short/vague: %d prompts · %.1f avg turns · %.0f%% rework",
-				"简短模糊：%d 条提示 · 均 %.1f 轮 · %.0f%% 纠偏",
-				shortVague.Prompts, shortVague.AvgTurns, shortVague.CorrectionRate*100,
-			),
-			Metric:   trf("%.1f turns", "%.1f 轮", shortVague.AvgTurns),
-			Severity: "high",
-		})
+			Title:    i18n.Tr("Compare follow-up corrections", "不同提示之后的纠偏情况"),
+			Detail:   i18n.Tr("Short replies can be confirmations. Compare similar tasks before changing how you ask.", "短回复可能只是确认。先对照同类任务，再决定要不要改变提问方式。"),
+			Evidence: rep.PromptFinding, Metric: trf("%.1f%% overall", "总体纠偏率 %.1f%%", summary.CorrectionRate*100), Severity: "medium"})
 		rev.Recommendations = append(rev.Recommendations, ReviewRecommendation{
-			ID:    "rec-prompt-grounding",
-			Title: i18n.Tr("Lead prompts with target file paths and acceptance check", "首轮提示直接给出目标文件与验收标准"),
-			Topic: "workflows",
-			Lesson: i18n.Tr(
-				"Include exact target file paths, failing command/error output, and verification criteria in the first prompt to avoid multi-turn rework.",
-				"首轮指令直接附带精确文件路径、失败命令或报错原文及验收标准，可明显减少多轮返工。",
-			),
-			Kind: "kb_rule",
-			Evidence: trf(
-				"short_vague %.1f turns vs grounded %.1f turns",
-				"简短模糊均 %.1f 轮 vs 有依据均 %.1f 轮",
-				shortVague.AvgTurns, grounded.AvgTurns,
-			),
-		})
+			ID: "rec-prompt-grounding", Topic: "workflows", Kind: "kb_rule", Evidence: rep.PromptFinding,
+			Title:  i18n.Tr("Check what the next prompt corrected", "看下一条提示具体纠正了什么"),
+			Lesson: i18n.Tr("Compare two similar tasks. If both corrections changed the expected result, state that result up front next time and check whether it still needs clarification.", "找两个相似任务，看纠偏是否都在补充预期结果。如果是，下次先写明验收条件，再看是否还需要补充。")})
 	}
-
 	for _, tl := range rep.Tools {
-		if tl.Loops > 0 || (tl.Calls >= 5 && tl.FailureRate >= 0.25) {
-			sev := "medium"
-			if tl.Loops > 0 || tl.FailureRate >= 0.4 {
-				sev = "high"
-			}
-			ev := trf(
-				"%s: %d/%d errors (%.0f%%)",
-				"%s：%d/%d 次失败（%.0f%%）",
-				tl.Tool, tl.Errors, tl.Calls, tl.FailureRate*100,
-			)
-			if tl.Loops > 0 {
-				ev += trf(
-					" · %d consecutive failure loops (>=3x)",
-					" · %d 次连续失败循环（>=3次）",
-					tl.Loops,
-				)
-			}
-			if tl.TopError != "" {
-				ev += i18n.Tr(" · sample: ", " · 典型报错：") + tl.TopError
-			}
-			rev.Improvements = append(rev.Improvements, ReviewItem{
-				Title: trf("Recurring %s failures slow down sessions", "%s 反复报错拖慢会话推进", tl.Tool),
-				Detail: i18n.Tr(
-					"Repeated tool failures indicate a missing prerequisite check, wrong environment flag, or stale shell alias.",
-					"同一工具连续报错通常意味着缺少前置检查、环境参数错误或旧 shell 别名干扰。",
-				),
-				Evidence: ev,
-				Metric:   trf("%.0f%% fail", "%.0f%% 失败", tl.FailureRate*100),
-				Severity: sev,
-			})
-			rev.Recommendations = append(rev.Recommendations, ReviewRecommendation{
-				ID:    "rec-tool-" + sanitizeRecSlug(tl.Tool),
-				Title: trf("Codify preflight check for %s failures", "为 %s 报错沉淀前置检查规则", tl.Tool),
-				Topic: "pitfalls",
-				Lesson: trf(
-					"Before running %s repeatedly, verify prerequisites and fail fast after 2 identical errors instead of looping (observed %d errors / %d loops).",
-					"反复调用 %s 前先校验前置条件；连续出现 2 次相同报错立即停下排查而非继续重试（已观测 %d 次报错 / %d 次循环）。",
-					tl.Tool, tl.Errors, tl.Loops,
-				),
-				Kind:     "workflow_fix",
-				Evidence: ev,
-			})
-			break // Keep top offending tool crisp.
+		if tl.Loops == 0 && (tl.Calls < 5 || tl.FailureRate < 0.25) {
+			continue
 		}
-	}
-
-	if rep.Summary.HighFrictionCount > 0 && rep.Summary.HighFrictionRate >= 0.10 {
-		topProj := ""
-		if len(rep.Friction) > 0 && rep.Friction[0].Project != "" {
-			topProj = trf(" (heaviest in %s)", "（集中在 %s）", rep.Friction[0].Project)
+		ev := trf("%d failures in %d calls across %d affected sessions. %d runs of 3+ failures, longest streak %d.",
+			"%[2]d 次调用中有 %[1]d 次失败，涉及 %[3]d 个会话。连续失败至少 3 次的有 %[4]d 组，最长连续失败 %[5]d 次。", tl.Errors, tl.Calls, tl.AffectedSessions, tl.Loops, tl.MaxStreak)
+		lesson := i18n.Tr("Compare the first failed call with the next success. Change one input at a time and check whether the same failure returns.", "对照第一次失败和随后成功的调用，每次只改一个参数，检查同样的错误是否还会出现。")
+		switch tl.Tool {
+		case "edit_file":
+			lesson = i18n.Tr("Read the current target lines before retrying a patch. Apply a smaller change and verify the diff.", "重试前先读目标行的最新内容，缩小补丁范围，改完核对差异。")
+		case "run_command":
+			lesson = i18n.Tr("Check the first nonzero exit code and working directory. Rerun just the failed command and verify its exit status.", "先看第一次非零退出码和当时的工作目录。单独重跑失败的命令，核对退出码。")
+		case "search_web", "web_fetch":
+			lesson = i18n.Tr("Check whether the first failure was a timeout, an access error or an empty result. Retry timeouts once. For an empty result, narrow the query or use the source directly.", "先区分超时、无权访问和查无结果。超时可重试一次，查无结果就缩小搜索范围或直接查原始来源。")
+		case "read_file", "search_files":
+			lesson = i18n.Tr("Confirm the repository root and target path. Try one known file before widening the search.", "先确认仓库根目录和目标路径，用一个已知文件验证，再扩大查找范围。")
 		}
 		rev.Improvements = append(rev.Improvements, ReviewItem{
-			Title: i18n.Tr("High-friction sessions warrant early circuit-breakers", "高摩擦会话适合更早触发止损重对齐"),
-			Detail: trf(
-				"%d of %d sessions hit high friction%s. Pausing to re-ground scope after 2 corrections prevents runaway turns.",
-				"%d/%d 个会话出现高摩擦%s；连续纠偏 2 次后暂停重对齐范围，可避免轮次失控。",
-				rep.Summary.HighFrictionCount, rep.Summary.Sessions, topProj,
-			),
-			Evidence: trf(
-				"%.0f%% high-friction rate · %.0f%% overall rework",
-				"%.0f%% 高摩擦率 · %.0f%% 整体纠偏率",
-				rep.Summary.HighFrictionRate*100, rep.Summary.CorrectionRate*100,
-			),
-			Metric:   trf("%d sessions", "%d 个会话", rep.Summary.HighFrictionCount),
-			Severity: "medium",
-		})
-	}
-
-	if rep.Heatmap.LateNightPct >= 0.20 {
-		rev.Improvements = append(rev.Improvements, ReviewItem{
-			Title: i18n.Tr("Late-night prompt concentration (23:00–03:59)", "深夜提示占比较高（23:00–03:59）"),
-			Detail: i18n.Tr(
-				"A notable share of prompting happens late at night; queueing non-urgent multi-step runs for daytime review reduces fatigue rework.",
-				"相当比例的对话集中在深夜，将非紧急多步任务排到白天复核可降低疲劳返工。",
-			),
-			Evidence: trf(
-				"%.0f%% of prompts sent between 23:00 and 03:59",
-				"%.0f%% 的提示发送于 23:00–03:59 时段",
-				rep.Heatmap.LateNightPct*100,
-			),
-			Metric:   trf("%.0f%% late", "%.0f%% 深夜", rep.Heatmap.LateNightPct*100),
-			Severity: "medium",
-		})
-	}
-
-	if len(rep.DormantSkills) >= 3 {
-		names := make([]string, 0, 4)
-		for i := 0; i < len(rep.DormantSkills) && i < 4; i++ {
-			names = append(names, rep.DormantSkills[i].Name)
-		}
-		ev := trf(
-			"%d of %d installed skills unused in this window (e.g. %s)",
-			"已安装 %d 个 Skill 中有 %d 个在本周期 0 调用（如 %s）",
-			len(rep.DormantSkills), rep.InstalledCount, strings.Join(names, ", "),
-		)
-		if i18n.Lang() == "zh" {
-			ev = fmt.Sprintf("已安装 %d 个 Skill 中有 %d 个在本周期 0 调用（如 %s）", rep.InstalledCount, len(rep.DormantSkills), strings.Join(names, ", "))
-		}
+			Title:    trf("%s failed in %d sessions", "%s 在 %d 个会话中失败过", tl.Tool, tl.AffectedSessions),
+			Detail:   i18n.Tr("A streak counts consecutive failures of this tool within a session. A success ends it.", "同一会话里，这个工具连续失败至少 3 次计一组，成功一次就重新计数。"),
+			Evidence: ev, Metric: trf("%.1f%% failed", "失败率 %.1f%%", tl.FailureRate*100), Severity: "high"})
 		rev.Recommendations = append(rev.Recommendations, ReviewRecommendation{
-			ID:    "rec-dormant-skills",
-			Title: trf("Prune or re-surface %d dormant skills", "清理或重新激活 %d 个沉睡 Skill", len(rep.DormantSkills)),
-			Topic: "workflows",
-			Lesson: trf(
-				"Audit unused installed skills (%s) to reduce prompt context clutter or add explicit trigger hints where they are still wanted.",
-				"定期盘点零调用的已装 Skill（如 %s），移除冗余项以减少上下文噪声，或为仍需使用的 Skill 补充明确触发词。",
-				strings.Join(names, ", "),
-			),
-			Kind:     "skill_prune",
-			Evidence: ev,
-		})
+			ID: "rec-tool-" + sanitizeRecSlug(tl.Tool), Topic: "pitfalls", Kind: "workflow_fix", Evidence: ev,
+			Title: trf("Before retrying %s", "重试 %s 前先检查", tl.Tool), Lesson: lesson})
+		break
 	}
-
-	if len(rev.Improvements) == 0 {
-		rev.Improvements = append(rev.Improvements, ReviewItem{
-			Title: i18n.Tr("No severe friction clusters detected", "未发现明显高摩擦聚集"),
-			Detail: i18n.Tr(
-				"Rework and tool error rates stayed within healthy bounds in this window; consider expanding the window to 90d for broader trends.",
-				"本周期内纠偏率与工具报错率均处于健康区间，可切换至 90 天窗口观察长期趋势。",
-			),
-			Evidence: trf(
-				"%.0f%% rework · %d high-friction sessions",
-				"%.0f%% 纠偏 · %d 个高摩擦会话",
-				rep.Summary.CorrectionRate*100, rep.Summary.HighFrictionCount,
-			),
-			Metric:   trf("%.0f%% rework", "%.0f%% 纠偏", rep.Summary.CorrectionRate*100),
-			Severity: "positive",
-		})
-	}
-
 	if len(rev.Recommendations) == 0 {
+		ev := trf("%d corrections in %d prompts", "%[2]d 条提示中有 %[1]d 条可能是纠偏", summary.CorrectionCount, summary.Prompts)
 		rev.Recommendations = append(rev.Recommendations, ReviewRecommendation{
-			ID:    "rec-keep-baseline",
-			Title: i18n.Tr("Record winning prompt patterns in HQ KB", "将高效提示范式沉淀至 HQ 知识库"),
-			Topic: "best-practices",
-			Lesson: i18n.Tr(
-				"Capture repeatable project setup and verification commands into gtmux KB so every new agent session starts grounded on turn one.",
-				"把可复用的项目启动与验证命令沉淀进 gtmux 知识库，让每个新会话第一轮就具备完整依据。",
-			),
-			Kind: "kb_rule",
-			Evidence: trf(
-				"%d sessions analyzed · %.1f avg turns",
-				"已分析 %d 个会话 · 均 %.1f 轮",
-				rep.Summary.Sessions, rep.Summary.AvgTurns,
-			),
-		})
+			ID: "rec-keep-baseline", Topic: "workflows", Kind: "kb_rule", Evidence: ev,
+			Title:  i18n.Tr("Keep a comparison for the next review", "给下次复盘留一组对照"),
+			Lesson: i18n.Tr("Repeat this review for the same agent and project after the next batch of tasks. Compare correction counts alongside prompt totals.", "下一批任务结束后，选择相同的工具和项目再复盘一次。对照纠偏条数和提示总数，看看变化是否只是因为任务变多了。")})
 	}
-
-	rev.Headline = trf(
-		"Reviewed %d sessions (%d sampled, %d sensitive spans masked): %d strengths, %d friction signals, %d actionable recommendations.",
-		"已复盘 %d 个会话（抽样 %d 个，脱敏 %d 处敏感片段）：%d 项优势、%d 项摩擦信号、%d 条可执行建议。",
-		rep.Summary.Sessions,
-		len(pack.Samples),
-		pack.RedactedHits,
-		len(rev.Strengths),
-		len(rev.Improvements),
-		len(rev.Recommendations),
-	)
 	return rev
 }
 

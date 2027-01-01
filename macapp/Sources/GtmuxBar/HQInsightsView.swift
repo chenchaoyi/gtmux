@@ -1467,6 +1467,12 @@ struct HQInsightsView: View {
             .font(HQTypography.caption.monospacedDigit())
             .foregroundStyle(p.fg2)
 
+            if session.sourceDeleted {
+                Text(l10n.tr("Original log removed", "原日志已清理"))
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg2)
+            }
+
             if !session.frictionReasons.isEmpty {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 6)], alignment: .leading, spacing: 6) {
                     ForEach(session.frictionReasons, id: \.self) { reason in
@@ -1565,7 +1571,7 @@ struct HQInsightsView: View {
         case "medium":
             return l10n.tr("Medium", "中等长度")
         case "short_vague":
-            return l10n.tr("Short & vague", "简短模糊")
+            return l10n.tr("Short (<20 chars)", "短提示（不足 20 字）")
         default:
             return id
         }

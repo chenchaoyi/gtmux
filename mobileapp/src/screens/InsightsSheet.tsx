@@ -125,7 +125,7 @@ function bucketLabel(id: string, zh: boolean): string {
     case 'medium':
       return zh ? '常规单步' : 'Medium';
     case 'short_vague':
-      return zh ? '简短模糊' : 'Short & vague';
+      return zh ? '短提示（不足 20 字）' : 'Short (<20 chars)';
     default:
       return id;
   }
@@ -696,6 +696,11 @@ function FrictionSessionsSection({
                     `${fs.prompts} Prompt · ${formatPct(fs.correction_rate)} 纠偏 · ${fs.tool_errors} 报错 · ${fs.tool_loops} 循环`,
                   )}
                 </Text>
+                {fs.source_deleted && (
+                  <Text style={[styles.rowSub, {color: pal.fg2}]}>
+                    {t('Original log removed', '原日志已清理')}
+                  </Text>
+                )}
                 {fs.friction_reasons.length > 0 && (
                   <View style={styles.pillWrap}>
                     {fs.friction_reasons.map(reason => (

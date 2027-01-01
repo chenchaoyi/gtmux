@@ -142,14 +142,14 @@ func TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning(t *testing.T
 		t.Fatalf("after truncation prompt count = %d, want 1", got)
 	}
 
-	// Delete Agy file and ensure it is pruned from the ledger.
+	// Removing a transcript preserves its existing summary.
 	_ = os.Remove(agyPath)
 	resPrune, err := Sync(storeDir, SyncOptions{Now: now, Roots: roots, MachineHeads: machineHeads})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resPrune.PrunedFiles != 1 || resPrune.TotalFiles != 2 {
-		t.Fatalf("prune sync = %+v, want pruned=1 total=2", resPrune)
+	if resPrune.PrunedFiles != 0 || resPrune.TotalFiles != 3 {
+		t.Fatalf("prune sync = %+v, want pruned=0 total=3", resPrune)
 	}
 }
 

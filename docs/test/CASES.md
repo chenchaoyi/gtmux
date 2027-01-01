@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1927 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1928 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4701 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3240 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3245 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -825,6 +825,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | SPL-006 | Valid layouts and addressed v1 UTF-8 payloads remain readable. An invalid layout cannot create a lease or receipt. Damaged records retain their file, do not release addressed replay protection and never call the receiver. |
 | SPL-007 | A verified attachment can stay readable while write readiness is false. Startup, screenshot target resolution and doctor use one read-only predicate. The old handler cannot claim or publish an outcome after readiness is lost. |
 | SPL-019 | Each old ID returns outcome-unconfirmed with the same ID and no success or cached receipt. No raw text or Enter reaches tmux and the old claim is unchanged. Fresh IDs still submit through the selected compatible route exactly once. |
+| IAQ-001 | Only confirmed deletions archive valid summaries. Missing originals are marked and excluded from samples while totals survive. Empty files can be pruned. |
+| IAQ-002 | One session per agent and ID, no partial replacement on error, no unchanged decode. DSH appends yield public prompts, tool and usage totals. |
+| IAQ-003 | Reject unmatched errors, clear streak on success, count one loop per run. Preserve correct failure samples and denominator. |
+| IAQ-004 | Only human events affect heatmap and buckets, no built-in skill, git root used, no unsupported causal or tiny-sample claim. |
+| IAQ-005 | CLI and clients show missing status for flagged summaries only. Legacy data remains readable. |
 | IAC-001 | Only the configured registration is selected, preview leaves files intact, unrelated settings survive and missing files are not created. |
 | IAC-002 | Custom metadata, foreign hook entries and non-gtmux groups survive unchanged. |
 | IAC-003 | Read-only reports actual role without enabling HQ messages, session names and body text stay out of aggregates. |

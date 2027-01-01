@@ -1,7 +1,6 @@
 package insights
 
 import (
-	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -50,33 +49,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 	availAgents := map[string]bool{}
 	availProjs := map[string]bool{}
 
-	var filtered []SessionSummary
-	for _, entry := range idx.Files {
-		s := entry.Summary
-		if s.PromptCount == 0 {
-			continue
-		}
-		ts := s.LastAt
-		if ts == 0 {
-			ts = s.FirstAt
-		}
-		if cutoff > 0 && ts > 0 && ts < cutoff {
-			continue
-		}
-		if s.Agent != "" {
-			availAgents[s.Agent] = true
-		}
-		if s.Project != "" {
-			availProjs[s.Project] = true
-		}
-		if opts.Agent != "" && !strings.EqualFold(s.Agent, opts.Agent) {
-			continue
-		}
-		if opts.Project != "" && !strings.EqualFold(s.Project, opts.Project) {
-			continue
-		}
-		filtered = append(filtered, s)
-	}
+	filtered := selectSessions(idx, opts, cutoff, availAgents, availProjs)
 
 	rep := Report{
 		GeneratedAt:     now.Unix(),
@@ -176,7 +149,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 		}
 
 		for sk, cnt := range s.Skills {
-			if cnt <= 0 {
+			if cnt <= 0 || nonSkillSlash[strings.TrimPrefix(strings.ToLower(sk), "/")] {
 				continue
 			}
 			sa := bySkill[sk]
@@ -185,7 +158,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 				bySkill[sk] = sa
 			}
 			sa.invocations += cnt
-			sa.sessions[s.SessionID] = true
+			sa.sessions[s.Agent+"\x00"+s.SessionID] = true
 		}
 
 		var sessToolErrors, sessToolLoops int
@@ -232,6 +205,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 				ToolLoops:       sessToolLoops,
 				FrictionScore:   s.FrictionScore,
 				FrictionReasons: append([]string(nil), s.FrictionReasons...),
+				SourceDeleted:   s.SourceDeleted,
 				SourcePath:      s.SourcePath,
 			})
 		}
@@ -344,7 +318,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 	}
 	usedSkills := map[string]bool{}
 	for name, sa := range bySkill {
-		usedSkills[strings.ToLower(name)] = true
+		usedSkills[strings.TrimPrefix(strings.ToLower(name), "/")] = true
 		var share float64
 		if totalSkillInvocations > 0 {
 			share = clamp01(float64(sa.invocations) / float64(totalSkillInvocations))
@@ -372,7 +346,7 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 	}
 	rep.InstalledCount = len(installed)
 	for _, name := range installed {
-		if !usedSkills[strings.ToLower(name)] {
+		if !usedSkills[strings.TrimPrefix(strings.ToLower(name), "/")] {
 			rep.DormantSkills = append(rep.DormantSkills, DormantSkill{Name: name})
 		}
 	}
@@ -384,12 +358,14 @@ func BuildReport(idx Index, indexBytes int64, opts QueryOptions) Report {
 			fr = clamp01(float64(ta.errors) / float64(ta.calls))
 		}
 		rep.Tools = append(rep.Tools, ToolStat{
-			Tool:        name,
-			Calls:       ta.calls,
-			Errors:      ta.errors,
-			FailureRate: fr,
-			Loops:       ta.loops,
-			TopError:    ta.topError, MaxStreak: ta.streak, AffectedSessions: ta.affected,
+			Tool:             name,
+			Calls:            ta.calls,
+			Errors:           ta.errors,
+			FailureRate:      fr,
+			Loops:            ta.loops,
+			TopError:         ta.topError,
+			MaxStreak:        ta.streak,
+			AffectedSessions: ta.affected,
 		})
 	}
 	sort.Slice(rep.Tools, func(i, j int) bool {
@@ -464,24 +440,7 @@ func ListSessions(idx Index, opts QueryOptions) SessionsResponse {
 	}
 
 	var out []FrictionSession
-	for _, entry := range idx.Files {
-		s := entry.Summary
-		if s.PromptCount == 0 {
-			continue
-		}
-		ts := s.LastAt
-		if ts == 0 {
-			ts = s.FirstAt
-		}
-		if cutoff > 0 && ts > 0 && ts < cutoff {
-			continue
-		}
-		if opts.Agent != "" && !strings.EqualFold(s.Agent, opts.Agent) {
-			continue
-		}
-		if opts.Project != "" && !strings.EqualFold(s.Project, opts.Project) {
-			continue
-		}
+	for _, s := range selectSessions(idx, opts, cutoff, nil, nil) {
 		if opts.FrictionOnly && s.FrictionScore < 25 {
 			continue
 		}
@@ -507,6 +466,7 @@ func ListSessions(idx Index, opts QueryOptions) SessionsResponse {
 			ToolLoops:       loops,
 			FrictionScore:   s.FrictionScore,
 			FrictionReasons: append([]string(nil), s.FrictionReasons...),
+			SourceDeleted:   s.SourceDeleted,
 			SourcePath:      s.SourcePath,
 		})
 	}
@@ -530,6 +490,9 @@ func sortFriction(xs []FrictionSession) {
 		}
 		if xs[i].LastAt != xs[j].LastAt {
 			return xs[i].LastAt > xs[j].LastAt
+		}
+		if xs[i].Agent != xs[j].Agent {
+			return xs[i].Agent < xs[j].Agent
 		}
 		return xs[i].SessionID < xs[j].SessionID
 	})
@@ -561,15 +524,14 @@ func buildPromptFinding(buckets []PromptBucket) string {
 			vague = &buckets[i]
 		}
 	}
-	if grounded != nil && vague != nil && grounded.Prompts >= 3 && vague.Prompts >= 3 {
-		if vague.CorrectionRate > grounded.CorrectionRate+0.03 {
-			return fmt.Sprintf("Grounded prompts (with screenshots/files/logs) rework at %.1f%% vs %.1f%% for short vague prompts.",
-				grounded.CorrectionRate*100, vague.CorrectionRate*100)
-		}
-		if grounded.AvgTurns > 0 && vague.AvgTurns >= grounded.AvgTurns*1.5 {
-			return fmt.Sprintf("Grounded prompts average %.1f turns vs %.1f turns for short vague prompts (%.1fx faster resolution).",
-				grounded.AvgTurns, vague.AvgTurns, vague.AvgTurns/grounded.AvgTurns)
-		}
+	if grounded == nil || vague == nil || min(grounded.Prompts, vague.Prompts) < 3 {
+		return ""
+	}
+	// Report even a small difference when both groups have enough examples.
+	if min(grounded.Prompts, vague.Prompts) >= 30 || vague.CorrectionRate > grounded.CorrectionRate+0.03 || grounded.CorrectionRate > vague.CorrectionRate+0.03 {
+		return trf("Follow-up corrections after prompts with files, logs or images: %d/%d (%.1f%%). After short prompts: %d/%d (%.1f%%).",
+			"带文件、日志或图片的提示中，%d/%d 条之后出现纠偏（%.1f%%）。短提示为 %d/%d 条（%.1f%%）。",
+			grounded.Corrections, grounded.Prompts, grounded.CorrectionRate*100, vague.Corrections, vague.Prompts, vague.CorrectionRate*100)
 	}
 	return ""
 }
@@ -604,4 +566,34 @@ func clamp01(v float64) float64 {
 		return 1
 	}
 	return v
+}
+
+// selectSessions is shared by every report, list and review entry point.
+func selectSessions(idx Index, opts QueryOptions, cutoff int64, agents, projects map[string]bool) []SessionSummary {
+	var out []SessionSummary
+	for _, path := range canonicalPaths(idx) {
+		entry := idx.Files[path]
+		s := entry.Summary
+		ts := s.LastAt
+		if ts == 0 {
+			ts = s.FirstAt
+		}
+		if cutoff > 0 && ts > 0 && ts < cutoff {
+			continue
+		}
+		if s.SourceDeleted {
+			s.SourcePath = ""
+		}
+		if agents != nil && s.Agent != "" {
+			agents[s.Agent] = true
+		}
+		if projects != nil && s.Project != "" {
+			projects[s.Project] = true
+		}
+		if opts.Agent != "" && !strings.EqualFold(opts.Agent, s.Agent) || opts.Project != "" && !strings.EqualFold(opts.Project, s.Project) {
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
 }

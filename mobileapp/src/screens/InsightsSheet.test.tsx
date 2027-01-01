@@ -91,6 +91,7 @@ function makeFixtureReport(overrides: Partial<InsightsReport> = {}): InsightsRep
     friction_sessions: [
       {
         session_id: 'sess-friction-1',
+        source_deleted: true,
         agent: 'codex',
         project: 'gtmux',
         last_at: 1_789_998_000,
@@ -178,6 +179,7 @@ describe('INS-004 InsightsSheet adaptive Mobile & iPad views', () => {
     expect(out).toContain('exec_command');
     expect(out).toContain('15.0%');
     expect(out).toContain('gtmux');
+    expect(out).toContain('Original log removed');
     expect(out).toContain('High rework');
     expect(out).toContain('Tool loop');
 
@@ -219,6 +221,7 @@ describe('INS-004 InsightsSheet adaptive Mobile & iPad views', () => {
     expect(out).toContain('legacy-migrator');
     expect(out).toContain('工具可靠性与摩擦');
     expect(out).toContain('高摩擦会话');
+    expect(out).toContain('原日志已清理');
     expect(out).toContain('高返工');
 
     act(() => tree.unmount());

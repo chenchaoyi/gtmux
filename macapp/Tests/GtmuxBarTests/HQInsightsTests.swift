@@ -170,6 +170,9 @@ final class HQInsightsTests: XCTestCase {
         XCTAssertEqual(report.dormantSkills.map(\.name), ["legacy-migration", "unused-helper"])
         XCTAssertEqual(report.installedSkillsCount, 4)
         XCTAssertEqual(report.tools.first?.loops, 2)
+        XCTAssertEqual(report.frictionSessions.first?.sourceDeleted, false)
+        let removed = try JSONDecoder().decode(HQInsightsFrictionSession.self, from: Data(#"{"source_deleted":true}"#.utf8))
+        XCTAssertTrue(removed.sourceDeleted)
         XCTAssertEqual(report.frictionSessions.first?.frictionScore, 82)
         XCTAssertEqual(report.frictionSessions.first?.frictionReasons.count, 4)
 

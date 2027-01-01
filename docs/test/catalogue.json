@@ -82949,24 +82949,24 @@
       "cases": [
         {
           "id": "MAP-34d5627e1927",
-          "line": 33,
+          "line": 34,
           "kind": "reviewed-selector",
           "name": "TestINS003_CLIInsightsJSONAndSessions",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-003,INS2-003"
+          "design": "INS-003,INS2-003,IAQ-005"
         },
         {
           "id": "MAP-23461c7ff57e",
-          "line": 91,
+          "line": 100,
           "kind": "reviewed-selector",
           "name": "TestINS2_003_CLIInsightsReviewAndKBCapture",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-003,INS2-003"
+          "design": "INS-003,INS2-003,IAQ-005"
         }
       ],
-      "sha256": "9a6e45096f9021650d5c0e7b8ec0ec5ae1f1e2b0669690b75aa56a6d2b55bf11"
+      "sha256": "c405f3f3b504d9ae2fcd510fcc9fa8bf7d7d6ddfb842d5200b3cff5ddb72a883"
     },
     "internal/insights/insights_test.go": {
       "layer": "L1",
@@ -82979,7 +82979,7 @@
           "name": "TestINS001_IncrementalScanNoiseSubtractionTruncationAndPruning",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001,IAQ-001"
         },
         {
           "id": "MAP-ad53fe8b4a1e",
@@ -82988,7 +82988,7 @@
           "name": "TestINS002_AggregatorKPIsHeatmapSkillsDormantToolsAndFriction",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001,IAQ-001"
         },
         {
           "id": "MAP-183114ae8dcd",
@@ -82997,7 +82997,7 @@
           "name": "TestSWK002_InsightsExcludesSystemWakesPreservesWorkspaceMessages",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001,IAQ-001"
         },
         {
           "id": "MAP-bf3bdf34fbab",
@@ -83006,7 +83006,7 @@
           "name": "TestR3H001_CodexInjectedMessagesFiltered",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001,IAQ-001"
         },
         {
           "id": "MAP-54831c5dc40a",
@@ -83015,7 +83015,7 @@
           "name": "TestR3H001_DroppedWakeClearsBucketAndWakeOnlySessionExcluded",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001,IAQ-001"
         },
         {
           "id": "MAP-a7388e14d026",
@@ -83024,7 +83024,7 @@
           "name": "TestR3H001_OversizedJSONLLineStreamedAndSkipped",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001,IAQ-001"
         },
         {
           "id": "MAP-4ced026a31ac",
@@ -83033,7 +83033,7 @@
           "name": "TestR3H001_LargeDaysWindowClampedWithoutOverflow",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001,IAQ-001"
         },
         {
           "id": "MAP-935cf33ae6b2",
@@ -83042,10 +83042,10 @@
           "name": "TestBoundedFrictionEvidence",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001"
+          "design": "INS-001,INS-002,SWK-002,R3H-001,FRIX-001,IAQ-001"
         }
       ],
-      "sha256": "a896e9137ea7122a6d319ef0078f9df719011791b09b3bf7960c3fcc5f37050c"
+      "sha256": "a2b38f95e7d1d9883dcaaa75e1a2aa82d338f832c50929446da288a193e2b58c"
     },
     "internal/insights/pbt_test.go": {
       "layer": "L1",
@@ -83103,60 +83103,60 @@
       "cases": [
         {
           "id": "MAP-edbef8cfa106",
-          "line": 135,
+          "line": 136,
           "kind": "reviewed-selector",
           "name": "INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
         },
         {
           "id": "MAP-21b851923c11",
-          "line": 239,
+          "line": 241,
           "kind": "reviewed-selector",
           "name": "INS-004 Web HQ Insights renders localized ZH labels, loading, error retry, and empty states",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
         },
         {
           "id": "MAP-2c34fbd3faac",
-          "line": 289,
+          "line": 292,
           "kind": "reviewed-selector",
           "name": "INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode triangles",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
         },
         {
           "id": "MAP-13ab98ea8d42",
-          "line": 368,
+          "line": 371,
           "kind": "reviewed-selector",
           "name": "INS2-004 Web HQ Insights renders empty opt-in Coaching Review callout and loading state",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
         },
         {
           "id": "MAP-ead7e23e7a04",
-          "line": 419,
+          "line": 422,
           "kind": "reviewed-selector",
           "name": "INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB transition, and Discuss with HQ callback",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
         },
         {
           "id": "MAP-4ffa15f76a22",
-          "line": 535,
+          "line": 538,
           "kind": "reviewed-selector",
           "name": "INS2-004 Web HQ Insights Phase 2 API wiring, Discuss handoff, and responsive CSS craft",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
         }
       ],
-      "sha256": "df3e492b68d6dfd1aa1f4b2d869d892ac713378fd4819c9004c5c9277c4cd8ca"
+      "sha256": "661cef2e2b1710e4ecf112aad1d790dec6df13e9ab317b1e7a239ca773c92fdc"
     },
     "internal/usage/prune_test.go": {
       "layer": "L1",
@@ -83185,46 +83185,46 @@
           "name": "testINS004_InsightsDecodeAndResourcePageMetadata",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
         },
         {
           "id": "MAP-fd69b631cccb",
-          "line": 211,
+          "line": 214,
           "kind": "reviewed-selector",
           "name": "testINS004_HQInsightsViewRendersPopulatedAndEmptyStates",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
         },
         {
           "id": "MAP-3b682aa977fd",
-          "line": 309,
+          "line": 312,
           "kind": "reviewed-selector",
           "name": "testINS2004_CoachingReviewDecodeBackwardCompatAndCopy",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
         },
         {
           "id": "MAP-5babacea25aa",
-          "line": 390,
+          "line": 393,
           "kind": "reviewed-selector",
           "name": "testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
         },
         {
           "id": "MAP-04c00ba11ff0",
-          "line": 446,
+          "line": 449,
           "kind": "reviewed-selector",
           "name": "testR1WM010_HQInsightsViewUses960pxReadingColumnWidth",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
         }
       ],
-      "sha256": "ddc6de9b3d22244e35acb38956d591156fc422086642ea13579bb8cf2116168b"
+      "sha256": "d705a2a455370d9101f083212f3336ee2dae2ec8646882cb9298711156e4297b"
     },
     "mobileapp/src/screens/InsightsSheet.test.tsx": {
       "layer": "L1",
@@ -83232,78 +83232,78 @@
       "cases": [
         {
           "id": "MAP-7aef45d086ac",
-          "line": 151,
+          "line": 152,
           "kind": "reviewed-selector",
           "name": "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
         },
         {
           "id": "MAP-683fab9dda8e",
-          "line": 194,
+          "line": 196,
           "kind": "reviewed-selector",
           "name": "iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
         },
         {
           "id": "MAP-33a28609bb92",
-          "line": 227,
+          "line": 230,
           "kind": "reviewed-selector",
           "name": "renders clean empty state, unsupported state, and handles timeframe switch and refresh",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
         },
         {
           "id": "MAP-b8274e499a84",
-          "line": 291,
+          "line": 294,
           "kind": "reviewed-selector",
           "name": "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
         },
         {
           "id": "MAP-14a910e98b52",
-          "line": 466,
+          "line": 469,
           "kind": "reviewed-selector",
           "name": "INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
         },
         {
           "id": "MAP-3647bba21d56",
-          "line": 670,
+          "line": 673,
           "kind": "reviewed-selector",
           "name": "SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
         },
         {
           "id": "MAP-0fff09a4adc6",
-          "line": 357,
+          "line": 360,
           "kind": "reviewed-selector",
           "name": "R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH",
           "dynamic": false,
           "layer": "L2",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
         },
         {
           "id": "MAP-cadf0c446183",
-          "line": 759,
+          "line": 762,
           "kind": "reviewed-selector",
           "name": "friction rows expand into evidence and scoped tasks without copying error text to HQ",
           "dynamic": false,
           "layer": "L2",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
         }
       ],
-      "sha256": "7c38e856e027f3c0aa3335b8a96254dc8f89bb7e1c412fe2b6c5498534cabfd1"
+      "sha256": "8e6dde5b0b0ba3328bd2e0d02c2e08cdddd6a77585dc1efb7421150876639dfb"
     },
     "internal/server/web/web-ui-craft-hardening.test.cjs": {
       "layer": "L1",
@@ -86886,6 +86886,58 @@
         }
       ],
       "sha256": "eaf56c43dc29006e4e10f3d0e885304ff28b4ea9240b51ef43f97046cdc7eef2"
+    },
+    "internal/insights/archive_test.go": {
+      "layer": "L2",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-4c5a47934bbd",
+          "line": 28,
+          "kind": "reviewed-selector",
+          "name": "TestInsightsRetainsMissingV3Summary",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "IAQ-001,IAQ-002,IAQ-003,IAQ-004"
+        },
+        {
+          "id": "MAP-d9b994e2f0d4",
+          "line": 61,
+          "kind": "reviewed-selector",
+          "name": "TestInsightsCompressedRolloutHandoff",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "IAQ-001,IAQ-002,IAQ-003,IAQ-004"
+        },
+        {
+          "id": "MAP-ba6b0f3ebd0e",
+          "line": 130,
+          "kind": "reviewed-selector",
+          "name": "TestInsightsDSHCommittedFrames",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "IAQ-001,IAQ-002,IAQ-003,IAQ-004"
+        },
+        {
+          "id": "MAP-ea486a39a5bc",
+          "line": 168,
+          "kind": "reviewed-selector",
+          "name": "TestInsightsToolAttribution",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "IAQ-001,IAQ-002,IAQ-003,IAQ-004"
+        },
+        {
+          "id": "MAP-c6873b4112c2",
+          "line": 206,
+          "kind": "reviewed-selector",
+          "name": "TestInsightsHumanSignalsAndReview",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "IAQ-001,IAQ-002,IAQ-003,IAQ-004"
+        }
+      ],
+      "sha256": "d93e5d78cded6f51a3a8a85055e006dc168e17087b1c929deddb82995552aa7b"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

@@ -14,7 +14,9 @@ import (
 
 	"github.com/chenchaoyi/gtmux/internal/dsh"
 	"github.com/chenchaoyi/gtmux/internal/mine"
+
 	"github.com/chenchaoyi/gtmux/internal/transcript"
+	"github.com/klauspost/compress/zstd"
 )
 
 const (
@@ -34,7 +36,14 @@ var (
 
 	// Built-in probe/control slash commands that are not user workflow skills.
 	nonSkillSlash = map[string]bool{
-		"usage": true, "clear": true, "exit": true, "quit": true,
+		"model": true, "compact": true, "resume": true, "config": true,
+		"permissions": true, "context": true, "cost": true, "mcp": true,
+		"skills": true, "init": true, "fast": true, "plan": true,
+		"fork": true, "diff": true, "agents": true,
+		"feedback": true, "memory": true, "theme": true, "doctor": true,
+		"terminal-setup": true, "sandbox": true, "approvals": true,
+		"effort": true,
+		"usage":  true, "clear": true, "exit": true, "quit": true,
 		"help": true, "status": true, "new": true, "logout": true, "login": true,
 	}
 
@@ -48,7 +57,6 @@ var (
 		"you should have", "you broke", "again?", "still broken", "still not", "revert that",
 		"i said", "i asked for", "did you even", "why is it still", "that's not it", "wrong file",
 	}
-	emphaticRe = regexp.MustCompile(`(！！|!!|？？|\?\?)`)
 )
 
 // sessionAccumulator folds streamed events into a SessionSummary + carryState.
@@ -162,12 +170,19 @@ func (a *sessionAccumulator) humanPrompt(raw string, ts int64, hasImage bool) {
 	if trimmed == "" {
 		return
 	}
-	if transcript.IsSystemWakePrompt(trimmed) {
+	// Spawn appends this footer to a dispatched goal. The audit ring may
+	// already have rolled over when we first encounter an archived session.
+	if strings.Contains(trimmed, "\n[gtmux agent note]") && strings.Contains(trimmed, "gtmux relay report|ask") {
+		a.c.LastBucket, a.c.HasAssistant = "", false
+		return
+	}
+	trimmed = transcript.UnwrapWorkspaceMessage(trimmed)
+	if transcript.IsSystemWakePrompt(trimmed) || strings.HasPrefix(trimmed, "<codex_internal_context>") || strings.HasPrefix(trimmed, "<subagent_notification>") || strings.HasPrefix(trimmed, "<external_codex_apps_open_page>") {
 		a.c.LastBucket = ""
 		a.c.HasAssistant = false
 		return
 	}
-	trimmed = transcript.UnwrapWorkspaceMessage(trimmed)
+
 	text, kind := transcript.ClassifyUserPrompt(trimmed)
 	if kind == transcript.PromptDrop {
 		a.c.LastBucket = ""
@@ -175,11 +190,13 @@ func (a *sessionAccumulator) humanPrompt(raw string, ts int64, hasImage bool) {
 		return
 	}
 	if kind == transcript.PromptSlash {
+		a.c.LastBucket, a.c.HasAssistant = "", false
 		if text != "" {
 			a.recordSkill(text)
 		}
 		return
 	}
+
 	if text == "" {
 		return
 	}
@@ -189,6 +206,10 @@ func (a *sessionAccumulator) humanPrompt(raw string, ts int64, hasImage bool) {
 			a.c.HasAssistant = false
 			return
 		}
+	}
+	if m := slashCmdRe.FindStringSubmatch(text); len(m) > 1 && nonSkillSlash[strings.ToLower(m[1])] {
+		a.c.LastBucket, a.c.HasAssistant = "", false
+		return
 	}
 	a.touchTime(ts)
 
@@ -240,12 +261,17 @@ func (a *sessionAccumulator) assistantReply(ts int64) {
 }
 
 func (a *sessionAccumulator) toolCall(callID, name, rawArgs string, ts int64) {
-	a.touchTime(ts)
+	if a.c.LastBucket != "" {
+		a.touchTime(ts)
+	}
 	norm := normalizeToolName(name)
 	if norm == "" {
 		return
 	}
 	if callID != "" {
+		if _, ok := a.c.PendingTools[callID]; ok {
+			return
+		}
 		// Bound pending map size for pathological logs.
 		if len(a.c.PendingTools) > 512 {
 			a.c.PendingTools = map[string]string{}
@@ -259,7 +285,9 @@ func (a *sessionAccumulator) toolCall(callID, name, rawArgs string, ts int64) {
 	// Detect Skill reads/invocations from tool arguments or skill tool calls
 	// (do not parse $vars inside shell/tool arguments as skills).
 	if rawArgs != "" {
-		a.extractSkillsFromText(rawArgs, false)
+		if norm == "read_file" || norm == "run_command" {
+			a.extractSkillsFromText(rawArgs, false)
+		}
 		lower := strings.ToLower(norm)
 		if lower == "skill" || lower == "load_skill" {
 			var obj struct {
@@ -277,34 +305,24 @@ func (a *sessionAccumulator) toolCall(callID, name, rawArgs string, ts int64) {
 	}
 }
 
-func (a *sessionAccumulator) toolResult(callID, fallbackTool string, isErr bool, body string, ts int64) {
-	a.touchTime(ts)
-	tool := fallbackTool
-	if callID != "" {
-		if mapped, ok := a.c.PendingTools[callID]; ok {
-			tool = mapped
-			delete(a.c.PendingTools, callID)
-		}
-	}
-	tool = normalizeToolName(tool)
-	if tool == "" {
+// Only a pending call may supply a result. Explicit agent status always
+// wins over output text (which can quote arbitrary failing commands).
+func (a *sessionAccumulator) toolResult(callID string, isErr bool, body string, ts int64) {
+	tool, ok := a.c.PendingTools[callID]
+	if !ok {
 		return
 	}
+	delete(a.c.PendingTools, callID)
+	a.outcome(tool, isErr, body, ts)
+}
 
-	errMsg := ""
-	if isErr {
-		errMsg = compactErrorSample(body)
-		if errMsg == "" {
-			errMsg = "tool error"
-		}
-	} else if detected := detectToolErrorSample(body); detected != "" {
-		isErr = true
-		errMsg = detected
+func (a *sessionAccumulator) outcome(tool string, isErr bool, body string, ts int64) {
+	ta, ok := a.s.Tools[tool]
+	if !ok {
+		return
 	}
-
-	ta := a.s.Tools[tool]
-	if ta.Calls == 0 {
-		ta.Calls = 1
+	if a.c.LastBucket != "" {
+		a.touchTime(ts)
 	}
 	if isErr {
 		ta.Errors++
@@ -317,8 +335,8 @@ func (a *sessionAccumulator) toolResult(callID, fallbackTool string, isErr bool,
 			ta.Loops++
 			a.c.LoopCounted[tool] = true
 		}
-		if ta.TopError == "" && errMsg != "" {
-			ta.TopError = errMsg
+		if ta.TopError == "" {
+			ta.TopError, _ = RedactText(compactErrorSample(body))
 		}
 	} else {
 		a.c.ToolStreaks[tool] = 0
@@ -409,9 +427,7 @@ func isCorrectionLine(text string) bool {
 	if utf8.RuneCountInString(text) > 600 {
 		return false
 	}
-	if emphaticRe.MatchString(text) {
-		return true
-	}
+
 	for _, p := range zhCorrectionCues {
 		if strings.Contains(text, p) {
 			return true
@@ -458,7 +474,43 @@ func normalizeProject(cwd string) string {
 		return ""
 	}
 	base := filepath.Base(filepath.Clean(cwd))
-	if base == "." || base == "/" || base == "" {
+	if filepath.IsAbs(cwd) {
+		dir := filepath.Clean(cwd)
+		if filepath.Dir(dir) == "/Users" || filepath.Dir(dir) == "/home" || dir == "/root" {
+			return ""
+		}
+		for d := dir; d != filepath.Dir(d); d = filepath.Dir(d) {
+			git := filepath.Join(d, ".git")
+			if info, err := os.Lstat(git); err == nil {
+				if info.IsDir() {
+					return filepath.Base(d)
+				}
+				if info.Mode().IsRegular() && info.Size() < 4096 {
+					raw, _ := os.ReadFile(git)
+					if target, ok := strings.CutPrefix(strings.TrimSpace(string(raw)), "gitdir: "); ok {
+						if !filepath.IsAbs(target) {
+							target = filepath.Join(d, target)
+						}
+						worktrees := filepath.Dir(target)
+						if filepath.Base(worktrees) == "worktrees" && filepath.Base(filepath.Dir(worktrees)) == ".git" {
+							return filepath.Base(filepath.Dir(filepath.Dir(worktrees)))
+						}
+					}
+				}
+				break
+			}
+			// Historical sibling worktrees can outlive their .git pointer.
+			if repo, ok := strings.CutSuffix(filepath.Base(d), "-wt"); ok && repo != "" {
+				if info, err := os.Stat(filepath.Join(filepath.Dir(d), repo, ".git")); err == nil && info.IsDir() {
+					return repo
+				}
+			}
+		}
+		if strings.HasPrefix(dir, "/private/tmp/") || strings.HasPrefix(dir, "/tmp/") || strings.HasPrefix(dir, "/var/folders/") || strings.HasPrefix(dir, "/private/var/folders/") {
+			return ""
+		}
+	}
+	if base == "-" || base == "new-chat" || base == ".." || base == "." || base == "/" || base == "" {
 		return ""
 	}
 	return base
@@ -483,17 +535,17 @@ func detectToolErrorSample(body string) string {
 	if body == "" {
 		return ""
 	}
-	if m := exitCodeRe.FindStringSubmatch(body); len(m) >= 2 {
+	if m := exitCodeRe.FindStringIndex(strings.TrimSpace(body)); m != nil && m[0] == 0 {
 		return compactErrorSample(body)
 	}
 	head := trimValidUTF8Prefix(body, 400)
-	lower := strings.ToLower(head)
+	lower := strings.ToLower(strings.TrimSpace(head))
 	for _, marker := range []string{
-		"command exited with code", "error:", "failed to ", "permission denied",
+		"apply_patch verification failed", "error:", "failed to ", "permission denied",
 		"no such file or directory", "not found in file", "syntax error",
 		"compilation failed", "unexpected eof",
 	} {
-		if strings.Contains(lower, marker) {
+		if strings.HasPrefix(lower, marker) {
 			return compactErrorSample(head)
 		}
 	}
@@ -539,7 +591,16 @@ func readLinesFrom(path string, start int64, fn func(line string)) (int64, int64
 			return start, 0, err
 		}
 	}
-	r := bufio.NewReaderSize(f, 64*1024)
+	var reader io.Reader = f
+	if strings.HasSuffix(path, ".zst") {
+		decoder, err := zstd.NewReader(f, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(64<<20))
+		if err != nil {
+			return start, 0, err
+		}
+		defer decoder.Close()
+		reader = decoder
+	}
+	r := bufio.NewReaderSize(reader, 64*1024)
 	offset := start
 	var bytesRead int64
 	var buf []byte
@@ -706,7 +767,7 @@ func scanClaude(path string, start int64, acc *sessionAccumulator) (int64, int64
 					switch b.Type {
 					case "tool_result":
 						hasToolResult = true
-						acc.toolResult(b.ToolUseID, "", b.IsError, flattenRawText(b.Content), ts)
+						acc.toolResult(b.ToolUseID, b.IsError, flattenRawText(b.Content), ts)
 					case "image":
 						hasImage = true
 					case "text":
@@ -741,15 +802,16 @@ func scanCodex(path string, start int64, acc *sessionAccumulator) (int64, int64,
 		Payload   json.RawMessage `json:"payload"`
 	}
 	type codexPayload struct {
-		Type      string `json:"type"`
-		Role      string `json:"role"`
-		ID        string `json:"id"`
-		SessionID string `json:"session_id"`
-		Cwd       string `json:"cwd"`
-		Name      string `json:"name"`
-		CallID    string `json:"call_id"`
-		Arguments string `json:"arguments"`
-		Output    string `json:"output"`
+		Source    json.RawMessage `json:"source"`
+		Type      string          `json:"type"`
+		Role      string          `json:"role"`
+		ID        string          `json:"id"`
+		SessionID string          `json:"session_id"`
+		Cwd       string          `json:"cwd"`
+		Name      string          `json:"name"`
+		CallID    string          `json:"call_id"`
+		Arguments string          `json:"arguments"`
+		Output    json.RawMessage `json:"output"`
 		Content   []struct {
 			Type string `json:"type"`
 			Text string `json:"text"`
@@ -759,10 +821,10 @@ func scanCodex(path string, start int64, acc *sessionAccumulator) (int64, int64,
 		} `json:"info"`
 	}
 
-	fallbackSession := strings.TrimSuffix(filepath.Base(path), ".jsonl")
+	fallbackSession := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(path), ".zst"), ".jsonl")
 	return readLinesFrom(path, start, func(line string) {
 		var rec codexRec
-		if json.Unmarshal([]byte(line), &rec) != nil {
+		if acc.c.Subagent || json.Unmarshal([]byte(line), &rec) != nil {
 			return
 		}
 		var p codexPayload
@@ -772,6 +834,10 @@ func scanCodex(path string, start int64, acc *sessionAccumulator) (int64, int64,
 		ts := parseTS(rec.Timestamp)
 		switch rec.Type {
 		case "session_meta":
+			var source struct{ Subagent json.RawMessage }
+			if json.Unmarshal(p.Source, &source) == nil && len(source.Subagent) > 0 {
+				acc.c.Subagent = true
+			}
 			sid := p.ID
 			if sid == "" {
 				sid = p.SessionID
@@ -790,6 +856,7 @@ func scanCodex(path string, start int64, acc *sessionAccumulator) (int64, int64,
 				acc.setCumulativeTokens(nonCached, t.CachedTokens, t.OutputTokens)
 			}
 		case "response_item":
+
 			if acc.s.SessionID == "" {
 				acc.meta(fallbackSession, "")
 			}
@@ -813,14 +880,20 @@ func scanCodex(path string, start int64, acc *sessionAccumulator) (int64, int64,
 					}
 				case "user":
 					if transcript.IsCodexInjectedMessage(text) {
+						acc.c.LastBucket, acc.c.HasAssistant = "", false
 						return
 					}
 					acc.humanPrompt(text, ts, hasImage)
 				}
 			case "function_call", "custom_tool_call":
-				acc.toolCall(p.CallID, p.Name, p.Arguments, ts)
+				name := p.Name
+				if p.Type == "custom_tool_call" && name == "exec" {
+					name = "code_exec"
+				}
+				acc.toolCall(p.CallID, name, p.Arguments, ts)
 			case "function_call_output", "custom_tool_call_output":
-				acc.toolResult(p.CallID, "", false, unwrapCodexOutput(p.Output), ts)
+				body, failed := codexOutcome(p.Output)
+				acc.toolResult(p.CallID, failed, body, ts)
 			}
 		}
 	})
@@ -828,6 +901,10 @@ func scanCodex(path string, start int64, acc *sessionAccumulator) (int64, int64,
 
 func scanAgy(path string, start int64, acc *sessionAccumulator) (int64, int64, error) {
 	type agyRec struct {
+		Step      *int   `json:"step_index"`
+		CallID    string `json:"tool_call_id"`
+		ID        string `json:"call_id"`
+		CacheRead int64  `json:"cache_read_tokens"`
 		Source    string `json:"source"`
 		Type      string `json:"type"`
 		Status    string `json:"status"`
@@ -859,6 +936,7 @@ func scanAgy(path string, start int64, acc *sessionAccumulator) (int64, int64, e
 		ts := parseTS(r.CreatedAt)
 		switch r.Type {
 		case "USER_INPUT":
+			acc.c.AgyBatch = nil
 			if r.Source != "" && r.Source != "USER_EXPLICIT" {
 				return
 			}
@@ -874,53 +952,65 @@ func scanAgy(path string, start int64, acc *sessionAccumulator) (int64, int64, e
 			if r.Usage != nil {
 				acc.addDeltaTokens(r.Usage.InputTokens, r.Usage.CachedTokens, r.Usage.OutputTokens)
 			} else if r.InputTokens > 0 || r.OutputTokens > 0 || r.CachedTokens > 0 {
-				acc.addDeltaTokens(r.InputTokens, r.CachedTokens, r.OutputTokens)
+				acc.addDeltaTokens(r.InputTokens, max(r.CacheRead, r.CachedTokens), r.OutputTokens)
 			}
-			for _, tc := range r.ToolCalls {
+			acc.c.AgyBatch = nil
+			for i, tc := range r.ToolCalls {
 				acc.toolCall(tc.ID, tc.Name, string(tc.Args), ts)
-			}
-			if strings.EqualFold(r.Status, "ERROR") {
-				if r.Error != "" {
-					acc.toolResult("", "planner", true, r.Error, ts)
+				if i >= 512 {
+					continue
 				}
-				return
+				step := -1
+				if r.Step != nil {
+					step = *r.Step + i + 1
+				}
+				acc.c.AgyBatch = append(acc.c.AgyBatch, pendingStep{Step: step, ID: tc.ID, Name: normalizeToolName(tc.Name)})
 			}
-			if strings.TrimSpace(r.Content) != "" {
+			if !strings.EqualFold(r.Status, "ERROR") && strings.TrimSpace(r.Content) != "" {
 				acc.assistantReply(ts)
 			}
-		case "GENERIC", "TOOL_RESPONSE", "ERROR_MESSAGE":
-			isErr := strings.EqualFold(r.Status, "ERROR") || r.Type == "ERROR_MESSAGE" || r.Error != ""
+		case "GENERIC", "TOOL_RESPONSE":
+			if r.ID == "" {
+				r.ID = r.CallID
+			}
+			if r.Source == "SYSTEM" {
+				return
+			}
+			failed := strings.EqualFold(r.Status, "ERROR") || r.Error != ""
+			if !failed && r.Status != "" && r.Status != "DONE" && r.Status != "SUCCESS" {
+				return
+			}
 			body := r.Error
 			if body == "" {
 				body = r.Content
 			}
-			if isErr || r.ToolName != "" {
-				tool := r.ToolName
-				if tool == "" {
-					tool = "run_command"
-				}
-				acc.toolResult("", tool, isErr, body, ts)
-			}
+			acc.agyOutcome(r.ID, r.ToolName, r.Step, failed, body, ts)
 		}
 	})
 }
 
 func scanKimi(path string, start int64, acc *sessionAccumulator) (int64, int64, error) {
 	type kimiRec struct {
+		AgentID string `json:"agentId"`
 		Type    string `json:"type"`
 		Time    int64  `json:"time"`
 		Message *struct {
-			Role    string          `json:"role"`
-			Origin  json.RawMessage `json:"origin"`
-			Partial bool            `json:"partial"`
-			Content []struct {
+			Role      string                                 `json:"role"`
+			Origin    json.RawMessage                        `json:"origin"`
+			Partial   bool                                   `json:"partial"`
+			ToolCalls []struct{ ID, Name, Arguments string } `json:"toolCalls"`
+			Content   []struct {
 				Type string `json:"type"`
 				Text string `json:"text"`
 			} `json:"content"`
 		} `json:"message"`
 		Event *struct {
-			Type  string `json:"type"`
-			Usage *struct {
+			ToolCallID string `json:"toolCallId"`
+			Name       string
+			Args       json.RawMessage
+			Part       struct{ Type, Text string }
+			Type       string `json:"type"`
+			Usage      *struct {
 				InputOther         int64 `json:"inputOther"`
 				Output             int64 `json:"output"`
 				InputCacheRead     int64 `json:"inputCacheRead"`
@@ -935,9 +1025,22 @@ func scanKimi(path string, start int64, acc *sessionAccumulator) (int64, int64, 
 		if json.Unmarshal([]byte(line), &r) != nil {
 			return
 		}
+		if r.AgentID != "" && r.AgentID != "main" {
+			return
+		}
 		ts := r.Time / 1000
 		switch r.Type {
 		case "context.append_loop_event":
+			if ev := r.Event; ev != nil {
+				switch ev.Type {
+				case "tool.call":
+					acc.toolCall(ev.ToolCallID, ev.Name, string(ev.Args), ts)
+				case "content.part":
+					if ev.Part.Type == "text" && strings.TrimSpace(ev.Part.Text) != "" {
+						acc.assistantReply(ts)
+					}
+				}
+			}
 			if r.Event != nil && r.Event.Usage != nil {
 				u := r.Event.Usage
 				acc.addDeltaTokens(u.InputOther+u.InputCacheCreation, u.InputCacheRead, u.Output)
@@ -955,6 +1058,9 @@ func scanKimi(path string, start int64, acc *sessionAccumulator) (int64, int64, 
 			text := strings.Join(texts, "\n")
 			switch r.Message.Role {
 			case "assistant":
+				for _, tc := range r.Message.ToolCalls {
+					acc.toolCall(tc.ID, tc.Name, tc.Arguments, ts)
+				}
 				if text != "" {
 					acc.assistantReply(ts)
 				}
@@ -994,87 +1100,64 @@ func scanOpencode(path string, start int64, acc *sessionAccumulator) (int64, int
 }
 
 func scanDSH(path string, start int64, acc *sessionAccumulator) (int64, int64, error) {
-	sessions, err := dsh.Sessions.List()
+	info, err := os.Stat(path)
 	if err != nil {
 		return start, 0, err
 	}
-	var matched *dsh.Session
-	for i := range sessions {
-		if filepath.Clean(sessions[i].Path) == filepath.Clean(path) {
-			matched = &sessions[i]
-			break
-		}
-	}
-	if matched == nil {
-		return start, 0, os.ErrNotExist
-	}
-	acc.meta(matched.ID, matched.Cwd)
-	return readLinesFrom(path, start, func(line string) {
+	cursor := dsh.Cursor{Offset: start, File: info}
+	err = dsh.Scan(path, &cursor, func() {}, func(line []byte) error {
 		var e dsh.Event
-		if json.Unmarshal([]byte(line), &e) != nil || !e.AppendsHistory() || e.Type == "session" {
-			return
+		if err := json.Unmarshal(line, &e); err != nil {
+			return err
+		}
+		if e.Type == "session" {
+			var h dsh.Header
+			if json.Unmarshal(line, &h) != nil || h.Version != 4 || h.Origin == "subagent" || h.ID == "" {
+				return dsh.ErrUnsupported
+			}
+			acc.meta(h.ID, h.Cwd)
+			return nil
+		}
+		if !e.AppendsHistory() {
+			return nil
 		}
 		ts := e.Time / 1000
-		var data struct {
-			Role   string `json:"role"`
-			Name   string `json:"name"`
-			CallID string `json:"callId"`
-			Args   string `json:"arguments"`
-			Source struct {
-				Kind string `json:"kind"`
-			} `json:"source"`
-			Content []struct {
-				Type string `json:"type"`
-				Text string `json:"text"`
-			} `json:"content"`
-			Message struct {
-				Role       string `json:"role"`
-				ToolCallID string `json:"toolCallId"`
-				IsError    bool   `json:"isError"`
-				Content    []struct {
-					Type string `json:"type"`
-					Text string `json:"text"`
-				} `json:"content"`
-			} `json:"message"`
-			Usage *struct {
-				InputTokens     int64 `json:"inputTokens"`
-				OutputTokens    int64 `json:"outputTokens"`
-				CacheReadTokens int64 `json:"cacheReadTokens"`
-			} `json:"usage"`
-		}
-		if json.Unmarshal(e.Data, &data) != nil {
-			return
-		}
-		switch e.Type {
-		case "user/message":
-			if data.Role == "user" && data.Source.Kind == "user" {
-				var parts []string
-				for _, b := range data.Content {
-					if b.Type == "text" {
-						parts = append(parts, b.Text)
-					}
-				}
-				acc.humanPrompt(strings.Join(parts, "\n"), ts, false)
-			}
-		case "assistant/message":
-			if data.Usage != nil {
-				acc.addDeltaTokens(data.Usage.InputTokens, data.Usage.CacheReadTokens, data.Usage.OutputTokens)
-			}
-			if data.Message.Role == "assistant" {
+		if m, ok, err := dsh.PublicMessage(e); err != nil {
+			return err
+		} else if ok {
+			if m.Role == "user" {
+				acc.humanPrompt(m.Text, ts, false)
+			} else {
 				acc.assistantReply(ts)
 			}
+		}
+		switch e.Type {
 		case "tool/call":
-			acc.toolCall(data.CallID, data.Name, data.Args, ts)
+			var d struct{ CallID, Name, Arguments string }
+			if json.Unmarshal(e.Data, &d) == nil {
+				acc.toolCall(d.CallID, d.Name, d.Arguments, ts)
+			}
 		case "tool/result":
-			var parts []string
-			for _, b := range data.Message.Content {
-				if b.Type == "text" {
-					parts = append(parts, b.Text)
+			var d struct {
+				Message struct {
+					ToolCallID string
+					IsError    bool
+					Content    json.RawMessage
 				}
 			}
-			acc.toolResult(data.Message.ToolCallID, "", data.Message.IsError, strings.Join(parts, "\n"), ts)
+			if json.Unmarshal(e.Data, &d) == nil {
+				acc.toolResult(d.Message.ToolCallID, d.Message.IsError, flattenRawText(d.Message.Content), ts)
+			}
 		}
+		return nil
 	})
+	if err == nil && acc.s.SessionID != "" {
+		if usage, err := dsh.Sessions.Usage(acc.s.SessionID); err == nil {
+			u := usage.Total
+			acc.s.InputTokens, acc.s.CachedTokens, acc.s.OutputTokens = u.Input+u.CacheWrite, u.CacheRead, u.Output
+		}
+	}
+	return cursor.Offset, cursor.Offset - start, err
 }
 
 func flattenRawText(raw json.RawMessage) string {
@@ -1089,7 +1172,7 @@ func flattenRawText(raw json.RawMessage) string {
 	if json.Unmarshal(raw, &blocks) == nil {
 		var parts []string
 		for _, b := range blocks {
-			if b.Type == "text" && b.Text != "" {
+			if (b.Type == "text" || b.Type == "input_text" || b.Type == "output_text" || b.Type == "") && b.Text != "" {
 				parts = append(parts, b.Text)
 			}
 		}
@@ -1098,17 +1181,62 @@ func flattenRawText(raw json.RawMessage) string {
 	return ""
 }
 
-func unwrapCodexOutput(s string) string {
-	if !strings.HasPrefix(strings.TrimSpace(s), "{") {
-		return s
+func codexOutcome(raw json.RawMessage) (string, bool) {
+	body := flattenRawText(raw)
+	if strings.HasPrefix(strings.TrimSpace(body), "{") {
+		var w struct {
+			Output   string
+			Metadata struct {
+				Exit *int `json:"exit_code"`
+			}
+		}
+		if json.Unmarshal([]byte(body), &w) == nil && w.Metadata.Exit != nil {
+			return w.Output, *w.Metadata.Exit != 0
+		}
 	}
-	var w struct {
-		Output string `json:"output"`
+	// Only inspect the execution envelope, never a printed source file.
+	head, output, hasOutput := strings.Cut(body, "\nOutput:")
+	if hasOutput {
+		if exitCodeRe.MatchString(head) {
+			return strings.TrimSpace(output), true
+		}
+		return "", false
 	}
-	if json.Unmarshal([]byte(s), &w) == nil && w.Output != "" {
-		return w.Output
+	if sample := detectToolErrorSample(body); sample != "" {
+		return sample, true
 	}
-	return s
+	return "", false
+}
+
+type pendingStep struct {
+	Step int    `json:"step"`
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name"`
+}
+
+func (a *sessionAccumulator) agyOutcome(id, name string, step *int, failed bool, body string, ts int64) {
+	batch := a.c.AgyBatch
+	for i, p := range batch {
+		if id != "" && p.ID != id {
+			continue
+		}
+		if id == "" && step != nil && p.Step >= 0 && *step != p.Step {
+			continue
+		}
+		if id == "" && name != "" && p.Name != normalizeToolName(name) {
+			continue
+		}
+		a.c.AgyBatch = append(batch[:i], batch[i+1:]...)
+		if p.ID != "" {
+			a.toolResult(p.ID, failed, body, ts)
+		} else if p.Name != "" {
+			a.outcome(p.Name, failed, body, ts)
+		}
+		return
+	}
+	if id != "" {
+		a.toolResult(id, failed, body, ts)
+	}
 }
 
 func parseKimiOrigin(raw json.RawMessage) string {
