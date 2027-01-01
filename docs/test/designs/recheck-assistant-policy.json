@@ -1,0 +1,35 @@
+{
+  "id": "recheck-assistant-policy",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Check observable outcomes and failure paths before changing the existing implementation.",
+    "notes": "Synthetic inputs and isolated files only. This does not establish live operator or device acceptance."
+  },
+  "cases": [
+    {
+      "id": "RAC-008",
+      "layer": "L2",
+      "description": "Stop using obsolete authorization configuration",
+      "setup": "Temporary policy and synthetic HTTPS introspection endpoint, tracking outbound requests.",
+      "action": "Rotate the endpoint secret, revoke grants, remove the policy and restore it. Change the policy during introspection.",
+      "expected": "Refuse unavailable or retired policy before forwarding any token. A change in flight also denies the tool call. Restoring the original policy restores access.",
+      "planned_files": [
+        "internal/app/remote_mcp_test.go"
+      ]
+    },
+    {
+      "id": "RAC-009",
+      "layer": "L2",
+      "description": "Keep discovery consistent with grants",
+      "setup": "HTTPS fixture and loopback metadata client.",
+      "action": "List advertised scopes with a report-only grant, a read-only grant, no grants and a replaced endpoint.",
+      "expected": "Advertise supported scopes only where configured. Do not expose secrets or client identities. Never return stale discovery for a retired endpoint.",
+      "planned_files": [
+        "internal/app/remote_mcp_test.go"
+      ]
+    }
+  ],
+  "seal": "2067ccf6b7f5a3e750aa6b54c7e5c4cb655a62f9fea6f0500868dbfe731d6bf0"
+}

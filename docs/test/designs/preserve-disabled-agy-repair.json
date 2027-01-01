@@ -1,0 +1,24 @@
+{
+  "id": "preserve-disabled-agy-repair",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Check observable outcomes and failure paths before changing the existing implementation.",
+    "notes": "Synthetic inputs and isolated files only. This does not establish live operator or device acceptance."
+  },
+  "cases": [
+    {
+      "id": "MACON-009",
+      "layer": "L1",
+      "description": "Repair scoped hooks without re-enabling a disabled group",
+      "setup": "The existing doctor fixture explicitly disables a group after narrowing its tool matcher.",
+      "action": "Reinstall gtmux bindings, inspect the policy, then explicitly enable the group as the user.",
+      "expected": "Reinstallation preserves the disabled policy required by agent-integration. Once the user enables the group, doctor finds all expected bindings including the repaired matcher.",
+      "planned_files": [
+        "internal/app/agy_hooks_test.go"
+      ]
+    }
+  ],
+  "seal": "8e3bf525fc1fa132480bb8f49f98598ebd49bd3a4482338d58cfc91e0cd92b81"
+}

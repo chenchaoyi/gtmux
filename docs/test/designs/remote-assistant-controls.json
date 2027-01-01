@@ -1,0 +1,90 @@
+{
+  "id": "remote-assistant-controls",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-31",
+    "decision": "Separate issuer, relay and UI boundaries. Require readback for removal.",
+    "notes": "Synthetic OAuth and temporary state only. No hosted provider, live service changes, or independent approval implied."
+  },
+  "cases": [
+    {
+      "id": "RAC-001",
+      "layer": "L2",
+      "description": "HTTP discovery and policy",
+      "setup": "Local private policy and fake HTTPS introspection",
+      "action": "Request metadata and exchange missing, inactive, expired and misdirected tokens",
+      "expected": "Only the pinned issuer, audience, subject and client succeed. No token or secret in responses. Redirects and invalid configuration fail closed.",
+      "planned_files": [
+        "internal/app/remote_mcp_test.go"
+      ]
+    },
+    {
+      "id": "RAC-002",
+      "layer": "L2",
+      "description": "Stateless grant enforcement",
+      "setup": "Streamable JSON requests with two sets of scopes",
+      "action": "List and call tools, then remove a client and retry",
+      "expected": "Only intersected capabilities appear. Unbound callers cannot read. Removal takes effect without restarting. No owner operations.",
+      "planned_files": [
+        "internal/app/remote_mcp_test.go"
+      ]
+    },
+    {
+      "id": "RAC-003",
+      "layer": "L2",
+      "description": "Remote reply boundaries",
+      "setup": "Temporary HQ ledger and distinct authenticated clients and conversations",
+      "action": "Report twice, change content, claim, reply and fetch across identities",
+      "expected": "One record per identical retry, separate IDs across grants, only original conversation gets its reply. No pane delivery.",
+      "planned_files": [
+        "internal/app/remote_mcp_test.go"
+      ]
+    },
+    {
+      "id": "RAC-004",
+      "layer": "L2",
+      "description": "Transport constraints and private config",
+      "setup": "Local policy files with invalid permissions or targets",
+      "action": "Load private, malformed, missing and linked files and send unsafe HTTP requests",
+      "expected": "Reject public binding, insecure URLs, browser origin, oversized bodies and invalid grants before privileged work.",
+      "planned_files": [
+        "internal/app/remote_mcp_test.go"
+      ]
+    },
+    {
+      "id": "RAC-005",
+      "layer": "L2",
+      "description": "Settings removal review",
+      "setup": "Synthetic CLI status with protected and managed entries",
+      "action": "Preview, change the snapshot and confirm a selection",
+      "expected": "No automatic selection or wildcard, unowned files protected, stale selection cannot execute. Service explicit.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift"
+      ]
+    },
+    {
+      "id": "RAC-006",
+      "layer": "L2",
+      "description": "Settings mutation and readback",
+      "setup": "Stub CLI with pending, failed and successful outcomes",
+      "action": "Apply selected actions and refresh after partial failure",
+      "expected": "Execute only the chosen arguments, verify actual state and expose partial failure. Installation remains separate.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift"
+      ]
+    },
+    {
+      "id": "RAC-007",
+      "layer": "L2",
+      "description": "Native integration layout",
+      "setup": "Synthetic Settings inventories in both languages and appearances",
+      "action": "Render narrow, regular and wide states",
+      "expected": "Labels, review and retention fit. Save synthetic previews on request. No live changes.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift"
+      ]
+    }
+  ],
+  "seal": "69669ce99d37275fe624c58cdabbf9fd4de101b304a4dbba08b530f2b32583a5"
+}

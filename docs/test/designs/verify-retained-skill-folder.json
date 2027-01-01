@@ -1,0 +1,24 @@
+{
+  "id": "verify-retained-skill-folder",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Check observable outcomes and failure paths before changing the existing implementation.",
+    "notes": "Synthetic inputs and isolated files only. This does not establish live operator or device acceptance."
+  },
+  "cases": [
+    {
+      "id": "RAC-010",
+      "layer": "L1",
+      "description": "Verify a skill removal with a retained folder",
+      "setup": "Synthetic integration status for a skill folder containing only unrelated files.",
+      "action": "Review a removal, refresh inventory and attempt a new install. Compare a retained folder with an edited skill.",
+      "expected": "The removal verifies only when no skill files remain. Never offer installation into a reserved folder or removal of edited content.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift"
+      ]
+    }
+  ],
+  "seal": "85730e2ef9d5fbb05a2977b988034a447b4e515d2b8393df18f39b6d07c9752f"
+}
