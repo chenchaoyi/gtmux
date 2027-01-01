@@ -2852,6 +2852,18 @@ addresses and has no `Registered tunnel connection` line since the outage began.
   with a backup kept outside `/tmp` (the 2026-10-03 backups were in `/private/tmp` and
   gone by the time they were needed).
 
+## A background badge render stalls after the pairing layout test
+
+In a shared XCTest process, a large matrix of animated test windows can exhaust
+the dispatch worker pool. A later notification render then waits for work that
+never starts. Confirm with a sample of that test process. Look for the dispatch
+thread soft limit and workers in `NSAnimation _runBlocking`. From `macapp` run
+`swift test --no-parallel --filter 'testMBPAIR004|testMBL001Hosted|testC2MW00[23]_'`
+to keep these tests in one process. Disable implicit window animations on the
+fixture and order it out before detaching the host and closing. Keep the
+production animation and the off-main-thread assertion. A timeout in a separate
+test process needs its own trace.
+
 ## macOS UI automation reports an ambiguous app identifier
 
 `make app` assembles a complete bundle at the ignored `macapp/build/Gtmux.app`. It has the same `com.gtmux.menubar` identifier as the installed app and may be an old build. Target the full intended installed path (normally `$HOME/Applications/Gtmux.app`) in the UI tool; verify its Info.plist version and the running executable path. Do not equate two bundles with two running applications. A subsequent accessibility/tool timeout is a separate failure: record it as unverified UI acceptance, not evidence that deleting the build or resetting system permissions will help.

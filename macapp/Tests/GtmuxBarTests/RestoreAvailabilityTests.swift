@@ -147,6 +147,7 @@ final class RestoreAvailabilityTests: XCTestCase {
                     .background(Color(nsColor: .windowBackgroundColor)).environment(\.colorScheme, dark ? .dark : .light)
                 let host = NSHostingView(rootView: root)
                 let window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 420, height: 160), styleMask: [.titled], backing: .buffered, defer: false)
+                window.animationBehavior = .none
                 window.isReleasedWhenClosed = false
                 window.title = "gtmux synthetic restore preview"
                 window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

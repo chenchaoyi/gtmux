@@ -3,7 +3,7 @@ import SwiftUI
 import XCTest
 @testable import GtmuxBar
 
-@MainActor final class ScreenshotDeliveryTests: XCTestCase {
+@MainActor final class ScreenshotDeliveryTests: WindowFixtureTestCase {
     private func document() throws -> ScreenshotDocument {
         let context = try XCTUnwrap(CGContext(data: nil, width: 800, height: 500, bitsPerComponent: 8,
             bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))

@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1921 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1922 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4685 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3226 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3227 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -857,6 +857,12 @@
 | DDU-001 | Non-foldable devices return standard sidebarWidth with no gutter and false for all Duo modes; flat-landscape aligns to posture.primarySize + gutter; tabletop enables only when partiallyOpen and not fullscreen. |
 | DDU-002 | Toggle returns null on non-foldable posture and toggles on flat-landscape; DuoDualPaneView aligns left/right halves around the vertical crease gutter; DuoTabletopLayout splits top content and bottom deck across the horizontal crease and sends Esc/Ctrl+C/Tab/Up/Down/Enter keys. |
 | DDU-003 | Ordinary 951x669 uses standard 280pt sidebar with no crease gutter; flat-landscape Duo aligns sidebar to 468pt with 16pt crease gutter; entering Duo Dual-Screen Workbench hides the sidebar cleanly and exiting restores it. |
+| MWF-004 | The fixture disables automatic transitions only during the test. No subscription survives teardown. |
+| MWF-005 | Focus, explicit dismissal and native controller teardown still work without accumulating window transition jobs. |
+| MWF-006 | CLI editing preserves the earlier draft. Completion callbacks run, and release notes still respect unread state. |
+| MWF-001 | Chat folding and recovery affordances stay usable. Window transitions leave the worker pool available for HQ reads. |
+| MWF-002 | Choice focus, navigation and participant actions still work, and following workspace loads complete. |
+| MWF-003 | Resources settle before their layout checks, toolbar refresh completes and pending restore continues to render. |
 | KBV-001 | Ledger lines store body_enc with empty plaintext body; rendered topic and promotion .md files have 0600 mode and lock placeholders; default show hides plaintext; show --reveal and owner KnowledgeEntry decrypt exact prose; sensitive --off restores plaintext; consult and machine.md never leak secrets. |
 | KBV-002 | vault encrypt encrypts all live sensitive entries, scrubs historical plaintext bodies for currently-sensitive IDs, re-renders 0600 topic files, and the exported key imported on another host decrypts the entries cleanly. |
 | KBV-003 | Consult returns normalized knowledge/tools/<script> paths and boosts tool-linked howto entries; spawn injection attaches at most 3 non-sensitive, non-hypothesis cards within 300 tokens and never includes sensitive, accounts, or hypothesis entries. |
@@ -1283,6 +1289,7 @@
 | RLH-005 | Each recognized resource target fires with a resource-specific reason only when its own reading is present and within normal thresholds, unaffected by unrelated stressed or unread resources; empty and unrecognized targets preserve whole-machine Machine.Complete() && Machine.Tier == '' with 'host resources back to normal'. |
 | RLH-006 | Missing panes trigger 'pane <target> exited' only when backed by a verified non-nil LivePanes snapshot confirming absence (and location targets are not falsely marked exited by an ID-only map). Live panes present in LivePanes and unreachable/nil LivePanes fail safe without triggering; holdTriggerSweep probes tmux lazily only when a watched pane is missing from env.Agents. |
 | RAE-005 | Only the fast result records the tested run, while a skipped job forces the full gate without provenance. |
+| MBPAIR-005 | The operation completes within the deadline. No displayed test window or implicit window animation accumulates. The subsequent badge test can run in the same process. |
 | MRC-001 | Valid cancelled/startup_failure original runs resolve cleanly for recovery while successful or skipped original/Mac runs raise ValueError. |
 | RRC-001 | Use the original job URL and attempt once and keep genuine earlier failures. |
 | RRC-002 | Never borrow earlier artifacts for a fresh or unverifiable execution. |

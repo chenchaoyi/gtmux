@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import GtmuxBar
 
-final class NewSessionControllerTests: XCTestCase {
+final class NewSessionControllerTests: WindowFixtureTestCase {
     func testBlankNameLetsTmuxChoose() {
         XCTAssertEqual(NewSessionController.arguments(for: ""), ["new"])
         XCTAssertEqual(NewSessionController.arguments(for: " \n\t "), ["new"])

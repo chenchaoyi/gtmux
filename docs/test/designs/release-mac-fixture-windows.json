@@ -1,0 +1,24 @@
+{
+  "id": "release-mac-fixture-windows",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Preserve all 72 layout checks and exercise a bounded worker queue after fixture teardown.",
+    "notes": "Reproduced a blocked asynchronous badge test in a shared process. Keep production animations and badge assertions unchanged."
+  },
+  "cases": [
+    {
+      "id": "MBPAIR-005",
+      "layer": "L2",
+      "description": "Release the pairing window between layout fixtures",
+      "setup": "Run the existing bilingual 72-state AppKit pairing layout matrix on macOS.",
+      "action": "After dismissing the last window, enqueue a user-initiated background operation and wait with a deadline.",
+      "expected": "The operation completes within the deadline. No displayed test window or implicit window animation accumulates. The subsequent badge test can run in the same process.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/AddRemoteHostTests.swift"
+      ]
+    }
+  ],
+  "seal": "79620bc63dbc1235f8d78e31556e1ef8bbfff0ec053cfc7096c0a8bc30b2576c"
+}

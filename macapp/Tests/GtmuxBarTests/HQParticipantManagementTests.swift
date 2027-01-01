@@ -60,6 +60,7 @@ private final class ParticipationFixture: HQWorkspaceServing, @unchecked Sendabl
             .background(Color(nsColor: .windowBackgroundColor))
         let view = NSHostingView(rootView: root)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false
         window.title = "gtmux · synthetic conversation management"
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

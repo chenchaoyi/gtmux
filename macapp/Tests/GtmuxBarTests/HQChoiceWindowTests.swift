@@ -27,6 +27,7 @@ import XCTest
                     styleMask: [.titled, .resizable],
                     backing: .buffered, defer: false)
                 window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+                window.animationBehavior = .none
                 window.isReleasedWhenClosed = false
                 window.minSize = NSSize(width: 900, height: 480)
                 window.contentMinSize = NSSize(width: 900, height: 440)
@@ -108,6 +109,7 @@ import XCTest
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1100, height: 740), styleMask: [.titled],
             backing: .buffered, defer: false)
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false
         window.contentViewController = hosting
         window.setContentSize(NSSize(width: 1100, height: 740))

@@ -3,7 +3,7 @@ import SwiftUI
 import XCTest
 @testable import GtmuxBar
 
-final class WhatsNewTests: XCTestCase {
+final class WhatsNewTests: WindowFixtureTestCase {
     private func defaults() -> UserDefaults {
         let suite = "gtmux-whatsnew-tests-" + UUID().uuidString
         let prefs = UserDefaults(suiteName: suite)!

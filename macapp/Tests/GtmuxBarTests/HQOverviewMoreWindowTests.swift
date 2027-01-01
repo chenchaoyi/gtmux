@@ -46,6 +46,7 @@ private struct ClarityClient: HQWorkspaceServing {
                     let window = NSWindow(
                         contentRect: NSRect(x: 0, y: 0, width: width, height: 900),
                         styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+                    window.animationBehavior = .none
                     window.isReleasedWhenClosed = false
                     window.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
                     window.contentViewController = controller
@@ -117,6 +118,7 @@ private struct ClarityClient: HQWorkspaceServing {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1000, height: 900), styleMask: [.titled],
             backing: .buffered, defer: false)
+        window.animationBehavior = .none
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.orderFront(nil)
