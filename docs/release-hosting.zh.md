@@ -24,6 +24,8 @@ R2 保留截至稳定版最新的 20 个完整版本。更早的安装包请从 
 
 公开 CI 运行 `npm --prefix download-worker test`。生产权限留在 Cloudflare。把 `download-worker/retention.example.toml` 复制到 Git 之外，入口指向经审查的 `download-worker/retention.mjs`，只绑定公开发布桶。先用 `wrangler deploy --config <private-config>` 部署审计模式。核对定时任务结果，再把 `RETENTION_MODE` 改为 `apply` 重新部署。保持 HTTP 路由和预览关闭，GitHub 工作流无需账户凭据。切回审计模式即可暂停清理。恢复旧包时，先用保留的签名清单核对 GitHub 文件，再通过鉴权发布接口补传缺失的包。
 
+已部署的任务也要把模板中的 `fetch_redirect_error` 加到私有配置。没有待清理版本时，任务不会查询 GitHub。等有旧版可清理时，先用审计模式核对目标版本、文件数和 `applied: false`，再启用清理。
+
 ## 在哪打包、如何发布
 
 GitHub Actions 继续构建不依赖 cgo 的 CLI，并为通用 Mac App 签名、公证、装订。两个精确源码任务都成功后，`release.yml` 才能发布同一份文件。上传器重新核 GitHub API 的文件大小／摘要和 CLI 摘要表，签名规范化清单，上传不可覆盖的对象，经两个公开下载域完整读回，最后才切 stable。缺文件、摘要错、签名／构建失败、已有版本被改、降级或 stable 并发变化都会停下，不把半套产物变成最新版本。
