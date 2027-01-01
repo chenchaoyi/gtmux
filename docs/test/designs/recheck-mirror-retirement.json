@@ -1,0 +1,24 @@
+{
+  "id": "recheck-mirror-retirement",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Check observable outcomes and failure paths before changing the existing implementation.",
+    "notes": "Synthetic inputs and isolated files only. This does not establish live operator or device acceptance."
+  },
+  "cases": [
+    {
+      "id": "RMR-004",
+      "layer": "L1",
+      "description": "Archive changed during GitHub verification",
+      "setup": "Synthetic signed mirror with a recording bucket and a delayed GitHub response.",
+      "action": "Change the target archive or metadata while checking GitHub. Also simulate a missing object identity and an interrupted delete.",
+      "expected": "No unsafe delete, no false success after a partial removal. Retry only files left behind.",
+      "planned_files": [
+        "download-worker/test/retention.test.mjs"
+      ]
+    }
+  ],
+  "seal": "69544afb953d1db5da63fd3f64788c9e5bedcb20b960ee15688ae9306684c6ad"
+}

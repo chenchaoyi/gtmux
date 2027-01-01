@@ -1,0 +1,68 @@
+{
+  "id": "manage-agent-connections",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-31",
+    "decision": "Require an isolated home, an explicit ownership receipt and caller-bound tools.",
+    "notes": "Exercise real filesystem and in-process protocol calls. No live HQ or external listener. Cover refusals and repeated requests."
+  },
+  "cases": [
+    {
+      "id": "MACON-001",
+      "layer": "L1",
+      "description": "Reversible opt-in skill",
+      "setup": "Use an empty temporary home.",
+      "action": "Preview, install twice, inspect and remove twice.",
+      "expected": "Preview writes nothing, installation is idempotent and only the managed files are removed.",
+      "planned_files": [
+        "internal/app/connections_test.go"
+      ]
+    },
+    {
+      "id": "MACON-002",
+      "layer": "L1",
+      "description": "Preserve unowned content",
+      "setup": "Create a foreign skill, modified skill or link in a temporary home.",
+      "action": "Request installation and removal.",
+      "expected": "Refuse unowned content and never traverse symlinks.",
+      "planned_files": [
+        "internal/app/connections_test.go"
+      ]
+    },
+    {
+      "id": "MACON-003",
+      "layer": "L1",
+      "description": "Private discovery and session boundaries",
+      "setup": "Start a local tool server with a simulated caller.",
+      "action": "Discover tools and change or remove the caller.",
+      "expected": "No private identifiers in discovery, no scoped operations across callers.",
+      "planned_files": [
+        "internal/app/connections_test.go"
+      ]
+    },
+    {
+      "id": "MACON-004",
+      "layer": "L1",
+      "description": "Replay and inbox isolation",
+      "setup": "Use isolated relay state and two synthetic conversations.",
+      "action": "Submit duplicate reports and inspect replies with the local tools.",
+      "expected": "One request per ID, conflicting content refused and only own replies visible.",
+      "planned_files": [
+        "internal/app/connections_test.go"
+      ]
+    },
+    {
+      "id": "MACON-005",
+      "layer": "L1",
+      "description": "Selective removal arguments",
+      "setup": "Provide all-target hook selectors.",
+      "action": "Separate hook arguments from app arguments.",
+      "expected": "Default to detected hooks and never send hook selectors to the app remover.",
+      "planned_files": [
+        "internal/app/connections_test.go"
+      ]
+    }
+  ],
+  "seal": "2dd6789b268716d78c87f3f686fa17e6e8c35a378dbfc1a4eaeaccd4250e40bf"
+}

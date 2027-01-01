@@ -163,6 +163,15 @@ func Run(argv []string) int {
 	}
 
 	// Inspections must also work on a read-only home without creating a lease.
+	if (sub == "mcp" || sub == "context") && (slices.Contains(args, "--help") || slices.Contains(args, "-h")) {
+		commandHelp(sub)
+		return 0
+	}
+	if sub == "install" || sub == "uninstall" {
+		if rc, handled := componentCommand(sub, args); handled {
+			return rc
+		}
+	}
 	if sub == "storage" {
 		if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
 			commandHelp(sub)
@@ -292,6 +301,17 @@ func Run(argv []string) int {
 		return cmdSpawn(args)
 	case "route":
 		return cmdRoute(args)
+	case "mcp":
+		// Release the command lease before waiting on the long-lived transport.
+		var source callerIdentity
+		var valid bool
+		if len(args) == 0 || args[0] != "--remote-config" {
+			source, valid = currentCaller()
+		}
+		lease.Close()
+		return cmdMCP(args, source, valid)
+	case "context":
+		return cmdAgentContext(args)
 	case "relay":
 		return cmdRelay(args)
 	case "tasks":

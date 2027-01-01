@@ -1,0 +1,24 @@
+{
+  "id": "check-boot-diagnostic-streams",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Check observable outcomes and failure paths before changing the existing implementation.",
+    "notes": "Synthetic inputs and isolated files only. This does not establish live operator or device acceptance."
+  },
+  "cases": [
+    {
+      "id": "VSR-005",
+      "layer": "L1",
+      "description": "Boot diagnostic streams and app path isolation",
+      "setup": "Existing acceptance fixture records each simulator subprocess invocation.",
+      "action": "Check the boot, install and path readback argument lists including the timed retry.",
+      "expected": "Only boot combines diagnostic and output streams. Path reads keep clean stdout and installation is not repeated.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    }
+  ],
+  "seal": "de02366ddebbacc8c5d3cb5f5a1fbb8cc21ca6f68ff8a03f16ec47b770d21114"
+}

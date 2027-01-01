@@ -1,0 +1,46 @@
+{
+  "id": "respect-custom-integrations",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Check observable outcomes and failure paths before changing the existing implementation.",
+    "notes": "Synthetic inputs and isolated files only. This does not establish live operator or device acceptance."
+  },
+  "cases": [
+    {
+      "id": "MACON-006",
+      "layer": "L1",
+      "description": "Keep customized hook commands",
+      "setup": "Temporary mixed nested, flat and Copilot entries with generated commands, pipelines and compound commands.",
+      "action": "Inspect and remove owned entries.",
+      "expected": "Preserve customized commands and unrelated hooks while recognizing plain, explicit-event and generated agent commands.",
+      "planned_files": [
+        "internal/app/connections_test.go"
+      ]
+    },
+    {
+      "id": "MACON-007",
+      "layer": "L1",
+      "description": "Skill removal readback",
+      "setup": "Temporary home with a managed skill and unrelated notes alongside it.",
+      "action": "Uninstall, read status again and retry. Also test a lone receipt and foreign skill.",
+      "expected": "Remove only the managed pair. Preserve notes, refuse unowned installs, and distinguish absence of the managed files from a modified skill.",
+      "planned_files": [
+        "internal/app/connections_test.go"
+      ]
+    },
+    {
+      "id": "MACON-008",
+      "layer": "L1",
+      "description": "Reinstall owned Antigravity handlers without resetting user policy",
+      "setup": "Mixed custom handlers, disabled policy and older bindings. Separate malformed entry.",
+      "action": "Install twice, then remove the managed bindings.",
+      "expected": "Keep foreign commands and disabled policy. Do not duplicate hooks. Refuse malformed lists without overwriting them.",
+      "planned_files": [
+        "internal/app/connections_test.go"
+      ]
+    }
+  ],
+  "seal": "9708a7a0b91d915f51219a6f49f0307fabf8c755b658a1a6e9335e4916eae918"
+}

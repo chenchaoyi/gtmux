@@ -66,6 +66,15 @@ func selectedAgentInstaller(key string) (agentInstaller, bool) {
 	return kiroInstaller(fileExists(kiroInstaller(true).configPath())), true
 }
 
+func hasKiroActions(m map[string]any) bool {
+	for _, raw := range asArray(m["hooks"]) {
+		if isGtmuxHookCommand(asString(asObject(asObject(raw)["action"])["command"])) {
+			return true
+		}
+	}
+	return false
+}
+
 func updateKiroV3Settings(inst agentInstaller, path, bin string, install bool) error {
 	m, err := loadJSONObject(path)
 	if err != nil {
@@ -75,6 +84,9 @@ func updateKiroV3Settings(inst agentInstaller, path, bin string, install bool) e
 		if _, ok := hooks.([]any); !ok {
 			return fmt.Errorf("kiro V3 hooks must be an array")
 		}
+	}
+	if !install && !hasKiroActions(m) {
+		return nil
 	}
 	backupFile(path)
 	var hooks []any
@@ -92,7 +104,9 @@ func updateKiroV3Settings(inst agentInstaller, path, bin string, install bool) e
 	}
 	if len(hooks) == 0 {
 		delete(m, "hooks")
-		delete(m, "version")
+		if len(m) == 1 && m["version"] == "v1" {
+			delete(m, "version")
+		}
 		if len(m) == 0 {
 			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 				return err
@@ -100,7 +114,10 @@ func updateKiroV3Settings(inst agentInstaller, path, bin string, install bool) e
 			return nil
 		}
 	} else {
-		m["hooks"], m["version"] = hooks, "v1"
+		m["hooks"] = hooks
+		if install {
+			m["version"] = "v1"
+		}
 	}
 	return writeJSONObject(path, m)
 }

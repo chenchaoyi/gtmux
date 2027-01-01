@@ -1,0 +1,35 @@
+{
+  "id": "verify-simulator-readiness",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-31",
+    "decision": "Test functional readiness separately from device enumeration.",
+    "notes": "A successful process exit and Booted state both occurred with a migration error. No simulator permissions needed in unit tests."
+  },
+  "cases": [
+    {
+      "id": "VSR-001",
+      "layer": "L1",
+      "description": "Migration warning requires a launch check",
+      "setup": "Return terminal status 3 with a successful exit and working or broken launch.",
+      "action": "Prepare the simulator for a journey.",
+      "expected": "Require a Settings PID before installing. Never swallow a failed launch.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "VSR-002",
+      "layer": "L1",
+      "description": "Probe and build boundaries",
+      "setup": "Use a disposable simulated device and failed boot.",
+      "action": "Probe a profile and inspect the standalone build entry point.",
+      "expected": "Delete only the created device even on failure, and preflight before building.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    }
+  ],
+  "seal": "7d2b45fedd2d54b11d32177cd82484d6890ddc2f8813f8d33bfb3fedc8c60340"
+}

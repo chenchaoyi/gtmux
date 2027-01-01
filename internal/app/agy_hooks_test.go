@@ -135,8 +135,17 @@ func TestDoctorAgyHookDetectionRepairAndPolicy(t *testing.T) {
 		t.Fatalf("disabled agy hook row = %+v, want stRec", row)
 	}
 
-	// Reinstall repairs scoped/disabled bindings cleanly.
+	// Reinstall repairs the matcher without reversing the user's policy.
 	if err := updateAgentSettings(inst, inst.configPath(), bin, true); err != nil {
+		t.Fatal(err)
+	}
+	m = readSettings(t, inst.configPath())
+	entry = asObject(m[agyHookName])
+	if entry["enabled"] != false || rowAgentHook("agy").status != stRec {
+		t.Fatal("reinstall silently re-enabled a disabled hook group")
+	}
+	entry["enabled"] = true
+	if err := writeJSONObject(inst.configPath(), m); err != nil {
 		t.Fatal(err)
 	}
 	if missing := missingAgentHookEvents("agy"); len(missing) != 0 {

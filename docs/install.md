@@ -91,7 +91,16 @@ Updates keep the existing data layout. Run `gtmux doctor --storage-layout` to se
 
 Exit 3 after a CLI installation means the optional app step failed. For an old app retry `gtmux update`; for an absent one use `gtmux install app`.
 
-`gtmux uninstall app` removes a script-installed app and its login item; `gtmux uninstall hooks` removes gtmux's agent hooks. `gtmux uninstall all` does both, preserving the CLI binary and saved records. For Homebrew installations, use `brew uninstall --cask gtmux-app` and `brew uninstall --cask gtmux` to remove those components.
+### Agent integrations and selective removal
+
+Run `gtmux install status` to inspect registered hooks, app, service files and skill. Add `--json` for scripts. A service file does not imply the service is running.
+
+- On macOS, open Settings → General → Agent integrations. Install the skill or review individual components for removal. Stopping remote access disconnects devices. History and pairings are retained.
+- Preview with `gtmux install skill --dry-run`, then run `gtmux install skill`. Clients supporting shared skills can read `~/.agents/skills/gtmux/SKILL.md`. Restart the client if needed. The skill grants no permissions and sets up no network access. See [local MCP](cli.md#gtmux-mcp).
+- `gtmux uninstall skill` removes only an unmodified skill with a matching installation receipt. Add `--dry-run` to preview. Local edits, unowned directories and symlinks are preserved. To update an older skill, uninstall and reinstall. A folder containing only unrelated files is reported as `unmanaged`. Move it aside before installing again. Hook maintenance keeps compound commands, custom handlers and the Antigravity group’s disabled setting.
+- `gtmux uninstall hooks --agent codex` removes one integration. Plain `uninstall hooks` defaults to Claude. Use `--agent auto` to find registered hooks in existing configuration even after removing the client.
+- `gtmux uninstall --dry-run` previews `gtmux uninstall all`. The latter removes registered hooks and the macOS user app and login item. Use `gtmux uninstall app` for the app only. These choices retain the CLI, skill, remote services, pairings and personal records.
+- To also disable remote access, run `gtmux serve --unservice` locally first. This disconnects remote clients. For Homebrew installations finish with `brew uninstall --cask gtmux-app` and `brew uninstall --cask gtmux` for the corresponding components.
 
 ## Download problems
 

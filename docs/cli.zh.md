@@ -454,7 +454,8 @@ act.push.register              serve
 act.push.snooze                serve
 act.reap                       reap
 act.reap.snooze                reap
-act.relay                      relay
+act.mcp                        mcp
+act.relay                      relay, mcp
 act.restore                    restore
 act.resume.command             restore
 act.resume.confirmed           restore
@@ -467,6 +468,7 @@ act.send                       send, serve
 act.share.config               share, serve
 act.share.create               share, serve
 act.share.set                  share, serve
+act.skill                      install, uninstall
 act.spawn                      spawn
 act.tunnel.off                 tunnel
 act.tunnel.on                  tunnel
@@ -1434,6 +1436,22 @@ HQ 亲手连的 904 组 `[[link]]` 量，这个权重把前十条的召回从 36
 `knowledge/legacy/<topic>.md`；渲染里链过去，派活时的知识回声仍然查它（细节见
 [TROUBLESHOOTING](TROUBLESHOOTING.md#knowledge-base-migration-and-the-phone-door)）。
 
+## `gtmux context`
+
+运行 `gtmux context --json` 查看当前角色、是否检测到 HQ 窗格、能否汇报、是否有未读回复和建议的下一步。检测到窗格不代表 HQ 能马上回复。身份未绑定时，请在原会话中重试，不要复制其他会话的环境变量。
+
+## `gtmux mcp`
+
+本地工具通过标准输入输出通信。将客户端的命令设为 `gtmux`，参数为 `["mcp"]`。默认只提供 `gtmux_context` 和 `gtmux_overview`，后者仅按状态计数，不返回会话名、路径或正文。
+
+只对每个会话独享的进程使用 `["mcp","--hq"]`。在可识别的助手会话中启动后，可用 `gtmux_hq_report` 汇报、`gtmux_hq_ask` 提问、`gtmux_hq_inbox` 查最近 20 个回复 ID、`gtmux_hq_read` 按 ID 读取。每次调用都会重新核对身份。切换会话后重连。多个会话共用的客户端请保持只读。
+
+汇报和提问需要 `id`（3 到 80 位英文字母、数字、下划线或连字符）和 `body`（最多 64 KiB）。重试时保持 ID 和内容不变。需要用户授权的事用原对话或 `gtmux relay ask --for user --body-file <文件>`。HQ 的回复不能代替用户批准。这两种本机模式都不开网络端口。
+
+`gtmux mcp --remote-config FILE` 按指定的 OAuth 授权文件启动独立的本机 HTTP 服务。请用绝对路径，限制文件权限，配好 HTTPS 代理和令牌自省服务。见[远程接入与权限](design/agent-connections.zh.md#4-接入远程助手)。
+
+[本地接入与汇报示例](design/agent-connections.zh.md#接入本地助手)
+
 ## `gtmux relay`：agent 向 HQ 汇报和提问
 
 在受 gtmux 管理的 agent pane 中，`gtmux relay report --body-file /tmp/update.txt`
@@ -1914,8 +1932,8 @@ on`）能往更短的那份「可输入」清单里打字。owner 设置和 HQ A
 | 命令 | 用途 |
 |---|---|
 | `gtmux doctor [--fix [--yes] \| --bundle \| --storage-layout \| --prune-profile-locks]` | 检查本机并查看可用修复 |
-| `gtmux install [hooks\|app\|cloudflared]` | 安装 agent hook 或菜单栏 app |
-| `gtmux uninstall [hooks\|app]` | 把 gtmux 装过的东西撤掉 |
+| `gtmux install [hooks\|app\|all\|skill\|status\|cloudflared]` | 安装 agent hook 或菜单栏 app |
+| `gtmux uninstall [hooks\|app\|all\|skill]` | 把 gtmux 装过的东西撤掉 |
 | `gtmux update [--check]` | 更新 gtmux，CLI 和菜单栏 app 一起 |
 | `gtmux app` | 打开菜单栏 app |
 
@@ -2338,10 +2356,13 @@ gtmux install hooks                 # 安装 Claude hook，一次性配置（mac
 gtmux install hooks --agent codex    # 或 cursor|gemini|copilot|kiro|opencode|kimi|agy|dsh
 gtmux install hooks --agent auto     # 识别已安装的 agent CLI
 gtmux install refresh-owned --agent dsh  # 仅刷新已有的自有桥接（输出 JSON 回执）
-gtmux uninstall [hooks|app|all]     # 卸载还原（未指定目标时询问）
+gtmux install status --json
+gtmux install skill --dry-run
+gtmux uninstall --dry-run
+gtmux uninstall [hooks|app|all|skill]     # 卸载还原（未指定目标时询问）
 ```
 
-不带 `--agent` 仍默认 Claude；`--agent auto` 使用 PATH 和常见安装位置里的 CLI，跳过配置中禁用 hook 的 agent。旧目录、历史或 hook 文件本身不会让 agent 被选中；明确指定 `--agent <key>` 仍可提前准备配置。
+安装 hook 时默认选择 Claude。`--agent auto` 使用 PATH 和常见安装位置里的 CLI，跳过配置中禁用 hook 的 agent。旧目录、历史或 hook 文件本身不会让 agent 被选中；明确指定 `--agent <key>` 仍可提前准备配置。
 DSH 插件随 gtmux 内置，无需另装 npm 包；`doctor --fix` 可安装或修复模块及启动覆盖文件，
 也会管理已有 dst profile 的自有桥接段，并给出下次 `dsh web --patch …` 的命令，不把文件存在当作运行中已加载。见 [DSH 指南](guides/deepseek-harness.zh.md)。
 

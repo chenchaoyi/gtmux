@@ -1,0 +1,46 @@
+{
+  "id": "inspect-agent-components",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2026-12-31",
+    "decision": "Check removal on actual registration evidence, separate from executable discovery.",
+    "notes": "Use private homes and redirected configuration paths. No actual application bundles or user services may be removed. Include preview checks and unknown provider content."
+  },
+  "cases": [
+    {
+      "id": "IAC-001",
+      "layer": "L1",
+      "description": "Preview owned integrations without installing tools or creating files",
+      "setup": "Create a temporary home with a Claude hook and foreign settings. No client executable is in PATH.",
+      "action": "Run status and uninstall preview then remove automatically detected hooks.",
+      "expected": "Only the configured registration is selected, preview leaves files intact, unrelated settings survive and missing files are not created.",
+      "planned_files": [
+        "internal/app/components_test.go"
+      ]
+    },
+    {
+      "id": "IAC-002",
+      "layer": "L1",
+      "description": "Uninstall preserves adjacent data in dedicated and nested files",
+      "setup": "Seed custom keys in a dedicated provider document and unknown hook entries in a nested document.",
+      "action": "Uninstall gtmux registrations and inspect the documents.",
+      "expected": "Custom metadata, foreign hook entries and non-gtmux groups survive unchanged.",
+      "planned_files": [
+        "internal/app/components_test.go"
+      ]
+    },
+    {
+      "id": "IAC-003",
+      "layer": "L1",
+      "description": "Local discovery and communication scope",
+      "setup": "Start a read-only connection with a bound caller and run CLI discovery with no caller.",
+      "action": "Check context, ask for an unavailable tool and inspect aggregate status.",
+      "expected": "Read-only reports actual role without enabling HQ messages, session names and body text stay out of aggregates.",
+      "planned_files": [
+        "internal/app/components_test.go"
+      ]
+    }
+  ],
+  "seal": "5327e14ff48496df66662a78791ddbe837f28ecd3cdafabc005c7c4aa5b36390"
+}

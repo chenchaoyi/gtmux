@@ -305,6 +305,8 @@ for extraction and privacy limits. The observation can be old; it is not current
 
 ## 8. Preferences window
 
+General loads the CLI inventory when Manage integrations opens. Start with an empty selection. List the exact changes for confirmation, call out remote disconnection and verify the resulting inventory.
+
 Settings and management labels follow [interface language](interface-language.md).
 
 The standard macOS settings grid (labels right-aligned, controls left-aligned). Fields:

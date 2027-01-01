@@ -400,7 +400,8 @@
   },
   "internal/app/agy_hooks_test.go": {
     "cases": [
-      "AGY-002"
+      "AGY-002",
+      "MACON-009"
     ],
     "selectors": [
       "TestInstallAgyHooksAndForeignPreservation",
@@ -11765,7 +11766,11 @@
       "ODI-001",
       "ODI-002",
       "ODI-005",
-      "SRCI-003"
+      "SRCI-003",
+      "VSR-001",
+      "VSR-002",
+      "VSR-003",
+      "VSR-004"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11794,7 +11799,11 @@
       "test_stable_devices",
       "test_duo_is_manual_and_separate",
       "test_pr_smoke_cannot_pass_full_verification",
-      "test_SRCI_003_browser_setup"
+      "test_SRCI_003_browser_setup",
+      "test_VSR_001_migration_warning",
+      "test_VSR_002_probe_cleanup",
+      "test_VSR_003_disposable_lifecycle",
+      "test_VSR_004_preflight_evidence"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -11909,7 +11918,8 @@
       "PJH-001",
       "REC-002",
       "REC-003",
-      "IPDIS-003"
+      "IPDIS-003",
+      "VSR-005"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -12641,6 +12651,86 @@
     ],
     "selectors": [
       "only retries a timed out screenshot once"
+    ]
+  },
+  "internal/app/components_test.go": {
+    "cases": [
+      "IAC-001",
+      "IAC-002",
+      "IAC-003"
+    ],
+    "selectors": [
+      "TestIAC001ComponentPreview",
+      "TestIAC002ForeignContent",
+      "TestIAC003ReadOnlyDiscovery"
+    ]
+  },
+  "internal/app/connections_test.go": {
+    "cases": [
+      "MACON-001",
+      "MACON-002",
+      "MACON-003",
+      "MACON-004",
+      "MACON-005",
+      "MACON-006",
+      "MACON-007",
+      "MACON-008"
+    ],
+    "selectors": [
+      "TestMACON001SkillLifecycle",
+      "TestMACON002SkillConflicts",
+      "TestMACON003ContextIsolation",
+      "TestMACON004ScopedRelay",
+      "TestMACON005UninstallArgs",
+      "TestMACON006CustomCommands",
+      "TestMACON007SkillReadback",
+      "TestMACON008PreserveAgyPolicy"
+    ]
+  },
+  "internal/app/remote_mcp_test.go": {
+    "cases": [
+      "RAC-001",
+      "RAC-002",
+      "RAC-003",
+      "RAC-004",
+      "RAC-008",
+      "RAC-009"
+    ],
+    "selectors": [
+      "TestRAC001RemoteAuthorization",
+      "TestRAC002ScopeAndRevocation",
+      "TestRAC003ConversationBoundary",
+      "TestRAC004PrivateTransport",
+      "TestRAC008PolicyBeforeIntrospection",
+      "TestRAC009GrantedScopeDiscovery"
+    ]
+  },
+  "macapp/Tests/GtmuxBarTests/IntegrationSettingsTests.swift": {
+    "cases": [
+      "RAC-005",
+      "RAC-006",
+      "RAC-007",
+      "RAC-010"
+    ],
+    "selectors": [
+      "testRAC005ReviewBoundaries",
+      "testRAC006SelectiveExecution",
+      "testRAC007IntegrationLayout",
+      "testRAC010RetainedSkillFolder"
+    ]
+  },
+  "download-worker/test/retention.test.mjs": {
+    "cases": [
+      "RMR-001",
+      "RMR-002",
+      "RMR-003",
+      "RMR-004"
+    ],
+    "selectors": [
+      "retention keeps twenty numeric versions and preserves metadata across pages",
+      "retention refuses invalid signatures and missing or mismatched archives",
+      "retention fails closed on pointer or cursor changes and resumes partial cleanup",
+      "retention rechecks candidates after GitHub and verifies the delete result"
     ]
   },
   "macapp/Tests/GtmuxBarTests/EnvironmentHealthRecoveryPresentationTests.swift": {

@@ -2,6 +2,7 @@
 # The unsigned gate checks ARM64 on every host. The signed UI test app must run locally.
 set -euo pipefail
 : "${RUNNER_TEMP:?Set RUNNER_TEMP to a dedicated build directory}"
+python3 scripts/device_journeys.py ios --profile "${IOS_PROFILE:-full}" --preflight
 cd mobileapp
 unset APPIUM_HOME
 node_modules/.bin/tsc --noEmit -p e2e/tsconfig.json

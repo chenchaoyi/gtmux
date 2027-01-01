@@ -165,7 +165,10 @@ func write(r Request) error {
 	return d.Sync()
 }
 func validRequestInput(r Request) bool {
-	threadSource := r.Agent == "codex" && r.HomeID != "" && r.ThreadID != "" && len(r.ThreadID) <= 256
+	if r.Agent == RemoteAgent && (r.For != "hq" || r.Pane != "" || r.PanePID != "" || r.SourcePID != 0 || r.TaskID != "") {
+		return false
+	}
+	threadSource := (r.Agent == "codex" || r.Agent == RemoteAgent) && r.HomeID != "" && r.ThreadID != "" && len(r.ThreadID) <= 256
 	return validID(r.ID) && (r.Kind == "report" || r.Kind == "ask") &&
 		strings.TrimSpace(r.Body) != "" && (r.Pane != "" || threadSource) && r.Session != ""
 }
@@ -319,7 +322,7 @@ func Resolve(id, reply string) (Request, error) {
 			r.State = "replied"
 			r.Reply = reply
 			r.ReplyAt = time.Now().Unix()
-			if r.Agent == "codex" {
+			if r.Agent == "codex" || r.Agent == RemoteAgent {
 				r.ReplyChannel = "inbox"
 			}
 		}

@@ -18,7 +18,13 @@ type Notice struct {
 // Source is an executing conversation, not a reusable pane number alone.
 type Source struct{ Agent, HomeID, ThreadID, Pane, Session, PanePID string }
 
+// RemoteAgent identifies requests with no local terminal or process.
+const RemoteAgent = "remote-mcp"
+
 func SourceMatches(r Request, s Source) bool {
+	if r.Agent == RemoteAgent || s.Agent == RemoteAgent {
+		return r.Agent == s.Agent && s.HomeID != "" && s.ThreadID != "" && r.HomeID == s.HomeID && r.ThreadID == s.ThreadID
+	}
 	if r.Agent == "codex" || s.Agent == "codex" {
 		return r.Agent == "codex" && s.Agent == "codex" && s.HomeID != "" && s.ThreadID != "" && r.HomeID == s.HomeID && r.ThreadID == s.ThreadID
 	}

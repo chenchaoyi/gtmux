@@ -1,0 +1,35 @@
+{
+  "id": "bound-simulator-cleanup",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Check observable outcomes and failure paths before changing the existing implementation.",
+    "notes": "Synthetic inputs and isolated files only. This does not establish live operator or device acceptance."
+  },
+  "cases": [
+    {
+      "id": "VSR-003",
+      "layer": "L1",
+      "description": "Disposable simulator isolation",
+      "setup": "Fake simctl commands with valid UUIDs, empty output, device aliases, launch failures and timed out shutdown.",
+      "action": "Exercise both readiness and journey allocation and teardown.",
+      "expected": "Only a newly returned UUID can reach lifecycle operations. Bounded shutdown and delete, deletion still attempted on shutdown failure. Preserve the original failure if teardown also fails.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "VSR-004",
+      "layer": "L1",
+      "description": "Readiness failure classification",
+      "setup": "Simulated stderr migration warning, invalid inventory and local below-threshold disk.",
+      "action": "Run the preflight and normal preparation with these fixtures.",
+      "expected": "Migration evidence triggers a functional check, bad inventory fails clearly and local execution enforces the disk floor.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    }
+  ],
+  "seal": "612d60ff6fcd0e49e06526daecdcac7a0aaff145f0c5ea0b220332f8ae030f1a"
+}

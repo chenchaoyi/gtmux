@@ -55,7 +55,7 @@ class AcceptanceTests(unittest.TestCase):
                     devices.prepare_simulator('device', 'fixture.app', phases.append)
                 query = ('xcrun', 'simctl', 'get_app_container', 'device', 'com.gtmux.app', 'app')
                 self.assertEqual(cmd.call_args_list, [
-                    call('xcrun', 'simctl', 'bootstatus', 'device', '-b', timeout=600),
+                    call('xcrun', 'simctl', 'bootstatus', 'device', '-b', timeout=600, stderr=subprocess.STDOUT),
                     call('xcrun', 'simctl', 'install', 'device', 'fixture.app', timeout=900),
                     call(*query, timeout=240),
                 ] + ([call(*query, timeout=120)] if len(reads) == 2 else []))
