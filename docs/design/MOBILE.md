@@ -742,7 +742,7 @@ landed you at the top of a different screen; the list you were reading simply va
 
 ### Attachments: the plus route must be short
 
-`+` is a four-way bottom card (Photos · Camera · Files · Paste), with Photos first: the phone is the Mac's
+`+` is a scrollable bottom sheet (Photo Library · Video · Camera · File · Paste), with Photos first: the phone is the Mac's
 remote control, and most of what people send in is a screenshot they just took; Camera was first only because it was written down first.
 A camera that does not open says why on the composer's error line (access refused, no camera, or another failure) instead of
 closing the card on nothing: the picker reports these as a result rather than an error, and reading only the photo once made Camera a silent no-op.
@@ -752,6 +752,8 @@ silently on iOS; "+ → Photos" once did nothing at all for that reason), but th
 during which the input bar fills the screen, and only then does the system picker begin its own slide up. Two full animations to pick one image, with a pointless
 trip back to the input bar in the middle (user feedback 2026-09-07). Closing by tapping the backdrop or the back gesture
 still slides: there the card's disappearance is the result, and the motion is the feedback.
+
+Video selects one clip per visit. Show the 30 MB limit and potential cloud processing. Stage a removable file with a video icon and skip image markup. Library reads block further picks and sends for photos and videos alike. Ignore results after a draft switch. Upload on Send and include the host path.
 
 Photo Library supports multiple selection. One valid selected photo opens the annotation editor and enters staging only on Done; cancelling adds nothing. Multiple valid photos enter staging together in picker order, without stepping through editors. Tap an individual staged image to annotate it; Done replaces that image in place and Cancel preserves it. Camera and image paste retain their editor-first flow. Choosing or cancelling never uploads or sends.
 

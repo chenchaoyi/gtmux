@@ -4,16 +4,17 @@ import renderer, {act} from 'react-test-renderer';
 import {AttachSheet} from './AttachSheet';
 import {paletteFor} from './theme';
 
-const render = (handlers: Partial<Record<string, () => void>> = {}) => {
+const render = (handlers: Partial<Record<string, () => void>> = {}, lang: 'en' | 'zh' = 'en') => {
   let tree: renderer.ReactTestRenderer | undefined;
   act(() => {
     tree = renderer.create(
       <AttachSheet
         visible
         pal={paletteFor('dark')}
-        lang="en"
+        lang={lang}
         onClose={handlers.onClose ?? (() => {})}
         onPhoto={handlers.onPhoto ?? (() => {})}
+        onVideo={handlers.onVideo}
         onCamera={handlers.onCamera ?? (() => {})}
         onFile={handlers.onFile ?? (() => {})}
         onPaste={handlers.onPaste ?? (() => {})}
@@ -95,4 +96,22 @@ test('scrollable attachment choices hand off only the first tap', () => {
   act(() => tree.root.findByType(Modal).props.onDismiss());
   expect(photo).toHaveBeenCalledTimes(1);
   expect(camera).not.toHaveBeenCalled();
+});
+
+test('VIDATT-009 localized Video follows photos and waits for dismissal without renumbering actions', () => {
+  for (const lang of ['en', 'zh'] as const) {
+    const onVideo = jest.fn();
+    const tree = render({onVideo}, lang);
+    const buttons = tree.root.findByType(ScrollView).findAllByType(TouchableOpacity);
+    expect(buttons.map(n => n.props.testID)).toEqual(['attach-0', 'attach-video', 'attach-1', 'attach-2', 'attach-3']);
+    expect(buttons.map(n => n.props.accessibilityLabel)).toEqual(lang === 'en'
+      ? ['Photo Library', 'Video', 'Camera', 'File', 'Paste'] : ['相册', '视频', '拍照', '文件', '粘贴']);
+    expect(buttons[1].props.accessibilityHint).toContain('30 MB');
+    expect(buttons[1].props.accessibilityHint).toContain(lang === 'en' ? 'cloud' : '云端');
+    act(() => {buttons[1].props.onPress(); buttons[1].props.onPress();});
+    expect(onVideo).not.toHaveBeenCalled();
+    act(() => tree.root.findByType(Modal).props.onDismiss());
+    expect(onVideo).toHaveBeenCalledTimes(1);
+    act(() => tree.unmount());
+  }
 });

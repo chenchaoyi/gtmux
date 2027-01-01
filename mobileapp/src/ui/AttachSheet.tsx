@@ -1,7 +1,7 @@
 // AttachSheet — the composer's "+" attach picker, as a branded bottom sheet
 // (mirrors SnippetsPicker/HistoryModal) replacing the bare native iOS action sheet.
 // Grabber + big title + one CARD per action: an icon tile, a bold title, and a dim
-// one-line description.
+// short description.
 
 import React from 'react';
 import {KeyboardAvoidingView} from './KeyboardAvoidingView';
@@ -9,12 +9,13 @@ import {Keyboard, ScrollView, Modal, StyleSheet, Text, TouchableOpacity, View} f
 import {Lang} from '../i18n';
 import {TestIds} from '../constants/testIds';
 import {Palette} from './theme';
-import {PhotoLibraryIcon, CameraIcon, FileIcon, PasteIcon} from './Icons';
+import {PhotoLibraryIcon, VideoIcon, CameraIcon, FileIcon, PasteIcon} from './Icons';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
 import {useModalDismiss} from './useModalDismiss';
 import {useModalEscape} from '../keys/useModalEscape';
 
 type Row = {
+  id: string;
   icon: React.ComponentType<{size?: number; color?: string}>;
   title: string;
   sub: string;
@@ -27,6 +28,7 @@ export function AttachSheet({
   lang,
   onClose,
   onPhoto,
+  onVideo,
   onCamera,
   onFile,
   onPaste,
@@ -35,6 +37,7 @@ export function AttachSheet({
   pal: Palette;
   lang: Lang;
   onClose: () => void;
+  onVideo?: () => void | Promise<void>;
   onPhoto: () => void | Promise<void>;
   onCamera: () => void | Promise<void>;
   onFile: () => void | Promise<void>;
@@ -77,11 +80,18 @@ export function AttachSheet({
   // control for a Mac, and what people send it is a screenshot they already took —
   // Camera led the list only because it was the first row written.
   const rows: Row[] = [
-    {icon: PhotoLibraryIcon, title: zh ? '相册' : 'Photo Library', sub: zh ? '从相册选择照片' : 'Choose from your library', onPress: onPhoto},
-    {icon: CameraIcon, title: zh ? '拍照' : 'Camera', sub: zh ? '拍一张新照片' : 'Take a new photo', onPress: onCamera},
-    {icon: FileIcon, title: zh ? '文件' : 'File', sub: zh ? '上传文件到主机' : 'Upload a file to the host', onPress: onFile},
-    {icon: PasteIcon, title: zh ? '粘贴' : 'Paste', sub: zh ? '粘贴剪贴板的内容' : 'Paste from the clipboard', onPress: onPaste},
+    {id: 'attach-0', icon: PhotoLibraryIcon, title: zh ? '相册' : 'Photo Library', sub: zh ? '从相册选择照片' : 'Choose from your library', onPress: onPhoto},
+    {id: 'attach-1', icon: CameraIcon, title: zh ? '拍照' : 'Camera', sub: zh ? '拍一张新照片' : 'Take a new photo', onPress: onCamera},
+    {id: 'attach-2', icon: FileIcon, title: zh ? '文件' : 'File', sub: zh ? '上传文件到主机' : 'Upload a file to the host', onPress: onFile},
+    {id: 'attach-3', icon: PasteIcon, title: zh ? '粘贴' : 'Paste', sub: zh ? '粘贴剪贴板的内容' : 'Paste from the clipboard', onPress: onPaste},
   ];
+  if (onVideo) {
+    rows.splice(1, 0, {
+      id: 'attach-video', icon: VideoIcon, title: zh ? '视频' : 'Video',
+      sub: zh ? '限 30 MB，分析时可能传到云端' : 'Up to 30 MB. Your agent may use cloud services.',
+      onPress: onVideo,
+    });
+  }
   return (
     <Modal
       supportedOrientations={MODAL_ORIENTATIONS}
@@ -100,12 +110,13 @@ export function AttachSheet({
             <View style={[styles.grabber, {backgroundColor: pal.divider}]} />
             <Text style={[styles.title, {color: pal.fg}]}>{zh ? '添加附件' : 'Add attachment'}</Text>
             <ScrollView keyboardShouldPersistTaps="always" style={styles.options}>
-              {rows.map((r, i) => (
+              {rows.map(r => (
                 <TouchableOpacity
-                  key={r.title}
-                  testID={`attach-${i}`}
+                  key={r.id}
+                  testID={r.id}
                   accessibilityRole="button"
                   accessibilityLabel={r.title}
+                  accessibilityHint={r.sub}
                   activeOpacity={0.6}
                   onPress={() => choose(r.onPress)} // runs after dismissal (iOS present-race)
                   style={[styles.card, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
@@ -114,7 +125,7 @@ export function AttachSheet({
                   </View>
                   <View style={styles.textCol}>
                     <Text style={[styles.cardTitle, {color: pal.fg}]}>{r.title}</Text>
-                    <Text style={[styles.cardSub, {color: pal.fg3}]} numberOfLines={1}>
+                    <Text style={[styles.cardSub, {color: pal.fg3}]}>
                       {r.sub}
                     </Text>
                   </View>

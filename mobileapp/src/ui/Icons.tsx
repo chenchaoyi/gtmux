@@ -79,6 +79,15 @@ export function PhotoLibraryIcon({size = 22, color = '#fff'}: {size?: number; co
   );
 }
 
+export function VideoIcon({size = 22, color = '#fff'}: {size?: number; color?: string}) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x={2} y={5} width={14} height={14} rx={3} stroke={color} strokeWidth={1.6} />
+      <Path d="M16 10 L22 6.5 V17.5 L16 14" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 // Camera: a body with a top viewfinder bump + a lens. For "take photo".
 export function CameraIcon({size = 22, color = '#fff'}: {size?: number; color?: string}) {
   const s = size;

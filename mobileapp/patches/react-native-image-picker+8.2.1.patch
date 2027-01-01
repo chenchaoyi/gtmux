@@ -1,14 +1,55 @@
 diff --git a/node_modules/react-native-image-picker/ios/ImagePickerManager.mm b/node_modules/react-native-image-picker/ios/ImagePickerManager.mm
 --- a/node_modules/react-native-image-picker/ios/ImagePickerManager.mm
 +++ b/node_modules/react-native-image-picker/ios/ImagePickerManager.mm
-@@ -508,4 +508,2 @@
+@@ -230,5 +230,15 @@
+ -(NSMutableDictionary *)mapVideoToAsset:(NSURL *)url phAsset:(PHAsset * _Nullable)phAsset error:(NSError **)error {
++    if (!url.isFileURL || !url.lastPathComponent.length) return nil;
++    // Return only the size for a rejected library clip. Never copy a large
++    // provider file or expose its transient URL to the composer.
++    if (target == library) {
++        NSNumber *sourceBytes = nil;
++        [url getResourceValue:&sourceBytes forKey:NSURLFileSizeKey error:nil];
++        if (sourceBytes.longLongValue > 30000000) return [@{@"fileSize": sourceBytes} mutableCopy];
++    }
+     NSString *fileName = [url lastPathComponent];
+-    NSString *path = [[NSTemporaryDirectory() stringByStandardizingPath] stringByAppendingPathComponent:fileName];
+-    NSURL *videoDestinationURL = [NSURL fileURLWithPath:path];
+     NSString *fileExtension = [fileName pathExtension];
++    // A previous attachment may still reference a movie with this display name.
++    NSString *temporaryName = [[NSUUID UUID] UUIDString];
++    if (fileExtension.length) temporaryName = [temporaryName stringByAppendingPathExtension:fileExtension];
++    NSURL *videoDestinationURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:temporaryName]];
+@@ -240,22 +250,2 @@
+-    if (![url.URLByResolvingSymlinksInPath.path isEqualToString:videoDestinationURL.URLByResolvingSymlinksInPath.path]) {
+-        NSFileManager *fileManager = [NSFileManager defaultManager];
+-
+-        // Delete file if it already exists
+-        if ([fileManager fileExistsAtPath:videoDestinationURL.path]) {
+-            [fileManager removeItemAtURL:videoDestinationURL error:nil];
+-        }
+-
+-        if (url) { // Protect against reported crash
+-
+-          // If we have write access to the source file, move it. Otherwise use copy.
+-          if ([fileManager isWritableFileAtPath:[url path]]) {
+-            [fileManager moveItemAtURL:url toURL:videoDestinationURL error:error];
+-          } else {
+-            [fileManager copyItemAtURL:url toURL:videoDestinationURL error:error];
+-          }
+-
+-          if (error && *error) {
+-              return nil;
+-          }
+-        }
+-    }
++    NSFileManager *fileManager = [NSFileManager defaultManager];
++    if (![fileManager copyItemAtURL:url toURL:videoDestinationURL error:error]) return nil;
+@@ -508,4 +498,2 @@
  {
 -    [picker dismissViewControllerAnimated:YES completion:nil];
 -
      if (photoSelected == YES) {
-@@ -514,11 +512,11 @@
-     photoSelected = YES;
-
+@@ -516,9 +504,9 @@
 -    if (results.count == 0) {
 -        dispatch_async(dispatch_get_main_queue(), ^{
 -            self.callback(@[@{@"didCancel": @YES}]);
@@ -25,7 +66,12 @@ diff --git a/node_modules/react-native-image-picker/ios/ImagePickerManager.mm b/
 +    }];
 +
      NSMutableArray<NSDictionary *> *assets = [[NSMutableArray alloc] initWithCapacity:results.count];
-@@ -570,2 +568,7 @@
+@@ -557,3 +545,3 @@
+             [provider loadFileRepresentationForTypeIdentifier:(NSString *)kUTTypeMovie completionHandler:^(NSURL * _Nullable url, NSError * _Nullable error) {
+-                NSDictionary *mappedAsset = [self mapVideoToAsset:url phAsset:asset error:nil];
++                NSDictionary *mappedAsset = error ? nil : [self mapVideoToAsset:url phAsset:asset error:nil];
+                 if (nil != mappedAsset) {
+@@ -570,2 +558,7 @@
      dispatch_group_notify(completionGroup, dispatch_get_main_queue(), ^{
 +        if (results.count == 0) {
 +            self.callback(@[@{@"didCancel": @YES}]);

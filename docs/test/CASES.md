@@ -7,11 +7,11 @@ The catalogue covers 1928 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4701 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3245 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3252 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 558 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 559 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -1080,6 +1080,15 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | KRDS-001 | History API and extra ordinary title words remain current; exact supported titles with clear descriptors can fold, headings inside fences/quotes remain current; ordered source bytes remain identical |
 | KRDS-002 | Historical subheadings can stay in history; same/higher following headings cause conservative whole-body current fallback, retaining original order and all text. Non-heading code/quote lookalikes do not end history |
 | KRDS-003 | Hidden comment markers/content never become visible. Conservative whole-body fallback retains the exact source. Ordinary supported split still retains guidance and history; existing reference-definition fallback stays unchanged |
+| VIDATT-001 | No markup or early upload. File name and MIME reach upload and the path follows the caption and photos. |
+| VIDATT-002 | No video stages or uploads. The draft is usable and size errors give a limit. |
+| VIDATT-003 | No duplicate picker or premature send. The recovered video has a usable file name and type. |
+| VIDATT-004 | No stale video, error or upload in the new draft. An initial binding on the same pane keeps the clip. |
+| VIDATT-005 | No message on failure, metadata and caption survive retry, only host path sent once, removal never uploads. |
+| VIDATT-006 | Refuse invalid selections, recover recognized local clips with safe upload names, never leak URI parameters. |
+| VIDATT-007 | Unavailable source and failed file operations return a failure. Each pick uses a unique path and retains the display name. |
+| VIDATT-008 | Video is visible with a localized label, menu screenshot captured; the existing photo still reaches markup and sends. |
+| VIDATT-009 | The existing IDs are unchanged. A single video request follows dismissal and the localized hint includes size and cloud use. |
 | LVR-005 | The latest capture and both later frames display without another scroll. If old content still overflows, browsing stays held until the reader reaches the bottom at the new viewport height. Unknown or zero dimensions cannot establish a fit. |
 | LVR-006 | The 1,000-line capture renders inside a column View as bounded selectable Text chunks of at most 32 rows each so no single native paragraph layer approaches the 16,384-pixel GPU texture height limit on @3x displays. Unchanged leading chunks keep stable memoized props when new lines append below 1,000 lines, and held scrollback preserves the frozen chunks until resumed. |
 | LVR-007 | The 200-column row stays on a single unwrapped line for horizontal scrolling, while the 900-column row wraps cleanly at the 320-cell ceiling without splitting surrogate pairs or losing ANSI color/bold styles, keeping every chunk within both width and height GPU texture bounds. |

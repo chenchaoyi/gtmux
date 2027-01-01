@@ -1,0 +1,112 @@
+{
+  "id": "mobile-library-video",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-01",
+    "decision": "Test the file handoff independently of any model capability.",
+    "notes": "Use renderer tests for draft and delivery, a source guard for the patched native dependency and the installed iOS attachment sheet for discoverability. Separate real video picker checks from mocked upload or image evidence."
+  },
+  "cases": [
+    {
+      "id": "VIDATT-001",
+      "layer": "L2",
+      "description": "Video selection stages a file and sends the saved path with the caption",
+      "setup": "Open the mobile composer with two photos and a caption, using a synthetic library.",
+      "action": "Select one library video at the size limit and then send.",
+      "expected": "No markup or early upload. File name and MIME reach upload and the path follows the caption and photos.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.photoSelection.test.tsx"
+      ]
+    },
+    {
+      "id": "VIDATT-002",
+      "layer": "L2",
+      "description": "Invalid, oversized and cancelled videos leave the draft unchanged",
+      "setup": "Open the mobile composer with two photos and a caption, using a synthetic library.",
+      "action": "Cancel, reject, return an image or empty asset, then select over 30 MB.",
+      "expected": "No video stages or uploads. The draft is usable and size errors give a limit.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.photoSelection.test.tsx"
+      ]
+    },
+    {
+      "id": "VIDATT-003",
+      "layer": "L2",
+      "description": "Video reads serialize with photo selection and sending",
+      "setup": "Open the mobile composer with two photos and a caption, using a synthetic library.",
+      "action": "Keep a movie read pending and trigger stale Send and photo actions. Resolve a MOV with missing metadata.",
+      "expected": "No duplicate picker or premature send. The recovered video has a usable file name and type.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.photoSelection.test.tsx"
+      ]
+    },
+    {
+      "id": "VIDATT-004",
+      "layer": "L2",
+      "description": "Video reads belong to one mobile draft lifetime",
+      "setup": "An open mobile composer with a pending clip.",
+      "action": "Switch away and back or unmount before the library resolves. Also bind an empty session to its first id.",
+      "expected": "No stale video, error or upload in the new draft. An initial binding on the same pane keeps the clip.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.photoSelection.test.tsx"
+      ]
+    },
+    {
+      "id": "VIDATT-005",
+      "layer": "L2",
+      "description": "Failed video upload, retry and removal",
+      "setup": "Stage an Android content URI with a caption.",
+      "action": "Fail its upload, retry explicitly, then stage and remove a video.",
+      "expected": "No message on failure, metadata and caption survive retry, only host path sent once, removal never uploads.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.photoSelection.test.tsx"
+      ]
+    },
+    {
+      "id": "VIDATT-006",
+      "layer": "L2",
+      "description": "Bounded local picker metadata",
+      "setup": "Synthetic phone assets and partial picker metadata.",
+      "action": "Try remote URLs, multiple assets, bad sizes, MIME mismatch, unsafe names and generic MIME with a known extension.",
+      "expected": "Refuse invalid selections, recover recognized local clips with safe upload names, never leak URI parameters.",
+      "planned_files": [
+        "mobileapp/src/ui/Composer.photoSelection.test.tsx"
+      ]
+    },
+    {
+      "id": "VIDATT-007",
+      "layer": "G",
+      "description": "Independent iOS temporary video files",
+      "setup": "Installed patched image picker source.",
+      "action": "Inspect the video provider and copy path.",
+      "expected": "Unavailable source and failed file operations return a failure. Each pick uses a unique path and retains the display name.",
+      "planned_files": [
+        "mobileapp/src/ui/imagePickerDismissal.test.ts"
+      ]
+    },
+    {
+      "id": "VIDATT-008",
+      "layer": "L4",
+      "description": "Discover library videos in the iPhone Chat attachment menu",
+      "setup": "Appium opens Chat with the keyboard active.",
+      "action": "Open the attachment sheet and inspect the video control before the existing photo flow.",
+      "expected": "Video is visible with a localized label, menu screenshot captured; the existing photo still reaches markup and sends.",
+      "planned_files": [
+        "mobileapp/e2e/__tests__/composer-photo-markup.test.ts"
+      ]
+    },
+    {
+      "id": "VIDATT-009",
+      "layer": "L2",
+      "description": "Attachment sheet preserves action identities and language",
+      "setup": "Render English and Chinese attachment menus with video support.",
+      "action": "Inspect row order, labels and hints; tap Video twice and deliver the dismissal callback.",
+      "expected": "The existing IDs are unchanged. A single video request follows dismissal and the localized hint includes size and cloud use.",
+      "planned_files": [
+        "mobileapp/src/ui/AttachSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "d4fb7e1e94c4fab79f9f4f86953bff2b19114a42ff4370572ce7e43f627b2a04"
+}
