@@ -41768,7 +41768,7 @@
       ]
     },
     "mobileapp/e2e/__tests__/composer-photo-markup.test.ts": {
-      "sha256": "c9d529b10120c859dcff7e044972fa10e7a121830d42e573a11062a9d92b91fa",
+      "sha256": "48b18187c35751e1a98ab2617a89a1b717d8e8606de365df162e6608bce146b6",
       "layer": "L4",
       "stack": "RN / mobile harness",
       "cases": [

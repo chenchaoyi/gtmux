@@ -82,12 +82,15 @@ it('a library photo goes through markup and reaches the Mac with the message', a
   await input.setValue('look at this');
   const chooseOne = async (captureMenu = false) => {
     await driver.$(`~${TestIds.composer.attach}`).click();
-    await driver.$('~attach-0').waitForDisplayed({timeout: 8000});
-    const video = driver.$('~attach-video');
-    await video.waitForDisplayed({timeout: 8000});
-    expect(await video.getAttribute('label')).toBe('Video');
-    if (captureMenu) await screenshot('composer-attachment-menu');
-    await driver.$('~attach-0').click();
+    const photo = driver.$('~attach-0');
+    await photo.waitForDisplayed({timeout: 8000});
+    if (captureMenu) {
+      const video = driver.$('~attach-video');
+      await video.waitForDisplayed({timeout: 8000});
+      expect(await video.getAttribute('label')).toBe('Video');
+      await screenshot('composer-attachment-menu');
+    }
+    await photo.click();
     if (process.env.GTMUX_E2E_CAPTURE_CI === '1') {
       await chooseSeededPhoto();
     } else {
@@ -130,8 +133,7 @@ it('a library photo goes through markup and reaches the Mac with the message', a
     // its image is visible. Check geometry and the editor's readiness.
     await frame.waitForExist({timeout: 15_000});
     await driver.$('~markup-done').waitForEnabled({timeout: 15_000});
-    const {x, y} = await frame.getLocation();
-    const {width, height} = await frame.getSize();
+    const {x, y, width, height} = await driver.getElementRect(await frame.elementId);
     expect(Math.min(width, height)).toBeGreaterThan(0);
     const at = (u: number, v: number) => ({
       x: Math.round(x + width * u),

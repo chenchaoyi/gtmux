@@ -12664,7 +12664,8 @@
     "cases": [
       "IPDIS-002",
       "IPDIS-004",
-      "VIDATT-008"
+      "VIDATT-008",
+      "LHW-002"
     ],
     "selectors": [
       "a library photo goes through markup and reaches the Mac with the message"
