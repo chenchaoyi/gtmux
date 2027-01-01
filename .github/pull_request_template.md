@@ -19,6 +19,16 @@
 
 ## Test design
 
+<!-- Replace the three lines below. Run scripts/test_design.py --pr-history with --base, --head and --review-file before opening.
+Regression values are fix CASE-ID [CASE-ID ...] or change.
+Use keep / move / merge / replace / remove, followed by the reason and affected checks.
+Use action -> expected observation, or none.
+-->
+- Regression:
+- Suite review:
+- Manual check:
+
+
 - Reviewed design record and case IDs (commit preceding test implementation):
 - Review type and author (self-review / independent); scope or expected-result changes reviewed again:
 - Implementation selectors and catalogue/index updated; removals explain the retained replacement:

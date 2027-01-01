@@ -10,6 +10,21 @@
 4. CI 核对目录、封印、映射和 PR 提交顺序；它不能判断文字是否真实、评审是否认真。评审者仍须核查断言质量和设计/实现一致性。
 5. 存量目录只描述已有源码，不代表历史上评审或执行通过；不批量补造历史评审。
 
+## 每次迭代都复查
+
+PR 正文保留以下三行，本地校验和提 PR 用同一个文件。
+
+```text
+- Regression: fix EXAMPLE-001
+- Suite review: move 输入组合下移到 Jest，保留原生弹窗交接
+- Manual check: 在 iPhone 选一个视频 -> 草稿文字仍在，只新增一个视频
+```
+
+- 每个修复都要新增设计编号，补充或加强能复现问题的断言。用旧代码或受控变异验证会失败，修复后再验证通过。多个编号用空格分隔。没有修复项才填 `Regression: change`。
+- 用 `keep`、`move`、`merge`、`replace` 或 `remove` 说明保留、下移、合并、替换或删除哪些检查，写明原因和保留下来的覆盖。按现有退役流程处理失效映射。遇到慢或不稳定的用例，先查原因。
+- 无需人工验收填 `Manual check: none`。需要时写设备、操作和能观察到的结果。装机后另记构建号、执行人、结论和证据，待验收不计自动通过。
+- 执行 `python3 scripts/test_design.py --pr-history --base "$(git rev-parse origin/main)" --head "$(git rev-parse HEAD)" --review-file <文件>`。CI 按事件里的 PR 正文校验，检查通过才申请设备。改正文后重新校验、推送。CI 核对编号和映射，评审人判断分类、断言和取舍是否合理。
+
 ## 命令与记录格式
 
 具体样例见 `designs/test-system-20261105.json`。每例包含 `id`、`layer`、`description`、

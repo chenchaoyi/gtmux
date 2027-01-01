@@ -1,6 +1,7 @@
 #!/bin/bash
 # The unsigned gate checks ARM64 on every host. The signed UI test app must run locally.
 set -euo pipefail
+export GTMUX_IOS_LOCAL_START="$(date -u +%FT%TZ)"
 : "${RUNNER_TEMP:?Set RUNNER_TEMP to a dedicated build directory}"
 python3 scripts/device_journeys.py ios --profile "${IOS_PROFILE:-full}" --preflight
 cd mobileapp

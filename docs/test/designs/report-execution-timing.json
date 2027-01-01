@@ -1,0 +1,90 @@
+{
+  "id": "report-execution-timing",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2027-01-01",
+    "decision": "Approve measured main CI timing cases",
+    "notes": "No independent approval claimed. Inspect desktop, medium and phone layouts separately. Do not infer runner capacity or publish logs. Extend review to explicit local handoffs, time bounds, source mismatch and mobile layouts."
+  },
+  "cases": [
+    {
+      "id": "XTM-001",
+      "layer": "L2",
+      "description": "Parallel jobs and retries",
+      "setup": "One failed attempt and concurrent successful jobs with a gap",
+      "action": "Build the timing summary from original producers and the selected jobs",
+      "expected": "Span includes the gap. Cumulative execution counts the failed attempt once. Rank measured steps by duration and preserve their original links.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-002",
+      "layer": "L2",
+      "description": "Unassigned runners and incomplete records",
+      "setup": "An unassigned cancellation with start/end, a skipped job, reversed or missing timestamps and a valid zero duration",
+      "action": "Normalize the job and step intervals",
+      "expected": "Do not infer execution for cancelled unassigned or skipped jobs. Label incomplete totals and preserve measured zeroes. Exclude invalid and out-of-bounds intervals.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-003",
+      "layer": "L2",
+      "description": "Privacy and historical release rendering",
+      "setup": "A job with private runner metadata, raw shell step and a report without timing",
+      "action": "Render JSON, Markdown and offline bilingual HTML",
+      "expected": "No raw command or runner identity is exported. The summary separates CI from release jobs. Old data can render without invented measurements.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-004",
+      "layer": "L2",
+      "description": "Selected run and measured cases",
+      "setup": "A partial rerun carrying a prior success with timed and skipped iOS cases",
+      "action": "Collect the final report and inspect measured bottlenecks",
+      "expected": "Count the carried job once, associate an observed iOS case with its owning test and exclude skips. No claims about unmeasured cases.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-005",
+      "layer": "L2",
+      "description": "Shared UTC timeline",
+      "setup": "Overlapping jobs with distinct starts, a skipped step and a job with no assigned runner",
+      "action": "Render full CI and release timelines",
+      "expected": "Rows preserve job creation and step intervals on one axis per run. No fabricated start for an unassigned job.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-006",
+      "layer": "L2",
+      "description": "iOS phases and local evidence",
+      "setup": "Ordered simulator phases, wrong revision, unbound fallback or malformed times",
+      "action": "Summarize simulator events and add measured local evidence",
+      "expected": "Show only allowlisted intervals, keep local evidence distinct from hosted CI, reject incorrect job or source and never change gate results.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    },
+    {
+      "id": "XTM-007",
+      "layer": "L2",
+      "description": "Mac fallback timeline",
+      "setup": "Guarded release fallback with or without observed timestamps",
+      "action": "Build recovery rows",
+      "expected": "Show decision, start and finish only with valid monotonic observations. Do not combine with CI elapsed time.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    }
+  ],
+  "seal": "64ebf07a58ac3914b10de0d0a5e21b4d9065245d28ac9d6278daf3f406f5eab5"
+}

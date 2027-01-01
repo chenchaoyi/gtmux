@@ -30,6 +30,7 @@ else
 fi
 
 python3 scripts/mac_fallback.py guard "$TAG"
+export GTMUX_MAC_DECISION="$(date -u +%FT%TZ)"
 python3 scripts/mac_fallback.py check
 SIGN_ID="$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import mac_fallback; print(mac_fallback.signing_identity())')"
 echo "==> releasing $TAG"
@@ -37,6 +38,7 @@ python3 scripts/release_acceptance.py --local "$TAG"
 
 # 1. Build (Developer ID sign + notarize + staple, via build.sh). The reg/relay +
 #    notary env exported above flows into build.sh (ldflags + notarytool).
+export GTMUX_MAC_BUILD_START="$(date -u +%FT%TZ)"
 GTMUX_UNIVERSAL=1 GTMUX_VERSION="$TAG" GTMUX_SIGN_ID="$SIGN_ID" \
   GTMUX_TUNNEL_REG="$GTMUX_TUNNEL_REG" GTMUX_RELAY_TOKEN="${GTMUX_RELAY_TOKEN:-}" macapp/build.sh
 
@@ -50,6 +52,7 @@ echo "==> $ZIP  sha256=$SHA"
 
 # 3. Verify the final ZIP and check for a competing publisher again.
 python3 scripts/mac_fallback.py verify "$TAG" --archive "$ZIP"
+export GTMUX_MAC_BUILD_END="$(date -u +%FT%TZ)"
 python3 scripts/mac_fallback.py guard "$TAG"
 gh release upload "$TAG" "$ZIP" --repo chenchaoyi/gtmux
 echo "==> uploaded to release $TAG"

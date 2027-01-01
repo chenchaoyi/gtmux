@@ -1,0 +1,36 @@
+{
+  "id": "maintain-regression-pyramid",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Implementation agent, author self-review",
+    "date": "2027-01-02",
+    "decision": "Cover profile selection and review checks at the policy layer",
+    "notes": "Extend the existing profile regression instead of duplicating its UI journeys. Keep native handoff in full. Review change intent manually and validate declared cases against the mapping. The review checker itself is a registered gate. Exercise review_errors through the paired unit test and map both files."
+  },
+  "cases": [
+    {
+      "id": "MRP-001",
+      "layer": "G",
+      "description": "PR smoke runs without a photo library",
+      "setup": "Prepare the iPhone smoke and full acceptance matrices",
+      "action": "Compare picker requirements and try verifying smoke as full",
+      "expected": "Smoke has no photo fixture. Full retains the editor journey and rejects the smaller result.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "MRP-002",
+      "layer": "G",
+      "description": "Reject a declared fix without a fresh regression or maintenance decision",
+      "setup": "A reviewed change, earlier mappings and a modified test file",
+      "action": "Check a fix, an ordinary iteration, missing evidence, stale case IDs and a blank suite review",
+      "expected": "Only a new case on a changed test satisfies the fix. All iterations record a suite decision and manual scope. Invalid text is never executed or echoed.",
+      "planned_files": [
+        "scripts/test_design.py",
+        "scripts/test_design_test.py"
+      ]
+    }
+  ],
+  "seal": "18952170d36d2b298861f23a684febd67e7c9ac68fad0db34d836caa93d2155c"
+}

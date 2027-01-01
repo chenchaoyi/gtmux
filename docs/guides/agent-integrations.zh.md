@@ -12,6 +12,25 @@ category: agents
 头像资料弹窗的模型、版本、套餐、模式、推理选项及执行链由 `GET /api/participant-profile` 按需返回已观测的参与者信息；
 [逐 Agent 信息设计](../design/agent-profiles.zh.md)区分已采集的字段与后续规划来源。
 
+## 让助手找到 gtmux 和 HQ
+
+选哪种接入取决于助手在哪里运行。
+
+| 场景 | 从这里开始 | 可以做什么 |
+| --- | --- | --- |
+| 本机命令行助手 | 运行 `gtmux context --json`，想保留操作说明就用 `gtmux install skill` | 识别当前角色、HQ 和可用操作。安装技能不增加权限 |
+| 支持本地 MCP 的桌面客户端 | 添加本地服务器，传输选 **stdio**，命令填 `command -v gtmux` 的输出，参数填 `mcp` | 查看当前上下文和各状态的会话数量 |
+| ChatGPT Desktop | 若账号支持创建本地插件，打开「插件」→「+」，请 Plugin Creator 添加下面的本地 MCP 工具 | 只在桌面运行。无需粘贴手机配对链接 |
+| ChatGPT 网页或其他远程助手 | 通过管理员配置的远程 MCP 接入 | 使用单独授权的 HTTPS 地址和 OAuth 权限 |
+
+给桌面插件创建器的示例指令：
+
+> 创建一个名为 gtmux 的本地插件。通过 stdio 运行本机 gtmux，参数只有 mcp。先调用 gtmux_context，再用 gtmux_overview 告诉我有几个会话在等输入。
+
+共享进程保持只读。只有每场对话独享且可识别的进程才使用 `gtmux mcp --hq`。先查 `can_relay`。获得批准后可用 `gtmux_hq_report` 汇报或 `gtmux_hq_ask` 提问，再按回执 ID 用 `gtmux_hq_read` 查回复。
+
+[配置示例与授权范围](https://github.com/chenchaoyi/gtmux/blob/main/docs/design/agent-connections.zh.md) · [ChatGPT 插件使用条件](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)
+
 ## 共用架构
 
 **Agent key** 是选择适配器的名字，例如 `codex`。**Hook** 是 agent 在特定事件发生时

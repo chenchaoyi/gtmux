@@ -165,6 +165,8 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 进程识别、hook 上报、历史记录读取与终端控制按适配器独立解耦，覆盖 **Claude Code**、**Codex**、**Gemini CLI**、**Kimi Code**、**OpenCode**、**Antigravity（`agy`）**、**DeepSeek Harness（`dsh`）** 及 Cursor CLI、Copilot CLI、Kiro CLI 等共 15 个 Agent。运行 `gtmux doctor --fix` 即可为本机已安装的 Agent 自动完成配置。
 
+本地助手运行 `gtmux context --json` 查看 HQ 和可用操作。桌面客户端可用 `gtmux mcp` 只读查询状态。[助手接入和权限](docs/design/agent-connections.zh.md)
+
 相关指南：[各 Agent 如何接入 gtmux](docs/guides/agent-integrations.zh.md) · [DeepSeek Harness 接入](docs/guides/deepseek-harness.zh.md)。
 
 ## 安全与工程边界

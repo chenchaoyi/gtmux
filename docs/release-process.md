@@ -360,7 +360,7 @@ Use the source entry ID and the job link to investigate gaps. An entry may have 
 
 ### Device regressions and gaps
 
-PRs selected for native iOS compile the unsigned app and extensions and run five iPhone checks covering connection, pairing, draft protection, busy sends and photo markup. See `ios-smoke-<attempt>`. Main and release validation require the full `acceptance-mobile-e2e-<attempt>` results. Run **iPhone Duo (optional)** manually for the 17 phone scenarios. Its `ios-duo-<attempt>` results are separate. A missing device fails preflight before dependencies install. An iPad screenshot timeout retries the capture once. Interactions and assertions never retry.
+PRs selected for native iOS compile the unsigned app and extensions and run four iPhone checks covering connection, pairing, draft protection and busy sends. Only the full and optional Duo profiles seed a photo and test native editor handoff. See `ios-smoke-<attempt>`. Main and release validation require the full `acceptance-mobile-e2e-<attempt>` results. Run **iPhone Duo (optional)** manually for the 17 phone scenarios. Its `ios-duo-<attempt>` results are separate. A missing device fails preflight before dependencies install. An iPad screenshot timeout retries the capture once. Interactions and assertions never retry.
 
 For a local check, run `python3 scripts/device_journeys.py ios --profile full --preflight` before building. With dependencies installed and at least 8 GiB free for the simulator, use `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`. Reserve additional space for a cold build. Keep personal paths and logs private.
 
@@ -386,3 +386,9 @@ python3 scripts/device_journeys.py macos --app "$HOME/Applications/Gtmux.app" --
 ```
 
 The report shows wall time from first job start to last completion, including retry gaps, and the longest job. Overlapping jobs count once. Device lanes check project-local drivers against the lockfile. The collector downloads at most four case archives at once and validates every selected attempt.
+
+### Reading execution times
+
+Expand **Timeline** in the acceptance report. Main CI spans workflow creation to the final non-skipped job, including waits and gaps between attempts. Concurrent jobs share a UTC axis. Cumulative time sums each measured execution once, including retries, with carried results in their original attempt. Waiting starts at job creation and includes scheduling. Unassigned cancellations have wait time only. A dash means unknown. Release jobs appear separately as completed at report time.
+
+For a private replay use `python3 scripts/release_acceptance.py --with-ios-timing <trusted-acceptance.json> <local-receipt.json> <new-directory>`. Only set `GTMUX_IOS_FALLBACK_JOB=<numeric-job-id>` at launch for a clean full run on the same commit after the original hosted iOS job ended without a runner. The handoff timestamp is local invocation, with no inference about earlier decisions. Local observations never change hosted gates or pass counts. Keep receipts private.

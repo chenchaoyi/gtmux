@@ -7,6 +7,10 @@ and Cloudflare Workers describe implementations and runtimes; they are not paral
 test layers. One technology can appear in several layers. Build success, static
 checks, screenshots and device interaction each prove different things.
 
+## Choose the least expensive reliable test
+
+Reproduce each fix at the first layer where the defect is observable. Use types and lint for structural mistakes, unit tests or Jest for decisions, property tests for combinations and invariants, and contracts for adapters. Reserve driven UI for actual presentation, gesture conflicts and lifecycle transitions. Keep a single representative journey when lower layers cover the variations. Check comfort, appearance and device-specific permissions by hand when that gives better evidence. Record pending work separately. [Review the suite](DESIGN-WORKFLOW.md) on every iteration.
+
 ## Layers
 
 | Layer | Question and observable result | Examples in gtmux | Environment / limitation |
@@ -71,7 +75,7 @@ and real-device runs require explicit recording; do not imply they run on every 
 | `cross-build` | CGO-free CLI cross-compilation | Selected core/shared impact; build qualification, not runtime tests |
 | `mobile` | `npm ci`, tsc, eslint, complete Jest, delivery-helper tests, creative-layout checks (L1/L2 + G) | RN or downstream consumers; synthetic bridge mocks do not prove native UX |
 | `web` | Complete `internal/server/web/*.test.cjs` Node tests, Chromium rendered tests (`tests/web`) (L1/L3) | Embedded Web/browser/shared mobile presentation changes |
-| `ios-native` | Production Swift HTML/Markdown oracles via `check-native-documents.py` (L1); Ruby Widget boundary; unsigned Release ARM64 app + two embedded extensions compile/architecture (G) | iOS/RN/shared changes; no device boot, UI automation, signing or upload |
+| `ios-native` | Production Swift HTML/Markdown oracles via `check-native-documents.py` (L1); Ruby Widget boundary; unsigned Release ARM64 app + two embedded extensions compile/architecture (G) | iOS/RN/shared changes; PR iPhone smoke without Photos. Main uses full iPhone and iPad journeys including the native photo handoff. No device signing or upload |
 | `android-native` | `assembleQa testQaUnitTest lintQa`; source seal, package/ABI/16KiB checks (L1 + G) | Android/RN/shared input changes |
 | `android-phone`, `android-emulator-shards`, and `android-emulator` | The phone checks the full UI suite (L4). Two tablet shards run on separate hosted emulators and the tablet summary verifies their combined coverage. Each device must pass every case once on the same source-sealed QA APK. | Always selected with the Android build |
 | `menubar` | Swift universal build, UsageWidgets and menu-bar Swift tests, Widget build/design (L1/L2 + G) | Menu-bar or shared/uncertain changes; native visual/focus acceptance separate |

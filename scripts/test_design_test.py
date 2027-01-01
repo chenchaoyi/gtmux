@@ -26,6 +26,21 @@ class TestDesignTests(unittest.TestCase):
     def check(self):
         return td.validate(self.root, self.catalogue, self.mappings, {self.plan_name: self.plan}, {self.path})
 
+    def test_MRP_002_review_decisions(self):
+        body = 'Regression: fix S-1\nSuite review: move assertions to the reducer\nManual check: swipe -> editor stays open'
+        changed = [self.path]
+        check = td.review_errors
+        self.assertFalse(check(body, changed, self.mappings, {}))
+        self.assertFalse(check('Regression: change\nSuite review: keep independent checks\nManual check: none', [], {}, {}))
+        self.assertTrue(check(body, [], self.mappings, {}))
+        self.assertTrue(check(body, changed, self.mappings, {'old.test.ts': self.mappings[self.path]}))
+        for bad in [None, body.replace('S-1', 'S-1 unknown'), body.replace('fix S-1', 'fix'),
+                    body.replace('move assertions to the reducer', 'keep'), body.replace(' -> ', ' '),
+                    body + '\nRegression: change', body.replace('fix S-1', '$(private)')]:
+            errors = check(bad, changed, self.mappings, {})
+            self.assertTrue(errors)
+            self.assertNotIn('private', str(errors))
+
     def test_TD_001_valid_review_and_changed_source_guard(self):
         self.assertEqual(self.check(), [])
         (self.root / self.path).write_text('changed')

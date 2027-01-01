@@ -37,6 +37,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test design review precedes test implementation (PR history)
+        if: github.event_name == 'pull_request'
+        env:
+          DESIGN_BASE: ${{ github.event.pull_request.base.sha }}
+          DESIGN_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/test_design.py --pr-history --base "$DESIGN_BASE" --head "$DESIGN_HEAD" --pr-event "$GITHUB_EVENT_PATH"
       - name: Verify release test anchors before scheduling devices
         run: python3 scripts/release_test_map.py --check-bindings
       - name: Select checks (unknown impact runs everything)
@@ -56,12 +62,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Test design review precedes test implementation (PR history)
-        if: github.event_name == 'pull_request'
-        env:
-          DESIGN_BASE: ${{ github.event.pull_request.base.sha }}
-          DESIGN_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python3 scripts/test_design.py --pr-history --base "$DESIGN_BASE" --head "$DESIGN_HEAD"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'

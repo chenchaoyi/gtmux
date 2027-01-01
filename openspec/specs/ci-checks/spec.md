@@ -518,3 +518,29 @@ The planner SHALL retain policy, documentation and mobile validation for isolate
 #### Scenario: Targeted verification
 - **WHEN** a maintainer selects phone or iPad verification
 - **THEN** a matching existing build is required, both languages and appearances are freshly captured and no partial Store render or reusable checkpoint is produced
+
+### Requirement: Release test execution timing
+Release acceptance SHALL summarize main CI elapsed time, cumulative measured execution, scheduling intervals, retries and slow measured work separately from delivery. Offline HTML, Markdown and JSON SHALL distinguish missing evidence from zero and preserve access to original attempts without publishing runner identity or logs.
+
+#### Scenario: Parallel jobs and a partial rerun
+- **WHEN** a successful main run contains overlapping jobs, a failed attempt and a carried success
+- **THEN** elapsed time spans the run once, aggregate job time counts each execution once and reviewers can inspect the longest measured steps and their source attempts.
+
+#### Scenario: Partial or missing measurements
+- **WHEN** a job never received a runner, was skipped or has invalid timestamps
+- **THEN** the report does not attribute unobserved time to execution or infer why an allocation failed, marks partial measurements and keeps the test verdict unchanged.
+
+#### Scenario: Parallel test groups and local handoff
+- **WHEN** reviewers open a report with concurrent jobs, retries or a measured handoff
+- **THEN** the common UTC axis shows each job's wait, start, finish and execution time, and exposes steps and measured simulator phases. Local execution is recorded separately only with matching source and explicit timing. Supplementary runs never change CI status or turn a wait into a local handoff.
+
+### Requirement: Regression and test maintenance review
+Each iteration SHALL choose the lowest reliable layer for a regression and explicitly review existing checks for retention, consolidation, replacement or removal. Native UI automation SHALL focus on behavior that depends on the real UI. Manual observations SHALL remain separate from automated success.
+
+#### Scenario: A pull request declares a fix
+- **WHEN** a fix is reviewed
+- **THEN** a new reviewed case maps to the changed regression test, and the reviewer identifies the defect, lower-layer coverage and any device-only check.
+
+#### Scenario: Independent smoke and full iOS acceptance
+- **WHEN** CI selects iPhone smoke for a pull request
+- **THEN** the smoke checks require no photo seeding, and a smoke result cannot satisfy full main acceptance including the native photo journey.

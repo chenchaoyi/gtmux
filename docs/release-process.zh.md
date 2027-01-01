@@ -264,7 +264,7 @@ ASC_ISSUER_ID，三项需同时提供。
 
 ### 设备回归与缺口
 
-需要原生 iOS 检查的 PR 会编译未签名的应用和扩展，并执行连接、配对、草稿保护、忙碌发送、照片标注 5 项 iPhone 检查。结果见 `ios-smoke-<attempt>`。主线发版仍需完整的 `acceptance-mobile-e2e-<attempt>`。在 Actions 手动运行 **iPhone Duo (optional)** 可单测 17 项手机场景，结果单列在 `ios-duo-<attempt>`。安装依赖前先检查目标机型。iPad 截图超时只重试截图一次，不重放操作和断言。
+需要原生 iOS 检查的 PR 会编译未签名的应用和扩展，并执行连接、配对、草稿保护、忙碌发送 4 项 iPhone 检查。仅全量和可选 Duo 流程需要导入照片并检查原生编辑器交接。结果见 `ios-smoke-<attempt>`。主线发版仍需完整的 `acceptance-mobile-e2e-<attempt>`。在 Actions 手动运行 **iPhone Duo (optional)** 可单测 17 项手机场景，结果单列在 `ios-duo-<attempt>`。安装依赖前先检查目标机型。iPad 截图超时只重试截图一次，不重放操作和断言。
 
 本地先运行 `python3 scripts/device_journeys.py ios --profile full --preflight`。安装好依赖、为模拟器预留至少 8 GiB 后，运行 `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`。首次编译还需额外空间。个人路径和日志仅留在本机。
 
@@ -290,3 +290,9 @@ python3 scripts/device_journeys.py macos --app "$HOME/Applications/Gtmux.app" --
 ```
 
 报告按首个任务开始到最后一个任务结束计算耗时，包含重试间隔，并列出用时最长的任务。并行时间只算一次。设备测试直接校验项目内已安装的驱动与锁文件，报告最多同时下载四份用例归档，逐份核验运行批次。
+
+### 查看执行时间
+
+展开验收报告中的「时间线」。主线 CI 从工作流创建算到最后一个非跳过任务结束，包含等待和重跑间隔。并行任务共用 UTC 时间轴。累计执行单独加总每次实际运行，重用结果只计原任务一次。等待从任务创建算到启动，包含调度。没有分配执行机的取消只记等待。缺失值显示为横线。发布任务单列，只含生成报告时已结束的任务。
+
+本机独立验证可用 `python3 scripts/release_acceptance.py --with-ios-timing <可信验收报告.json> <本机回执.json> <新目录>` 生成私有回放。只有同一提交的干净全量补测，且启动前已确认原 iOS 任务结束、未分配执行机，才在启动补测时设置 `GTMUX_IOS_FALLBACK_JOB=<任务数字编号>`。本地启动时间标记接手，不能倒推之前的决定。补测不改变远端门禁或通过数。不要发布本机回执。

@@ -14,6 +14,97 @@ from delivery_source import DeliveryError
 
 
 class AcceptanceTests(unittest.TestCase):
+    @staticmethod
+    def at(second):
+        return '2026-01-01T12:00:%02dZ' % second
+
+    def measured(self, i, a, b, c, **kw):
+        times = dict(created_at=self.at(a), started_at=self.at(b), completed_at=self.at(c), runner_id=42)
+        return report.job_record({**self.jobs[0], 'id': i, **times, **kw}, 10, self.source)
+
+    def test_XTM_001_parallel_and_retry(self):
+        steps = [dict(number=i, name='Build', conclusion='success', started_at=self.at(a), completed_at=self.at(b))
+                 for i, a, b in [(1, 3, 5), (2, 5, 14)]]
+        ci = dict(attempt=2, cases={}, jobs=[self.measured(3, 30, 31, 39)], earlier_jobs=[
+            self.measured(1, 1, 3, 15, steps=steps, run_attempt=1),
+            self.measured(2, 1, 5, 11, conclusion='failure', run_attempt=1)])
+        info = ci['timing'] = report.release_timing.summary(ci, self.at(0))
+        self.assertEqual((info['elapsedSeconds'], info['jobSeconds'], info['retryJobSeconds']), (39, 26, 8))
+        self.assertTrue(info['longestWait'].endswith('/job/2'))
+        lines = '\n'.join(report.release_timing.markdown(ci))
+        self.assertIn('/job/1#step:2:1', lines)
+        self.assertNotIn('/job/1#step:1:1', lines)
+
+    def test_XTM_002_missing_intervals(self):
+        zero = self.measured(1, 1, 1, 1, steps=[dict(number=1, name='Test', conclusion='success',
+                                                   started_at=self.at(0), completed_at=self.at(2))])
+        self.assertEqual(zero['seconds'], 0)
+        self.assertNotIn('seconds', zero['steps'][0])
+        skipped = self.measured(2, 1, 2, 3, conclusion='skipped')
+        bad = self.measured(3, 1, 4, 3)
+        unknown = self.measured(4, 1, 2, 3, completed_at='private')
+        for j in [bad, unknown, skipped]:
+            self.assertNotIn('seconds', j)
+        info = report.release_timing.summary(dict(attempt=1, jobs=[zero, skipped, bad, unknown],
+                                                  earlier_jobs=[], cases={}), self.at(0))
+        self.assertEqual((info['unknown'], info['jobSeconds'], info['elapsedSeconds']), (2, 0, None))
+
+    def test_XTM_003_legacy_and_redaction(self):
+        self.jobs[0].update(steps=[dict(name='Run private command', number=1, conclusion='success')])
+        ci = self.collect()
+        self.assertNotIn('private', json.dumps(ci))
+        self.assertIsNone(ci.pop('timing')['elapsedSeconds'])
+        self.assertEqual(report.release_timing.markdown(ci), [])
+        self.assertNotIn('private command', report.html_report(dict(ci=ci)))
+
+    def test_XTM_004_reused_and_skipped_cases(self):
+        base = dict(self.jobs[1], runner_id=7, run_attempt=1, created_at=self.at(1),
+                    started_at=self.at(2), completed_at=self.at(10))
+        copy = dict(base, id=77, run_attempt=2, created_at=self.at(12))
+        jobs, earlier = report.producing_jobs([copy], [base, copy], 10, self.source)
+        rows = [dict(id='a', duration=90, result='skip'), dict(id='b', duration=12, result='pass')]
+        ci = dict(jobs=[report.job_record(j, 10, self.source) for j in jobs], earlier_jobs=earlier,
+                  attempt=2, cases={'mobile-e2e': rows})
+        info = report.release_timing.summary(ci, self.at(0))
+        self.assertEqual((info['jobSeconds'], info['retryJobSeconds'], info['slowCases']), (8, 0, ['b']))
+
+    def test_XTM_005_timeline(self):
+        waiting = self.measured(1, 0, 1, 5, runner_id=0, conclusion='cancelled')
+        self.assertEqual(waiting['waitSeconds'], 5)
+        self.assertNotIn('seconds', waiting)
+        self.assertNotIn('Execution', str(report.release_timing.job_markdown(waiting)))
+        self.assertIn(self.at(0), str(report.release_timing.job_markdown(waiting)))
+        self.assertIn('timeline(', report.html_report(dict(ci=self.collect())))
+
+    def test_XTM_006_local_ui(self):
+        from release_timing import local_ios, phases
+        waiting = self.measured(4, 0, 1, 2, runner_id=0, conclusion='cancelled', name=report.SUITES['mobile-e2e'])
+        data = dict(source=self.source, ci=dict(jobs=[], earlier_jobs=[waiting]))
+        events = [dict(time=self.at(i+4), slot=s, phase=p, model='private')
+                  for i, (s, p) in enumerate((s, p) for s in ['iphone', 'ipad']
+                                             for p in ['create', 'boot', 'appium', 'verified'])]
+        receipt = dict(source=self.source, events=events, kind='mobile-e2e', origin='local',
+                       fallbackJob=4, localStart=self.at(3), checkoutDirty=False)
+        before = json.dumps(data)
+        lane = local_ios(data, receipt)
+        self.assertEqual(lane['after'], waiting['url'])
+        self.assertEqual(lane['steps'][1]['name'], 'iphone/boot')
+        self.assertNotIn('private', json.dumps(lane))
+        self.assertEqual(json.dumps(data), before)
+        self.assertFalse(phases([*events, dict(events[-1], phase='private')]))
+        for change in [dict(source='x'), dict(fallbackJob=5), dict(localStart=self.at(1)),
+                       dict(events=events[:-1]), dict(checkoutDirty=True), dict(origin='actions')]:
+            with self.assertRaises(ValueError):
+                local_ios(data, dict(receipt, **change))
+
+    def test_XTM_007_mac_clock(self):
+        from release_timing import mac_handoff
+        env = dict(GTMUX_MAC_DECISION=self.at(1), GTMUX_MAC_BUILD_START=self.at(2), GTMUX_MAC_BUILD_END=self.at(7))
+        row = mac_handoff(env)
+        self.assertEqual((row['decision'], row['seconds']), (self.at(1), 5))
+        self.assertIsNone(mac_handoff({}))
+        self.assertIsNone(mac_handoff(dict(env, GTMUX_MAC_BUILD_END=self.at(0))))
+
     def test_REC_002_native(self):
         from native_acceptance import ruby_receipts
         from unittest.mock import Mock

@@ -21,7 +21,7 @@ input,select,button{min-height:44px;border-radius:8px;border:1px solid var(--lin
 button,select,summary{cursor:pointer}
 :is(a,button,select,summary,input):hover{color:var(--accent);border-color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-:is(a,button,summary):active,details[open] summary{color:var(--accent);background:var(--bg)}
+:is(a,button,summary):active,details[open]>summary{color:var(--accent);background:var(--bg)}
 :disabled{opacity:.5;cursor:default}
 .row,summary,nav,footer{padding:12px 0}
 .row,details+details,footer{border-top:1px solid var(--line)}
@@ -41,6 +41,34 @@ summary svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;fill:none}
 details[open]>summary svg{transform:rotate(90deg)}
 code{font-size:13px}
 @media(max-width:540px){nav input{flex-basis:100%}nav select{flex:1}.row small{flex-basis:100%}section{padding:0 12px}}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px 0}
+.metrics strong{display:block}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;color:var(--muted);font-size:13px;padding-bottom:12px}
+.legend span:before{content:"";display:inline-block;width:20px;height:8px;margin-right:8px;border-radius:2px}
+.wait:before,.track .wait{background:repeating-linear-gradient(120deg,var(--skip) 0 2px,transparent 2px 4px)}
+.run:before,.track .run{background:var(--accent)}
+.local:before,.track .local{background:var(--ok)}
+.chart{margin:12px 0 16px}
+.timeline{border-top:1px solid var(--line);margin-top:12px}
+.metrics a{font-size:13px}
+.lane{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr) minmax(0,116px);align-items:center;gap:12px;font-size:14px;padding:8px 0}
+.lane svg{vertical-align:middle;margin-right:4px}
+.lane .total{text-align:right}
+.waitTime{display:block;color:var(--skip);font-size:12px}
+.lane.axis{font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.scale{display:flex;justify-content:space-between}
+.track{height:20px;position:relative;background:linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/25% 100%;border-right:1px solid var(--line)}
+.track i{display:block;position:absolute;height:10px;top:5px;border-radius:2px;min-width:2px;max-width:100%}
+.phases{padding:4px 12px 12px;border-left:2px solid var(--line);font-size:14px}
+.phases .row{padding:8px 0}
+.phases small{font-size:13px}
+@media(max-width:720px){
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lane{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;min-height:44px}
+  .lane>.track,.lane>.scale{grid-area:2/1/3/-1}
+  .lane.axis{min-height:0}
+  .phases{padding:4px 0 12px 8px}
+}
 </style>
 <header><strong>gtmux</strong><button id="lang"></button></header>
 <main id="report"></main>
@@ -70,6 +98,130 @@ function elapsed(ms){
   const s=Math.round(ms/1000);
   return Math.floor(s/60)+t('m ',' 分 ')+s%60+t('s',' 秒');
 }
+const duration=s=>s==null?'—':s<60?s+t('s',' 秒'):elapsed(s*1000);
+function jobTitle(name){
+  const names={
+    'test':'Go','iOS app and extensions compile (unsigned)':'iOS · '+t('Build & UI','构建与界面'),
+    'menu-bar app build (macOS)':'macOS · '+t('Menu bar','菜单栏'),
+    'mobile app (tsc + eslint + jest)':'Mobile · Jest / TS',
+    'Android QA build and native policies':t('Android build','Android 构建'),
+    'Web logic and rendered browser flows':t('Web & browser','Web 与浏览器'),
+    'policy, docs and CI guards':t('Policy & docs','规则与文档'),
+    'push relay worker (typecheck + golden payload)':t('Push relay','推送中继'),
+    'tunnel worker (typecheck + lifecycle tests)':t('Tunnel','隧道'),
+    'ci-required':t('Required checks','必过检查'),'scope':t('Scope','变更范围'),
+    'cross-build':t('Cross-build','跨平台编译')
+  };
+  const android=name.match(/^Android (tablet|phone) emulator (shard [0-9]+|flows)$/);
+  if(android)return 'Android '+(android[1]==='phone'?t('phone','手机'):t('tablet','平板'))+' · '+
+    (android[2]==='flows'?t('results','汇总'):android[2].replace('shard ',t('shard ','分片 ')));
+  return names[name]||name;
+}
+function timeline(parent,title,jobs,origin){
+  const list=jobs.filter(j=>j.result!=='skipped');
+  if(!list.length)return;
+  const first=j=>j.decision||j.created||(j.seconds!=null?j.start:null);
+  const dates=[origin,...list.flatMap(j=>[first(j),j.start,j.end])].map(Date.parse).filter(Number.isFinite);
+  const left=Math.min(...dates),right=Math.max(...dates);
+  if(!(right>=left))return;
+  const stamp=ms=>new Date(ms).toISOString().slice(0,19).replace('T',' ');
+  const clock=s=>s?s.slice(left===right||stamp(left).slice(0,10)===stamp(right).slice(0,10)?11:5,19).replace('T',' '):'—';
+  const panel=el(parent,'div',null,'chart');
+  el(panel,'strong',title);
+  const sameDay=stamp(left).slice(0,10)===stamp(right).slice(0,10);
+  el(panel,'p',stamp(left)+' → '+stamp(right).slice(sameDay?11:0)+' UTC');
+  const legend=el(panel,'div',null,'legend');
+  if(list.some(j=>j.waitSeconds!=null))el(legend,'span',t('Wait incl. scheduling','等待（含调度）'),'wait');
+  if(list.some(j=>!j.local))el(legend,'span',t('Runner time','执行'),'run');
+  if(list.some(j=>j.local))el(legend,'span',t('Local','本地'),'local');
+  const axis=el(panel,'div',null,'lane axis');
+  el(axis,'span',t('Expand for steps','展开看各步骤'));
+  const scale=el(axis,'div',null,'scale');
+  for(const fraction of [0,.5,1])el(scale,'span',stamp(left+(right-left)*fraction).slice(11));
+  el(axis,'span',t('Execution','执行时长'),'total');
+  function bar(node,cls,start,end){
+    if(!start||!end||end<=start||left===right)return;
+    const a=Date.parse(start),b=Date.parse(end);
+    if(!(left<=a&&a<b&&b<=right))return;
+    const rect=el(node,'i',null,cls);
+    rect.style.left=(a-left)*100/(right-left)+'%';
+    rect.style.width=(b-a)*100/(right-left)+'%';
+    rect.title=clock(start)+' → '+clock(end)+' · '+elapsed(b-a);
+  }
+  function detail(body,item){
+    const row=el(body,'div',null,'row');
+    const label=item.url?link(row,item.url,item.name):el(row,'span',item.name);
+    label.className='grow';
+    if(item.result)result(row,item.result);
+    if(item.seconds!=null)el(row,'small',clock(item.start)+' → '+clock(item.end)+' · '+duration(item.seconds));
+  }
+  for(const j of list.sort((a,b)=>(first(a)||'~').localeCompare(first(b)||'~')||(b.seconds||0)-(a.seconds||0))){
+    const block=disclosure(panel,''),head=block.firstChild;
+    head.className='lane';
+    const label=head.lastChild;label.prepend(head.firstChild);
+    label.append(jobTitle(j.name)+(j.attempt&&ci.attempt>1?' #'+j.attempt:''));
+    const track=el(head,'span',null,'track');
+    if(j.waitSeconds!=null)bar(track,'wait',j.created,j.unassigned?j.end:j.start);
+    if(j.seconds!=null)bar(track,j.local?'local':'run',j.start,j.end);
+    const total=el(head,'span',j.unassigned?t('No runner','未分配'):duration(j.seconds),'total');
+    if(j.result!=='success'&&!j.local){total.append(' · ');result(total,j.result)}
+    if(j.waitSeconds>=60)el(total,'small',t('Wait ','等待 ')+duration(j.waitSeconds),'waitTime');
+    const info=el(block,'div',null,'phases');
+    if(j.url)link(info,j.url,j.name+' · #'+j.attempt);
+    if(j.decision)el(info,'p',t('Local handoff','本地接手')+' · '+clock(j.decision));
+    if(j.after)link(info,j.after,t('Original hosted job','原托管任务'));
+    if(j.created)el(info,'p',t('Created','创建')+' '+clock(j.created)+' · '+t('Wait','等待')+' '+duration(j.waitSeconds));
+    if(j.unassigned)el(info,'p',t('No runner assigned by','未获分配，结束于')+' '+clock(j.end));
+    else if(j.seconds!=null)el(info,'p',t('Execution','执行')+' '+clock(j.start)+' → '+clock(j.end)+' · '+duration(j.seconds));
+    if(j.phases?.length){
+      const details=disclosure(info,t('Simulator phases','模拟器阶段')+' · '+j.phases.length);
+      for(const phase of j.phases)detail(details,phase);
+    }
+    for(const step of j.steps)detail(info,step);
+  }
+}
+function execution(info,trend){
+  el(root,'h2',t('CI timing','CI 执行效率'));
+  const box=el(root,'section'),metrics=el(box,'div',null,'metrics');
+  const jobs=[...ci.jobs,...ci.earlier_jobs];
+  const wait=jobs.find(j=>j.url===info.longestWait);
+  function metric(label,value){
+    const cell=el(metrics,'div');el(cell,'small',label);el(cell,'strong',value);
+  }
+  metric(t('Main CI elapsed','主线 CI 总耗时'),duration(info.elapsedSeconds));
+  metric(t('Job time (sum)','任务累计执行'),duration(info.jobSeconds));
+  metric(t('Longest wait','最长等待'),duration(wait?.waitSeconds));
+  metric(t('Retries · job time','重跑次数 · 执行'),info.retries+' · '+duration(info.retryJobSeconds));
+  if(wait)link(metrics.children[2],wait.url,jobTitle(wait.name)+' #'+wait.attempt);
+  el(box,'small',t('Includes retries. Concurrent jobs count separately in the sum.','总耗时含重跑。并行任务在累计执行中分别计时。'));
+  if(info.unassigned||info.unknown||info.measuredWaits<info.measured+info.unassigned)
+    el(box,'p',t('No runner','未分配执行机')+' '+info.unassigned+' · '+t('Execution unknown','缺执行时长')+' '+info.unknown+
+      ' · '+t('Wait unknown','缺等待时长')+' '+(info.measured+info.unassigned+info.unknown-info.measuredWaits),'skip');
+  const slow=jobs.find(j=>j.url===info.slowJobs[0]);
+  if(slow){
+    const p=el(box,'p',t('Longest job','执行最长')+' · ');
+    link(p,slow.url,jobTitle(slow.name)+' · '+duration(slow.seconds));
+    const step=slow.steps.filter(s=>s.seconds!=null).sort((a,b)=>b.seconds-a.seconds)[0];
+    if(step){p.append(' / ');link(p,step.url,step.name+' · '+duration(step.seconds))}
+  }
+  const panel=disclosure(box,t('Timeline · parallel jobs and steps','时间线 · 并行任务与步骤'));
+  panel.className='timeline';
+  timeline(panel,t('Main CI','主线 CI'),jobs,info.start);
+  if(trend?.priorSeconds!=null&&info.jobSpanSeconds!=null)
+    el(panel,'p',t('First job start to last finish','首个任务开始至最后结束')+' · '+duration(info.jobSpanSeconds)+' · '+t('Previous','上版')+' '+duration(trend.priorSeconds));
+  if(d.localUI){
+    const origin=jobs.find(j=>j.url===d.localUI.after);
+    timeline(panel,t('Local iOS · supplemental only','本地 iOS · 仅补充观察'),origin?[origin,d.localUI]:[d.localUI]);
+  }
+  timeline(panel,t('Release · completed jobs at report time','发布 · 生成报告时已结束的任务'),[...d.builds,...(d.localBuild?[d.localBuild]:[])]);
+  if(info.slowCases.length){
+    const slowest=disclosure(box,t('Slowest timed iOS tests','耗时最长的 iOS 用例'));
+    for(const id of info.slowCases){
+      const c=ci.cases['mobile-e2e'].find(row=>row.id===id);
+      if(c)el(slowest,'p',c.device+' · '+c.test+' · '+(c.duration/1000).toFixed(1)+' s');
+    }
+  }
+}
 function timing(title,items,prior){
   const active=items.filter(j=>j.result!=='skipped'&&Date.parse(j.end)>=Date.parse(j.start));
   if(!active.length)return;
@@ -91,7 +243,7 @@ function jobs(title,items){
     result(summary,j.result);
     const info=el(block,'div',null,'row');
     link(info,j.url,t('Job log','任务日志')+' · #'+j.attempt);
-    if(j.start)el(info,'small',j.start+' → '+j.end);
+    if(j.start&&j.result!=='skipped')el(info,'small',j.start+' → '+j.end);
     for(const step of j.steps){
       const r=el(block,'div',null,'row');
       link(r,step.url,step.name).className='grow';result(r,step.result);
@@ -349,6 +501,7 @@ function render(){
     ' · '+t('Skipped','跳过')+' '+ci.jobs.filter(j=>j.result==='skipped').length);
   const m=ci.review,trend=m?.trend;
   if(m?.blocking?.length)el(root,'p',t('Blocking issues','阻塞项')+' · '+m.blocking.length,'fail');
+  if(!d.example&&ci.timing)execution(ci.timing,trend);
   if(trend){
     const lines=[t('Jobs recovered on retry','重试后通过的任务')+' '+trend.recovered];
     if(trend.priorRecovered!=null)lines.push(t('Previously','上版')+' '+trend.priorRecovered);
@@ -408,10 +561,12 @@ function render(){
     bar.oninput=()=>{start=0;show()};show();
   }
   if(d.example)return;
+  if(!ci.timing){
   el(root,'h2',t('Elapsed time','耗时'));
   timing(t('Main CI including retries','主线 CI 含重试'),[...ci.jobs,...ci.earlier_jobs],trend?.priorSeconds);
   timing(t('Completed release jobs','已结束的发布任务'),d.builds);
   jobs(t('Main CI','主线任务'),ci.jobs);jobs(t('Earlier attempts','此前尝试'),ci.earlier_jobs);jobs(t('Completed release jobs','已结束的发布任务'),d.builds);
+  }else jobs(t('Skipped jobs','跳过的任务'),[...ci.jobs,...ci.earlier_jobs,...d.builds].filter(j=>j.result==='skipped'));
   el(root,'h2',t('CI files','CI 附件'));
   el(root,'p',t('Logs and artifacts can expire.','日志和附件有保留期限。'));
   if(d.mac_sha256)el(root,'code','Mac SHA-256 · '+d.mac_sha256);

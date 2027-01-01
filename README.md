@@ -165,6 +165,8 @@ Guides: [Coordinate work with HQ](docs/guides/hq-supervisor.md) · [HQ knowledge
 
 Per-agent adapters separate process detection, hooks, transcript readers, and terminal control across **Claude Code**, **Codex**, **Gemini CLI**, **Kimi Code**, **OpenCode**, **Antigravity (`agy`)**, and **DeepSeek Harness (`dsh`)**, plus additional adapters including Cursor CLI, Copilot CLI, and Kiro CLI (15 agents total). Run `gtmux doctor --fix` to wire up hooks and wrappers for whichever agents you have installed.
 
+Local agents can run `gtmux context --json` to discover HQ and available actions. Desktop clients can use `gtmux mcp` for read-only status. [Connections and permissions](docs/design/agent-connections.md)
+
 Guides: [Agent setup and support](docs/guides/agent-integrations.md) · [DeepSeek Harness setup](docs/guides/deepseek-harness.md).
 
 ## Security and safety boundaries
