@@ -237,7 +237,7 @@ Widget 宿主和扩展，运行原生测试、设计和资源检查。正式发�
 未分配执行器、未执行任何步骤、CLI 成功且没有其他发布在进行，才会在本机构建。
 编译、测试、签名或公证失败需要单独处理。
 
-换机时运行 `make release-check`。至少保留 10 GiB 磁盘空间和 8 GiB 内存，
+换机时运行 `make release-check`。代码和临时目录所在磁盘各需至少 4 GiB 可用空间，内存至少 8 GiB，
 安装 Xcode 和 Go，按[签名指南](release-signing.md)配置公开提交身份、GitHub
 和 tap 写权限、服务参数、Developer ID 及 Apple 公证。镜像使用
 GTMUX_RELEASE_HOSTING_DIR（默认 ~/.config/gtmux/release-hosting）下的
@@ -268,7 +268,7 @@ ASC_ISSUER_ID，三项需同时提供。
 
 需要原生 iOS 检查的 PR 会编译未签名的应用和扩展，并执行连接、配对、草稿保护、忙碌发送 4 项 iPhone 检查。仅全量和可选 Duo 流程需要导入照片并检查原生编辑器交接。结果见 `ios-smoke-<attempt>`。主线发版仍需完整的 `acceptance-mobile-e2e-<attempt>`。在 Actions 手动运行 **iPhone Duo (optional)** 可单测 17 项手机场景，结果单列在 `ios-duo-<attempt>`。安装依赖前先检查目标机型。iPad 截图超时只重试截图一次，不重放操作和断言。
 
-本地先运行 `python3 scripts/device_journeys.py ios --profile full --preflight`。安装好依赖、为模拟器预留至少 8 GiB 后，运行 `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`。首次编译还需额外空间。个人路径和日志仅留在本机。
+本地先运行 `python3 scripts/device_journeys.py ios --profile full --preflight`。安装好依赖、确认主目录和结果目录所在磁盘各有至少 4 GiB 可用空间后，运行 `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`。首次编译还需额外空间。个人路径和日志仅留在本机。
 
 本机跑 iOS 交互测试会打开模拟器窗口，请保持桌面登录。确认这台 Mac 在无窗口模式下能启动 XCTest 后，才可用 `GTMUX_E2E_HEADLESS=1` 关闭窗口。GitHub Actions 保持无窗口模式。模拟器启动、装包成功后，还需确认 Appium 能建立会话。
 

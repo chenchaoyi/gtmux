@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.277',
+    en: [
+      '- Session Insights shows how many sessions need a second look and how many are on screen.',
+      '- Review what worked, what went wrong and what to try next. Tool failures and retries are easier to find.',
+      '- At startup, the gtmux icon shows when settings are loading. Larger text and small screens keep the status in view.',
+    ],
+    zh: [
+      '- 会话洞察会同时显示值得回看的会话总数和当前展示的条数。',
+      '- 会话复盘分为「有效做法」「遇到的问题」「下一步」。工具报错和重试也更容易找到了。',
+      '- 启动时，图标会轻轻变换颜色，提示正在恢复设置。小屏幕和大字号下优先显示加载状态。',
+    ],
+  },
+  {
     version: '1.0.276',
     en: [
       '- Insights keeps session totals after you clear a log and marks sessions whose original log is gone.',

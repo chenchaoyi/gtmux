@@ -330,7 +330,7 @@ machine. It never cancels a job. Only a completed capacity cancellation with no
 runner or steps, a successful CLI and no competing publisher allow a local build.
 Investigate build, test, signing and notarization failures separately.
 
-Use `make release-check` on each Mac. Allow 10 GiB free and 8 GiB RAM, install
+Use `make release-check` on each Mac. Allow 4 GiB free on both the checkout and temporary volumes and 8 GiB RAM, install
 Xcode and Go, and configure public Git identity, GitHub and tap write access,
 service settings, Developer ID and Apple notarization as in [signing](release-signing.md).
 Use GTMUX_RELEASE_HOSTING_DIR (default ~/.config/gtmux/release-hosting) for
@@ -364,7 +364,7 @@ Use the source entry ID and the job link to investigate gaps. An entry may have 
 
 PRs selected for native iOS compile the unsigned app and extensions and run four iPhone checks covering connection, pairing, draft protection and busy sends. Only the full and optional Duo profiles seed a photo and test native editor handoff. See `ios-smoke-<attempt>`. Main and release validation require the full `acceptance-mobile-e2e-<attempt>` results. Run **iPhone Duo (optional)** manually for the 17 phone scenarios. Its `ios-duo-<attempt>` results are separate. A missing device fails preflight before dependencies install. An iPad screenshot timeout retries the capture once. Interactions and assertions never retry.
 
-For a local check, run `python3 scripts/device_journeys.py ios --profile full --preflight` before building. With dependencies installed and at least 8 GiB free for the simulator, use `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`. Reserve additional space for a cold build. Keep personal paths and logs private.
+For a local check, run `python3 scripts/device_journeys.py ios --profile full --preflight` before building. With dependencies installed and at least 4 GiB free on both the home and results volumes, use `RUNNER_TEMP="$(mktemp -d)" IOS_PROFILE=full bash scripts/run-device-journeys.sh`. Reserve additional space for a cold build. Keep personal paths and logs private.
 
 Local iOS journeys open Simulator by default. Keep the desktop session signed in. Set `GTMUX_E2E_HEADLESS=1` only on a host where XCTest works without a window. GitHub Actions always uses headless mode. Booting the simulator and installing the app do not verify the Appium session.
 

@@ -1,0 +1,3 @@
+- Session Insights shows how many sessions need a second look and how many are on screen.
+- Review what worked, what went wrong and what to try next. Tool failures and retries are easier to find.
+- At startup, the gtmux icon shows when settings are loading. Larger text and small screens keep the status in view.
