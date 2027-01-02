@@ -10,7 +10,7 @@ import {
   useNavigationContainerRef,
 } from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
-import {APP_STACK_OPTIONS} from './src/navigationOptions';
+import {APP_STACK_OPTIONS, sessionStackOptions} from './src/navigationOptions';
 import React, {useEffect, useRef} from 'react';
 import {Alert, Linking, Platform, StatusBar} from 'react-native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
@@ -98,6 +98,8 @@ function WhatsNew() {
     />
   );
 }
+
+const DETAIL_OPTIONS = sessionStackOptions(Platform.OS, Platform.Version);
 
 function useInlineSplitShell(): boolean {
   const sizeClass = useSizeClass();
@@ -616,7 +618,7 @@ function Root() {
           <NavigationContainer ref={navRef} theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
             <Stack.Navigator screenOptions={APP_STACK_OPTIONS}>
               <Stack.Screen name="Radar" component={RadarRoute} />
-              <Stack.Screen name="Detail" component={DetailScreen} />
+              <Stack.Screen name="Detail" component={DetailScreen} options={DETAIL_OPTIONS} />
               <Stack.Screen name="Panes" component={PaneBrowserScreen} />
               <Stack.Screen name="HQ" component={HQScreen} />
               <Stack.Screen name="Servers" component={ServersScreen} />

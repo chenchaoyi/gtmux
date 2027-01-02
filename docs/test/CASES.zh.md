@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1937 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1938 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4713 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3260 | [L2.csv](cases/L2.csv) |
+| L1 · 单元/纯逻辑 | 4714 | [L1.csv](cases/L1.csv) |
+| L2 · 组件/契约 | 3261 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -848,6 +848,8 @@
 | IAC-001 | Only the configured registration is selected, preview leaves files intact, unrelated settings survive and missing files are not created. |
 | IAC-002 | Custom metadata, foreign hook entries and non-gtmux groups survive unchanged. |
 | IAC-003 | Read-only reports actual role without enabling HQ messages, session names and body text stay out of aggregates. |
+| ISBK-001 | Content pop is limited to supported iOS sessions without overriding the editor lock. |
+| ISBK-002 | The reader tracks the touch before release, canceled gestures preserve the reader and only a completed gesture enables the radar. |
 | IPDIS-007 | While visible on iOS only, disable native back navigation gestures. Restore the stack default on hide and unmount. No changes on Android. |
 | IPDIS-008 | The pane read and visible back control must both be observed. Only Beta remains after foregrounding. |
 | IPDIS-009 | The original working copy and actual send must be present. No obsolete promise. |
