@@ -87224,6 +87224,47 @@
       ],
       "sha256": "bcb52cfbc95e7b17887f8782fe64501670dadb7083d8dc4c882df1608eb0514a"
     },
+    "internal/app/focus_snapshot_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-5975436798a3",
+          "line": 9,
+          "kind": "reviewed-selector",
+          "name": "TestFocusPaneSnapshot",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MTJF-001"
+        }
+      ],
+      "sha256": "196ae18220993084a30b83f2d7d803dc53f890fb22b259f9d126dab34426c002"
+    },
+    "internal/ghostty/focus_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-5012aadbbce0",
+          "line": 10,
+          "kind": "reviewed-selector",
+          "name": "TestFocusSessionCalls",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MTJF-002"
+        },
+        {
+          "id": "MAP-ee29a7cd8a31",
+          "line": 41,
+          "kind": "reviewed-selector",
+          "name": "TestFocusLiteralScriptParity",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "MTJF-002"
+        }
+      ],
+      "sha256": "df6c7c555d9d2f7bb744addaf94c83ccd4da59298ee83def7377d610b11cd4a1"
+    },
     "internal/hq/rotation_render_test.go": {
       "layer": "L1",
       "stack": "go:internal",

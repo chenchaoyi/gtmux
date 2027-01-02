@@ -12909,6 +12909,23 @@
       "test_ephemeral_emulator_profile_api_and_path"
     ]
   },
+  "internal/app/focus_snapshot_test.go": {
+    "cases": [
+      "MTJF-001"
+    ],
+    "selectors": [
+      "TestFocusPaneSnapshot"
+    ]
+  },
+  "internal/ghostty/focus_test.go": {
+    "cases": [
+      "MTJF-002"
+    ],
+    "selectors": [
+      "TestFocusSessionCalls",
+      "TestFocusLiteralScriptParity"
+    ]
+  },
   "internal/hq/rotation_render_test.go": {
     "cases": [
       "HQWD-005"
