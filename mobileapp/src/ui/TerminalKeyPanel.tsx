@@ -1,20 +1,26 @@
 import React, {useEffect, useState} from 'react';
 import {
+  AccessibilityInfo,
   AppState,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import type {Palette} from './theme';
 import type {Lang} from '../i18n';
+import {Haptics} from '../native/haptics';
+import {CheckIcon, CloseIcon, HistoryIcon} from './Icons';
+import {hasKeySymbol, KeySymbol} from './KeySymbol';
+import {LoadingMark} from './LoadingMark';
 import {MODAL_ORIENTATIONS} from './modalOrientations';
 import {useModalDismiss} from './useModalDismiss';
 import {useSizeClass} from './layout';
+import {useWindowDimensions} from './windowMetrics';
 import {useModalEscape} from '../keys/useModalEscape';
 import {CHROME_MAX_SCALE} from './textScale';
 import {
@@ -23,64 +29,80 @@ import {
   supportsKey,
   type KeyModifier,
   type TerminalKeyController,
+  type TerminalKeyEvent,
 } from './terminalKeys';
 
-export function TerminalKeyFeedback({
-  control,
-  pal,
-  lang,
-}: {
+type PanelSharedProps = {
   control: TerminalKeyController;
   pal: Palette;
   lang: Lang;
-}) {
-  if (!control.message && !control.busy) return null;
+};
+
+type FeedbackProps = PanelSharedProps & {modifiers?: KeyModifier[]};
+
+function keyStatus({control, lang, modifiers}: FeedbackProps) {
   const zh = lang === 'zh';
-  const words: Record<string, string> = zh
-    ? {
-        sent: '按键已发送',
-        uncertain: '结果未确认，请先核对当前画面',
-        stale: '目标或提示已变化，请核对后重新选择',
-        forbidden: '此窗格不允许输入',
-        failed: '按键未能发送',
-      }
-    : {
-        sent: 'Key sent',
-        uncertain: 'Result unconfirmed. Check the current screen first',
-        stale: 'Target or prompt changed. Inspect it and select again',
-        forbidden: 'Input is not allowed in this pane',
-        failed: 'The key could not be sent',
-      };
+  const {busy, message, lastKey} = control;
+  if (busy) return {text: zh ? '发送中' : 'Sending', chord: lastKey};
+  if (modifiers?.length && !control.uncertain) {
+    return {text: zh ? '选择下一个键' : 'Choose a key', chord: keyEventLabel({key: '…', modifiers})};
+  }
+  if (message === 'sent') return {text: zh ? '已发送' : 'Sent', chord: lastKey};
+  if (message) {
+    const reasons: Record<string, string> = {
+      uncertain: zh ? '未确认，请先查看终端' : 'Unconfirmed. Check terminal',
+      stale: zh ? '按键已过期，请重新选择' : 'Select the key again',
+      forbidden: zh ? '此窗格不允许输入' : 'Input not allowed',
+    };
+    return {text: reasons[message] ?? (zh ? '发送失败' : 'Send failed'), chord: lastKey, warning: true};
+  }
+  if (!control.cap) return {text: zh ? '按键不可用，可用输入栏快捷键' : 'Use the shortcuts in the input bar'};
+  if (!control.cap.can_input) return {text: zh ? '此窗格未开放输入' : 'Input not shared for this pane'};
+  return {text: zh ? '点按即发送，不附加回车' : 'Tap a key. No extra Return.'};
+}
+
+// The panel reserves a fixed slot. Outside it, keep the composer quiet when idle.
+export function TerminalKeyFeedback(props: FeedbackProps) {
+  const {control, lang, pal, modifiers} = props;
+  const zh = lang === 'zh';
+  const {text, chord, warning} = keyStatus(props);
+  const label = chord ? text + ' · ' + chord : text;
+  const preview = !!modifiers?.length && !control.uncertain && !control.busy;
+  const confirmed = !preview && !control.busy && control.message === 'sent';
+  const ink = warning ? pal.fg : confirmed ? '#fff' : chord ? pal.accentInk : pal.fg2;
+  const backgroundColor = warning ? pal.waitingTint : confirmed ? pal.accentFill : pal.raised;
+  const announcement = modifiers && !preview && control.message ? label : '';
+  useEffect(() => {
+    if (Platform.OS === 'ios' && announcement)
+      AccessibilityInfo.announceForAccessibility(announcement);
+  }, [announcement]);
+  if (!modifiers && !control.message && !control.busy) return null;
   return (
-    <View style={styles.feedback}>
-      <Text
+    <View>
+      <View testID="terminal-key-status" accessible accessibilityLabel={label}
         accessibilityLiveRegion="polite"
-        style={{color: pal.fg2, fontSize: 13}}
-      >
-        {control.busy ? (zh ? '正在发送按键' : 'Sending key') : words[control.message]}
-        {control.lastKey ? ` · ${control.lastKey}` : ''}
-      </Text>
-      {control.uncertain && (
+        style={[styles.status, {backgroundColor}]}>
+        {control.busy ? <LoadingMark size={18} color={pal.fg2} accessible={false} />
+          : confirmed ? <CheckIcon color={ink} />
+          : <KeySymbol name={warning ? 'alert' : 'prompt'} color={ink} size={18} />}
+        <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.statusText, {color: ink}]}>{text}</Text>
+        {!!chord && (
+          <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.chord, {color: ink}]}>{chord}</Text>
+        )}
+      </View>
+      {control.uncertain && !control.busy && (
         <View style={styles.row}>
           {control.canRetry && (
-            <TouchableOpacity
-              style={styles.action}
-              onPress={control.retry}
-              disabled={control.busy}
-              accessibilityRole="button"
-            >
-              <Text style={{color: pal.fg}}>
+            <TouchableOpacity testID="terminal-key-retry" style={styles.action}
+              accessibilityRole="button" onPress={control.retry}>
+              <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.actionLabel, {color: pal.accentInk}]}>
                 {zh ? '重试同一按键' : 'Retry same key'}
               </Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity
-            style={styles.action}
-            onPress={control.resume}
-            disabled={control.busy}
-            accessibilityRole="button"
-          >
-            <Text style={{color: pal.fg}}>
+          <TouchableOpacity testID="terminal-key-resume" style={styles.action}
+            accessibilityRole="button" onPress={control.resume}>
+            <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.actionLabel, {color: pal.fg}]}>
               {zh ? '不重试，继续操作' : 'Continue without retry'}
             </Text>
           </TouchableOpacity>
@@ -90,42 +112,31 @@ export function TerminalKeyFeedback({
   );
 }
 
-const QUICK_COMBOS: ReadonlyArray<{
-  id: string;
-  label: string;
-  key: string;
-  modifiers: KeyModifier[];
-  titleEn: string;
-  titleZh: string;
-}> = [
-  {id: 'ctrl-c', label: '^C', key: 'c', modifiers: ['control'], titleEn: 'Ctrl + c (interrupt)', titleZh: 'Ctrl + c（中断）'},
-  {id: 'ctrl-d', label: '^D', key: 'd', modifiers: ['control'], titleEn: 'Ctrl + d (EOF / exit)', titleZh: 'Ctrl + d（结束输入）'},
-  {id: 'ctrl-l', label: '^L', key: 'l', modifiers: ['control'], titleEn: 'Ctrl + l (clear screen)', titleZh: 'Ctrl + l（清屏）'},
-  {id: 'ctrl-r', label: '^R', key: 'r', modifiers: ['control'], titleEn: 'Ctrl + r (search history)', titleZh: 'Ctrl + r（搜索历史）'},
-];
+const shortcuts = [
+  {key: 'c', icon: 'interrupt', en: 'Interrupt', zh: '中断'},
+  {key: 'd', icon: 'eof', en: 'End input', zh: '结束输入'},
+  {key: 'l', icon: 'clear', en: 'Clear', zh: '清屏'},
+  {key: 'r', icon: 'history', en: 'History', zh: '历史搜索'},
+] as const;
+const modifiers = ['control', 'alt', 'shift'] as const;
+const categories = ['navigation', 'function', 'characters'] as const;
+const shortLabels: Record<string, string> = {PageUp: 'PgUp', PageDown: 'PgDn'};
+const arrowNames: Record<string, string> = {
+  ArrowUp: '向上', ArrowDown: '向下', ArrowLeft: '向左', ArrowRight: '向右',
+};
 
 export function TerminalKeyPanel({
-  visible,
-  onClose,
-  onDismiss,
-  control,
-  enabled,
-  pane,
-  pal,
-  lang,
-}: {
+  visible, onClose, onDismiss, control, enabled, pane, pal, lang,
+}: PanelSharedProps & {
   visible: boolean;
   onClose: () => void;
   onDismiss?: () => void;
-  control: TerminalKeyController;
   enabled: boolean;
   pane?: string;
-  pal: Palette;
-  lang: Lang;
 }) {
   const dismissed = useModalDismiss(visible, onDismiss);
   useModalEscape(visible, onClose);
-  const [group, setGroup] = useState('navigation');
+  const [group, setGroup] = useState<typeof categories[number]>('navigation');
   const [mods, setMods] = useState<KeyModifier[]>([]);
   const {width, height, fontScale} = useWindowDimensions();
   const regular = useSizeClass() === 'regular';
@@ -133,325 +144,175 @@ export function TerminalKeyPanel({
   const zh = lang === 'zh';
   useEffect(() => {
     setMods([]);
-  }, [visible, pane, enabled, control.cap?.can_input]);
+  }, [visible, pane, enabled, control.cap?.can_input, control.cap?.context.pane_binding, control.cap?.context.boot]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', s => {
       if (s !== 'active') setMods([]);
     });
     return () => sub.remove();
   }, []);
-  const panelWidth = Math.min(width - 24, 480);
+
+  const scale = Math.min(Math.max(fontScale, 1), CHROME_MAX_SCALE);
+  const bottom = Math.max(insets.bottom, 12);
+  const panelWidth = Math.min(width - insets.left - insets.right - 24, 480);
+  const panelHeight = Math.min(height - insets.top - bottom - 12, 548 + (scale - 1) * 176);
   const contentWidth = panelWidth - 32;
-  const stackedControls = contentWidth < 3 * (78 * fontScale + 8);
-  const columns = Math.max(
-    1,
-    Math.min(
-      group === 'characters' ? 6 : 4,
-      Math.floor(
-        (contentWidth + 8) /
-          ((group === 'characters' ? 44 : 72) * fontScale + 8),
-      ),
-    ),
-  );
-  const keyWidth = Math.floor((contentWidth - (columns - 1) * 8) / columns);
+  const narrow = contentWidth < 288 * scale;
+  const pin = panelHeight >= 440 && !narrow;
+  const chars = group === 'characters';
+  const columns = Math.max(1, Math.min(chars ? 6 : 4,
+    Math.floor((contentWidth + 8) / ((chars ? 44 : 64) * scale + 8))));
+  const span = (count: number) => (contentWidth + 8) / count - 8;
+  const keyWidth = span(columns);
   const keys = control.cap?.keys?.filter(k => k.group === group) ?? [];
-  const maySend =
-    enabled && !!control.cap?.can_input && !control.busy && !control.uncertain;
-  const panelHeight = Math.max(
-    260,
-    Math.min(height - insets.top - insets.bottom - 24, 520),
-  );
-  const pinnedChrome = (
-    <View testID="terminal-keys-chrome" style={styles.controlsChrome}>
-      <Text style={[styles.hint, {color: pal.fg2}]}>
-        {mods.length
-          ? `${sortedModifiers(mods)
-              .map(m =>
-                m === 'control' ? 'Ctrl' : m === 'alt' ? 'Alt' : 'Shift',
-              )
-              .join(' + ')} + …`
-          : zh
-          ? '点按即发送，不附加回车'
-          : 'Tap a key. No extra Return.'}
-      </Text>
-      <View style={[styles.controls, stackedControls && styles.stacked]}>
-        {(['control', 'alt', 'shift'] as KeyModifier[]).map(mod => (
-          <TouchableOpacity
-            key={mod}
-            testID={`terminal-modifier-${mod}`}
-            accessibilityRole="button"
-            accessibilityState={{
-              selected: mods.includes(mod),
-              disabled: !maySend,
-            }}
-            disabled={!maySend}
-            onPress={() =>
-              setMods(m =>
-                m.includes(mod) ? m.filter(v => v !== mod) : [...m, mod],
-              )
-            }
-            style={[
-              styles.modifier,
-              stackedControls && styles.stackedItem,
-              {
-                backgroundColor: mods.includes(mod) ? pal.fg : pal.raised,
-                borderColor: mods.includes(mod) ? pal.fg : pal.divider,
-                opacity: maySend ? 1 : 0.45,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.modifierLabel,
-                {color: mods.includes(mod) ? pal.surface : pal.fg},
-              ]}
-            >
-              {mods.includes(mod) ? '✓ ' : ''}
-              {mod === 'control'
-                ? 'Ctrl'
-                : mod === 'alt'
-                ? 'Alt'
-                : 'Shift'}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      <View
-        testID="terminal-quick-combos"
-        style={[styles.quickCombos, stackedControls && styles.stacked]}
-      >
-        {QUICK_COMBOS.map(qc => {
-          const capKey = control.cap?.keys?.find(k => k.key === qc.key);
-          const supported = !!capKey && supportsKey(capKey, qc.modifiers);
-          const enabledBtn = maySend && supported;
+  const maySend = enabled && !!control.cap?.can_input && !control.busy && !control.uncertain;
+  const send = (event: TerminalKeyEvent) => {
+    Haptics.select();
+    setMods([]);
+    control.fire(event);
+  };
+  const recent = (label: string) => !mods.length && control.lastKey === label &&
+    (control.busy || control.message === 'sent');
+  const face = (supported: boolean, active: boolean, base = pal.surface) => ({
+    backgroundColor: active ? pal.accentFill : base,
+    borderColor: active ? pal.accentFill : pal.divLoud,
+    opacity: (maySend && supported) || active ? 1 : 0.4,
+  });
+  const chrome = (
+    <View testID="terminal-keys-chrome" style={styles.chrome}>
+      <View testID="terminal-quick-combos" style={styles.row}>
+        {shortcuts.map(item => {
+          const event: TerminalKeyEvent = {key: item.key, modifiers: ['control']};
+          const key = control.cap?.keys?.find(k => k.key === item.key);
+          const supported = !!key && supportsKey(key, event.modifiers);
+          const label = keyEventLabel(event);
+          const purpose = zh ? item.zh : item.en;
+          const active = recent(label) && supported;
+          const ink = active ? '#fff' : pal.fg;
+          const icon = active ? ink : pal.accentInk;
           return (
-            <TouchableOpacity
-              key={qc.id}
-              testID={`terminal-quick-${qc.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={zh ? qc.titleZh : qc.titleEn}
-              accessibilityState={{disabled: !enabledBtn}}
-              disabled={!enabledBtn}
-              onPress={() => {
-                setMods([]);
-                control.fire({key: qc.key, modifiers: [...qc.modifiers]});
-              }}
-              style={[
-                styles.quickCombo,
-                stackedControls && styles.stackedItem,
-                {
-                  backgroundColor: pal.raised,
-                  borderColor: pal.divider,
-                  opacity: enabledBtn ? 1 : 0.4,
-                },
-              ]}
-            >
-              <Text style={[styles.quickComboLabel, {color: pal.fg}]}>
-                {qc.label}
+            <TouchableOpacity key={item.key} testID={'terminal-quick-ctrl-' + item.key}
+              accessibilityRole="button" accessibilityLabel={label + ', ' + purpose}
+              accessibilityState={{disabled: !maySend || !supported}}
+              disabled={!maySend || !supported} onPress={() => send(event)}
+              style={[styles.key, styles.shortcut, face(supported, active), {width: span(narrow ? 2 : 4)}]}>
+              {item.icon === 'history' ? <HistoryIcon color={icon} /> : <KeySymbol name={item.icon} color={icon} />}
+              <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.purpose, {color: ink}]}>{purpose}</Text>
+              <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.shortcutLabel, {color: active ? ink : pal.fg2}]}>
+                {'Ctrl+' + item.key.toUpperCase()}
               </Text>
             </TouchableOpacity>
           );
         })}
       </View>
-      <View
-        style={[
-          styles.categories,
-          {backgroundColor: pal.raised},
-          stackedControls && styles.stacked,
-        ]}
-      >
-        {[
-          ['navigation', zh ? '导航' : 'Navigation'],
-          ['function', 'F1–F12'],
-          ['characters', zh ? '字符' : 'Characters'],
-        ].map(([id, label]) => (
-          <TouchableOpacity
-            key={id}
-            testID={`terminal-category-${id}`}
-            accessibilityRole="tab"
-            accessibilityState={{selected: group === id}}
-            style={[
-              styles.tab,
-              stackedControls && styles.stackedItem,
-              {
-                backgroundColor:
-                  group === id ? pal.surface : 'transparent',
-                borderColor: group === id ? pal.divider : 'transparent',
-              },
-            ]}
-            onPress={() => setGroup(id)}
-          >
-            <Text
-              style={{
-                color: group === id ? pal.fg : pal.fg2,
-                fontSize: 13,
-                fontWeight: group === id ? '600' : '400',
-                textAlign: 'center',
+      <View style={styles.row}>
+        {modifiers.map(mod => {
+          const selected = mods.includes(mod);
+          const color = selected ? '#fff' : pal.fg;
+          const name = mod === 'control' ? 'Ctrl' : mod === 'alt' ? 'Alt' : 'Shift';
+          return (
+            <TouchableOpacity key={mod} testID={'terminal-modifier-' + mod}
+              accessibilityRole="button" accessibilityLabel={name}
+              accessibilityState={{selected, disabled: !maySend}}
+              disabled={!maySend}
+              onPress={() => {
+                Haptics.select();
+                setMods(m => m.includes(mod) ? m.filter(v => v !== mod) : [...m, mod]);
               }}
-            >
-              {label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              style={[styles.key, styles.modifier, narrow && styles.vertical, face(true, selected, pal.raised)]}>
+              <KeySymbol name={mod} color={color} size={18} />
+              <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.modLabel, {color}]}>{name}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      <View style={[styles.categories, {backgroundColor: pal.raised}]}>
+        {categories.map((id, index) => {
+          const label = (zh ? ['导航', 'F1–F12', '字符']
+            : narrow ? ['Nav', 'F1–F12', 'ABC'] : ['Navigation', 'F1–F12', 'Characters'])[index];
+          const selected = group === id;
+          return (
+            <TouchableOpacity key={id} testID={'terminal-category-' + id}
+              accessibilityRole="tab" accessibilityState={{selected}}
+              accessibilityLabel={zh ? label : ['Navigation', 'Function keys', 'Characters'][index]}
+              style={[styles.tab, selected && {backgroundColor: pal.surface, borderColor: pal.divider}]}
+              onPress={() => setGroup(id)}>
+              <Text maxFontSizeMultiplier={CHROME_MAX_SCALE}
+                style={[styles.tabLabel, {color: selected ? pal.fg : pal.fg2}]}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      supportedOrientations={MODAL_ORIENTATIONS}
-      onRequestClose={onClose}
-      onDismiss={dismissed}
-    >
-      <TouchableOpacity
-        accessible={false}
-        activeOpacity={1}
-        style={[
-          styles.backdrop,
-          {
-            alignItems: regular ? 'flex-end' : 'center',
-            paddingBottom: Math.max(insets.bottom, 12),
-          },
-        ]}
-        onPress={onClose}
-      >
-        <View
-          // Dynamic Type can otherwise retain native Text heights measured at the old size.
-          key={fontScale}
-          testID="terminal-keys-panel"
-          accessibilityViewIsModal
-          onAccessibilityEscape={onClose}
+    <Modal visible={visible} transparent animationType="slide"
+      supportedOrientations={MODAL_ORIENTATIONS} onRequestClose={onClose} onDismiss={dismissed}>
+      <TouchableOpacity accessible={false} activeOpacity={1} onPress={onClose}
+        style={[styles.backdrop, regular && styles.trailing, {
+          paddingBottom: bottom,
+          paddingLeft: insets.left + 12, paddingRight: insets.right + 12,
+        }]}>
+        <View key={fontScale} testID="terminal-keys-panel"
+          accessibilityViewIsModal onAccessibilityEscape={onClose}
           onStartShouldSetResponder={() => true}
-          style={[
-            styles.panel,
-            {
-              width: panelWidth,
-              ...(stackedControls
-                ? {maxHeight: panelHeight}
-                : {height: panelHeight}),
-              backgroundColor: pal.surface,
-              borderColor: pal.divLoud,
-            },
-          ]}
-        >
+          style={[styles.panel, {width: panelWidth, height: panelHeight, backgroundColor: pal.surface}]}>
           <View style={styles.header}>
-            <View style={styles.heading}>
-              <Text
-                accessibilityRole="header"
-                maxFontSizeMultiplier={CHROME_MAX_SCALE}
-                style={[styles.title, {color: pal.fg}]}
-              >
-                {zh ? '终端按键' : 'Terminal keys'}
-              </Text>
-              {!!pane && (
-                <Text
-                  maxFontSizeMultiplier={CHROME_MAX_SCALE}
-                  style={[styles.target, {color: pal.fg2}]}
-                >
-                  {zh ? '窗格' : 'Pane'} {pane}
-                </Text>
-              )}
-            </View>
-            <TouchableOpacity
-              testID="terminal-keys-close"
-              accessibilityRole="button"
+            <Text accessibilityRole="header" maxFontSizeMultiplier={CHROME_MAX_SCALE}
+              numberOfLines={1} style={[styles.title, {color: pal.fg}]}>
+              {zh ? '终端按键' : 'Terminal keys'}
+            </Text>
+            {!!pane && (
+              <Text numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}
+                accessibilityLabel={(zh ? '窗格 ' : 'Pane ') + pane}
+                style={[styles.target, {color: pal.fg2, backgroundColor: pal.raised}]}>{pane}</Text>
+            )}
+            <TouchableOpacity testID="terminal-keys-close" accessibilityRole="button"
               accessibilityLabel={zh ? '关闭按键面板' : 'Close terminal keys'}
-              style={[styles.close, {backgroundColor: pal.raised}]}
-              onPress={onClose}
-            >
-              <Text
-                accessible={false}
-                allowFontScaling={false}
-                style={[styles.closeGlyph, {color: pal.fg2}]}
-              >
-                ×
-              </Text>
+              style={styles.close} onPress={onClose}>
+              <CloseIcon color={pal.fg2} size={22} />
             </TouchableOpacity>
           </View>
-          {!stackedControls && pinnedChrome}
-          <ScrollView
-            testID="terminal-keys-scroll"
-            style={styles.scroll}
-            keyboardShouldPersistTaps="always"
-            contentContainerStyle={styles.body}
-          >
-            {stackedControls && pinnedChrome}
-            {group === 'characters' && (
-              <Text style={{color: pal.fg2, fontSize: 12}}>
-                {zh
-                  ? '终端别名：Ctrl+I = Tab，Ctrl+M = 回车，Ctrl+[ = Esc'
-                  : 'Terminal aliases: Ctrl+I = Tab, Ctrl+M = Return, Ctrl+[ = Esc'}
+          <TerminalKeyFeedback control={control} modifiers={mods} pal={pal} lang={lang} />
+          {pin && chrome}
+          <ScrollView testID="terminal-keys-scroll" style={[styles.scroll, pin && styles.gridTop]} key={pin ? group : 'combined'}
+            keyboardShouldPersistTaps="always" contentContainerStyle={styles.body}>
+            {!pin && chrome}
+            {chars && (
+              <Text maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[styles.alias, {color: pal.fg2}]}>
+                {zh ? 'Ctrl+I = Tab，Ctrl+M = 回车，Ctrl+[ = Esc' : 'Ctrl+I = Tab, Ctrl+M = Return, Ctrl+[ = Esc'}
               </Text>
             )}
-            {!control.cap && (
-              <Text style={[styles.feedback, {color: pal.fg2}]}>
-                {zh
-                  ? '暂时无法读取通用按键能力，原有快捷键仍可使用'
-                  : 'General keys are unavailable. Existing shortcuts remain available'}
-              </Text>
-            )}
-            {control.cap && !control.cap.can_input && (
-              <Text style={{color: pal.fg2}}>
-                {zh ? '此窗格未开放输入' : 'Input is not shared for this pane'}
-              </Text>
-            )}
-            <View style={styles.grid}>
+            <View style={styles.row}>
               {keys.map(k => {
                 const supported = supportsKey(k, mods);
-                const label = keyEventLabel({key: k.key, modifiers: mods});
-                const glyph = keyGlyphs[k.key];
-                const printedLabel =
-                  glyph ?? (zh ? k.label_zh : shortLabels[k.key] ?? k.label);
+                const event = {key: k.key, modifiers: sortedModifiers(mods)};
+                const label = keyEventLabel(event);
+                const active = recent(label) && supported;
+                const ink = active ? '#fff' : pal.fg;
+                const arrow = k.key.startsWith('Arrow') && hasKeySymbol(k.key);
+                const legend = zh ? k.label_zh : k.key === 'Backspace' && keyWidth < 74 * scale ? 'Bksp' : shortLabels[k.key] ?? k.label;
+                const spoken = zh ? keyEventLabel({...event, key: arrowNames[k.key] ?? k.label_zh}) : label;
+                const wide = columns === 4 && k.key === 'Space' && keys.length % 4 === 3;
                 return (
-                  <TouchableOpacity
-                    key={k.key}
-                    testID={`terminal-key-${k.key}`}
+                  <TouchableOpacity key={k.key} testID={'terminal-key-' + k.key}
                     accessibilityRole="button"
-                    accessibilityLabel={`${label}${
-                      supported
-                        ? ''
-                        : zh
-                        ? '，当前终端不支持此组合'
-                        : ', unsupported combination'
-                    }`}
+                    accessibilityLabel={spoken + (supported ? '' : zh ? '，当前终端不支持此组合' : ', unsupported combination')}
                     accessibilityState={{disabled: !maySend || !supported}}
                     disabled={!maySend || !supported}
-                    style={[
-                      styles.key,
-                      {
-                        width: keyWidth,
-                        backgroundColor: pal.raised,
-                        borderColor: pal.divider,
-                        opacity: maySend && supported ? 1 : 0.45,
-                      },
-                    ]}
-                    onPress={() => {
-                      const event = {
-                        key: k.key,
-                        modifiers: sortedModifiers(mods),
-                      };
-                      setMods([]);
-                      control.fire(event);
-                    }}
-                  >
-                    <Text
-                      allowFontScaling={!glyph}
-                      numberOfLines={1}
-                      style={[
-                        styles.keyLabel,
-                        glyph && styles.keyGlyph,
-                        {color: pal.fg},
-                      ]}
-                    >
-                      {printedLabel}
-                    </Text>
+                    style={[styles.key, face(supported, active), {width: wide ? keyWidth * 2 + 8 : keyWidth}]}
+                    onPress={() => send(event)}>
+                    {hasKeySymbol(k.key) && <KeySymbol name={k.key} color={ink} size={arrow ? 24 : 20} />}
+                    {!arrow && (
+                      <Text maxFontSizeMultiplier={CHROME_MAX_SCALE}
+                        style={[styles.keyLabel, group === 'navigation' && styles.legend, {color: ink}]}>
+                        {legend}
+                      </Text>
+                    )}
                   </TouchableOpacity>
                 );
               })}
             </View>
-            <TerminalKeyFeedback control={control} pal={pal} lang={lang} />
           </ScrollView>
         </View>
       </TouchableOpacity>
@@ -459,117 +320,37 @@ export function TerminalKeyPanel({
   );
 }
 
-// Printed keycaps stay compact; accessibility labels retain the full key/chord.
-const shortLabels: Record<string, string> = {
-  PageUp: 'PgUp',
-  PageDown: 'PgDn',
-};
-const keyGlyphs: Record<string, string> = {
-  ArrowUp: '↑',
-  ArrowDown: '↓',
-  ArrowLeft: '←',
-  ArrowRight: '→',
-  Backspace: '⌫',
-  Enter: '↵',
-  Tab: '⇥',
-};
-
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    paddingHorizontal: 12,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-  },
-  panel: {
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 16,
-    flexShrink: 1,
-  },
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  header: {flexDirection: 'row', alignItems: 'flex-start', gap: 12},
-  heading: {flex: 1, gap: 3},
-  title: {fontSize: 18, fontWeight: '700'},
-  target: {fontSize: 12},
-  close: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeGlyph: {fontSize: 26, lineHeight: 30, fontWeight: '400'},
-  action: {
-    flexShrink: 1,
-    minHeight: 44,
-    minWidth: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  controlsChrome: {marginTop: 10},
-  hint: {fontSize: 12, marginBottom: 10},
-  controls: {flexDirection: 'row', gap: 8, marginBottom: 8},
-  quickCombos: {flexDirection: 'row', gap: 6, marginBottom: 8},
-  quickCombo: {
-    flex: 1,
-    minHeight: 36,
-    borderRadius: 9,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 6,
-    paddingVertical: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickComboLabel: {fontSize: 13, fontWeight: '600', textAlign: 'center'},
-  stacked: {flexDirection: 'column'},
-  stackedItem: {flex: 0},
-  modifier: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modifierLabel: {fontSize: 14, fontWeight: '600', textAlign: 'center'},
-  categories: {
-    flexDirection: 'row',
-    gap: 3,
-    padding: 3,
-    borderRadius: 12,
-    marginBottom: 4,
-  },
-  tab: {
-    flex: 1,
-    minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 9,
-    paddingHorizontal: 6,
-    paddingVertical: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scroll: {flex: 1, marginTop: 8},
-  body: {paddingBottom: 2},
-  grid: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 12},
-  key: {
-    minHeight: 48,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 6,
-  },
-  keyLabel: {fontSize: 14, fontWeight: '500', textAlign: 'center'},
-  keyGlyph: {fontSize: 24, fontWeight: '400'},
-  feedback: {paddingVertical: 6},
+  trailing: {alignItems: 'flex-end'},
+  backdrop: {flex: 1, alignItems: 'center', justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.48)'},
+  panel: {borderRadius: 24, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12},
+  header: {flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4},
+  title: {fontSize: 18, fontWeight: '700', flexShrink: 1},
+  target: {fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 12, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, maxWidth: '32%'},
+  close: {width: 44, height: 44, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center'},
+  status: {minHeight: 36, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8},
+  statusText: {fontSize: 13, fontWeight: '500', flexShrink: 1},
+  chord: {marginLeft: 'auto', fontSize: 14, fontWeight: '700', flexShrink: 1, textAlign: 'right'},
+  action: {minHeight: 44, flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 4},
+  actionLabel: {fontSize: 13, fontWeight: '600', textAlign: 'center'},
+  chrome: {gap: 8, paddingTop: 12},
+  row: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
+  key: {minHeight: 48, minWidth: 44, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 4, gap: 2},
+  shortcut: {minHeight: 72, paddingVertical: 8},
+  purpose: {fontSize: 13, fontWeight: '600', textAlign: 'center'},
+  shortcutLabel: {fontSize: 12, fontWeight: '500'},
+  modifier: {flex: 1, minHeight: 44, flexDirection: 'row', gap: 4},
+  vertical: {flexDirection: 'column'},
+  modLabel: {fontSize: 15, fontWeight: '600'},
+  categories: {flexDirection: 'row', padding: 4, borderRadius: 14},
+  tab: {flex: 1, minHeight: 44, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent', alignItems: 'center', justifyContent: 'center'},
+  tabLabel: {fontSize: 13, fontWeight: '600', textAlign: 'center'},
+  scroll: {flex: 1},
+  gridTop: {marginTop: 12},
+  body: {gap: 12, paddingBottom: 4},
+  alias: {fontSize: 12, textAlign: 'center'},
+  keyLabel: {fontSize: 16, fontWeight: '500', textAlign: 'center'},
+  legend: {fontSize: 12},
 });

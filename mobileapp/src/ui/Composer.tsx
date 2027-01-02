@@ -1700,7 +1700,7 @@ export const Composer = React.memo(function Composer({
         !enabled && styles.disabled,
       ]}>
       {showActions && <SessionQuestionBanner control={terminalKeys} enabled={enabled} pal={pal} lang={lang} />}
-      <TerminalKeyFeedback control={terminalKeys} pal={pal} lang={lang} />
+      {!keysOpen && <TerminalKeyFeedback control={terminalKeys} pal={pal} lang={lang} />}
       {renderKeys()}
       <TerminalKeyPanel visible={keysOpen} onClose={closeKeys} onDismiss={finishKeysDismissal} control={terminalKeys} enabled={enabled} pane={paneId ?? draftKey} pal={pal} lang={lang} />
       {composing && renderInputRow()}

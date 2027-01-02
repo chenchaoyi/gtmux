@@ -2651,7 +2651,9 @@ LEG-f54cabe2a331,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,28,test
 LEG-4c46e311242b,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,51,test,reduced motion never starts a breathing animation; changing the setting stops a live loop,False,legacy-not-retrospectively-reviewed
 LEG-3e028566a8ca,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,87,test,a live Reduce Motion change wins over a stale initial preference query,False,legacy-not-retrospectively-reviewed
 MAP-3d1235f0d306,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,64,reviewed-selector,reduced motion never starts the pane cycle; changing the setting stops a live loop,False,"BLP-002,BLP-005,STARTID-001"
-LEG-e8ec3ad20de3,L2,RN / mobile harness,mobileapp/src/ui/TerminalKeyPanel.test.tsx,11,test,"compact keycaps send canonical keys, clear one-shot modifiers and keep function keys reachable",False,legacy-not-retrospectively-reviewed
+LEG-e8ec3ad20de3,L2,RN / mobile harness,mobileapp/src/ui/TerminalKeyPanel.test.tsx,13,test,"compact keycaps send canonical keys, clear one-shot modifiers and keep function keys reachable",False,legacy-not-retrospectively-reviewed
+MAP-87fb77f5af93,L2,RN / mobile harness,mobileapp/src/ui/TerminalKeyPanel.test.tsx,207,reviewed-selector,TKP-001 shortcuts show their purpose and pin the actual chord through acknowledgement,False,"PKL-002,P1C-001,TKP-001,TKP-002"
+MAP-378d24be850c,L2,RN / mobile harness,mobileapp/src/ui/TerminalKeyPanel.test.tsx,242,reviewed-selector,TKP-002 constrained layouts keep Chinese uncertainty recovery visible without replay,False,"PKL-002,P1C-001,TKP-001,TKP-002"
 LEG-ad72ed211c5d,L2,RN / mobile harness,mobileapp/src/ui/TimeSeparator.test.tsx,26,test,shows the label it is given,False,legacy-not-retrospectively-reviewed
 LEG-f87bea8bca03,L2,RN / mobile harness,mobileapp/src/ui/TimeSeparator.test.tsx,34,test,"puts a rule on BOTH sides of it, with the label between them",False,legacy-not-retrospectively-reviewed
 LEG-1437d0102ed2,L2,RN / mobile harness,mobileapp/src/ui/TimeSeparator.test.tsx,52,test,draws at least one full period and starts at the left edge,False,legacy-not-retrospectively-reviewed
@@ -3071,6 +3073,7 @@ LEG-794b8099a8b1,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,5
 LEG-2aca8ccdda0e,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,101,test,expired boot does not replay a previous key and a late result cannot repaint a new target,False,legacy-not-retrospectively-reviewed
 LEG-2c11da1313c6,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,145,test,malformed capability metadata is refused rather than enabling guessed combinations,False,legacy-not-retrospectively-reviewed
 LEG-a1fa9df98e46,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,178,test,catalog reuse includes its server boot and accepts new keys without a schema bump,False,legacy-not-retrospectively-reviewed
+MAP-1080a5e9099a,L2,RN / mobile harness,mobileapp/src/ui/terminalKeys.test.tsx,226,reviewed-selector,TKP-003 identical sends renew receipts and expired attempts name only the attempted key,False,"HTR-003,TKP-003"
 LEG-443cc630ca3b,L2,RN / mobile harness,mobileapp/src/ui/theme.test.ts,29,it,uses the exact DESIGN §1/§9 status colors,False,legacy-not-retrospectively-reviewed
 LEG-feb051806f98,L2,RN / mobile harness,mobileapp/src/ui/theme.test.ts,36,it,defines a color for every status name and only those,False,legacy-not-retrospectively-reviewed
 LEG-3a3eb58efd47,L2,RN / mobile harness,mobileapp/src/ui/theme.test.ts,44,it,"ranks waiting first, running last",False,legacy-not-retrospectively-reviewed

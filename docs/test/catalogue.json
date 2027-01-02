@@ -59835,13 +59835,13 @@
       ]
     },
     "mobileapp/src/ui/TerminalKeyPanel.test.tsx": {
-      "sha256": "76d228cde174e89bf0b3010b0592a5cf00a0a27c710299f0c115384c2605eea6",
+      "sha256": "f0e98ae7fea3d3b302fdcb0a2d5faed77439640089e9b51525b790ace9b0506d",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-e8ec3ad20de3",
-          "line": 11,
+          "line": 13,
           "kind": "test",
           "name": "compact keycaps send canonical keys, clear one-shot modifiers and keep function keys reachable",
           "dynamic": false,
@@ -59849,21 +59849,39 @@
         },
         {
           "id": "MAP-1b524ae89bc7",
-          "line": 77,
+          "line": 79,
           "kind": "reviewed-selector",
           "name": "PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifiers and category tabs above ScrollView",
           "dynamic": false,
           "layer": "L1",
-          "design": "PKL-002,P1C-001"
+          "design": "PKL-002,P1C-001,TKP-001,TKP-002"
         },
         {
           "id": "MAP-c73b922a3116",
-          "line": 139,
+          "line": 141,
           "kind": "reviewed-selector",
           "name": "P1C-001 Mobile TerminalKeyPanel renders pinned quick-combo bar (Ctrl+C/D/L/R) and dispatches one-tap control events",
           "dynamic": false,
           "layer": "L1",
-          "design": "PKL-002,P1C-001"
+          "design": "PKL-002,P1C-001,TKP-001,TKP-002"
+        },
+        {
+          "id": "MAP-87fb77f5af93",
+          "line": 207,
+          "kind": "reviewed-selector",
+          "name": "TKP-001 shortcuts show their purpose and pin the actual chord through acknowledgement",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PKL-002,P1C-001,TKP-001,TKP-002"
+        },
+        {
+          "id": "MAP-378d24be850c",
+          "line": 242,
+          "kind": "reviewed-selector",
+          "name": "TKP-002 constrained layouts keep Chinese uncertainty recovery visible without replay",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "PKL-002,P1C-001,TKP-001,TKP-002"
         }
       ]
     },
@@ -63574,7 +63592,7 @@
       ]
     },
     "mobileapp/src/ui/terminalKeys.test.tsx": {
-      "sha256": "4522e1f08aef13ccd0ff3fdc3f28026fc45d1fa012b84b3a20d9bb260d34934f",
+      "sha256": "6bc0572db89074aa189dde75ad83f76faef793de339f5232bda33e8ce97f64bf",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
@@ -63633,7 +63651,16 @@
           "name": "HTR-003 digit(0) dispatches key 0 in both capability and legacy modes without appending Enter",
           "dynamic": false,
           "layer": "L1",
-          "design": "HTR-003"
+          "design": "HTR-003,TKP-003"
+        },
+        {
+          "id": "MAP-1080a5e9099a",
+          "line": 226,
+          "kind": "reviewed-selector",
+          "name": "TKP-003 identical sends renew receipts and expired attempts name only the attempted key",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "HTR-003,TKP-003"
         }
       ]
     },

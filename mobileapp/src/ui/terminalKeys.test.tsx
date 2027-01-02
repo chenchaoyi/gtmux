@@ -222,3 +222,36 @@ test('HTR-003 digit(0) dispatches key 0 in both capability and legacy modes with
   expect(legacySend.mock.calls[0][0]).toMatchObject({text: '0'});
   expect(legacySend.mock.calls[0][0]).not.toHaveProperty('enter');
 });
+
+test('TKP-003 identical sends renew receipts and expired attempts name only the attempted key', async () => {
+  jest.useFakeTimers();
+  try {
+    const cap = capabilities();
+    cap.context.expires_at = Math.floor(Date.now() / 1000) + 3;
+    const load = async () => cap;
+    const send = jest.fn(async () => ({ok: true as const}));
+    function Harness({target}: {target: string}) {
+      control = useTerminalKeys(target, true, load, send);
+      return null;
+    }
+    await act(async () => { tree = renderer.create(<Harness target="one" />); });
+    const fire = (key: string) => act(async () => {
+      await control.fire({key, modifiers: ['shift']});
+    });
+    await fire('F2');
+    act(() => jest.advanceTimersByTime(1200));
+    await fire('F2');
+    act(() => jest.advanceTimersByTime(800));
+    expect(control.message).toBe('sent');
+    act(() => jest.advanceTimersByTime(1200));
+    expect(control.message).toBe('');
+    await fire('F3');
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(control.message).toBe('stale');
+    expect(control.lastKey).toBe('Shift + F3');
+    await act(async () => { tree.update(<Harness target="two" />); });
+    expect(control.lastKey).toBe('');
+  } finally {
+    jest.useRealTimers();
+  }
+});

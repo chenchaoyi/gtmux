@@ -11383,11 +11383,15 @@
   "mobileapp/src/ui/TerminalKeyPanel.test.tsx": {
     "cases": [
       "PKL-002",
-      "P1C-001"
+      "P1C-001",
+      "TKP-001",
+      "TKP-002"
     ],
     "selectors": [
       "PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifiers and category tabs above ScrollView",
-      "P1C-001 Mobile TerminalKeyPanel renders pinned quick-combo bar (Ctrl+C/D/L/R) and dispatches one-tap control events"
+      "P1C-001 Mobile TerminalKeyPanel renders pinned quick-combo bar (Ctrl+C/D/L/R) and dispatches one-tap control events",
+      "TKP-001 shortcuts show their purpose and pin the actual chord through acknowledgement",
+      "TKP-002 constrained layouts keep Chinese uncertainty recovery visible without replay"
     ]
   },
   "mobileapp/src/ui/TimeSeparator.test.tsx": {
@@ -11605,10 +11609,12 @@
   },
   "mobileapp/src/ui/terminalKeys.test.tsx": {
     "cases": [
-      "HTR-003"
+      "HTR-003",
+      "TKP-003"
     ],
     "selectors": [
-      "HTR-003 digit(0) dispatches key 0 in both capability and legacy modes without appending Enter"
+      "HTR-003 digit(0) dispatches key 0 in both capability and legacy modes without appending Enter",
+      "TKP-003 identical sends renew receipts and expired attempts name only the attempted key"
     ]
   },
   "mobileapp/src/ui/toolOutput.test.ts": {

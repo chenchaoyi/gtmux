@@ -1,0 +1,46 @@
+{
+  "id": "upgrade-terminal-keypad",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, self-review before test implementation",
+    "date": "2027-01-02",
+    "decision": "Cover the offscreen result and incorrect attempt identity at the component and controller boundaries.",
+    "notes": "Keep the existing grid, shortcut dispatch, retry and modifier tests. Check tactile feel, screen reader speech and actual geometry separately. No new device suite for input permutations."
+  },
+  "cases": [
+    {
+      "id": "TKP-001",
+      "layer": "L2",
+      "description": "Phone and iPad shortcut recognition and pinned receipt during a delayed send",
+      "setup": "Render the real key controller with a catalog, mocked haptics and a delayed transport.",
+      "action": "Inspect shortcut names and icons, toggle modifiers, tap a quick chord, acknowledge it and change selection.",
+      "expected": "The preview, sending and success states share a fixed area outside the key scroll. A tap triggers local feedback, never premature success. The quick shortcut sends its own chord once. A new selection replaces the old success.",
+      "planned_files": [
+        "mobileapp/src/ui/TerminalKeyPanel.test.tsx"
+      ]
+    },
+    {
+      "id": "TKP-002",
+      "layer": "L2",
+      "description": "Localized recovery and touch targets on narrow and short layouts",
+      "setup": "Render the Chinese panel in a constrained window with large type, actual key catalog and an uncertain send.",
+      "action": "Inspect navigation and character keys, select a combination, lose the response, then continue without retry.",
+      "expected": "Close and recovery remain outside the scrolling controls. Targets keep at least 44 points. The warning names the chord, prevents further sends and clears without replay on resume.",
+      "planned_files": [
+        "mobileapp/src/ui/TerminalKeyPanel.test.tsx"
+      ]
+    },
+    {
+      "id": "TKP-003",
+      "layer": "L2",
+      "description": "Consecutive confirmations renew their lifetime and expired attempts never borrow an old label",
+      "setup": "Mount the key hook with a finite lifetime, synchronous mock resolutions and fake time.",
+      "action": "Send the same chord twice, advance the first deadline, expire the input context, try a different key and change targets.",
+      "expected": "The second confirmation lasts its own interval, then disappears. The expired attempt identifies its own key without dispatch. A new pane has no prior label.",
+      "planned_files": [
+        "mobileapp/src/ui/terminalKeys.test.tsx"
+      ]
+    }
+  ],
+  "seal": "44b2aa34c19a7bca0ac1a9aab0493aad5b7bcc98393ad9b5f9197b4923990c75"
+}
