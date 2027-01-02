@@ -10319,7 +10319,8 @@
       "MSB-001",
       "MSB-002",
       "HSE-006",
-      "DES-001"
+      "DES-001",
+      "ISBK-002"
     ],
     "selectors": [
       "resizing keeps the mounted detail state and back/reopen remains usable",
@@ -10329,7 +10330,8 @@
       "MSB-001 shouldUseInlineSplitShell uses native stack on single-screen phones and inline SplitShell on iPad, foldables, and regular windows",
       "MSB-002 compact SplitShell supports left-edge swipe-back without hijacking mid-screen gestures",
       "HSE-006 sidebar hydration respects a newer tablet choice",
-      "DES-001 negotiate compact back using real touch history before responder grant"
+      "DES-001 negotiate compact back using real touch history before responder grant",
+      "ISBK-002 reveal the radar under a drag and commit only a completed return"
     ]
   },
   "mobileapp/src/screens/UsageComparison.test.tsx": {
@@ -12904,6 +12906,14 @@
       "test_pending_then_exact_hosted_agreement",
       "test_loopback_must_reach_our_own_server_before_assignment",
       "test_ephemeral_emulator_profile_api_and_path"
+    ]
+  },
+  "mobileapp/src/navigationOptions.test.ts": {
+    "cases": [
+      "ISBK-001"
+    ],
+    "selectors": [
+      "ISBK-001 only supported iOS sessions opt into native interactive content pop"
     ]
   }
 }

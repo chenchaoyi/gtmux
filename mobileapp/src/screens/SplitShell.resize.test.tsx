@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {KeyBus} from '../keys/bus';
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
-import {BackHandler, Button as MockButton, StyleSheet, Text as MockText} from 'react-native';
+import {Animated, BackHandler, Button as MockButton, StyleSheet, Text as MockText} from 'react-native';
 import {NavigationContext} from '@react-navigation/native';
 import {WorkspaceProvider} from '../state/WorkspaceContext';
 import {
@@ -146,6 +146,21 @@ test('MSB-002 compact SplitShell supports left-edge swipe-back without hijacking
   expect(shouldCommitEdgeBackGesture(20, 0.1)).toBe(false);
 });
 
+// React Native sets x0 only after negotiation. Drive capture and bubble
+// with native coordinates instead of constructing a post-grant state.
+function touch(start: number, dx: number, time: number, count = 1) {
+  const pageX = start + dx;
+  return {
+    nativeEvent: {pageX, pageY: 200, touches: Array.from({length: count}, () => ({pageX}))},
+    touchHistory: {
+      numberActiveTouches: count, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time,
+      touchBank: [{touchActive: true, startPageX: start, startPageY: 200, startTimeStamp: 1,
+        previousPageX: start, previousPageY: 200, previousTimeStamp: 1,
+        currentPageX: pageX, currentPageY: 200, currentTimeStamp: time}],
+    },
+  };
+}
+
 test('DES-001 negotiate compact back using real touch history before responder grant', () => {
   let tree!: renderer.ReactTestRenderer;
   act(() => {tree = renderer.create(<Harness />);});
@@ -155,24 +170,10 @@ test('DES-001 negotiate compact back using real touch history before responder g
     const list = () => StyleSheet.flatten(tree.root.findByProps({testID: 'workspace-list'}).props.style);
     expect(list().display).toBe('none');
 
-    // React Native sets x0 only after negotiation. Drive capture and bubble
-    // with native coordinates instead of constructing a post-grant state.
-    function event(start: number, dx: number, time: number, count = 1) {
-      const pageX = start + dx;
-      return {
-        nativeEvent: {pageX, pageY: 200, touches: Array.from({length: count}, () => ({pageX}))},
-        touchHistory: {
-          numberActiveTouches: count, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: time,
-          touchBank: [{touchActive: true, startPageX: start, startPageY: 200, startTimeStamp: 1,
-            previousPageX: start, previousPageY: 200, previousTimeStamp: 1,
-            currentPageX: pageX, currentPageY: 200, currentTimeStamp: time}],
-        },
-      };
-    }
     function claim(start: number, secondFinger = false) {
-      reader.onStartShouldSetResponderCapture(event(start, 0, 1));
-      if (secondFinger) reader.onStartShouldSetResponderCapture(event(start, 0, 2, 2));
-      const move = event(start, 36, 3);
+      reader.onStartShouldSetResponderCapture(touch(start, 0, 1));
+      if (secondFinger) reader.onStartShouldSetResponderCapture(touch(start, 0, 2, 2));
+      const move = touch(start, 36, 3);
       reader.onMoveShouldSetResponderCapture(move);
       return reader.onMoveShouldSetResponder(move);
     }
@@ -180,12 +181,83 @@ test('DES-001 negotiate compact back using real touch history before responder g
     expect(claim(12, true)).toBe(false);
     expect(claim(12)).toBe(true);
     act(() => {
-      reader.onResponderGrant(event(12, 36, 3));
-      reader.onResponderMove(event(48, 80, 4));
-      reader.onResponderRelease(event(48, 80, 5));
+      reader.onResponderGrant(touch(12, 36, 3));
+      reader.onResponderMove(touch(48, 80, 4));
+      reader.onResponderRelease(touch(48, 80, 5));
     });
     expect(list().display).not.toBe('none');
   } finally {
+    act(() => tree.unmount());
+  }
+});
+
+test('ISBK-002 reveal the radar under a drag and commit only a completed return', () => {
+  let tree!: renderer.ReactTestRenderer;
+  const callbacks: Array<(result: {finished: boolean}) => void> = [];
+  const timing = jest.spyOn(Animated, 'timing').mockImplementation(() => ({
+    start: callback => {if (callback) callbacks.push(callback);},
+    stop: jest.fn(),
+    reset: jest.fn(),
+  }));
+  const reader = () => tree.root.findByProps({testID: 'workspace-reader'}).props;
+  const list = () => tree.root.findByProps({testID: 'workspace-list'}).props;
+  const offset = () => StyleSheet.flatten(tree.root.findByProps({testID: 'workspace-slide'}).props.style)
+    .transform[0].translateX.__getValue();
+  function begin() {
+    const r = reader();
+    r.onStartShouldSetResponderCapture(touch(10, 0, 1));
+    const move = touch(10, 28, 30);
+    r.onMoveShouldSetResponderCapture(move);
+    expect(r.onMoveShouldSetResponder(move)).toBe(true);
+    act(() => r.onResponderGrant(move));
+    expect(offset()).toBe(28);
+    act(() => r.onResponderMove(touch(10, 97, 70)));
+    expect(offset()).toBe(97);
+    expect(StyleSheet.flatten(list().style).display).not.toBe('none');
+    expect(list().pointerEvents).toBe('none');
+    expect(list().accessibilityElementsHidden).toBe(true);
+  }
+  const release = () => act(() => reader().onResponderRelease(touch(10, 97, 100)));
+  const complete = () => act(() => callbacks.shift()!({finished: true}));
+  try {
+    act(() => {tree = renderer.create(<Harness />);});
+    for (const title of ['Open', 'Edit']) {
+      act(() => tree.root.findAllByType(MockButton).find(x => x.props.title === title)!.props.onPress());
+    }
+    begin();
+    act(() => reader().onResponderMove(touch(10, 8, 110)));
+    expect(offset()).toBe(8);
+    release();
+    expect(timing.mock.calls[0][1].toValue).toBe(0);
+    complete();
+    expect(offset()).toBe(0);
+    begin();
+    act(() => reader().onResponderTerminate(touch(10, 97, 80)));
+    complete();
+    expect(offset()).toBe(0);
+    begin();
+    act(() => reader().onResponderStart(touch(10, 97, 80, 2)));
+    release();
+    complete();
+    expect(offset()).toBe(0);
+    begin();
+    release();
+    expect(list().pointerEvents).toBe('none');
+    mockWide = true;
+    act(() => tree.update(<Harness />));
+    mockWide = false;
+    act(() => tree.update(<Harness />));
+    expect(offset()).toBe(0);
+    expect(tree.root.findAllByType(MockText).some(x => x.props.children === 'draft and reader state')).toBe(true);
+    begin();
+    release();
+    complete(); // Stale completion from before the resize.
+    expect(list().pointerEvents).toBe('none');
+    complete();
+    expect(list().pointerEvents).toBe('auto');
+    expect(StyleSheet.flatten(reader().style).display).toBe('none');
+  } finally {
+    timing.mockRestore();
     act(() => tree.unmount());
   }
 });
