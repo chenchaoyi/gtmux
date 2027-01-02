@@ -1,0 +1,24 @@
+{
+  "id": "agy-quota-boundary",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review before delivery tracking changes",
+    "date": "2027-01-02",
+    "decision": "Exercise real dispatch with injected journal writes and read-only receipt settlement.",
+    "notes": "Refusal alone does not identify the mutation boundary. Retain the existing no-retry tests and verify failure before both input operations."
+  },
+  "cases": [
+    {
+      "id": "AGYQR-007",
+      "layer": "L2",
+      "description": "Track a stranded quota paste or uncertain submission through HQ notification",
+      "setup": "A synthetic composer records journal stages and actual paste and Enter operations, followed by a slow-tick observer with delayed transcript evidence.",
+      "action": "Interrupt persistence, hold after paste, lose the submission receipt, supply only explicit input and later real progress, or expire an interrupted writer.",
+      "expected": "Persist intent before each operation and abort on journal failure. Distinguish an unsubmitted paste, uncertain submission and receipt without work. Notify HQ on a stall and each new outcome, bounded by expiry, with no additional keys.",
+      "planned_files": [
+        "internal/hq/agyquota_boundary_test.go"
+      ]
+    }
+  ],
+  "seal": "31972460b992d4feb88c122e041cbeb469927320fbc941c779233dddac963dfc"
+}
