@@ -64825,13 +64825,13 @@
       "sha256": "189b726163175d4afa55eb78901bae7e063dc19fbb7f0f63a5e7c97d7fb69947"
     },
     "scripts/ci_test.py": {
-      "sha256": "e36aa6fc7cfffd9d3f03b7b679d201f6c42794941b9ee4b2fc471e9ceeded56b",
+      "sha256": "2b8ef033949dbe6a47ad8373bf5f0994dab405d8e65ca7637d755314f69b0f03",
       "layer": "G",
       "stack": "CI / tooling",
       "cases": [
         {
           "id": "LEG-bb0f4dd7bc8b",
-          "line": 250,
+          "line": 281,
           "kind": "unittest",
           "name": "test_docs_only_and_mixed_changes",
           "dynamic": false,
@@ -64839,7 +64839,7 @@
         },
         {
           "id": "LEG-5e8793132c96",
-          "line": 430,
+          "line": 461,
           "kind": "unittest",
           "name": "test_shared_or_unknown_impact_is_full",
           "dynamic": true,
@@ -64847,7 +64847,7 @@
         },
         {
           "id": "LEG-7bbcfe8992be",
-          "line": 441,
+          "line": 472,
           "kind": "unittest",
           "name": "test_recognized_modules_include_consumers",
           "dynamic": false,
@@ -64855,7 +64855,7 @@
         },
         {
           "id": "LEG-bbdfd85a9000",
-          "line": 460,
+          "line": 491,
           "kind": "unittest",
           "name": "test_nul_parser_preserves_names_and_old_rename_path",
           "dynamic": true,
@@ -64863,7 +64863,7 @@
         },
         {
           "id": "LEG-30f2f4661935",
-          "line": 469,
+          "line": 500,
           "kind": "unittest",
           "name": "test_actual_git_rename_deletion_and_symlink",
           "dynamic": false,
@@ -64871,7 +64871,7 @@
         },
         {
           "id": "LEG-a0a184955335",
-          "line": 495,
+          "line": 526,
           "kind": "unittest",
           "name": "test_missing_refs_force_full_cli_outputs",
           "dynamic": false,
@@ -64879,7 +64879,7 @@
         },
         {
           "id": "LEG-513d57a7489a",
-          "line": 506,
+          "line": 537,
           "kind": "unittest",
           "name": "test_workflow_jobs_cannot_grow_outside_aggregation",
           "dynamic": false,
@@ -64887,7 +64887,7 @@
         },
         {
           "id": "LEG-1f71c99fb4dc",
-          "line": 518,
+          "line": 549,
           "kind": "unittest",
           "name": "test_unsigned_ios_preserves_arm64_target_and_verifies_products",
           "dynamic": false,
@@ -64895,7 +64895,7 @@
         },
         {
           "id": "LEG-2514a184abce",
-          "line": 531,
+          "line": 562,
           "kind": "unittest",
           "name": "test_android_package_is_built_once_and_both_devices_use_its_output",
           "dynamic": false,
@@ -64903,7 +64903,7 @@
         },
         {
           "id": "LEG-76200ceafcf2",
-          "line": 589,
+          "line": 620,
           "kind": "unittest",
           "name": "test_docs_can_skip_heavy_jobs_but_require_quality",
           "dynamic": false,
@@ -64911,7 +64911,7 @@
         },
         {
           "id": "LEG-ecfb4bf818ba",
-          "line": 595,
+          "line": 626,
           "kind": "unittest",
           "name": "test_missing_skipped_failed_cancelled_required_job_never_green",
           "dynamic": true,
@@ -64919,7 +64919,7 @@
         },
         {
           "id": "LEG-252965413bf3",
-          "line": 614,
+          "line": 645,
           "kind": "unittest",
           "name": "test_bad_plans_or_unselected_failure_are_rejected",
           "dynamic": false,
@@ -64927,7 +64927,7 @@
         },
         {
           "id": "LEG-8a6a845c7484",
-          "line": 624,
+          "line": 655,
           "kind": "unittest",
           "name": "test_mac_host_keeps_both_architectures_and_native_checks",
           "dynamic": false,
@@ -64943,255 +64943,264 @@
         },
         {
           "id": "MAP-1897df85f0b4",
-          "line": 266,
+          "line": 297,
           "kind": "reviewed-selector",
           "name": "test_harness_instructions_and_openspec_skills_are_policy_only",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-abc39513e700",
-          "line": 306,
+          "line": 337,
           "kind": "reviewed-selector",
           "name": "test_WFH_002_mobile_release_metadata_and_web_shared_boundaries",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-871c9155622c",
-          "line": 642,
+          "line": 673,
           "kind": "reviewed-selector",
           "name": "test_ios_delivery_and_store_assets_pin_arm_toolchain_and_sha_actions",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-9986bcf32af7",
-          "line": 293,
+          "line": 324,
           "kind": "reviewed-selector",
           "name": "test_RWN_002_release_source_guard_scripts_are_policy_only",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-a24f6708dac6",
-          "line": 298,
+          "line": 329,
           "kind": "reviewed-selector",
           "name": "test_MDH_003_mobile_delivery_handoff_scripts_are_policy_only",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-3aa7ae8dc30b",
-          "line": 674,
+          "line": 705,
           "kind": "reviewed-selector",
           "name": "test_ENG_001_workflow_timeouts_and_design_gates",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-658dfd5b9c96",
-          "line": 321,
+          "line": 352,
           "kind": "reviewed-selector",
           "name": "test_ARP_001_release_metadata_only_scope_and_fail_closed",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-27216ed77723",
-          "line": 702,
+          "line": 733,
           "kind": "reviewed-selector",
           "name": "test_ARP_003_release_and_ios_workflow_speedup_contracts",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-dd033e17e761",
-          "line": 722,
+          "line": 753,
           "kind": "reviewed-selector",
           "name": "test_CIH_001_web_shared_generators_and_workflow_hardening",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-4b42b673e1f3",
-          "line": 767,
+          "line": 798,
           "kind": "reviewed-selector",
           "name": "test_XMF_001_resolve_xcode_minor_fallback_and_workflow_wiring",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-81f97ba926d3",
-          "line": 877,
+          "line": 908,
           "kind": "reviewed-selector",
           "name": "test_CIRX_001_retry_only_current_unallocated_jobs",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-27fb223277cb",
-          "line": 892,
+          "line": 923,
           "kind": "reviewed-selector",
           "name": "test_CIRX_001_no_operator_or_code_retries",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-cb828ffd388c",
-          "line": 912,
+          "line": 943,
           "kind": "reviewed-selector",
           "name": "test_CIRX_002_native_impact",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-5cd555053ac3",
-          "line": 923,
+          "line": 954,
           "kind": "reviewed-selector",
           "name": "test_CIRX_003_recovery_and_cache_boundaries",
           "dynamic": false,
           "layer": "L1",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-84a849affb24",
-          "line": 222,
+          "line": 253,
           "kind": "reviewed-selector",
           "name": "test_VRJ_003_simulator_receipt_contract",
           "dynamic": false,
           "layer": "G",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-22fefc1e7611",
-          "line": 178,
+          "line": 209,
           "kind": "reviewed-selector",
           "name": "test_RCC_001_follow_up",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-0805dff485d1",
-          "line": 955,
+          "line": 986,
           "kind": "reviewed-selector",
           "name": "test_SCSCOPE_001_isolated_store_scripts",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-4dec050bfcb1",
-          "line": 974,
+          "line": 1005,
           "kind": "reviewed-selector",
           "name": "test_SCSCOPE_002_verify_only",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-c62602e019ec",
-          "line": 117,
+          "line": 148,
           "kind": "reviewed-selector",
           "name": "test_stable_devices",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-2afd09d4ba3a",
-          "line": 144,
+          "line": 175,
           "kind": "reviewed-selector",
           "name": "test_duo_is_manual_and_separate",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-ad86fe24f479",
-          "line": 159,
+          "line": 190,
           "kind": "reviewed-selector",
           "name": "test_pr_smoke_cannot_pass_full_verification",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-4a176ca89657",
-          "line": 936,
+          "line": 967,
           "kind": "reviewed-selector",
           "name": "test_SRCI_003_browser_setup",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-26fbb2f634d8",
-          "line": 21,
+          "line": 22,
           "kind": "reviewed-selector",
           "name": "test_VSR_001_migration_warning",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-db96531ba174",
-          "line": 32,
+          "line": 33,
           "kind": "reviewed-selector",
           "name": "test_VSR_002_probe_cleanup",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-d11becd53a8a",
-          "line": 52,
+          "line": 53,
           "kind": "reviewed-selector",
           "name": "test_VSR_003_disposable_lifecycle",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-7ce2032611b6",
-          "line": 77,
+          "line": 78,
           "kind": "reviewed-selector",
           "name": "test_VSR_004_preflight_evidence",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-37910d50f9c7",
-          "line": 97,
+          "line": 128,
           "kind": "reviewed-selector",
           "name": "test_LHW_001_local_simulator_window",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         },
         {
           "id": "MAP-341ad3ddb570",
-          "line": 991,
+          "line": 1022,
           "kind": "reviewed-selector",
           "name": "test_AJR_001_retry_only_a_broken_android_image",
           "dynamic": false,
           "layer": "L2",
-          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001"
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
+        },
+        {
+          "id": "MAP-9cade38848fb",
+          "line": 98,
+          "kind": "reviewed-selector",
+          "name": "test_LSF_001_simulator_disk",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "CIS-001,CIS-002,CIS-003,CIS-004,WFH-002,WFH-003,RWN-002,MDH-003,ENG-001,ACS-001,ACS-004,WFG-004,TD-006,ARP-001,ARP-003,CIH-001,XMF-001,CIRX-001,CIRX-002,CIRX-003,VRJ-003,XCP-001,RCC-001,SCSCOPE-001,SCSCOPE-002,ODI-001,ODI-002,ODI-005,SRCI-003,VSR-001,VSR-002,VSR-003,VSR-004,LHW-001,MRP-001,AJR-001,LSF-001"
         }
       ]
     },
@@ -86468,7 +86477,7 @@
           "name": "test_VMF_001_capacity",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003,LSF-002"
         },
         {
           "id": "MAP-e4b44fe4cb65",
@@ -86477,34 +86486,34 @@
           "name": "test_VMF_002_host",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003,LSF-002"
         },
         {
           "id": "MAP-f7479b24e142",
-          "line": 55,
+          "line": 64,
           "kind": "reviewed-selector",
           "name": "test_VMF_003_binding",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003,LSF-002"
         },
         {
           "id": "MAP-6afe81c64547",
-          "line": 68,
+          "line": 77,
           "kind": "reviewed-selector",
           "name": "test_VMF_004_race",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003,LSF-002"
         },
         {
           "id": "MAP-34f262cd23b3",
-          "line": 80,
+          "line": 89,
           "kind": "reviewed-selector",
           "name": "test_VMF_005_delivery",
           "dynamic": false,
           "layer": "L1",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003,LSF-002"
         },
         {
           "id": "MAP-2a1bf5ebad3c",
@@ -86513,10 +86522,19 @@
           "name": "test_MQP_001_preflight",
           "dynamic": false,
           "layer": "G",
-          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003"
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003,LSF-002"
+        },
+        {
+          "id": "MAP-08f297515661",
+          "line": 55,
+          "kind": "reviewed-selector",
+          "name": "test_LSF_002_disk_and_ram",
+          "dynamic": false,
+          "layer": "G",
+          "design": "VMF-001,VMF-002,VMF-003,VMF-004,VMF-005,MQP-001,XCP-003,LSF-002"
         }
       ],
-      "sha256": "dad99ca8f4639b2db2592d3ce432a2634fec1a18f81c4e3cfe14c95330f8b1df"
+      "sha256": "b9257b34beaaa4925ee16702699656f8ceefd902b5ef53db42a33c0ce7ea4924"
     },
     "scripts/release_test_map_test.py": {
       "layer": "L2",

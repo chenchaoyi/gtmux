@@ -50,7 +50,16 @@ class RecoveryTests(unittest.TestCase):
         ready = 10 * 1024**3
         self.assertEqual(m.prerequisites('Darwin', ready, ready, {'go': True}, {'key': 'secret'}), [])
         self.assertEqual(m.prerequisites('Linux', 0, 0, {'go': None}, {'key': 'secret', 'token': ''}),
-                         ['macOS', '10 GiB free disk', '8 GiB RAM', 'go', 'token'])
+                         ['macOS', '4 GiB free disk', '8 GiB RAM', 'go', 'token'])
+
+    def test_LSF_002_disk_and_ram(self):
+        def issues(disk, ram):
+            return m.prerequisites('Darwin', disk, ram, {'go': True}, {'key': 'set'})
+
+        gib = 1024**3
+        self.assertEqual(issues(4 * gib, 8 * gib), [])
+        self.assertEqual(issues(4 * gib - 1, 8 * gib), ['4 GiB free disk'])
+        self.assertEqual(issues(4 * gib, 8 * gib - 1), ['8 GiB RAM'])
 
     def test_VMF_003_binding(self):
         ci = dict(run=2, attempt=1, cases={}, jobs=[])

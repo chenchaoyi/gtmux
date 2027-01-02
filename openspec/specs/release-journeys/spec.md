@@ -39,3 +39,15 @@ The iOS release gate SHALL run the full regular iPhone and iPad journeys on comp
 - **WHEN** pull request CI selects native iOS
 - **THEN** retain the unsigned app and extension checks and run a bounded phone smoke set with separately named evidence
 - **AND** main push and ordinary manual CI run every required iPhone and iPad scenario
+
+### Requirement: Local Apple disk checks
+The local simulator and Mac release fallback SHALL require at least 4 GiB free on each relevant volume. Hosted iOS execution SHALL retain its 8 GiB output check.
+
+#### Scenario: Local disk is just large enough
+- **WHEN** the home and result volumes each have 4 GiB free
+- **THEN** local iOS preparation and execution pass the disk check
+- **AND** the check runs again before creating each device
+
+#### Scenario: Local Mac release
+- **WHEN** the checkout and temporary volumes each have 4 GiB free
+- **THEN** the disk check passes and all memory, tooling, signing and publication checks still apply

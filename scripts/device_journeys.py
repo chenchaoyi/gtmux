@@ -13,6 +13,7 @@ import sys
 import time
 
 from acceptance_cases import record
+from apple_storage import HOSTED_SIMULATOR_DISK_GIB, LOCAL_DISK_GIB
 from macos_release_source import require
 
 MOBILE = Path(__file__).resolve().parents[1] / 'mobileapp'
@@ -278,8 +279,8 @@ def main():
                              'A Ready disk image alone is insufficient.') from None
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
             raise SystemExit('Cannot query CoreSimulator. Check xcrun simctl list in the test account.') from None
-        if os.getenv('GITHUB_ACTIONS') != 'true' and shutil.disk_usage(Path.home()).free < 8 * 1024**3:
-            raise SystemExit('Need 8 GiB available for a disposable simulator.')
+        if os.getenv('GITHUB_ACTIONS') != 'true' and shutil.disk_usage(Path.home()).free < LOCAL_DISK_GIB * 1024**3:
+            raise SystemExit(f'Need {LOCAL_DISK_GIB} GiB available for a disposable simulator.')
         if args.probe:
             try:
                 selected = {device: probe_simulator(choice) for device, choice in selected.items()}
@@ -314,9 +315,12 @@ def main():
                        {'passed': 'pass', 'not-run': 'skip'}[r['status']]) for r in result])
     else:
         require(sys.platform == 'darwin' and shutil.which('xcrun') and app.is_dir(), 'Requires a Mac simulator build')
-        require(shutil.disk_usage(out).free >= 8*1024**3, 'Need 8 GiB available for a disposable simulator')
+        minimum = HOSTED_SIMULATOR_DISK_GIB if hosted else LOCAL_DISK_GIB
+        volumes = (out,) if hosted else (out, Path.home())
         rows = []
         for device, selected in targets(args.profile).items():
+            require(all(shutil.disk_usage(p).free >= minimum * 1024**3 for p in volumes),
+                    f'Need {minimum} GiB available for a disposable simulator')
             rows += ios_lane(device, app, out, selected, PROFILES[args.profile][device],
                              rows[-1]['runtime'] if rows else None)
         verify(rows, args.profile)

@@ -11808,7 +11808,8 @@
       "VSR-004",
       "LHW-001",
       "MRP-001",
-      "AJR-001"
+      "AJR-001",
+      "LSF-001"
     ],
     "selectors": [
       "test_harness_instructions_and_openspec_skills_are_policy_only",
@@ -11843,7 +11844,8 @@
       "test_VSR_003_disposable_lifecycle",
       "test_VSR_004_preflight_evidence",
       "test_LHW_001_local_simulator_window",
-      "test_AJR_001_retry_only_a_broken_android_image"
+      "test_AJR_001_retry_only_a_broken_android_image",
+      "test_LSF_001_simulator_disk"
     ]
   },
   "scripts/mac_fallback_test.py": {
@@ -11854,7 +11856,8 @@
       "VMF-004",
       "VMF-005",
       "MQP-001",
-      "XCP-003"
+      "XCP-003",
+      "LSF-002"
     ],
     "selectors": [
       "test_VMF_001_capacity",
@@ -11862,7 +11865,8 @@
       "test_VMF_002_host",
       "test_VMF_003_binding",
       "test_VMF_004_race",
-      "test_VMF_005_delivery"
+      "test_VMF_005_delivery",
+      "test_LSF_002_disk_and_ram"
     ]
   },
   "scripts/mac_widget_test.py": {

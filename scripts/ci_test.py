@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -43,8 +44,8 @@ class IOSProfileTests(unittest.TestCase):
                 d.main()
         with patch('sys.argv', ['journeys', 'ios', '--probe']), patch.dict(os.environ, GITHUB_ACTIONS=''), \
                 patch.object(d, 'targets', return_value={}), patch.object(d.shutil, 'disk_usage') as usage:
-            usage.return_value.free = 8 * 1024**3 - 1
-            with self.assertRaisesRegex(SystemExit, '8 GiB'):
+            usage.return_value.free = 4 * 1024**3 - 1
+            with self.assertRaisesRegex(SystemExit, '4 GiB'):
                 d.main()
         script = (ROOT / 'scripts/run-device-journeys.sh').read_text()
         self.assertLess(script.index('--preflight'), script.index('xcodebuild'))
@@ -90,9 +91,39 @@ class IOSProfileTests(unittest.TestCase):
                 with patch.object(d, 'sim', return_value=invalid), self.assertRaisesRegex(SystemExit, 'simctl list'):
                     d.main()
             with patch.dict(os.environ, GITHUB_ACTIONS='false'), patch.object(d, 'targets', return_value={}), \
-                    patch.object(d.shutil, 'disk_usage') as usage, self.assertRaisesRegex(SystemExit, '8 GiB'):
-                usage.return_value.free = 8 * 1024**3 - 1
+                    patch.object(d.shutil, 'disk_usage') as usage, self.assertRaisesRegex(SystemExit, '4 GiB'):
+                usage.return_value.free = 4 * 1024**3 - 1
                 d.main()
+
+    def test_LSF_001_simulator_disk(self):
+        import device_journeys as d
+
+        gib = 1024**3
+        with patch.dict(os.environ, GITHUB_ACTIONS='false'), patch.object(d, 'targets', return_value={}), \
+                patch.object(d.shutil, 'disk_usage') as usage, patch('builtins.print'):
+            usage.return_value.free = 4 * gib
+            for flag in ('--preflight', '--probe'):
+                with patch('sys.argv', ['journeys', 'ios', flag]):
+                    d.main()
+
+        for hosted, home, output, expected in (
+                ('false', 4 * gib, 4 * gib, 'start'),
+                ('false', 4 * gib - 1, 8 * gib, '4 GiB'),
+                ('false', 8 * gib, 4 * gib - 1, '4 GiB'),
+                ('true', 4 * gib, 8 * gib, 'start'),
+                ('true', 8 * gib, 8 * gib - 1, '8 GiB')):
+            with self.subTest(hosted=hosted, home=home, output=output), tempfile.TemporaryDirectory() as root:
+                out = Path(root).resolve() / 'results'
+                argv = ['journeys', 'ios', '--app', root, '--output', str(out)]
+                with patch('sys.argv', argv), patch.dict(os.environ, GITHUB_ACTIONS=hosted, GITHUB_SHA='ref'), \
+                        patch.object(d.sys, 'platform', 'darwin'), patch.object(d.shutil, 'which', return_value='xcrun'), \
+                        patch.object(d, 'command', return_value='ref'), patch.object(d, 'targets', return_value={'iphone': ()}), \
+                        patch.object(d.shutil, 'disk_usage', side_effect=lambda p: SimpleNamespace(
+                            free={out: output, Path.home(): home}[p])), \
+                        patch.object(d, 'ios_lane', side_effect=ValueError('start')) as lane, \
+                        self.assertRaisesRegex(ValueError, expected):
+                    d.main()
+                self.assertEqual(lane.called, expected == 'start')
 
     def test_LHW_001_local_simulator_window(self):
         import device_journeys as d

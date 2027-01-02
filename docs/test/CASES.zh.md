@@ -7,11 +7,11 @@
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4701 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3255 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3256 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 576 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 577 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -1010,6 +1010,8 @@
 | LAP-013 | The mark and page-only feedback survive the redraw, removal works, and no bookmark is persisted. |
 | LAP-011 | No private composer data or bookmarks are restored. Normal credential changes still save drafts only for their original identity. |
 | LHW-001 | A local run defaults to the Simulator window. Only a local explicit 1 or a GitHub Actions run forces headless mode. The device stays scoped to the new UUID. No failed command is retried or reported as a pass. |
+| LSF-001 | Local runs require 4 GiB on both relevant volumes before device creation. Actions execution retains 8 GiB on the output volume. |
+| LSF-002 | Accept exactly 4 GiB free, reject less and still require 8 GiB RAM. |
 | MCD-001 | Wide displays (>=960pt) produce proportional dual-pane widths clamped to [820, 1120] and body heights bounded by screen budget minus measured chrome; narrow displays (<960pt) auto-collapse to single-pane within screen margins; anchoredFrame pins maxY across height and width transitions. |
 | MCD-002 | Sections render in exact menu-bar order (HQ -> HQ Attention -> Needs you -> Errored -> Needs review -> Working -> Idle -> Watched -> Elsewhere -> External -> Quick actions); HQ Attention omits itself when empty; Needs review carries its own unique SwiftUI ID without colliding with Errored or Idle; Idle collapses past 3 rows when total fleet > 10 and query is empty, expanding fully on search or toggle. |
 | MCD-003 | reset() focuses Waiting > HQ Blocking > Errored > Needs review > HQ Proposal > Working > HQ > 0; Tab/Shift+Tab and !/?/>/% filter entries deterministically; moveSection jumps cleanly to the first entry of the next/previous section with wrap-around. |

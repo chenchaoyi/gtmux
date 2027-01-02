@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 
+from apple_storage import LOCAL_DISK_GIB
 from ci_recovery import CAPACITY
 from macos_release_source import REPO, TAG, gh, recovery, require
 import release_acceptance as reports
@@ -84,8 +85,8 @@ def prerequisites(system, free, ram, tools, settings):
     issues = []
     if system != 'Darwin':
         issues.append('macOS')
-    if free < 10 * 1024**3:
-        issues.append('10 GiB free disk')
+    if free < LOCAL_DISK_GIB * 1024**3:
+        issues.append(f'{LOCAL_DISK_GIB} GiB free disk')
     if ram < 8 * 1024**3:
         issues.append('8 GiB RAM')
     issues += [k for k in tools if not tools[k]]
