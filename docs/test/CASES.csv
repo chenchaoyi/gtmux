@@ -517,6 +517,7 @@ MAP-6ea7958bb0e6,L2,Go core / CLI / server,internal/app/dsh_terminal_test.go,211
 LEG-d9c80714fb30,G,Go core / CLI / server,internal/app/dsh_transcript_test.go,22,Test,TestDSHReaderUsesHomeAndLeavesSourceAndConsentUnchanged,False,legacy-not-retrospectively-reviewed
 LEG-1852de415a12,G,Go core / CLI / server,internal/app/dsh_transcript_test.go,56,Test,TestDSHHistoryRetainsHQSenderWithoutLivePaneAndRefreshesETag,False,legacy-not-retrospectively-reviewed
 LEG-2bdd59ce9930,L1,Go core / CLI / server,internal/app/dsh_transcript_test.go,123,Test,TestDSHTerminalRevocationDoesNotServeStalePaneHistory,False,legacy-not-retrospectively-reviewed
+MAP-5975436798a3,L1,go:internal,internal/app/focus_snapshot_test.go,9,reviewed-selector,TestFocusPaneSnapshot,False,MTJF-001
 LEG-9cc9e8b441c1,G,Go core / CLI / server,internal/app/focusheadless_test.go,11,Test,TestHeadlessFocusRequiresInteractiveClientAndChecksSelection,False,legacy-not-retrospectively-reviewed
 LEG-752bc75bd93e,L1,Go core / CLI / server,internal/app/follow_test.go,14,Test,TestFollowCLIUsesOneConversationAndRecordsItsReceipt,False,legacy-not-retrospectively-reviewed
 LEG-2f8348a37e4c,L1,Go core / CLI / server,internal/app/follow_test.go,57,Test,TestDesktopPushDoesNotOfferUnusablePaneActions,False,legacy-not-retrospectively-reviewed
@@ -1738,6 +1739,8 @@ LEG-d4b4a2caf191,L1,Go core / CLI / server,internal/events/seqindex_test.go,76,T
 LEG-e9e17b62bdcd,L1,Go core / CLI / server,internal/ghostty/decoration_test.go,12,Test,TestTitleMatchesSessionToleratesDecoration,False,legacy-not-retrospectively-reviewed
 LEG-68ebd560c459,L1,Go core / CLI / server,internal/ghostty/decoration_test.go,40,Test,TestStripDecoration,False,legacy-not-retrospectively-reviewed
 LEG-3d6d3e9a96b3,L1,Go core / CLI / server,internal/ghostty/decoration_test.go,56,Test,TestStripDecorationKeepsInnerPunctuation,False,legacy-not-retrospectively-reviewed
+MAP-5012aadbbce0,L1,go:internal,internal/ghostty/focus_test.go,10,reviewed-selector,TestFocusSessionCalls,False,MTJF-002
+MAP-ee29a7cd8a31,L1,go:internal,internal/ghostty/focus_test.go,41,reviewed-selector,TestFocusLiteralScriptParity,False,MTJF-002
 LEG-601a2a52b24b,L1,Go core / CLI / server,internal/ghostty/ghostty_test.go,7,Test,TestSessionsFromTitles,False,legacy-not-retrospectively-reviewed
 LEG-31dd547b9b76,L1,Go core / CLI / server,internal/ghostty/pure_test.go,11,Test,TestQuote,False,legacy-not-retrospectively-reviewed
 LEG-5287318ae03e,L1,Go core / CLI / server,internal/ghostty/pure_test.go,32,Test,TestShellQuote,False,legacy-not-retrospectively-reviewed

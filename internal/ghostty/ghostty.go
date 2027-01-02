@@ -131,57 +131,84 @@ func ShellQuote(s string) string {
 // "session — ", per set-titles-string '#S — #W') to the front.
 // Returns "ok", "notfound", or "" with a non-nil error on AppleScript failure.
 func FocusTab(session string) (string, error) {
-	// The match happens HERE, not inside the AppleScript, so there is ONE matcher and it
-	// is testable. The script used to compare `tn starts with "<session> — "` directly,
-	// which a decorated title never satisfies — see TitleMatchesSession.
-	titles, err := tabTitles()
+	return focusSession(session, func(script, arg string) (string, error) { return runFocusScript(script, arg) })
+}
+
+func runFocusScript(script string, args ...string) (string, error) {
+	out, err := exec.Command("/usr/bin/osascript", append([]string{"-e", script, "--"}, args...)...).Output()
+	return scriptOutput(out), err
+}
+
+func focusSession(session string, run func(string, string) (string, error)) (string, error) {
+	if session == "" {
+		return "notfound", nil
+	}
+	out, err := run(literalFocusScript, session)
 	if err != nil {
 		return "", err
 	}
-	if t, ok := sessionTab(titles, session); ok {
-		// Select by the tab's EXACT raw title, through the same `repeat … select tab t`
-		// form that has always worked. Addressing it as `tab N of window W` is invalid in
-		// Ghostty's dictionary ("Can't get 8 of window 1. Access not allowed. (-1723)"),
-		// and the loop variable is the only reference `select` accepts. So the tolerant
-		// comparison stays in Go and AppleScript is left with plain string equality.
-		return osascript(`tell application "Ghostty"
-  repeat with w in windows
-    repeat with t in tabs of w
-      if (name of t) is "` + Quote(t.name) + `" then
-        select tab t
-        activate window w
-        activate
-        return "ok"
-      end if
-    end repeat
-  end repeat
-  return "notfound"
-end tell`)
+	if out == "ok" {
+		return out, nil
+	}
+	// Preserve the Go decoration policy. A title can change between scripts,
+	// so locate it again by its complete name, never by its former index.
+	if t, ok := sessionTab(parseTabTitles(out), session); ok {
+		return run(exactFocusScript, t.name)
 	}
 	return "notfound", nil
 }
 
-// tabTitle is one Ghostty tab, addressable by its 1-based window/tab index.
+// AppleScript's default text equality can ignore case or marks. Compare
+// code points and accept the same exact separator as literalSessionTitle.
+// Ghostty requires a live reference for select tab, not a numeric index.
+const literalFocusScript = `on run argv
+  set targetText to item 1 of argv
+  set wanted to (id of targetText) as list
+  set prefixIDs to (id of (targetText & " — ")) as list
+  tell application "Ghostty"
+    set txt to ""
+    set wi to 0
+    repeat with w in windows
+      set wi to wi + 1
+      set ti to 0
+      repeat with t in tabs of w
+        set ti to ti + 1
+        set tabName to name of t
+        set codepoints to (id of tabName) as list
+        if codepoints is wanted or codepoints starts with prefixIDs then
+          select tab t
+          activate window w
+          activate
+          return "ok"
+        end if
+        set txt to txt & wi & "\t" & ti & "\t" & tabName & linefeed
+      end repeat
+    end repeat
+    return txt
+  end tell
+end run`
+
+const exactFocusScript = `on run argv
+  set wanted to (id of (item 1 of argv)) as list
+  tell application "Ghostty"
+    repeat with w in windows
+      repeat with t in tabs of w
+        set tabName to name of t
+        if ((id of tabName) as list) is wanted then
+          select tab t
+          activate window w
+          activate
+          return "ok"
+        end if
+      end repeat
+    end repeat
+    return "notfound"
+  end tell
+end run`
+
 type tabTitle struct {
 	win, tab int
 	name     string
-}
-
-// tabTitles lists every tab with its position, so a match found in Go can be acted on.
-func tabTitles() ([]tabTitle, error) {
-	out, err := osascript(`tell application "Ghostty"
-  set txt to ""
-  repeat with wi from 1 to count of windows
-    repeat with ti from 1 to count of tabs of window wi
-      set txt to txt & wi & "\t" & ti & "\t" & (name of tab ti of window wi) & linefeed
-    end repeat
-  end repeat
-  return txt
-end tell`)
-	if err != nil {
-		return nil, err
-	}
-	return parseTabTitles(out), nil
 }
 
 func parseTabTitles(out string) []tabTitle {

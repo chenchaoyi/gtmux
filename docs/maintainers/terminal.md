@@ -15,7 +15,14 @@
   (`focus`/`restore`/`new`/`hook`) use `terminal.Active()`, never a terminal
   package directly (except the still-deferred native `ghostty.FocusTerminalTab`).
   The radar side (`agents`/`overview`/notify) is tmux-only and terminal-agnostic.
-  **iTerm2 gotchas (verified on real iTerm2):** the AppleScript target is
+- **Ghostty focus**: resolve pane and window IDs in one snapshot. Chain both
+  selection commands with an active-pane readback. Compare the complete session
+  name or its exact window separator by code point. A decorated-only match needs
+  the Go fallback and an exact live title recheck. Select a tab reference, never
+  its former index. To benchmark lookup without moving the desktop, remove the
+  select and activate lines from a disposable script and verify against the same
+  title set. Keep actual foreground activation as a separate check.
+- **iTerm2 gotchas (verified on real iTerm2):** the AppleScript target is
   `"iTerm"` (NOT `"iTerm2"` — that loads no scripting dictionary), the macOS
   *process* name is `"iTerm2"`, and the iTerm session `name` carries the tmux
   title (often suffixed `" (tmux)"` → drivers prefix-match). iTerm2's AX window
