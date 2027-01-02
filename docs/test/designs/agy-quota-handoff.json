@@ -1,0 +1,24 @@
+{
+  "id": "agy-quota-handoff",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review before handoff cases",
+    "date": "2027-01-02",
+    "decision": "Fail closed when another executor has taken responsibility, even if the old association remains.",
+    "notes": "Only synthetic workspace records. An earlier, unrelated reference alone is not an execution handoff."
+  },
+  "cases": [
+    {
+      "id": "AGYQR-008",
+      "layer": "L2",
+      "description": "Do not rearm an old quota worker after handoff",
+      "setup": "An open matter still contains the original agy execution association.",
+      "action": "Add a replacement execution after failure, retire it, retarget the recorded next action, dispatch to another conversation or keep only a reference.",
+      "expected": "The old session cannot recover after reassignment, even with the original sheet still present. A reference alone is not a reassignment.",
+      "planned_files": [
+        "internal/hq/agyquota_boundary_test.go"
+      ]
+    }
+  ],
+  "seal": "6f1ef1e67d959d5dcd53022c11299e0601ce72eaaf41f9529fb575da4a5803b6"
+}
