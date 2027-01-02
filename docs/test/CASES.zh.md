@@ -2,7 +2,7 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1938 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1939 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 577 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 578 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -383,6 +383,8 @@
 | CSW-002 | Link B works on %2 while Link A stays stale across both operations; Link C with omitted lists does not inherit stale global %1 grants. |
 | CSW-003 | paneWatch returns exit code 2 without deleting sentinel; strict %N accepts '%42' and rejects '%0./../x'; missing session fails cleanly with non-zero exit. |
 | CSW-004 | Native dsh push is delivered instead of dropped by hardcoded codex Get(); optionsBody returns ('', 0) for non-replyable pickers. |
+| DGE-001 | The portable test still covers request count and fallback. The Darwin predicate agrees with Go for every pair, and Linux does not discover an unexecutable AppleScript test. |
+| DGE-002 | Only one matching pass for the expected package and title supplies a native receipt. No Linux skip or unrelated success can satisfy release acceptance. |
 | DCC-004 | swift test and swift build -c release succeed with zero references to removed helpers and full retention of knowledge axes, screenshot editor lifecycle, and restore-guard assertions. |
 | DCC-005 | npm run check (tsc --noEmit, eslint ., jest --ci) and ./scripts/check-design.sh pass cleanly with zero dangling imports or broken style/i18n/icon references. |
 | DCC-001 | Zero *.test.cjs files exist in webFS, GET /app.js returns 200, and GET /app.test.cjs returns 404. |

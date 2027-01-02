@@ -118,6 +118,29 @@ class AcceptanceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ruby_receipts(source, partial)
 
+    def test_DGE_002_native_go_evidence(self):
+        import native_acceptance as native
+        from release_test_map import suite, check_bindings
+
+        self.assertEqual(suite('internal/ghostty/focus_test.go'), 'go')
+        for path, title in (
+            ('internal/ghostty/focus_darwin_test.go', 'TestFocusLiteralScriptParity'),
+            ('internal/launchhost/app_darwin_test.go', 'TestMacBundleNamePreferenceAndFallback'),
+        ):
+            self.assertEqual(suite(path), 'native')
+            self.assertIn(title, native.DARWIN_GO[path])
+            package = 'github.com/chenchaoyi/gtmux/' + str(Path(path).parent)
+            event = dict(Package=package, Test=title, Action='pass')
+            passed = json.dumps(event)
+            self.assertEqual(native.go_receipt(package, title, passed), record(Path(path).parent.name, title, 'pass'))
+            for bad in ('', passed + '\n' + passed, json.dumps(dict(event, Action='skip')),
+                        json.dumps(dict(event, Action='fail')), json.dumps(dict(event, Test='TestOther')),
+                        json.dumps(dict(event, Package='other/' + Path(path).parent.name))):
+                with self.assertRaises(ValueError):
+                    native.go_receipt(package, title, bad)
+            with self.assertRaisesRegex(ValueError, 'Unregistered Darwin'):
+                check_bindings({path: {'cases': [dict(name='TestOther', line=1, id='test')]}}, {}, {})
+
     def test_REC_003_review(self):
         body = report.html_report(dict(ci=dict(review=dict(matches={'pass': 1, 'outside': 1},
             files=[dict(path='example', entries=[dict(id='old', alias='actual', ownerPos=2)])]))))

@@ -7,7 +7,21 @@ import sys
 import tempfile
 
 from acceptance_cases import record
-from macos_release_source import require
+from macos_release_source import REPO, require
+
+
+DARWIN_GO = {
+    'internal/launchhost/app_darwin_test.go': ('TestMacBundleNamePreferenceAndFallback',),
+    'internal/ghostty/focus_darwin_test.go': ('TestFocusLiteralScriptParity',),
+}
+
+
+def go_receipt(package, title, events):
+    results = [event['Action'] for event in map(json.loads, events.splitlines())
+               if event.get('Package') == package and event.get('Test') == title
+               and event.get('Action') in ('pass', 'skip', 'fail')]
+    require(results == ['pass'], 'Missing or invalid Darwin result for ' + package + '.' + title)
+    return record(package.rsplit('/', 1)[-1], title, 'pass')
 
 
 def ruby_receipts(path, output):
@@ -31,13 +45,12 @@ def run():
                             checks, '-o', binary], check=True)
             subprocess.run([binary], check=True)
             rows.append(record(checks.name, checks.stem, 'pass'))
-    title = 'TestMacBundleNamePreferenceAndFallback'
-    events = subprocess.check_output(['go', 'test', '-count=1', '-json', '-run', '^' + title + '$',
-                                      './internal/launchhost'], text=True)
-    results = [event['Action'] for event in map(json.loads, events.splitlines())
-               if event.get('Test') == title and event['Action'] in ('pass', 'skip', 'fail')]
-    require(results == ['pass'], 'Missing Darwin launch test')
-    rows.append(record('launchhost', title, 'pass'))
+    for path, titles in DARWIN_GO.items():
+        package = str(Path(path).parent)
+        pattern = '^(' + '|'.join(map(re.escape, titles)) + ')$'
+        events = subprocess.check_output(['go', 'test', '-count=1', '-json', '-run', pattern,
+                                          './' + package], text=True)
+        rows.extend(go_receipt('github.com/' + REPO + '/' + package, title, events) for title in titles)
     return rows
 
 

@@ -12016,7 +12016,8 @@
       "XTM-004",
       "XTM-005",
       "XTM-006",
-      "XTM-007"
+      "XTM-007",
+      "DGE-002"
     ],
     "selectors": [
       "test_RAE_001_exact",
@@ -12037,7 +12038,8 @@
       "test_XTM_004_reused_and_skipped_cases",
       "test_XTM_005_timeline",
       "test_XTM_006_local_ui",
-      "test_XTM_007_mac_clock"
+      "test_XTM_007_mac_clock",
+      "test_DGE_002_native_go_evidence"
     ]
   },
   "scripts/release_test_map_test.py": {
@@ -12962,11 +12964,11 @@
   },
   "internal/ghostty/focus_test.go": {
     "cases": [
-      "MTJF-002"
+      "MTJF-002",
+      "DGE-001"
     ],
     "selectors": [
-      "TestFocusSessionCalls",
-      "TestFocusLiteralScriptParity"
+      "TestFocusSessionCalls"
     ]
   },
   "internal/hq/rotation_render_test.go": {
@@ -12995,6 +12997,14 @@
     ],
     "selectors": [
       "ISBK-001 only supported iOS sessions opt into native interactive content pop"
+    ]
+  },
+  "internal/ghostty/focus_darwin_test.go": {
+    "cases": [
+      "DGE-001"
+    ],
+    "selectors": [
+      "TestFocusLiteralScriptParity"
     ]
   }
 }

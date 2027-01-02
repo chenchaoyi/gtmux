@@ -10,6 +10,7 @@ import tarfile
 import zipfile
 
 from acceptance_cases import record, safe
+from native_acceptance import DARWIN_GO
 from runner_evidence import ANDROID_RUNNER, android_devices, go_parent, literal_titles
 from macos_release_source import REPO, SHA, TAG, require
 
@@ -41,7 +42,9 @@ TRACKED = {'native', 'go', 'jest', 'web', 'browser', 'swift', 'widgets', 'androi
 def suite(path):
     if path == 'shared/worker-json.test.mts':
         return 'relay-worker'
-    if path in ('internal/launchhost/app_darwin_test.go', 'mobileapp/ios/tests/DocumentHTMLChecks.swift',
+    if path.endswith('_darwin_test.go'):
+        return 'native'
+    if path in ('mobileapp/ios/tests/DocumentHTMLChecks.swift',
                 'mobileapp/ios/tests/DocumentMarkdownChecks.swift') or re.fullmatch('mobileapp/scripts/asc_\\w+_test[.]rb', path):
         return 'native'
     if path == 'mobileapp/scripts/test-boundary.test.ts':
@@ -218,6 +221,9 @@ def binding(case, text):
 
 def check_bindings(files, lines, rules, legacy=None):
     for path, file in files.items():
+        if path.endswith('_darwin_test.go'):
+            tests = {case['name'] for case in file['cases'] if case.get('kind') not in ('TestMain harness', 'Benchmark')}
+            require(path in DARWIN_GO and tests == set(DARWIN_GO[path]), 'Unregistered Darwin checks in ' + path)
         for original in file['cases']:
             text = lines.get(path, [])
             case = binding(original, text)
