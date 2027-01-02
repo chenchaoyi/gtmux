@@ -1,0 +1,57 @@
+{
+  "id": "resume-agy-quota",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review before test code",
+    "date": "2027-01-02",
+    "decision": "Keep the exact screen and evidence predicates separate from the one-shot action sequence.",
+    "notes": "Synthetic terminal, transcript and cache fixtures exercise rejection and races without touching a live pane. No installation or live acceptance claimed."
+  },
+  "cases": [
+    {
+      "id": "AGYQR-001",
+      "layer": "L1",
+      "description": "Recognize the complete terminal quota sheet",
+      "setup": "ANSI and RGB Gemini frames with a blank composer and explicit Escape footer.",
+      "action": "Vary controls, footer, draft, background activity, approval and pool.",
+      "expected": "Accept only the complete current sheet. Reject history, drafts, other menus and unknown actions.",
+      "planned_files": [
+        "internal/hq/agyquota_test.go"
+      ]
+    },
+    {
+      "id": "AGYQR-002",
+      "layer": "L1",
+      "description": "Require same-pool recovery and original interrupted work",
+      "setup": "Synthetic agy limits and explicit input, error and later model steps.",
+      "action": "Vary time, stale and missing windows, wrong pool, warning threshold, replay and new input.",
+      "expected": "Only a newer fresh complete reading with capacity qualifies. Replayed hooks and screen-only receipts cannot prove progress.",
+      "planned_files": [
+        "internal/hq/agyquota_test.go"
+      ]
+    },
+    {
+      "id": "AGYQR-003",
+      "layer": "L2",
+      "description": "Bound terminal intervention and coalesce HQ reminders",
+      "setup": "Reviewed plan and fake worker, leased send, persistent episode state and wake sink.",
+      "action": "Repeat ticks or attempts and change identity, scope, activity, composer, focus, input, lease, delivery and receipt at action boundaries.",
+      "expected": "No repeated wake storm or duplicate recovery. Fail closed before unsafe input. Send one Escape and at most one verified continuation, retain uncertainty without replay.",
+      "planned_files": [
+        "internal/hq/agyquota_test.go"
+      ]
+    },
+    {
+      "id": "AGYQR-004",
+      "layer": "L1",
+      "description": "Isolate the quota CLI from generic key and text options",
+      "setup": "Terminal send argument vectors.",
+      "action": "Mix quota modes with arbitrary text, keys, force, missing or malformed parameters.",
+      "expected": "Only exact dedicated forms parse. Ordinary send and literal flag text retain existing behavior.",
+      "planned_files": [
+        "internal/app/agyquota_test.go"
+      ]
+    }
+  ],
+  "seal": "56941b5b8f4e171ac180cf94444f2784c8619bf6b6e3498b76125e3207b72228"
+}

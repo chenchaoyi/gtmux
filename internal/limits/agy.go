@@ -502,3 +502,14 @@ func parseAgyQuotaTSV(tsv string, now time.Time) []Window {
 	}
 	return out
 }
+
+// CachedAgy reads only the last successful Antigravity probe. A failed
+// refresh must not turn fallback display data into permission to act.
+func CachedAgy(now time.Time) []Window {
+	cfg := LoadConfig()
+	r, ok := loadAgyCache()
+	if !ok || cfg.Command == "" || r.Fails != 0 || r.TryAt > r.At || r.At > now.Unix() || !agyCacheFresh(r, cfg, now) {
+		return nil
+	}
+	return stampAgyObserved(r, now)
+}

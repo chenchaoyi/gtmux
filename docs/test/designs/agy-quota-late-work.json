@@ -1,0 +1,24 @@
+{
+  "id": "agy-quota-late-work",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review before late-receipt regression",
+    "date": "2027-01-02",
+    "decision": "Exercise delayed first work with a synthetic clock and the existing slow tick. A pending observer has no terminal writer.",
+    "notes": "Test bounded receipt reconciliation and expiry. Late verification is separate from live acceptance."
+  },
+  "cases": [
+    {
+      "id": "AGYQR-006",
+      "layer": "L2",
+      "description": "Settle a slow first model step after terminal delivery",
+      "setup": "A landed continuation with only a new explicit input at first, then a matching model step or a replacement worker.",
+      "action": "Run repeated reconciliation ticks, advance through expiry and reload durable pending evidence.",
+      "expected": "Report a matching late start once. Keep receipt-only, changed identity, withdrawn scope, supersession and expired evidence from becoming success. Never submit again.",
+      "planned_files": [
+        "internal/hq/agyquota_test.go"
+      ]
+    }
+  ],
+  "seal": "6c49ab041073e14b1476f55410b16a73962d56db0fa136131ce206c0557637c7"
+}

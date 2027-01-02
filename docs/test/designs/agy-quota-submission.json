@@ -1,0 +1,24 @@
+{
+  "id": "agy-quota-submission",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, agent self-review before adding submission regressions",
+    "date": "2027-01-02",
+    "decision": "Reproduce a held post-paste frame with synthetic history. Distinguish a proven pre-submit refusal from unknown submission without replaying either.",
+    "notes": "A complete matching draft alone cannot prove that a previous attempt sent no Enter. Include this safety boundary and test actual dispatch with injected terminal I/O."
+  },
+  "cases": [
+    {
+      "id": "AGYQR-005",
+      "layer": "L2",
+      "description": "Protect the one-shot submit boundary after the quota menu closes",
+      "setup": "Normal composer after a historical credits link, with and without the shortcut hint. Synthetic pasted and edited drafts, stale claims and failed evidence.",
+      "action": "Use the ordinary delivery loop with synthetic frames, vary the active footer, user edit, hold and timeout. Replay a claimed episode or its hook.",
+      "expected": "One exact continuation may submit once. Never accept an edited, ambiguous or previously claimed draft, never retry Enter and distinguish an unconfirmed attempt from proof of no submission.",
+      "planned_files": [
+        "internal/hq/agyquota_test.go"
+      ]
+    }
+  ],
+  "seal": "be5bc1b8682bfeeacce0d009bf09cea9d9a7c63a5443fe41c7df3218db7f1fd4"
+}

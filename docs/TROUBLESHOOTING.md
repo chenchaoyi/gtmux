@@ -3033,3 +3033,13 @@ If TMPDIR points below an already accepted temporary root, a sibling of
 TMPDIR is still a disposable path under that parent. Use the system temporary
 root for TMPDIR and point GOTMPDIR at the isolated build directory. Keep the
 HOME guard enabled and rerun the state tests.
+
+### Antigravity quota recovery leaves a visible continuation
+
+An Antigravity composer can hide `? for shortcuts` as soon as a paste lands.
+The model footer stays visible below the box. Check the exact active input,
+the attempt count, submission boundary and new transcript steps. A credit link
+in history cannot identify a live menu. A refused send can also mean the first
+Enter was unconfirmed. Never infer permission to press Enter from matching
+draft text or replayed prompt hooks. Keep the draft intact. A landed send
+may need the next slow tick to show a model step.

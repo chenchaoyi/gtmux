@@ -284,6 +284,7 @@ internal/app/spawn.go
 internal/app/terminalkeys.go
 internal/dispatchbridge/dispatchbridge.go
 internal/hq/hq.go
+internal/hq/agyquota_live.go
 internal/hq/launchtarget.go
 internal/hqnudge/hqnudge.go"
 new_writers=$(comm -23 <(echo "$writers") <(echo "$known" | sort))

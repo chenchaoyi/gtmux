@@ -174,7 +174,38 @@ func parseSendArgs(args []string) (sendArgs, int) {
 	return sendArgs{enter: enter, verify: verify, force: force, asJSON: asJSON, l2: l2, observedSeq: observedSeq, plannedAt: plannedAt, key: key, msgFile: msgFile, attach: attach, rest: rest}, 0
 }
 
+// Dedicated forms have no free text, attachment, key or force options.
+func quotaArgs(args []string) (int64, string, bool) {
+	if len(args) != 4 && len(args) != 6 || !state.IsPaneID(args[0]) || args[2] == "" || strings.HasPrefix(args[2], "-") {
+		return 0, "", false
+	}
+	seq, err := strconv.ParseInt(args[3], 10, 64)
+	if err != nil || seq <= 0 {
+		return 0, "", false
+	}
+	if len(args) == 4 && args[1] == "--agy-quota-check" {
+		return seq, "", true
+	}
+	if len(args) == 6 && args[1] == "--resume-agy-quota" && args[4] == "--authorized-unfinished" && args[5] != "" && !strings.HasPrefix(args[5], "-") {
+		return seq, args[5], true
+	}
+	return 0, "", false
+}
+
 func cmdSend(args []string) int {
+	if len(args) > 1 && state.IsPaneID(args[0]) && (args[1] == "--agy-quota-check" || args[1] == "--resume-agy-quota") {
+		seq, token, valid := quotaArgs(args)
+		if !valid {
+			return sendUsage()
+		}
+		result, ok := hq.AgyQuotaRecovery(args[0], args[2], seq, token)
+		if !ok {
+			i18n.Sae("agy recovery held or unconfirmed. Keep the alert and inspect before any further action. "+result, "agy 续跑已拦截或未确认。保留告警，核查后再处理。"+result)
+			return 1
+		}
+		fmt.Println(result)
+		return 0
+	}
 	sa, code := parseSendArgs(args)
 	if code != 0 {
 		return code
@@ -531,6 +562,9 @@ func sendHelp(toStderr bool) {
 	en := `usage: gtmux send <pane> (--message-file <path|-> | [--] <text…>)
          [--attach FILE]… [--no-enter] [--no-verify] [--force] [--json]
          [--key NAME] [--l2] [--observed-seq <seq>]
+  gtmux send %N --agy-quota-check SESSION FAILURE_SEQ
+  gtmux send %N --resume-agy-quota SESSION FAILURE_SEQ --authorized-unfinished PLAN
+  HQ only. Check scope and authority before confirming the 30-second plan.
   --message-file reads from a file (or - for stdin). Use it for anything
   longer than one short line: argument text must survive shell parsing first.
   --attach copies a file (≤30 MB) into gtmux's uploads dir and appends its path.
@@ -541,6 +575,9 @@ func sendHelp(toStderr bool) {
 	zh := `用法：gtmux send <pane> (--message-file <文件|-> | [--] <text…>)
         [--attach 文件]… [--no-enter] [--no-verify] [--force] [--json]
         [--key 键名] [--l2] [--observed-seq <seq>]
+  gtmux send %N --agy-quota-check SESSION FAILURE_SEQ
+  gtmux send %N --resume-agy-quota SESSION FAILURE_SEQ --authorized-unfinished PLAN
+  仅 HQ 可用。核实跟进范围和未完授权后，在 30 秒内确认计划。
   --message-file 从文件（或 - 即 stdin）读取消息；超过一行都用它：
   作为命令行参数传的文本必须先过 shell 解析。
   --attach 把文件（≤30 MB）拷进 gtmux 的 uploads 目录并附在消息后。

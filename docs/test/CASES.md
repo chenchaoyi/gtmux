@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1935 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1938 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4709 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3257 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4714 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3261 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -77,8 +77,12 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | AQM-001 | Extracts clean prompt text stripped of ▸ and (alt+m to send immediately), handles multi-line wrapping and multiple queued prompts, and returns nil on non-queued frames. |
 | AQM-002 | Queued prompts render visibly as user bubbles with Queued badge in EN/ZH; when local pendingPrompt matches a queued prompt's prefix, it is not rendered twice. |
 | AQM-003 | Queued user messages render with .chat-queued / Queued status label and never duplicate matching local pendingPrompts. |
+| AGYQR-007 | Persist intent before each operation and abort on journal failure. Distinguish an unsubmitted paste, uncertain submission and receipt without work. Notify HQ on a stall and each new outcome, bounded by expiry, with no additional keys. |
+| AGYQR-008 | The old session cannot recover after reassignment, even with the original sheet still present. A reference alone is not a reassignment. |
+| AGYQR-006 | Report a matching late start once. Keep receipt-only, changed identity, withdrawn scope, supersession and expired evidence from becoming success. Never submit again. |
 | AGY-LMT-001 | Emits week-model and session-model windows for agy with accurate pct_used (clamping 0.2% remaining to 99%), omits epoch-zero reset_at/reset_unix, skips disabled buckets, refreshes agy despite Claude backoff, preserves last-good agy cache on transient failure, honors limitsCommand='', and reports account='quota' in usageSources. |
 | AGY-LMT-002 | session-model windows format as '5h (Gemini)' / '5 小时（Gemini）' (and 'Gemini · 5h limit' / 'Gemini · 5 小时额度' in widgets), compute 5-hour pace ticks, keep unstarted 0% windows in widget snapshots, and do not displace weekly windows as the primary weekly cap. |
+| AGYQR-005 | One exact continuation may submit once. Never accept an edited, ambiguous or previously claimed draft, never retry Enter and distinguish an unconfirmed attempt from proof of no submission. |
 | AGY-SEL-001 | WaitingOptions and ParseOptions extract all four complete unwrapped Antigravity choices and mark them OptionsReplyable; Markdown blockquotes without menu navigation chrome and answered menus above a redrawn composer return nil; and Do you trust the contents of this project? matches IsStartupGate for agy. |
 | AGY-SEL-002 | GatherAgents and GatherDigest report status waiting with kind permission and replyable Ask options immediately; hasPendingAsk returns true for the live screen-wait pane before slow-tick writes waiting/<pane> while keeping startup, draft, and empty markers false; and clearing the menu immediately restores working or idle. |
 | ASI-001 | Each child hook exits 0 and emits required JSON stdout ({} or {"decision":"stop"}), while the parent active marker remains parent-conv and no child SessionStart/UserPromptSubmit events or resume overwrites occur. |
@@ -1422,6 +1426,10 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | RRV-002 | Both final results retain startup-timeout; first pending versus unknown remains distinguishable as issue_state after persistence, without replay or extra sender calls |
 | RRV-003 | User sees startup timeout and original unknown/send-failed distinctly; old responses without issue_state remain accepted; malformed optional values are rejected; no POST/send occurs |
 | RWC-001 | Cancellation returns cancelled, leaves both identities unclaimed and sends neither text nor Enter to either pane. In the control, both identities are claimed and receive exactly one literal and one Enter each. |
+| AGYQR-001 | Accept only the complete current sheet. Reject history, drafts, other menus and unknown actions. |
+| AGYQR-002 | Only a newer fresh complete reading with capacity qualifies. Replayed hooks and screen-only receipts cannot prove progress. |
+| AGYQR-003 | No repeated wake storm or duplicate recovery. Fail closed before unsafe input. Send one Escape and at most one verified continuation, retain uncertainty without replay. |
+| AGYQR-004 | Only exact dedicated forms parse. Ordinary send and literal flag text retain existing behavior. |
 | RCC-001 | Pre-release pushes include all jobs even if the latest diff omits the version. After a stable tag normal selection resumes. A missing baseline fails safe. |
 | RCC-002 | Both screenshots complete within the established capture budget. Local runs keep the normal limit. Element failures remain failures. |
 | RMR-001 | Only the oldest five known archives disappear. All other objects remain intact. |
