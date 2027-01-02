@@ -87314,6 +87314,83 @@
         }
       ],
       "sha256": "ff651133db312ae4fbaf638a2d2cea2c8ab8bcc2c7b6af5e156105d24ba97de1"
+    },
+    "internal/app/agyquota_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-0b69e3fcf096",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestAgyQuotaForms",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGYQR-004"
+        }
+      ],
+      "sha256": "49c141c273b5b958d8e7c6a8fe33a2453a122cff1685676b1ba78202ea9591c5"
+    },
+    "internal/hq/agyquota_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-037d61ce23da",
+          "line": 34,
+          "kind": "reviewed-selector",
+          "name": "TestAgyQuotaSheet",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+        },
+        {
+          "id": "MAP-10ee797bf556",
+          "line": 56,
+          "kind": "reviewed-selector",
+          "name": "TestAgyQuotaEvidence",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+        },
+        {
+          "id": "MAP-ebedc7ddf90e",
+          "line": 89,
+          "kind": "reviewed-selector",
+          "name": "TestAgyQuotaScopeAndEpisode",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+        },
+        {
+          "id": "MAP-ffb5ccddd166",
+          "line": 136,
+          "kind": "reviewed-selector",
+          "name": "TestAgyQuotaActionBoundaries",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+        },
+        {
+          "id": "MAP-7d86ae9a27eb",
+          "line": 180,
+          "kind": "reviewed-selector",
+          "name": "TestAgyQuotaSubmit",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+        },
+        {
+          "id": "MAP-0e1054c28901",
+          "line": 245,
+          "kind": "reviewed-selector",
+          "name": "TestAgyQuotaLateWork",
+          "dynamic": false,
+          "layer": "L2",
+          "design": "AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+        }
+      ],
+      "sha256": "ca6d095e673e73fd5d6ae28e8ab98aeb005d98c36637c2ad26a5db3cb3da479c"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

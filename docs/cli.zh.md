@@ -1616,6 +1616,10 @@ headless 能力，否则拒绝，不会降级成交互式 spawn。runner 把目�
 
 ### `gtmux send`
 
+**Antigravity 额度恢复（仅 HQ）**。会话因 `Individual quota reached` 中断后，只有新的 Gemini 读数显示 5 小时和本周额度都有剩余，HQ 才会核查仍在开放事项中承担执行工作的空闲 tmux 会话。85% 预警本身不会触发续跑。HQ 还须确认原授权有效、任务未完，没有暂停、新指令或在跑的任务。要停止跟进，可暂停事项或解除执行关联。
+
+`gtmux send %N --agy-quota-check SID FAILURE_SEQ` 用会话 ID 和最新额度失败事件序号做检查，不发键。HQ 核对后可在 30 秒内用 `gtmux send %N --resume-agy-quota SID FAILURE_SEQ --authorized-unfinished PLAN` 确认。仅当 Gemini Carbon 或 Neon 的指定额度弹窗明确标有 `esc close` 且输入框为空，才发一次 Escape。再核实正常输入框为空后，命令自行发送一次续跑指令，不会选择菜单项或切模型。只有会话记录里新增匹配的输入和模型步骤才返回 `started`。若返回 `landed-work-pending`，现有慢周期会在五分钟内继续核查，不再发键。遇到拦截或结果不明，保留告警并核查会话。
+
 `gtmux send <pane> <text>` 默认用同一套落地核验（一确认就返回）；`--no-verify` 跳过
 核验，`--force` 越过互锁。`--json` 可用于文本提交，包括 `--no-verify`，原有的
 `{delivered, state, judged_by, evidence}` 字段继续保留。失败时退出码非零，结果可包含稳定的

@@ -554,7 +554,7 @@ var helpCommands = []command{
 	{Name: "reap", Group: "more", Writes: true, OwnHelp: true,
 		EN: "reclaim a dispatch that finished", ZH: "回收已结束任务的运行资源"},
 	{Name: "send", Group: "more", Writes: true, OwnHelp: true,
-		EN: "type a message into a pane", ZH: "向指定窗格发送消息"},
+		EN: "send a message or check and resume an interrupted agy task", ZH: "发送消息，或核查并续跑因额度中断的 agy 任务"},
 	{Name: "events", Group: "more", OwnHelp: true,
 		EN: "the event stream HQ reads", ZH: "读取会话和任务事件"},
 	{Name: "share", Group: "more", Writes: true, OwnHelp: true,

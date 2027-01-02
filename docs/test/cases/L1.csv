@@ -133,6 +133,7 @@ LEG-2ad2ffd06f58,L1,Go core / CLI / server,internal/app/agent_resume_test.go,179
 LEG-20305837d3db,L1,Go core / CLI / server,internal/app/agents_notmux_test.go,17,Test,TestAgentsWithoutTmuxListNativeSessions,False,legacy-not-retrospectively-reviewed
 LEG-773456cf9f65,L1,Go core / CLI / server,internal/app/agents_scope_test.go,5,Test,TestAgentsPaneFilterRejectsInvalidOrNonJSONRequests,False,legacy-not-retrospectively-reviewed
 LEG-b6d125f9ee95,L1,Go core / CLI / server,internal/app/agents_test.go,14,Test,TestAgentsSummary,False,legacy-not-retrospectively-reviewed
+MAP-0b69e3fcf096,L1,go:internal,internal/app/agyquota_test.go,8,reviewed-selector,TestAgyQuotaForms,False,AGYQR-004
 LEG-d007adef63bd,L1,Go core / CLI / server,internal/app/backstopsave_test.go,26,Test,TestBackstopSaveRunsTheScriptQuietly,False,legacy-not-retrospectively-reviewed
 LEG-7e5e6d916e9f,L1,Go core / CLI / server,internal/app/backstopsave_test.go,43,Test,TestBackstopFiresWhenAnArmedAutosaveIsNotActuallySaving,False,legacy-not-retrospectively-reviewed
 LEG-00523e2ac298,L1,Go core / CLI / server,internal/app/backstopsave_test.go,61,Test,TestBackstopStandsDownWhileSavesKeepLanding,False,legacy-not-retrospectively-reviewed
@@ -1443,6 +1444,10 @@ LEG-f3aa2cccb3e3,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,8,
 LEG-35d57d559cde,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,27,Test,TestGatherUsesTheCommandsOutput,False,legacy-not-retrospectively-reviewed
 LEG-abe665dd20ef,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,60,Test,TestOSReleaseIsParsedAsData,False,legacy-not-retrospectively-reviewed
 MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,21,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,"AHR-002,HQ-AD-002,GTS-005"
+MAP-037d61ce23da,L1,go:internal,internal/hq/agyquota_test.go,34,reviewed-selector,TestAgyQuotaSheet,False,"AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+MAP-10ee797bf556,L1,go:internal,internal/hq/agyquota_test.go,56,reviewed-selector,TestAgyQuotaEvidence,False,"AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+MAP-ebedc7ddf90e,L1,go:internal,internal/hq/agyquota_test.go,89,reviewed-selector,TestAgyQuotaScopeAndEpisode,False,"AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
+MAP-ffb5ccddd166,L1,go:internal,internal/hq/agyquota_test.go,136,reviewed-selector,TestAgyQuotaActionBoundaries,False,"AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
 MAP-860eadbaa4c0,L1,go:internal,internal/hq/archive_hardening_test.go,14,reviewed-selector,TestArchiveHardeningExcludesStrayArchivesAndCleansPartialSnapshots,False,"CRA-004,HRR-002"
 MAP-a13950ea6779,L1,go:internal,internal/hq/archive_hardening_test.go,83,reviewed-selector,TestHRR002AutomaticSnapshotToleratesAtomicWorkspaceWritesAndRetriesTransientChanges,False,"CRA-004,HRR-002"
 LEG-881c76198edb,L1,Go core / CLI / server,internal/hq/archive_small_records_test.go,13,Test,TestAutomaticGeneratedRelayVariants,False,legacy-not-retrospectively-reviewed

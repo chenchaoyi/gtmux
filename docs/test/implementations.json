@@ -390,6 +390,14 @@
       "TestRestoreConversationOwnership"
     ]
   },
+  "internal/app/agyquota_test.go": {
+    "cases": [
+      "AGYQR-004"
+    ],
+    "selectors": [
+      "TestAgyQuotaForms"
+    ]
+  },
   "internal/app/agy_doctor_test.go": {
     "cases": [
       "AGY-011"
@@ -2884,6 +2892,23 @@
     ],
     "selectors": [
       "TestPHP2002_ActionLeaseMutualExclusionAndYieldIntegration"
+    ]
+  },
+  "internal/hq/agyquota_test.go": {
+    "cases": [
+      "AGYQR-001",
+      "AGYQR-002",
+      "AGYQR-003",
+      "AGYQR-005",
+      "AGYQR-006"
+    ],
+    "selectors": [
+      "TestAgyQuotaSheet",
+      "TestAgyQuotaEvidence",
+      "TestAgyQuotaScopeAndEpisode",
+      "TestAgyQuotaActionBoundaries",
+      "TestAgyQuotaSubmit",
+      "TestAgyQuotaLateWork"
     ]
   },
   "internal/hq/agy_dsh_rotation_test.go": {

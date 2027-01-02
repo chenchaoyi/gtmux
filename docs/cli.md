@@ -1907,6 +1907,24 @@ session you can attach to and steer.
 
 ### `gtmux send`
 
+**Antigravity quota recovery (HQ only).** When a fresh Gemini reading after an
+`Individual quota reached` failure shows room in both the five-hour and weekly
+windows, HQ can resume an idle tmux worker assigned to an open execution matter.
+An 85% warning alone cannot start recovery. HQ checks for unfinished authorized
+work, a pause, new instructions and other activity. To stop follow-up, pause the
+matter or remove its execution association.
+
+`gtmux send %N --agy-quota-check SID FAILURE_SEQ` checks the exact conversation
+and the sequence of its latest quota failure without typing. HQ can confirm the
+returned plan within 30 seconds using
+`gtmux send %N --resume-agy-quota SID FAILURE_SEQ --authorized-unfinished PLAN`.
+Only the recognized Gemini Carbon or Neon quota sheet with empty input and
+`esc close` can receive Escape. The command checks the normal composer again
+and sends one continuation. It cannot select an option or change the model.
+`started` requires a new matching input and model step. For `landed-work-pending`, the existing slow tick checks for
+that evidence for up to five minutes without sending more input. If blocked or uncertain,
+keep the alert and inspect the conversation before taking further action.
+
 `gtmux send <pane> <text>` uses the same land-verification by default (it returns as
 soon as it confirms); `--no-verify` opts out, `--force` overrides the interlock, and
 `--json` reports the text submission, including with `--no-verify`. The usual

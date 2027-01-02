@@ -57,6 +57,7 @@ func SlowTickEval() {
 	lr, _ := limits.Get(limits.LoadConfig(), false, time.Now())
 	nudgeOnChange("limitswarn", limitsTierKey(lr.Warn),
 		hqwake.Line(hqwake.ClassLimitsWarn, "", lr.Warn), "")
+	agyQuotaSweep(lr.Windows, agents)
 	// Terminal-tab attention marker: the BACKSTOP. The hook updates it instantly on a
 	// waiting transition; this catches a pane whose event never landed, a session created
 	// since, and a marker left behind by a pane that is gone. No-op when the feature is off.

@@ -211,6 +211,18 @@ func LatestUserInstructionSeqForTarget(recs []events.Record, paneID, sessionName
 // GatherYieldSnapshot collects fresh event-journal, radar, composer, and tmux client
 // focus evidence right before an L2 autonomous action runs.
 func GatherYieldSnapshot(paneID, sessionName string, observedSeq int64) YieldSnapshot {
+	return gatherYieldSnapshot(paneID, sessionName, observedSeq, func(snap *YieldSnapshot) {
+		if paneID != "" {
+			reason, ok := yieldReachFn(paneID)
+			hasAgentComposer := yieldAgentDriverKeyFn(paneID) != ""
+			applyPaneReachToSnapshot(snap, reason, ok, hasAgentComposer)
+		}
+	})
+}
+
+// Only the quota sheet uses a specialized composer check. Keep event,
+// activity and focus checks in the same order on both paths.
+func gatherYieldSnapshot(paneID, sessionName string, observedSeq int64, composer func(*YieldSnapshot)) YieldSnapshot {
 	snap := YieldSnapshot{ComposerClear: true}
 	recs, gap := events.ReadSince(observedSeq)
 	if gap {
@@ -225,11 +237,7 @@ func GatherYieldSnapshot(paneID, sessionName string, observedSeq int64) YieldSna
 			break
 		}
 	}
-	if paneID != "" {
-		reason, ok := yieldReachFn(paneID)
-		hasAgentComposer := yieldAgentDriverKeyFn(paneID) != ""
-		applyPaneReachToSnapshot(&snap, reason, ok, hasAgentComposer)
-	}
+	composer(&snap)
 	if paneID != "" || sessionName != "" {
 		if raw, err := yieldListClientsFn(); err != nil {
 			// Fail closed: when tmux client focus cannot be inspected, treat the

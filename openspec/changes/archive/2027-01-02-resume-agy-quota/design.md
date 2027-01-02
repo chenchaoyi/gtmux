@@ -13,3 +13,5 @@ Reuse the slow tick and limits warning channel for reconciliation. HQ verifies c
 ## Risks / Trade-offs
 
 Unknown layouts, stale readings, ambiguous input and missing receipts leave a manual alert. A crash after the claim can lose an attempt. This is safer than duplicate input. No live terminal is used in tests.
+
+A landed continuation without immediate work evidence gets a read-only receipt check on the existing slow tick for at most five minutes. Scope or identity loss stops observation. No delayed writer is scheduled.
