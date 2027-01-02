@@ -1,0 +1,35 @@
+{
+  "id": "interactive-session-back",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, self-review before implementation",
+    "date": "2027-01-02",
+    "decision": "Exercise route policy and real responder handlers. Device feel remains a manual check.",
+    "notes": "Extend DES-001 touch history rather than adding a simulator journey. Preserve editor, horizontal and resize coverage."
+  },
+  "cases": [
+    {
+      "id": "ISBK-001",
+      "layer": "L1",
+      "description": "Native session gesture scope",
+      "setup": "Supported iOS, older iOS and Android.",
+      "action": "Resolve Detail and global options.",
+      "expected": "Content pop is limited to supported iOS sessions without overriding the editor lock.",
+      "planned_files": [
+        "mobileapp/src/navigationOptions.test.ts"
+      ]
+    },
+    {
+      "id": "ISBK-002",
+      "layer": "L2",
+      "description": "Interactive compact return",
+      "setup": "A mounted compact reader and radar.",
+      "action": "Drag from the edge, reverse, release, interrupt, resize and complete.",
+      "expected": "The reader tracks the touch before release, canceled gestures preserve the reader and only a completed gesture enables the radar.",
+      "planned_files": [
+        "mobileapp/src/screens/SplitShell.resize.test.tsx"
+      ]
+    }
+  ],
+  "seal": "eb33b205e347071ea8325a4fbabfcc7638622ff183425eb09b7ef39eeb534fb6"
+}

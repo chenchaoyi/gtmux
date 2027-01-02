@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1934 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1935 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
-| L1 · Unit / pure logic | 4708 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3256 | [L2.csv](cases/L2.csv) |
+| L1 · Unit / pure logic | 4709 | [L1.csv](cases/L1.csv) |
+| L2 · Component / contract | 3257 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -844,6 +844,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | IAC-001 | Only the configured registration is selected, preview leaves files intact, unrelated settings survive and missing files are not created. |
 | IAC-002 | Custom metadata, foreign hook entries and non-gtmux groups survive unchanged. |
 | IAC-003 | Read-only reports actual role without enabling HQ messages, session names and body text stay out of aggregates. |
+| ISBK-001 | Content pop is limited to supported iOS sessions without overriding the editor lock. |
+| ISBK-002 | The reader tracks the touch before release, canceled gestures preserve the reader and only a completed gesture enables the radar. |
 | IPDIS-007 | While visible on iOS only, disable native back navigation gestures. Restore the stack default on hide and unmount. No changes on Android. |
 | IPDIS-008 | The pane read and visible back control must both be observed. Only Beta remains after foregrounding. |
 | IPDIS-009 | The original working copy and actual send must be present. No obsolete promise. |

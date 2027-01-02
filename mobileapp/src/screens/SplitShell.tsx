@@ -4,8 +4,8 @@
 // item intentionally replaces the reader; resizing, folding, or unfolding does not.
 // This file must never grow a list, banner, or header of its own — `shellDrift.test.ts` guards it.
 
-import React, {useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {BackHandler, PanResponder, ScrollView, StyleSheet, View} from 'react-native';
+import React, {useContext, useEffect, useRef, useState} from 'react';
+import {Animated, BackHandler, ScrollView, StyleSheet, View} from 'react-native';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 import {NavigationContext} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -26,24 +26,10 @@ import {HQView} from './HQScreen';
 import {PaneBrowserView} from './PaneBrowserScreen';
 import {DemoChrome, RadarPanel} from './RadarPanel';
 import {RadarReadState} from './RadarReadState';
+import {useInteractiveBack} from './useInteractiveBack';
 
 const SIDEBAR_KEY = 'workspace.sidebarHidden';
-export const EDGE_BACK_ZONE_PX = 28;
-export const EDGE_BACK_COMMIT_DX = 64;
-export const EDGE_BACK_COMMIT_VX = 0.45;
-
-export function shouldTriggerEdgeBackGesture(
-  x0: number,
-  dx: number,
-  dy: number,
-  enabled: boolean,
-): boolean {
-  return enabled && x0 >= 0 && x0 <= EDGE_BACK_ZONE_PX && dx > 14 && dx > Math.abs(dy) * 1.5;
-}
-
-export function shouldCommitEdgeBackGesture(dx: number, vx: number): boolean {
-  return dx >= EDGE_BACK_COMMIT_DX || (dx >= 28 && vx >= EDGE_BACK_COMMIT_VX);
-}
+export {shouldCommitEdgeBackGesture, shouldTriggerEdgeBackGesture} from './useInteractiveBack';
 
 export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const {agents, read, conn, isGuest, shareStale, refresh} = useAgents();
@@ -143,33 +129,13 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
   const effectiveHidden = hidden || detailFullscreen || detailDuoWorkbench;
   const onShowSidebar = regular && hidden && !detailFullscreen && !detailDuoWorkbench ? () => setSidebar(false) : undefined;
   const onCompactBack = regular ? undefined : () => setShowList(true);
-  const edgeBackEnabled = useRef(false);
-  edgeBackEnabled.current = !regular && !showList && !!selection && !detailFullscreen;
-  const edgeBackResponder = useMemo(() => {
-    // PanResponder leaves x0 at zero until grant. Using it during
-    // negotiation makes any rightward drag look like an edge swipe.
-    let startX: number | null = null;
-    return PanResponder.create({
-      onStartShouldSetPanResponderCapture: ({nativeEvent}) => {
-        startX = edgeBackEnabled.current && nativeEvent.touches.length === 1
-          ? nativeEvent.pageX : null;
-        return false;
-      },
-      onMoveShouldSetPanResponder: (event, g) => {
-        if (event.nativeEvent.touches.length !== 1) startX = null;
-        return startX !== null && shouldTriggerEdgeBackGesture(startX, g.dx, g.dy, edgeBackEnabled.current);
-      },
-      onPanResponderStart: event => {
-        if (event.nativeEvent.touches.length !== 1) startX = null;
-      },
-      onPanResponderRelease: (_evt, g) => {
-        if (startX !== null && edgeBackEnabled.current && shouldCommitEdgeBackGesture(g.dx, g.vx)) {
-          setShowList(true);
-        }
-        startX = null;
-      },
-    });
-  }, []);
+  const back = useInteractiveBack(
+    !regular && !showList && !!selection && !detailFullscreen,
+    width - insets.left - insets.right,
+    selectionRevision,
+    setShowList,
+  );
+  const covered = !regular && !showList;
   const sidebarGeo = duoSplitSidebarGeometry(posture, sidebarWidth(width), insets.left);
   let hasMainHeader = false;
 
@@ -257,6 +223,9 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
         {!(regular && effectiveHidden) && (
           <SafeAreaView
             testID="workspace-list"
+            pointerEvents={covered ? 'none' : 'auto'}
+            accessibilityElementsHidden={covered}
+            importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
             edges={regular && !detailFullscreen ? ['top'] : []}
             style={[
               regular
@@ -266,7 +235,8 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
                     sidebarGeo.alignedToCrease && styles.sidebarCreaseEdge,
                   ]
                 : styles.main,
-              !regular && !showList && styles.hidden,
+              covered && StyleSheet.absoluteFill,
+              covered && !back.revealing && styles.hidden,
             ]}>
             <RadarPanel
               variant={regular ? 'sidebar' : 'screen'}
@@ -285,24 +255,32 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
             <View style={[styles.creaseHairline, {backgroundColor: pal.divLoud}]} />
           </View>
         )}
-        <SafeAreaView
-          testID="workspace-reader"
-          edges={regular && !detailFullscreen ? ['top'] : []}
-          style={[styles.main, !regular && showList && styles.hidden]}
-          {...edgeBackResponder.panHandlers}>
-          {main}
-          {onShowSidebar && !hasMainHeader && (
-            <HoverPressable
-              testID={TestIds.radar.showSidebar}
-              accessibilityRole="button"
-              accessibilityLabel={lang === 'zh' ? '显示侧栏' : 'Show sidebar'}
-              hoverColor={pal.rowSelected}
-              onPress={onShowSidebar}
-              style={[styles.showSidebar, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
-              <SidebarIcon size={18} color={pal.fg2} />
-            </HoverPressable>
-          )}
-        </SafeAreaView>
+        <Animated.View
+          testID="workspace-slide"
+          style={[
+            styles.main,
+            !regular && showList && styles.hidden,
+            covered && {backgroundColor: pal.bg, transform: [{translateX: back.offset}]},
+          ]}>
+          <SafeAreaView
+            testID="workspace-reader"
+            edges={regular && !detailFullscreen ? ['top'] : []}
+            style={[styles.main, !regular && showList && styles.hidden]}
+            {...back.panHandlers}>
+            {main}
+            {onShowSidebar && !hasMainHeader && (
+              <HoverPressable
+                testID={TestIds.radar.showSidebar}
+                accessibilityRole="button"
+                accessibilityLabel={lang === 'zh' ? '显示侧栏' : 'Show sidebar'}
+                hoverColor={pal.rowSelected}
+                onPress={onShowSidebar}
+                style={[styles.showSidebar, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
+                <SidebarIcon size={18} color={pal.fg2} />
+              </HoverPressable>
+            )}
+          </SafeAreaView>
+        </Animated.View>
       </View>
     </SafeAreaView>
   );
@@ -310,7 +288,7 @@ export function SplitShell({demo}: {demo?: DemoChrome} = {}) {
 
 const styles = StyleSheet.create({
   safe: {flex: 1},
-  row: {flex: 1, flexDirection: 'row'},
+  row: {flex: 1, flexDirection: 'row', overflow: 'hidden'},
   sidebar: {borderRightWidth: StyleSheet.hairlineWidth},
   sidebarCreaseEdge: {borderRightWidth: 0},
   creaseGutter: {alignItems: 'center', justifyContent: 'center'},
