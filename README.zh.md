@@ -27,7 +27,7 @@ gtmux 直接识别你现有的 tmux 会话以及里面运行着的 coding agent�
 | **iPhone / iPad** | iOS / iPadOS（[App Store](https://apps.apple.com/cn/app/gtmux/id6791144062)） | 推送通知、灵动岛 Live Activity、主屏/锁屏小组件、多主机切换、iPad 分栏工作台与全窗格网格 |
 | **Android** | Android 手机与平板（[说明](mobileapp/ANDROID.zh.md)） | 与 iOS 同源客户端，支持多主机雷达、对话/终端、Trace、Diff 与推送提醒 |
 
-**支持的 Agent：** **Claude Code**、**Codex**、**Gemini CLI**、**Kimi Code**、**OpenCode**、**Antigravity（`agy`）**、**DeepSeek Harness（`dsh`）**，以及 Cursor CLI、Copilot CLI、Kiro CLI 等共 15 个 Agent（详见[各 Agent 如何接入 gtmux](docs/guides/agent-integrations.zh.md)）。
+**支持的 Agent：** **Claude Code**、**Codex**、**Gemini CLI**、**Kimi Code**、**OpenCode**、**Antigravity（`agy`）**、**DeepSeek Harness（`dsh`）**，以及 Cursor CLI、Copilot CLI、Kiro CLI 等共 15 个 Agent（详见[连接 ChatGPT 和编程助手](docs/guides/agent-integrations.zh.md)）。
 
 <a id="开始使用" data-doc-heading="安装并连接"></a><a id="快速上手" data-doc-heading="1. 下载并安装"></a>
 
@@ -167,7 +167,7 @@ gtmux agent · 7 agent · 1 等输入 · 2 工作中 · 3 空闲 · 1 运行中
 
 本地助手运行 `gtmux context --json` 查看 HQ 和可用操作。桌面客户端可用 `gtmux mcp` 只读查询状态。[助手接入和权限](docs/design/agent-connections.zh.md)
 
-相关指南：[各 Agent 如何接入 gtmux](docs/guides/agent-integrations.zh.md) · [DeepSeek Harness 接入](docs/guides/deepseek-harness.zh.md)。
+相关指南：[连接 ChatGPT 和编程助手](docs/guides/agent-integrations.zh.md) · [DeepSeek Harness 接入](docs/guides/deepseek-harness.zh.md)。
 
 ## 安全与工程边界
 

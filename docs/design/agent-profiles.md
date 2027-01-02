@@ -5,7 +5,7 @@
 **Implemented profile collection and mobile presentation**, with source analysis
 checked on 2026-10-20. Identity covers all 14 agents in the
 [registry](../../internal/agents/registry.go); richer fields require the specific
-collectors listed below. [Integration behavior](../guides/agent-integrations.md)
+collectors listed below. [Integration behavior](agent-integrations.md)
 and this document distinguish delivered fields from future candidates.
 
 ## Delivered collection

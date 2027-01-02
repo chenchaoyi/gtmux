@@ -291,7 +291,7 @@ stay outside the live overview; the core retains their records/history, and fres
 working/waiting activity can surface them again. This is absence of live evidence,
 not a claim that a frontend closed. DSH's saved catalog only seeds explicitly
 HQ-followed history; unfinished saved turns alone use neutral status rather than
-claiming current work or a wait. See [agent integrations](../guides/agent-integrations.md#which-external-conversations-remain-visible).
+claiming current work or a wait. See [agent integrations](agent-integrations.md#which-external-conversations-remain-visible).
 
 ### Historical native launch host
 
@@ -300,7 +300,7 @@ A valid optional `launch_host` displays the harness and observed host (for examp
 `Codex · External session`. Conversation details show the host observation time and
 retain “Current input client unconfirmed”; the host never changes action permissions.
 All detection belongs to the Go core, with no consumer-side ancestry lookup. See
-[agent integrations](../guides/agent-integrations.md#where-an-external-conversation-was-launched)
+[agent integrations](agent-integrations.md#where-an-external-conversation-was-launched)
 for extraction and privacy limits. The observation can be old; it is not current ownership.
 
 ## 8. Preferences window

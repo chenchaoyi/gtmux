@@ -40,7 +40,7 @@
 
 ### `gtmux opencode`
 
-`gtmux opencode [--] [OpenCode 参数]` 启动本机交互式 OpenCode 终端会话。在 OpenCode 2.x 上会自动加上 `--standalone`，让当前终端独占受管私有服务，而不是共用归属未确认的后台服务；OpenCode 1.x、`--help`/`--version`、`mcp list` 等管理命令，以及显式指定的 `--server`、`--standalone`、`--no-standalone` 参数均原样透传。`spawn` 和 `restore` 共用同一入口，详见 [OpenCode 接入说明](guides/agent-integrations.zh.md#opencode--opencode)。
+`gtmux opencode [--] [OpenCode 参数]` 启动本机交互式 OpenCode 终端会话。在 OpenCode 2.x 上会自动加上 `--standalone`，让当前终端独占受管私有服务，而不是共用归属未确认的后台服务；OpenCode 1.x、`--help`/`--version`、`mcp list` 等管理命令，以及显式指定的 `--server`、`--standalone`、`--no-standalone` 参数均原样透传。`spawn` 和 `restore` 共用同一入口，详见 [OpenCode 接入说明](guides/agent-integrations.zh.md#opencode)。
 
 ## 完整参考
 

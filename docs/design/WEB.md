@@ -48,7 +48,7 @@ A valid optional `launch_host` displays the harness and observed host (for examp
 `Codex · External session`. Conversation details show the host observation time and
 retain “Current input client unconfirmed”; the host never changes action permissions.
 All detection belongs to the Go core, with no consumer-side ancestry lookup. See
-[agent integrations](../guides/agent-integrations.md#where-an-external-conversation-was-launched)
+[agent integrations](agent-integrations.md#where-an-external-conversation-was-launched)
 for extraction and privacy limits. The observation can be old; it is not current ownership.
 
 ## 3. Free-form board

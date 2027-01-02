@@ -7,7 +7,7 @@ before calling it done.
 
 Spec: `openspec/specs/agent-integration/spec.md`. Registry: `internal/agents`.
 Codex-specific behavior and diagnostics: [CODEX.md](CODEX.md).
-Per-agent implementation map (including limited integrations and DSH): [How each agent connects](../guides/agent-integrations.md).
+Per-agent implementation map (including limited integrations and DSH): [How each agent connects](agent-integrations.md).
 Terminal hook contracts, configuration upgrades and lifecycle limits: [agent-hooks.md](agent-hooks.md).
 
 ---
@@ -380,4 +380,4 @@ reader and follow APIs use opaque home IDs, and `sessionpolicy` namespaces grant
 by agent/home/session. Adding a provider must not imply tmux detection, resume,
 headless execution or input control. DeepSeek Harness uses a native Cordis plugin
 plus a bounded read-only v4 artifact reader; its launcher ancestry never proves
-pane ownership. See [DSH onboarding and boundaries](../guides/deepseek-harness.md).
+pane ownership. See [DSH onboarding and boundaries](deepseek-harness.md).

@@ -65,3 +65,13 @@ Validation only proves the spec is well-formed and the command registry is compl
 the spec-matches-behavior, "worth a curated usage/cli.md entry", and the rest of archive
 hygiene (a change whose code merged in a PR that never touched it) stay a **review-gate
 checklist** (a reviewer confirms them before squash-merge — they can't be fully automated).
+
+## Review the reader's path
+
+The website publishes the README, user references and every bilingual guide in
+`docs/guides/`. Start with a user goal, the steps to try and what success looks
+like. Include a way to resolve a common failure or undo a change when useful.
+Keep source maps, internal events, schemas and implementation notes in the paired
+`docs/design/` pages. Put command details in the CLI reference. When moving a
+section, update inbound links in both languages and check the rendered site on
+mobile and desktop. A guide should be usable without opening the source tree.
