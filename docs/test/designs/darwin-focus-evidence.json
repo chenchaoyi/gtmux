@@ -1,0 +1,36 @@
+{
+  "id": "darwin-focus-evidence",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Keep the existing Ghostty routing assertions on all hosts. Move the AppleScript parity check to a Darwin test file and the native Mac runner.",
+    "notes": "The Linux skip blocked the release. Exercise the real production predicate with synthetic strings on macOS. Require exact Go result events and reject incomplete receipts. This does not exercise a live terminal window."
+  },
+  "cases": [
+    {
+      "id": "DGE-001",
+      "layer": "L1",
+      "description": "Test Ghostty title parity on macOS while retaining portable focus routing",
+      "setup": "Use the existing MTJF-002 literal, decorated, prefix and Unicode title pairs without selecting real tabs.",
+      "action": "Run the focus request test on Linux and macOS and the isolated production AppleScript predicate on macOS.",
+      "expected": "The portable test still covers request count and fallback. The Darwin predicate agrees with Go for every pair, and Linux does not discover an unexecutable AppleScript test.",
+      "planned_files": [
+        "internal/ghostty/focus_test.go",
+        "internal/ghostty/focus_darwin_test.go"
+      ]
+    },
+    {
+      "id": "DGE-002",
+      "layer": "G",
+      "description": "Require exact Mac Go results for release acceptance",
+      "setup": "Use the native test inventory and synthetic Go JSON events for Ghostty and the existing launchhost check.",
+      "action": "Match each Darwin file to native evidence. Try a missing event, skip, failure, duplicate, unrelated test and wrong package.",
+      "expected": "Only one matching pass for the expected package and title supplies a native receipt. No Linux skip or unrelated success can satisfy release acceptance.",
+      "planned_files": [
+        "scripts/release_acceptance_test.py"
+      ]
+    }
+  ],
+  "seal": "9b88bec59d6e10d9db4586930c264753df6b3d7dde045f2532945d93302144f3"
+}
