@@ -1,0 +1,35 @@
+{
+  "id": "insights-readability",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Extend the existing review rendering cases with privacy, scope, duplication and label checks. Keep the existing save, discuss and loading tests.",
+    "notes": "Verify colors and hierarchy from rendered previews. No additional device journey or brittle screenshot snapshot is warranted for copy or metric deduplication."
+  },
+  "cases": [
+    {
+      "id": "INREAD-001",
+      "layer": "L2",
+      "description": "Web Insights keeps a short local review entry and useful scope information",
+      "setup": "Render empty, busy and populated reviews in both languages with an engine identifier and duplicate metric.",
+      "action": "Check the visible text, generate a review and use its existing controls.",
+      "expected": "No internal engine code or duplicate evidence. The user can identify masking and sample scope. Existing save and discuss actions remain reachable.",
+      "planned_files": [
+        "internal/server/web/hq-insights.test.cjs"
+      ]
+    },
+    {
+      "id": "INREAD-002",
+      "layer": "L2",
+      "description": "Compact and wide Insights review retains privacy and evidence without decorative metadata",
+      "setup": "Use the existing compact English and wide Chinese render cases and a repeated metric.",
+      "action": "Render the opt-in and generated states and inspect displayed labels, scope and actions.",
+      "expected": "Keep local processing, masking and distinct evidence visible. Suppress engine names and repeated evidence. Preserve opt-in, save and HQ actions.",
+      "planned_files": [
+        "mobileapp/src/screens/InsightsSheet.test.tsx"
+      ]
+    }
+  ],
+  "seal": "ef6ffe394adbc555454e5db8bc34cb8dccf688282c697aa3c509278cd7b9fe25"
+}
