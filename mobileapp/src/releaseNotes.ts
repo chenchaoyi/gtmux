@@ -12,6 +12,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.0.278',
+    en: [
+      '- The Keys panel shows icons and names for common shortcuts. Preview a combination, then see which keys reached the terminal.',
+      '- If a key is unconfirmed, check the terminal before choosing whether to retry.',
+      '- In Chat and Terminal, the page follows your finger as you swipe back. On iOS 26 and later, you can also start in the middle of the screen.',
+    ],
+    zh: [
+      '- 按键面板给常用快捷键加了图标和名称。选组合键时可预览，发送后能看到终端收到了哪些键。',
+      '- 如果按键显示「未确认」，可以先看终端，再决定是否重试。',
+      '- 在对话和终端里右滑返回，页面会跟着手指移动。iOS 26 及以上还可以从屏幕中间开始滑动。',
+    ],
+  },
+  {
     version: '1.0.277',
     en: [
       '- Session Insights shows how many sessions need a second look and how many are on screen.',
