@@ -2,7 +2,7 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1929 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1930 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
-| G · 质量门禁 | 569 | [G.csv](cases/G.csv) |
+| G · 质量门禁 | 576 | [G.csv](cases/G.csv) |
 
 数字不是通过数。存量 6,223 个位置来自 4fad6119 盘点（声明、子测试、动态模板），另加明确的新用例、原生过程入口和评审映射入口；动态实例不展开。没有具名用例的辅助文件仍保留摘要。存量层次是结构分类，混合边界在触及时需语义复核，不补造历史评审/运行结果。`reviewed-selector` 也不冒充框架发现的声明。源码/目录/映射漂移由门禁拦截，但测试名不能自动证明断言质量。
 
@@ -100,6 +100,7 @@
 | DTV-006 | One Back only; delayed close cannot finish before visibility is false; reverse wait has10s upper bound; stuck close and original transport errors reject, and the final false assertion cannot be replaced by a successful wait alone. Other journey assertions/setup/budgets stay unchanged. |
 | AJR-001 | Only a corrupt archive triggers a second install. Unrelated errors and a failed second attempt stop the job. The device checks still run once. |
 | AJR-002 | Send one input tap at integer coordinates inside the row. Reject invalid bounds before touching. A command failure propagates without another gesture. |
+| ASIG-006 | Only a response containing this probe's fresh value passes. Readiness retries are bounded and precede any UI case. A failed connection starts no journey and creates no signed result. |
 | ATR-001 | Search accepts text after rendering, opens the nested Python command and exposes the native file actions. Missing input fails within a bounded wait. |
 | APPFIX-BOOT-ISOLATION | Server starts and contains only the requested session; caller PATH reaches server, caller config marker does not; HOME/socket belong to fixture. Failure cleanup stays scoped to the test. |
 | APPFIX-NAME-STABILITY | No rename/options change for empty slug; regular slugs still include pane IDs and headless marker. No sleeps, retries or relaxed equality. |
@@ -982,6 +983,11 @@
 | LRE-002 | A fresh folded control exposes only the current pane and remains open on subsequent association failures. |
 | LRE-003 | Confidence updates retain the reader; a new session starts closed and reopens at the default height. |
 | LRE-004 | Old rows disappear. The message distinguishes denied access, a missing pane and a successful empty read. |
+| ASIG-001 | Reject untrusted, stale or dirty inputs before invoking the journey. A successful earlier QA build can be reused in the same run. |
+| ASIG-002 | Only the selected intact archive and matching APK pass. No archive can write unexpected files. |
+| ASIG-003 | Run only the assigned subset once on the intended emulator. Fail closed on wrong identity or unsuccessful or partial evidence. Never sign a retrospective run. |
+| ASIG-004 | Authentic evidence verifies once. Invalid signatures, mismatched, stale or replayed evidence cannot yield agreement. No local paths, serials or logs in the comparison. |
+| ASIG-005 | Pending can be resumed. Only complete matching records produce an advisory comparison with both architectures. Hosted failures remain failures and the required gate is unchanged. |
 | LAP-007 | Only a verified local service yields an HTTP address. The published App reference survives unavailable service and the CLI reports how to retry. An explicit port cannot send a credential or select a foreign host. |
 | LAP-001 | Exact registered metadata and original scope are returned after byte/hash checks; source changes do not replace the snapshot. Missing/revoked/corrupt fail without source fallback or scanning. |
 | LAP-002 | Both App reference and local HTTP link name the registered bytes. The link contains only the original document/session/home and the browser must pair independently. |

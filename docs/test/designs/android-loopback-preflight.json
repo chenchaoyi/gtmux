@@ -1,0 +1,24 @@
+{
+  "id": "android-loopback-preflight",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Catch emulator routing and proxy failures before allocating a test. Preserve the original failed journey.",
+    "notes": "A running Android tablet set sys.boot_completed before it had a route. A second failure mode returned no fixture response with an inherited proxy. Exercise the local probe via a controlled listener. Keep existing UI assertions unchanged."
+  },
+  "cases": [
+    {
+      "id": "ASIG-006",
+      "layer": "G",
+      "description": "Check the disposable Android emulator can reach the local synthetic service before assigning UI cases",
+      "setup": "Simulate an unavailable route, a foreign or empty response, a timeout and a correct loopback exchange.",
+      "action": "Exercise the preflight with controlled adb responses and the real loopback listener. Observe retry limits and assignment ordering.",
+      "expected": "Only a response containing this probe's fresh value passes. Readiness retries are bounded and precede any UI case. A failed connection starts no journey and creates no signed result.",
+      "planned_files": [
+        "scripts/android_shadow_test.py"
+      ]
+    }
+  ],
+  "seal": "971ca7a483b01f0925327ddeb7c97149c2eb7588be921e4d300236779301cf19"
+}

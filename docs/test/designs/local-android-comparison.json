@@ -1,0 +1,68 @@
+{
+  "id": "local-android-comparison",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Use gate tests with synthetic jobs, bounded artifacts and disposable OpenSSH keys. Repeat one existing Android tablet shard for operational evidence.",
+    "notes": "Keep the existing hosted validators and UI flows. Validate exact coverage, run identity and refusal paths without spending emulator time on input permutations. Local file signatures do not establish remote execution trust. No public evidence uploads."
+  },
+  "cases": [
+    {
+      "id": "ASIG-001",
+      "layer": "G",
+      "description": "Authorize only a specific trusted main push and clean matching source before Android execution",
+      "setup": "Provide a synthetic GitHub run, its jobs, repository and checkout.",
+      "action": "Vary the event, workflow, repository, ref, checkout state, head, run and attempts.",
+      "expected": "Reject untrusted, stale or dirty inputs before invoking the journey. A successful earlier QA build can be reused in the same run.",
+      "planned_files": [
+        "scripts/android_shadow_test.py"
+      ]
+    },
+    {
+      "id": "ASIG-002",
+      "layer": "G",
+      "description": "Bind the QA APK and coverage to the exact GitHub artifacts",
+      "setup": "Create bounded fixture archives with known digests and package receipts.",
+      "action": "Try the original, duplicate, expired, mismatched, oversized and unsafe archive inputs and swap the APK.",
+      "expected": "Only the selected intact archive and matching APK pass. No archive can write unexpected files.",
+      "planned_files": [
+        "scripts/android_shadow_test.py"
+      ]
+    },
+    {
+      "id": "ASIG-003",
+      "layer": "G",
+      "description": "Assign a fresh local Android shard before execution",
+      "setup": "Simulate a disposable API 36 emulator, profile, ABI, selection, native receipt, journey and screenshot evidence.",
+      "action": "Check assignment ordering, wrong devices, dirty output, interrupted runs, case failures and incomplete evidence.",
+      "expected": "Run only the assigned subset once on the intended emulator. Fail closed on wrong identity or unsuccessful or partial evidence. Never sign a retrospective run.",
+      "planned_files": [
+        "scripts/android_shadow_test.py"
+      ]
+    },
+    {
+      "id": "ASIG-004",
+      "layer": "G",
+      "description": "Authenticate a bounded result against independent expectations",
+      "setup": "Use temporary signing keys and an independent public key with exact source, attempt and challenge.",
+      "action": "Sign and verify, then alter the key, receipt, assignment, challenge age or local evidence and retry a consumed challenge.",
+      "expected": "Authentic evidence verifies once. Invalid signatures, mismatched, stale or replayed evidence cannot yield agreement. No local paths, serials or logs in the comparison.",
+      "planned_files": [
+        "scripts/android_shadow_test.py"
+      ]
+    },
+    {
+      "id": "ASIG-005",
+      "layer": "G",
+      "description": "Compare each signed Android case against independent hosted execution",
+      "setup": "Use hosted and local results with matching APK, phone or tablet shard and distinct architectures.",
+      "action": "Compare while pending, after success and with failed jobs, wrong attempts, different cases or mismatched APK.",
+      "expected": "Pending can be resumed. Only complete matching records produce an advisory comparison with both architectures. Hosted failures remain failures and the required gate is unchanged.",
+      "planned_files": [
+        "scripts/android_shadow_test.py"
+      ]
+    }
+  ],
+  "seal": "617eea0e23fce0e38c2d69d9415965421a8758865a7b9468e8dcdd860da5c1ee"
+}
