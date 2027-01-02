@@ -6,7 +6,7 @@
 规范：`openspec/specs/agent-integration/spec.md`。注册表：`internal/agents`。
 Codex 的特殊处理与排查入口：[CODEX.zh.md](CODEX.zh.md)。
 八款 agent 的 hook 契约、升级与生命周期边界：[agent-hooks.zh.md](agent-hooks.zh.md)。
-各 agent 的完整实现说明（含部分接入及 DSH）：[各 Agent 接入机制](../guides/agent-integrations.zh.md)。
+各 agent 的完整实现说明（含部分接入及 DSH）：[各 Agent 接入机制](agent-integrations.zh.md)。
 
 ---
 
@@ -280,4 +280,4 @@ App 已读取 Go 提供的 `icon` hint，但各自保留备用字母标表；加
 适配器；一致性测试会拒绝缺少实现的声明。共用阅读和跟进接口使用不透明的目录身份，
 `sessionpolicy` 按 agent、目录和会话共同隔离授权。增加提供器不代表支持 tmux 识别、
 恢复、无界面运行或输入控制。DeepSeek Harness 使用原生 Cordis 插件和有上限的 v4
-只读日志读取器，其启动进程的祖先不能证明 pane 归属。见 [DSH 接入及边界](../guides/deepseek-harness.zh.md)。
+只读日志读取器，其启动进程的祖先不能证明 pane 归属。见 [DSH 接入及边界](deepseek-harness.zh.md)。

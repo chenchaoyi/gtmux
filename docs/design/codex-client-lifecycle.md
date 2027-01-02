@@ -225,7 +225,7 @@ Native Codex rows now expose `creation_client` (with legacy `client` retained),
 Originator remains creation metadata. The current public protocol does not prove which
 frontend controls a shared backend, so no Desktop/Terminal ownership is invented.
 Rows may show a historical launch-host name or “External session”; details retain current
-input uncertainty and the host observation time. See [agent integrations](../guides/agent-integrations.md#where-an-external-conversation-was-launched).
+input uncertainty and the host observation time. See [agent integrations](agent-integrations.md#where-an-external-conversation-was-launched).
 Native Codex never inherits HQ role from cwd. Its external group defaults to status only;
 HQ follow, notifications and future knowledge capture require per-conversation consent.
 Actual external turn activity writes a durable consent boundary, which survives native

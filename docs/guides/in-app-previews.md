@@ -36,13 +36,7 @@ In Chat (and in Trace replies) on a paired owner device, gtmux turns explicit-po
 
 Supported loopback hosts are `127.0.0.1`, `localhost`, and `[::1]`, with an explicit port (`1`–`65535`). Ordinary external `https://` links still open in the system browser, and non-URL code spans like `` `npm run dev` `` stay plain code.
 
-### How it works with modern frameworks
-
-Tapping a loopback URL opens a dedicated native preview sheet without leaving gtmux:
-
-1. The app asks your paired host (`POST /api/preview/sessions`) to verify the local port is listening and mint a short-lived, isolated preview session.
-2. `gtmux serve` proxies traffic from the ephemeral in-app WebView to the local dev server on your host — over LAN or your existing gtmux tunnel, with no extra ports to expose.
-3. Because the proxy handles root-relative paths, `Host`/`Origin` rewriting, server redirects, app cookies, and WebSocket upgrades, frameworks such as **Astro** (`/_astro/...`), **Vite** (`/@vite/client` + HMR WebSocket), **Next.js** (`/_next/...`), **React**, and local API routes (`/api/...`) work out of the box.
+Tap the link to open the page inside gtmux. Leave the development server running. You can watch changes refresh over your existing connection without opening another port.
 
 ### Viewer controls
 
@@ -52,19 +46,11 @@ Tapping a loopback URL opens a dedicated native preview sheet without leaving gt
 - **Copy URL**: Copies the normalized `http://<host>:<port><current-path>` so you can paste a specific route back into chat for the agent.
 - **Close**: Dismisses the viewer and immediately revokes the preview session on the host.
 
-### Security boundaries for localhost preview
+### If the page won’t open
 
-- **Owner devices only**: `POST /api/preview/sessions` rejects guest share links with HTTP `403`. Revoking a paired device immediately invalidates any active preview sessions it created.
-- **Loopback-only, no SSRF**: Only `http://` targets on `127.0.0.1`, `localhost`, or `[::1]` with an explicit port are accepted. LAN IPs, cloud metadata addresses, external hosts, and `gtmux serve`'s own listening port are refused.
-- **No credential exposure**: gtmux Bearer tokens stay in native requests outside WebKit/WebView and are never handed to the previewed page. The WebView uses ephemeral storage (`WKWebsiteDataStore.nonPersistent()` on iOS; cookie cleanup on Android) and exposes no JavaScript bridge to gtmux.
-- **No fallthrough to gtmux**: Once a preview session expires or is closed, requests carrying its cookie receive HTTP `410` rather than falling through to gtmux's own Web UI.
-- **External links stay outside**: Tapping an external `https://` link inside a previewed site opens it in an in-app Safari view (iOS) or the system browser (Android). Camera, microphone, geolocation, and file downloads are denied.
-
-### Troubleshooting localhost preview
-
-- **“No local web server is listening on …”**: Confirm the background dev server is still running in its pane and bound to `127.0.0.1` or `localhost` on that exact port.
-- **“Update gtmux on the host …”**: The paired Mac/Linux host is running an older `gtmux serve` without `/api/preview/sessions`. Run `gtmux update` on the host.
-- **Preview on Web workspace**: Because a browser tab shares the same origin as gtmux's Web UI, the `Path=/` preview session cookie is intentionally limited to isolated mobile WebViews. On the host machine itself, open `127.0.0.1` links directly in a browser tab.
+- Check that the server is running and that the port in the link matches the terminal. If prompted to update the host, run `gtmux update` there.
+- Use a paired device. Guests with a share link can’t open local sites. On the host computer, open the address directly in your browser.
+- The preview blocks camera, microphone, location and downloads. External links open separately. Closing the preview or revoking device access ends the session.
 
 ## Previewing conversation documents and local files
 
@@ -82,7 +68,7 @@ When an agent includes a standard Markdown link to a local file in its reply (fo
 ### How each file type opens
 
 - **Markdown (`.md`, `.markdown`)**: Renders formatted headings, tables, code blocks, and local images within the file's directory tree, and lets you follow links to related local files. Use **Show source / Show preview** to inspect raw Markdown, or **Share** to export the full file.
-- **HTML (`.html`, `.htm`)**: Opens in **static preview** by default — scripts, frames, forms, and external network requests are blocked, while local `img src` / `srcset` images in the same directory still load. If a report has interactive charts or tabs you trust, tap **Enable interaction** and confirm the native prompt (consent applies only to that file's SHA-256 in the current viewer).
+- **HTML (`.html`, `.htm`)**: Opens in **static preview** by default — scripts, frames, forms, and external network requests are blocked, while local `img src` / `srcset` images in the same directory still load. If a report has interactive charts or tabs you trust, tap **Enable interaction**. Confirm again if the file changes.
 - **PDF & Images (`.pdf`, `.png`, `.jpg`, `.jpeg`)**: Opens in Quick Look on iOS or the native PDF / zoomable image viewer on Android, with image dimension and size limits checked before decoding.
 - **Text & Code**: Renders selectable monospace text (up to the first 512 KiB for display; **Share** always exports the complete original).
 
@@ -100,8 +86,6 @@ This prints a `gtmux-file:<32-hex-id>` link (and, when the local workspace is ru
 - `gtmux artifact open <id>` — open the same snapshot in the local browser workspace
 - `gtmux artifact list` — list stored snapshots (bounded to 256 copies / 240 MiB, 30 MiB per file)
 - `gtmux artifact remove <id>` — revoke a snapshot so remote devices can no longer download it
-
-For full document security and verification details, see [Conversation documents](../design/conversation-documents.md).
 
 ## Mobile web development workflow
 

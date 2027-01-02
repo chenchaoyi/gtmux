@@ -42,7 +42,7 @@ Spawn, HQ and restore share the adapter. Older clients, explicit `--no-daemon`, 
 
 ### `gtmux opencode`
 
-`gtmux opencode [--] [OpenCode arguments]` launches an interactive local OpenCode terminal session. On OpenCode 2.x it adds `--standalone` so the terminal owns a private leased server instead of sharing an unverified background service; OpenCode 1.x, `--help`/`--version`, management commands (such as `mcp list`), and explicit `--server`, `--standalone` or `--no-standalone` flags pass through unchanged. `spawn` and `restore` use the same entry point. See [OpenCode integration](guides/agent-integrations.md#opencode--opencode).
+`gtmux opencode [--] [OpenCode arguments]` launches an interactive local OpenCode terminal session. On OpenCode 2.x it adds `--standalone` so the terminal owns a private leased server instead of sharing an unverified background service; OpenCode 1.x, `--help`/`--version`, management commands (such as `mcp list`), and explicit `--server`, `--standalone` or `--no-standalone` flags pass through unchanged. `spawn` and `restore` use the same entry point. See [OpenCode integration](guides/agent-integrations.md#opencode).
 
 ## Full reference
 

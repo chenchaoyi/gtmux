@@ -18,7 +18,12 @@ and symbols. Update both languages of a current design in the same PR.
 | `knowledge-engineering-research.md` | The survey behind the knowledge engine: nine practices compared, what was borrowed and what was not. |
 | `terminal-keyboard-research.md` | Shared terminal-key input: mobile terminal precedents, function/modifier keys, a Keys panel, compatibility and acceptance boundaries. Implementation and acceptance limits included. |
 | [libghostty research](libghostty-research.md) | The 2026-11-10 native/Web PoCs, pinned versions, renderer failures and paired measurements; why replacement was rejected and what would justify another evaluation. |
-| [Agent integration map](../guides/agent-integrations.md) | Every built-in agent: discovery, events, history, input, installation and limits, with implementation links. |
+| [Agent integration map](agent-integrations.md) | Every built-in agent: discovery, events, history, input, installation and limits, with implementation links. |
+| [DSH](deepseek-harness.md) | Web history, terminal identity and native delivery. |
+| [Screenshot automation](agent-screenshots.md) | Capture references, annotations and delivery receipts. |
+| [Local preview](in-app-previews.md) | Local proxy and session isolation. |
+| [HQ calibration](hq-supervisor.md) | Decision and notification policies. |
+| [Knowledge review](knowledge-review.md) | Revision checks, review budgets and recovery. |
 | `agent-onboarding.md` | How to add or iterate a coding agent: support tiers, the registry as the single source of identity, the step list and the pitfalls. |
 | `HANDOFF.md` | Acceptance criteria and order of work from the original design handoff. Use the current surface specification for a new change. |
 | `SECURITY.md` | The security posture and its boundaries. |

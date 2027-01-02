@@ -181,7 +181,7 @@ Native Codex 新增 `creation_client`（同时保留旧 `client`）、
 `current_client:"unconfirmed"`、不包含目录原文的 `home_id` 和
 `can_read_conversation`。Originator 只描述创建来源。现有公开协议无法确认共享后台由哪个
 前台控制；行上显示历史宿主名或「外部会话」，详情保留「当前输入客户端未确认」及宿主记录时间。
-提取边界见[agent 接入说明](../guides/agent-integrations.zh.md#外部对话从哪里启动)。Native Codex 不会因工作目录相同而获得 HQ 身份。
+提取边界见[agent 接入说明](agent-integrations.zh.md#外部对话从哪里启动)。Native Codex 不会因工作目录相同而获得 HQ 身份。
 「外部 Codex」默认仅显示状态；HQ 跟进、通知和后续知识整理均需按会话授权。
 实际外部回合活动会留下持久的授权边界，native 记录移除后仍然有效，防止 CLI 创建的对话
 后来在桌面端继续时绕过授权。tmux 中的输入仍发往明确的物理窗格。

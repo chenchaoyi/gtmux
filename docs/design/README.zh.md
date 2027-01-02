@@ -17,7 +17,12 @@
 | `knowledge-engineering-research.md` | 知识引擎背后的调研：九种做法的对照，借了什么、没借什么。 |
 | `terminal-keyboard-research.md` | 终端通用按键：移动终端借鉴、功能键/修饰键、按键面板、兼容和验收边界。包含实现和验证边界。 |
 | [libghostty 调研](libghostty-research.zh.md) | 2026-11-10 原生/Web PoC、固定版本、渲染缺陷与配对测量；本轮为何不替换，以及何时值得重新评估。 |
-| [各 Agent 接入机制](../guides/agent-integrations.zh.md) | 按每个内置 agent 说明发现、事件、历史、输入、安装与边界，链接具体实现。 |
+| [各 Agent 接入机制](agent-integrations.zh.md) | 按每个内置 agent 说明发现、事件、历史、输入、安装与边界，链接具体实现。 |
+| [DSH](deepseek-harness.zh.md) | Web 历史、终端身份与原生投递。 |
+| [截图自动化](agent-screenshots.zh.md) | 截取引用、标注格式与发送回执。 |
+| [本机预览](in-app-previews.zh.md) | 本机代理与会话隔离。 |
+| [HQ 提醒校准](hq-supervisor.zh.md) | 决策及提醒策略。 |
+| [知识审阅](knowledge-review.zh.md) | 版本校验、审阅额度与中断恢复。 |
 | `agent-onboarding.md` | 接入或迭代一个 coding agent：支持分层、注册表是身份唯一来源、逐步流程、踩坑清单。 |
 | `HANDOFF.md` | 原始设计交接的实施顺序和验收记录。新改动按当前界面的规范执行。 |
 | `SECURITY.md` | 安全姿态与边界。 |

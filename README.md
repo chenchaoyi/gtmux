@@ -27,7 +27,7 @@ gtmux reads your existing tmux sessions and detects running coding agents withou
 | **iPhone & iPad** | iOS / iPadOS ([App Store](https://apps.apple.com/us/app/gtmux/id6791144062)) | Push notifications, Live Activity, Home/Lock Screen widgets, multi-server switcher, iPad split workspace & All-panes grid |
 | **Android** | Android phone & tablet ([guide](mobileapp/ANDROID.md)) | Shared React Native client with multi-server radar, Chat/Terminal, Trace, Diff, and push alerts |
 
-**Supported agents:** **Claude Code**, **Codex**, **Gemini CLI**, **Kimi Code**, **OpenCode**, **Antigravity (`agy`)**, and **DeepSeek Harness (`dsh`)** — 15 agents in total including Cursor CLI, Copilot CLI, and Kiro CLI (see [Agent setup and support](docs/guides/agent-integrations.md)).
+**Supported agents:** **Claude Code**, **Codex**, **Gemini CLI**, **Kimi Code**, **OpenCode**, **Antigravity (`agy`)**, and **DeepSeek Harness (`dsh`)** — 15 agents in total including Cursor CLI, Copilot CLI, and Kiro CLI (see [Connect ChatGPT and coding assistants](docs/guides/agent-integrations.md)).
 
 <a id="getting-started" data-doc-heading="Get connected"></a><a id="quickstart" data-doc-heading="1. Download and install"></a>
 
@@ -167,7 +167,7 @@ Per-agent adapters separate process detection, hooks, transcript readers, and te
 
 Local agents can run `gtmux context --json` to discover HQ and available actions. Desktop clients can use `gtmux mcp` for read-only status. [Connections and permissions](docs/design/agent-connections.md)
 
-Guides: [Agent setup and support](docs/guides/agent-integrations.md) · [DeepSeek Harness setup](docs/guides/deepseek-harness.md).
+Guides: [Connect ChatGPT and coding assistants](docs/guides/agent-integrations.md) · [DeepSeek Harness setup](docs/guides/deepseek-harness.md).
 
 ## Security and safety boundaries
 
