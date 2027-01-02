@@ -168,10 +168,20 @@ func TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue(t *testing.T) 
 			f.enters, stuckCount(t), legacyUncertainCount())
 	}
 
-	// HQ returns idle: repair sends Enter-only, settles first wake, and same drain delivers second wake.
+	// HQ returns idle: repair sends Enter-only, settles first wake, then yields before the next wake.
 	busy = false
 	x.paste = origPaste
 	f.nano += int64(enterRepairBackoff)
+	drain(x, "%hq")
+	if len(f.sent) != 1 || queuedCount(t) != 1 {
+		t.Fatal("repair must yield before the next batch")
+	}
+	x.busy = func(string) bool { return true }
+	drain(x, "%hq")
+	if f.pastes != 1 {
+		t.Fatal("pasted during the recovered turn")
+	}
+	x.busy = nil
 	drain(x, "%hq")
 	if len(f.sent) != 2 || f.pastes != 2 || f.enters != 2 {
 		t.Fatalf("expected repair Enter + second wake delivery: sent=%d pastes=%d enters=%d",
@@ -215,8 +225,18 @@ func TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal(t *testing
 				f.enters, entersBeforeRescue, legacyUncertainCount())
 		}
 
-		// Once cooldown elapses, rescue sends Enter-only, settles the stranded batch, and drains the queued wake.
+		// Once cooldown elapses, rescue sends Enter-only, settles the stranded batch, and yields to the busy hook.
 		f.nano += int64(legacyRescueBackoff(0))
+		drain(x, "%hq")
+		if len(f.sent) != 1 || queuedCount(t) != 1 {
+			t.Fatal("repair must yield before the next batch")
+		}
+		x.busy = func(string) bool { return true }
+		drain(x, "%hq")
+		if f.pastes != 1 {
+			t.Fatal("pasted during the recovered turn")
+		}
+		x.busy = nil
 		drain(x, "%hq")
 		if len(f.sent) != 2 {
 			t.Fatalf("expected rescued batch + queued wake delivered, got sent=%q", f.sent)
@@ -268,6 +288,16 @@ func TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal(t *testing
 		f.nano += int64(2 * time.Minute)
 		enqueue(x, "» ▸ gtmux·done  demo:0.0 (%10) │ after-crash")
 
+		drain(x, "%hq")
+		if len(f.sent) != 1 || queuedCount(t) != 1 {
+			t.Fatal("repair must yield before the next batch")
+		}
+		x.busy = func(string) bool { return true }
+		drain(x, "%hq")
+		if f.pastes != 1 {
+			t.Fatal("pasted during the recovered turn")
+		}
+		x.busy = nil
 		drain(x, "%hq")
 		if len(f.sent) != 2 {
 			t.Fatalf("expected mid-paste crash orphan to self-heal and unblock queue, sent=%q", f.sent)

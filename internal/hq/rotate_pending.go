@@ -831,8 +831,5 @@ func rotationDraftReady(io dispatch.IO, text, agent string) bool {
 	if io.Sleep == nil {
 		io.Sleep = func() { settleRotationPaste(dispatch.IO{}) }
 	}
-	if agent == "agy" && text == "/clear" {
-		return dispatch.StableAgyReset(io)
-	}
-	return dispatch.StableCommand(io, text)
+	return dispatch.StableRotationCommand(io, text, agent == "agy")
 }

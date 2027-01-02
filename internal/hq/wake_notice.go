@@ -107,7 +107,7 @@ func wakeHeldCauseDisplay(cause string) string {
 
 func wakeNoticeOccurrence(issue hqnudge.WakeIssue) int64 {
 	switch issue.Reason {
-	case "claim-conflict":
+	case "claim-conflict", "terminal-draft-blocked":
 		// A rescan can keep seeing the same conflict.
 		return issue.FirstAt
 	case "accepted-unverified", "queue-pressure", "input-refused", "retry-exhausted", "observation-archived",
@@ -192,6 +192,9 @@ func wakeIssueAdvice(reason string) (string, string) {
 		return i18n.Tr("The receiver accepted a wake without independent start or delivery evidence", "HQ 已接收唤醒，但尚未观测到独立的回合启动回执"),
 			i18n.Tr("An automatic replay would risk duplication. Check the original matter and the exact receiver receipt.",
 				"为避免重复触发不会自动重发，请打开 HQ 窗格确认是否已正常处理。")
+	case "terminal-draft-blocked":
+		return i18n.Tr("HQ may have an unsent draft", "HQ 输入框可能有未发送的消息"),
+			i18n.Tr("Check the full text in HQ before sending. Automatic input has paused.", "请打开 HQ 核对完整内容后再发送。自动输入已暂停。")
 	case "submission-unknown", "terminal-submission-unknown":
 		return i18n.Tr("A submitted wake has no confirmed outcome", "一条唤醒提交结果暂未确认"),
 			i18n.Tr("The original attempt is retained. Verify its receipt before deciding whether any manual action is needed.",

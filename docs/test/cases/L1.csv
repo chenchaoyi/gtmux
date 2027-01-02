@@ -1639,6 +1639,7 @@ MAP-13ef14d6c6c0,L1,reviewed implementation,internal/hq/rotation_admission_test.
 LEG-9d15885fe97d,L1,Go core / CLI / server,internal/hq/rotation_durability_test.go,26,Test,TestRotationDoesNotConfirmAnUnsavedNewThread,False,legacy-not-retrospectively-reviewed
 LEG-a65be3d25bf9,L1,Go core / CLI / server,internal/hq/rotation_durability_test.go,58,Test,TestRotationQueuesOneGuardedHandoffAfterReleasingInput,False,legacy-not-retrospectively-reviewed
 LEG-974db74f29ef,L1,Go core / CLI / server,internal/hq/rotation_durability_test.go,103,Test,TestRotationDoesNotTrustReissuedPaneNumbers,False,legacy-not-retrospectively-reviewed
+MAP-8fe1dcefaf48,L1,go:internal,internal/hq/rotation_render_test.go,5,reviewed-selector,TestRotationInitialRender,False,HQWD-005
 MAP-bf2b21d2cdbb,L1,go:internal,internal/hq/runtime_wiring_test.go,11,reviewed-selector,TestPHRW001_EnforceCommanderYieldAuditsAndRespectsActionLease,False,"PHRW-001,PHRW-003,PHRW-004,R3H-005"
 MAP-106faa917820,L1,go:internal,internal/hq/runtime_wiring_test.go,95,reviewed-selector,TestPHRW003_ExtractSuppressedAlertsAndPassiveOmissionSelfCheckHint,False,"PHRW-001,PHRW-003,PHRW-004,R3H-005"
 MAP-4e3396ff8a08,L1,go:internal,internal/hq/runtime_wiring_test.go,128,reviewed-selector,TestPHRW004_HelpCatalogAndPlaybookV85Alignment,False,"PHRW-001,PHRW-003,PHRW-004,R3H-005"
@@ -1758,46 +1759,46 @@ LEG-a855670c355d,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,390,
 LEG-fa273c21ad5e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,415,Test,TestDrain_UnackableEntryStopsAfterMaxAttempts,False,legacy-not-retrospectively-reviewed
 LEG-77fd897161bf,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,444,Test,TestDrain_SendErrorRetriesUnbounded,False,legacy-not-retrospectively-reviewed
 LEG-6600b2e0c097,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,437,Test,TestDrain_BatchCapsOnPayloadSize,False,legacy-not-retrospectively-reviewed
-LEG-f7826436e92c,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,461,Test,TestAck_MatchesAWrappedSubmittedLine,False,legacy-not-retrospectively-reviewed
-LEG-7aac2648275e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,495,Test,TestBatchID_DiffersForANewBatchWithTheSameText,False,legacy-not-retrospectively-reviewed
+LEG-f7826436e92c,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,490,Test,TestAck_MatchesAWrappedSubmittedLine,False,legacy-not-retrospectively-reviewed
+LEG-7aac2648275e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,524,Test,TestBatchID_DiffersForANewBatchWithTheSameText,False,legacy-not-retrospectively-reviewed
 LEG-de8f4ceb1c81,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,558,Test,TestReclaim_StrandedClaimIsDelivered,False,legacy-not-retrospectively-reviewed
-LEG-39c41102061d,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,543,Test,TestReclaim_FreshClaimIsLeftToItsDrainer,False,legacy-not-retrospectively-reviewed
-LEG-0105c0aa0cfb,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,558,Test,TestDrain_DecisionWakeOvertakesStandingWarnings,False,legacy-not-retrospectively-reviewed
-LEG-e897c7cc6775,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,575,Test,TestDrain_BatchCapHoldsTheRemainder,False,legacy-not-retrospectively-reviewed
-LEG-61c3664adc23,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,613,Test,TestEvict_DropsTheLowestPriorityOldest,False,legacy-not-retrospectively-reviewed
-LEG-c962a68914d5,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,650,Test,TestLegacyQueueEntry_StillDrains,False,legacy-not-retrospectively-reviewed
-LEG-4b5493a93420,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,671,Test,TestDegraded_AfterConsecutiveFailures,False,legacy-not-retrospectively-reviewed
-LEG-913e40354995,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,694,Test,TestDegraded_OnAStuckQueue,False,legacy-not-retrospectively-reviewed
-LEG-1bde8325a416,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,703,Test,TestDegraded_UndueEntryIsNotStuck,False,legacy-not-retrospectively-reviewed
-LEG-b031a06c33e5,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,716,Test,TestEnqueue_QueuesWithoutTyping,False,legacy-not-retrospectively-reviewed
-LEG-c8999c1ba57e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,735,Test,TestDeliver_FaintGhostDoesNotHoldNudge,False,legacy-not-retrospectively-reviewed
-LEG-58b084121bae,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,771,Test,TestDrain_SwallowedEnter_RepairedOnNextTick,False,legacy-not-retrospectively-reviewed
-LEG-17cfb14fd8fc,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,802,Test,TestRepair_EditedDraft_NeverEnters,False,legacy-not-retrospectively-reviewed
-LEG-0b407a5ed28f,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,826,Test,TestRepair_UserSubmittedTheBatch_Confirms,False,legacy-not-retrospectively-reviewed
-LEG-eac8e60c4686,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,848,Test,TestRepair_ExhaustedHandsBack,False,legacy-not-retrospectively-reviewed
-LEG-b90b17a93785,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,873,Test,TestDeliver_ReceiptConfirms_ScreenBlind,False,legacy-not-retrospectively-reviewed
-LEG-c13f4fe1731e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,897,Test,TestDeliver_ReceiptNoEvidence_ScreenStillJudges,False,legacy-not-retrospectively-reviewed
-LEG-0a0dafe15dff,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,924,Test,TestDeliveredBatchJournalsPayloadOncePerBatch,False,legacy-not-retrospectively-reviewed
+LEG-39c41102061d,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,572,Test,TestReclaim_FreshClaimIsLeftToItsDrainer,False,legacy-not-retrospectively-reviewed
+LEG-0105c0aa0cfb,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,587,Test,TestDrain_DecisionWakeOvertakesStandingWarnings,False,legacy-not-retrospectively-reviewed
+LEG-e897c7cc6775,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,604,Test,TestDrain_BatchCapHoldsTheRemainder,False,legacy-not-retrospectively-reviewed
+LEG-61c3664adc23,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,642,Test,TestEvict_DropsTheLowestPriorityOldest,False,legacy-not-retrospectively-reviewed
+LEG-c962a68914d5,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,679,Test,TestLegacyQueueEntry_StillDrains,False,legacy-not-retrospectively-reviewed
+LEG-4b5493a93420,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,700,Test,TestDegraded_AfterConsecutiveFailures,False,legacy-not-retrospectively-reviewed
+LEG-913e40354995,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,723,Test,TestDegraded_OnAStuckQueue,False,legacy-not-retrospectively-reviewed
+LEG-1bde8325a416,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,732,Test,TestDegraded_UndueEntryIsNotStuck,False,legacy-not-retrospectively-reviewed
+LEG-b031a06c33e5,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,745,Test,TestEnqueue_QueuesWithoutTyping,False,legacy-not-retrospectively-reviewed
+LEG-c8999c1ba57e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,764,Test,TestDeliver_FaintGhostDoesNotHoldNudge,False,legacy-not-retrospectively-reviewed
+LEG-58b084121bae,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,800,Test,TestDrain_SwallowedEnter_RepairedOnNextTick,False,legacy-not-retrospectively-reviewed
+LEG-17cfb14fd8fc,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,831,Test,TestRepair_EditedDraft_NeverEnters,False,legacy-not-retrospectively-reviewed
+LEG-0b407a5ed28f,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,855,Test,TestRepair_UserSubmittedTheBatch_Confirms,False,legacy-not-retrospectively-reviewed
+LEG-eac8e60c4686,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,877,Test,TestRepair_ExhaustedHandsBack,False,legacy-not-retrospectively-reviewed
+LEG-b90b17a93785,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,902,Test,TestDeliver_ReceiptConfirms_ScreenBlind,False,legacy-not-retrospectively-reviewed
+LEG-c13f4fe1731e,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,926,Test,TestDeliver_ReceiptNoEvidence_ScreenStillJudges,False,legacy-not-retrospectively-reviewed
+LEG-0a0dafe15dff,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,953,Test,TestDeliveredBatchJournalsPayloadOncePerBatch,False,legacy-not-retrospectively-reviewed
 LEG-cd1af268c461,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,962,Test,TestUnackableDropIsJournaled,False,legacy-not-retrospectively-reviewed
-LEG-ffca777f71ee,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,964,Test,TestEvictionIsJournaled,False,legacy-not-retrospectively-reviewed
-LEG-9053551924df,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,984,Test,TestSupersededDropIsJournaled,False,legacy-not-retrospectively-reviewed
-LEG-beb8ef28339f,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1020,Test,TestRepairConfirmedDeliveryIsJournaled,False,legacy-not-retrospectively-reviewed
-LEG-cd2e2f4c9bd9,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1044,Test,TestDeliver_ShellForeground_HoldsUntilTheAgentIsUp,False,legacy-not-retrospectively-reviewed
-LEG-cf63e67ddc3a,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1065,Test,TestIsShellFg,False,legacy-not-retrospectively-reviewed
-LEG-a80757268560,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1083,Test,TestDrain_LateReceiptStopsTheRepaste,False,legacy-not-retrospectively-reviewed
-LEG-adde28d90676,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1107,Test,TestDrain_IdInHistoryStopsTheRepaste,False,legacy-not-retrospectively-reviewed
-LEG-c560160c7a07,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1132,Test,TestDrain_NewWakeBetweenAttempts_OldReceiptClosesOnlyTheOldEntry,False,legacy-not-retrospectively-reviewed
-LEG-1ac7f0b674ad,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1148,Test,TestDrain_NewWakeBetweenAttempts_OldIdInHistoryClosesOnlyTheOldEntry,False,legacy-not-retrospectively-reviewed
-LEG-d09cbc93ed40,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1164,Test,TestDrain_RewrittenLineBetweenAttempts_IsNotPastedAgain,False,legacy-not-retrospectively-reviewed
+LEG-ffca777f71ee,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,993,Test,TestEvictionIsJournaled,False,legacy-not-retrospectively-reviewed
+LEG-9053551924df,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1013,Test,TestSupersededDropIsJournaled,False,legacy-not-retrospectively-reviewed
+LEG-beb8ef28339f,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1049,Test,TestRepairConfirmedDeliveryIsJournaled,False,legacy-not-retrospectively-reviewed
+LEG-cd2e2f4c9bd9,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1073,Test,TestDeliver_ShellForeground_HoldsUntilTheAgentIsUp,False,legacy-not-retrospectively-reviewed
+LEG-cf63e67ddc3a,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1094,Test,TestIsShellFg,False,legacy-not-retrospectively-reviewed
+LEG-a80757268560,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1112,Test,TestDrain_LateReceiptStopsTheRepaste,False,legacy-not-retrospectively-reviewed
+LEG-adde28d90676,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1136,Test,TestDrain_IdInHistoryStopsTheRepaste,False,legacy-not-retrospectively-reviewed
+LEG-c560160c7a07,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1161,Test,TestDrain_NewWakeBetweenAttempts_OldReceiptClosesOnlyTheOldEntry,False,legacy-not-retrospectively-reviewed
+LEG-1ac7f0b674ad,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1177,Test,TestDrain_NewWakeBetweenAttempts_OldIdInHistoryClosesOnlyTheOldEntry,False,legacy-not-retrospectively-reviewed
+LEG-d09cbc93ed40,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1193,Test,TestDrain_RewrittenLineBetweenAttempts_IsNotPastedAgain,False,legacy-not-retrospectively-reviewed
 LEG-bc2fc20ca59d,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1201,Test,TestDrain_NewWakeBetweenAttempts_UnconfirmedOldEntryGoesAgain,False,legacy-not-retrospectively-reviewed
-LEG-3ca7d3a365f6,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1197,Test,TestRepair_ExhaustedHandBack_LateReceiptIsNotPastedAgain,False,legacy-not-retrospectively-reviewed
-LEG-27c3c2b2ffb7,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1221,Test,TestRepair_EditedDraftHandBack_LateReceiptIsNotPastedAgain,False,legacy-not-retrospectively-reviewed
-LEG-5da98a32fbef,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1248,Test,TestRepair_TextAroundTheBatch_IsNeverSubmitted,False,legacy-not-retrospectively-reviewed
+LEG-3ca7d3a365f6,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1226,Test,TestRepair_ExhaustedHandBack_LateReceiptIsNotPastedAgain,False,legacy-not-retrospectively-reviewed
+LEG-27c3c2b2ffb7,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1250,Test,TestRepair_EditedDraftHandBack_LateReceiptIsNotPastedAgain,False,legacy-not-retrospectively-reviewed
+LEG-5da98a32fbef,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1277,Test,TestRepair_TextAroundTheBatch_IsNeverSubmitted,False,legacy-not-retrospectively-reviewed
 LEG-cda65c087377,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1269,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
-LEG-5bf683206f0a,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1284,Test,TestRepair_ExactBatch_IsSubmitted,False,legacy-not-retrospectively-reviewed
-LEG-3d3b90b863d9,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1301,Test,TestRepair_UserClearsAfterHandBack_LateReceiptCloses,False,legacy-not-retrospectively-reviewed
-LEG-5bf7aa693c7c,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1395,Test,TestRepair_UneditedBatch_IsSubmittedAtEveryWidth,False,legacy-not-retrospectively-reviewed
-LEG-0fe4e8035179,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1412,Test,TestRepair_EditedBatch_IsNeverSubmittedAtAnyWidth,False,legacy-not-retrospectively-reviewed
+LEG-5bf683206f0a,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1313,Test,TestRepair_ExactBatch_IsSubmitted,False,legacy-not-retrospectively-reviewed
+LEG-3d3b90b863d9,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1330,Test,TestRepair_UserClearsAfterHandBack_LateReceiptCloses,False,legacy-not-retrospectively-reviewed
+LEG-5bf7aa693c7c,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1424,Test,TestRepair_UneditedBatch_IsSubmittedAtEveryWidth,False,legacy-not-retrospectively-reviewed
+LEG-0fe4e8035179,L1,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1441,Test,TestRepair_EditedBatch_IsNeverSubmittedAtAnyWidth,False,legacy-not-retrospectively-reviewed
 LEG-096a5372e6f5,L1,Go core / CLI / server,internal/hqnudge/native_test.go,12,subtest,[dynamic subtest],True,legacy-not-retrospectively-reviewed
 MAP-86df01d5b655,L1,go:internal,internal/hqnudge/perf_guard_test.go,8,reviewed-selector,TestPerfGuardObserveWakeEvidenceThrottlesEmptyPrune,False,SPR-006
 MAP-f3b3ea5388b6,L1,go:internal,internal/hqnudge/stale_collapse_test.go,18,reviewed-selector,TestCollapseStaleOnStartAuditsAndPreservesProtected,False,"HCA-004,C2HQ-008"
@@ -1805,19 +1806,22 @@ MAP-385d256c3e24,L1,reviewed implementation,internal/hqnudge/storage_layout_test
 MAP-3659e3a28081,L1,go:internal,internal/hqnudge/wake_composer_test.go,9,reviewed-selector,TestHWCP001AmbiguousWakeEvidence,False,"HWCP-001,HWCP-002"
 MAP-fc2612dddcbf,L1,go:internal,internal/hqnudge/wake_composer_test.go,23,reviewed-selector,TestHWCP002CodexWakeRecovery,False,"HWCP-001,HWCP-002"
 MAP-668432a74697,L1,go:internal,internal/hqnudge/wake_identity_test.go,5,reviewed-selector,TestWakeAgentMatchesAndReceiptResolution,False,CSW-001
-MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,17,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,69,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-0de23a043334,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,134,reviewed-selector,TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-9d0d35d23659,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,189,reviewed-selector,TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-715943631f97,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,301,reviewed-selector,TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-d2aadfa0afb0,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,421,reviewed-selector,TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-e91522703232,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,457,reviewed-selector,TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-872a0698b660,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,488,reviewed-selector,TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-f63a637cb8df,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,540,reviewed-selector,TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
-MAP-5644f4964634,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,719,reviewed-selector,TestSAC002DrainAvoidsRedundantPrePasteSleepsWhileKeepingDraftGuard,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002"
+MAP-6db383f722b3,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,17,reviewed-selector,TestHWR001_PrePasteGuardRaceReturnsClaimCleanly,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-5a8e15fcf2ef,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,69,reviewed-selector,TestHWR002_PasteRenderAndAckSettleWindowsConfirmOnFirstAttempt,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-0de23a043334,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,134,reviewed-selector,TestHWR003_BusyAfterPasteParksForEnterRepairAndUnblocksQueue,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-9d0d35d23659,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,199,reviewed-selector,TestHWR004_StrandedLegacyUncertainAndMidPasteCrashOrphanSelfHeal,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-715943631f97,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,331,reviewed-selector,TestHWR005_RescuePreservesAllSafetyGuardsAndBoundedRetry,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-d2aadfa0afb0,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,451,reviewed-selector,TestHRR001DrainSkipsBoxEmptyWhenBusyWithoutRecoveryState,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-e91522703232,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,487,reviewed-selector,TestCHQ003ExhaustedLegacyUncertainDoesNotKeepPendingOrRecoveryActive,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-872a0698b660,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,518,reviewed-selector,TestC2HQ004_OrphanedCrossSessionLegacyUncertainIgnored,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-f63a637cb8df,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,570,reviewed-selector,TestHQWTTL001_AutoRetireStaleLegacyUncertainAfterTTL,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
+MAP-5644f4964634,L1,go:internal,internal/hqnudge/wake_legacy_hardening_test.go,749,reviewed-selector,TestSAC002DrainAvoidsRedundantPrePasteSleepsWhileKeepingDraftGuard,False,"HWR-001,HWR-002,HWR-003,HWR-004,HWR-005,HRR-001,CHQ-003,C2HQ-004,HQWTTL-001,SAC-002,HQWD-006"
 MAP-56cb640ebc0f,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,17,reviewed-selector,TestHQW001_RebootDeviceChangeAndUncertainWakeReconciliation,False,"DCC-003,HQW-001,HQW-002,HWL-002"
 MAP-6aea18b650dd,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,115,reviewed-selector,TestHQW002_BusyHQTurnExtendsQueueStallThreshold,False,"DCC-003,HQW-001,HQW-002,HWL-002"
 MAP-691cb14aa136,L1,reviewed implementation,internal/hqnudge/wake_reconcile_hardening_test.go,176,reviewed-selector,TestHWL002_LegacyUncertainWakeReconciliationAndOrphanAttemptCleanup,False,"DCC-003,HQW-001,HQW-002,HWL-002"
+MAP-00b7046fd43d,L1,go:internal,internal/hqnudge/wake_wire_test.go,13,reviewed-selector,TestWakeSegmentOwnership,False,"HQWD-002,HQWD-003,HQWD-004"
+MAP-e61d67a521fa,L1,go:internal,internal/hqnudge/wake_wire_test.go,62,reviewed-selector,TestWakeFoldedHealth,False,"HQWD-002,HQWD-003,HQWD-004"
+MAP-b7b1e5771772,L1,go:internal,internal/hqnudge/wake_wire_test.go,103,reviewed-selector,TestWakeRepairLateReceipt,False,"HQWD-002,HQWD-003,HQWD-004"
 LEG-2a0fc9ba851d,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,49,Test,TestFind_ByCurrentPath,False,legacy-not-retrospectively-reviewed
 LEG-5978d4c88e2f,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,60,Test,TestFind_SymlinkedHomeStillResolves,False,legacy-not-retrospectively-reviewed
 LEG-612d23c91cb2,L1,Go core / CLI / server,internal/hqpane/hqpane_test.go,82,Test,TestFind_ByStampAfterACd,False,legacy-not-retrospectively-reviewed

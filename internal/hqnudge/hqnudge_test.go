@@ -435,23 +435,52 @@ func TestDrain_SendErrorDoesNotBlockUnrelatedWork(t *testing.T) {
 // large paste into a "[Pasted text +N lines]" placeholder, which would hide the very
 // id the ack looks for (and a multi-kilobyte paste is the shape that fails to land).
 func TestDrain_BatchCapsOnPayloadSize(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	f := &fake{draft: "typing"}
-	x := f.io()
-	long := strings.Repeat("x", 300)
-	for i := 0; i < 6; i++ {
-		deliver(x, "%hq", "» ▸ gtmux·done  "+long)
-	}
-	f.draft = ""
-	drain(x, "%hq")
-	if len(f.sent[0]) > maxBatchChars+len(long)+64 {
-		t.Fatalf("the payload must stay near its cap; got %d chars", len(f.sent[0]))
-	}
-	if queuedCount(t) == 0 {
-		t.Fatal("the entries that didn't fit must stay queued for the next drain")
-	}
-	if !strings.Contains(f.sent[0], "more queued") {
-		t.Fatalf("a capped batch must say more is coming; got %q", f.sent[0])
+	for _, protected := range []bool{false, true} {
+		t.Run(fmt.Sprintf("protected-%t", protected), func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			f := &fake{base: time.Now().Add(time.Minute).UnixNano()}
+			x := f.io()
+			var notices []string
+			for i, size := range []int{273, 165, 157, 45, 593, 789} {
+				line := fmt.Sprintf("notice-%d-λ-", i)
+				line += strings.Repeat("x", size-len(line))
+				notices = append(notices, line)
+				enqueue(x, line)
+				f.nano++
+			}
+			if protected {
+				relay := "relay:" + strings.Repeat("λ", 100)
+				if ok, err := ReserveRelayAttention(relay, func() (bool, error) { return true, nil }); !ok || err != nil {
+					t.Fatal(ok, err)
+				}
+				notices = append(notices, relay)
+				x.nativeSubmit = func(_, payload, _ string) (dispatch.Result, bool) {
+					f.sent = append(f.sent, payload)
+					return dispatch.Result{State: dispatch.StateLanded}, true
+				}
+			}
+			for range len(notices) {
+				drain(x, "%16")
+				f.nano += int64(time.Second)
+			}
+			if len(f.sent) < 2 || !strings.Contains(f.sent[0], "more queued") || (protected && !strings.Contains(f.sent[0], "relay:")) {
+				t.Fatalf("missing deferred count or reserved entry in %d batches", len(f.sent))
+			}
+			all := strings.Join(f.sent, "\n")
+			for _, n := range notices {
+				if strings.Count(all, n) != 1 {
+					t.Fatalf("notice lost or repeated: %.12s", n)
+				}
+			}
+			for _, s := range f.sent {
+				if len(s) > maxBatchChars || !strings.HasSuffix(s, idOf(t, s)) {
+					t.Fatalf("invalid framed batch of %d bytes", len(s))
+				}
+			}
+			if queuedCount(t) != 0 || legacyUncertainCount() != 0 {
+				t.Fatal("unsettled notices")
+			}
+		})
 	}
 }
 

@@ -36,6 +36,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -346,8 +347,11 @@ func drain(x io, pane string) {
 	if wakeBusy(x, pane) && !hasActiveRecoveryState(x, pane) {
 		return // avoid holding hqinput across two-frame boxEmpty while HQ is mid-turn with nothing to settle
 	}
-	repairStranded(x, pane)               // a stranded batch is finished BEFORE the draft-guard sees it
-	rescueStrandedLegacyAttempts(x, pane) // self-heal exact unsubmitted legacy drafts before boxEmpty blocks
+	// A cleared composer can precede the busy hook. Never follow a recovery
+	// keystroke with another batch in the same drain, even on ambiguous I/O.
+	if repairStranded(x, pane) || rescueStrandedLegacyAttempts(x, pane) {
+		return
+	}
 	if why, ok := reach(x, pane); ok {
 		drainIntoWithPrecheck(x, pane, true)
 	} else if why == dispatch.ReachFeedbackSurvey && dismissFeedbackSurvey(x, pane) {
@@ -818,9 +822,22 @@ func drainIntoWithPrecheck(x io, pane string, precheckedEmpty bool) {
 		return
 	}
 
-	payload := strings.Join(msgs, " · ")
-	if held > 0 {
-		payload += fmt.Sprintf(" · +%d more queued", held)
+	payload := wakeBody(msgs, held)
+	// Revalidation can change the text. Budget the final wire representation,
+	// preserving the protected last slot and the oldest ordinary prefix.
+	for len(msgs) > 1 && len(payload)+len(" · #000000") > maxBatchChars {
+		i := len(msgs) - 1
+		if hasReserved {
+			i--
+		}
+		if err := returnClaim(claimed[i]); err != nil {
+			diag.ReportStoreFailure("hq-wake-queue", err)
+			recordIssue(issueRecoveryUnsafe, x.nowNano())
+		}
+		claimed = slices.Delete(claimed, i, i+1)
+		msgs = slices.Delete(msgs, i, i+1)
+		held++
+		payload = wakeBody(msgs, held)
 	}
 	id := "#" + batchID(claimed, payload)
 	payload += " · " + id
@@ -911,6 +928,14 @@ func finishAccepted(pane, payload string, claimed []string) {
 		_ = os.Remove(c)
 	}
 	writeFailCount(0)
+}
+
+func wakeBody(msgs []string, held int) string {
+	payload := strings.Join(msgs, " · ")
+	if held > 0 {
+		payload += fmt.Sprintf(" · +%d more queued", held)
+	}
+	return payload
 }
 
 // claimBatch claims up to one delivery's worth of due entries (highest priority

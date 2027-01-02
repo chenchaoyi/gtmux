@@ -1136,9 +1136,10 @@ func looksCollapsedPaste(draft string) bool {
 	return strings.Contains(low, "[pasted text") || strings.Contains(low, "pasted text #")
 }
 
-// Codex's folded paste shows a count but no content. Versions may count bytes or
-// characters; match the whole chip against either exact payload size. A chip is
-// never a submission receipt.
+// FoldedPasteMatches diagnoses Codex's byte or character count. A match
+// proves neither ownership nor submission and cannot authorize any input.
+func FoldedPasteMatches(draft, text string) bool { return codexPasteChipMatches(draft, text) }
+
 func codexPasteChipMatches(draft, text string) bool {
 	chip := strings.TrimSpace(draft)
 	return chip == "[Pasted Content "+strconv.Itoa(len(text))+" chars]" ||
@@ -1313,32 +1314,48 @@ func freshHistory(history, before, text string, composer bool) bool {
 
 // StableCommand checks both frames immediately before an automated Enter.
 func StableCommand(io IO, text string) bool {
-	return stableCommand(io, text, DraftOfColored)
+	return stableCommand(io, text, DraftOfColored, 0)
 }
 
-// StableAgyReset recognizes only the HQ reset, keeping the full frame for
-// approval detection and all ordinary pre-Enter checks.
-func StableAgyReset(io IO) bool {
-	return stableCommand(io, "/clear", agyResetDraft)
+// StableRotationCommand tolerates initial blank frames only for an HQ reset.
+// Once text is visible, two consecutive exact observations are mandatory.
+func StableRotationCommand(io IO, text string, agy bool) bool {
+	if text != "/exit" && text != "/clear" {
+		return StableCommand(io, text)
+	}
+	if agy && text == "/clear" {
+		return stableCommand(io, text, agyResetDraft, 4)
+	}
+	return stableCommand(io, text, DraftOfColored, 4)
 }
 
-func stableCommand(io IO, text string, readDraft func(string) (string, bool)) bool {
+func stableCommand(io IO, text string, readDraft func(string) (string, bool), blanks int) bool {
 	if io.CaptureColor == nil {
 		return false
 	}
-	for i := 0; i < 2; i++ {
-		if i > 0 && io.Sleep != nil {
+	seen := false
+	for frame := 0; ; frame++ {
+		if frame > 0 && io.Sleep != nil {
 			io.Sleep()
 		}
 		raw := io.CaptureColor()
 		d, ok := readDraft(raw)
+		if !ok || prompt.WaitingOptions(raw) != nil || (io.InMode != nil && io.InMode()) || held(io) != "" {
+			return false
+		}
+		if !seen && frame < blanks && strings.TrimSpace(d) == "" {
+			continue
+		}
 		matches := strings.TrimSpace(d) == strings.TrimSpace(text)
 		if !strings.HasPrefix(text, "/") {
 			matches = SubmissionDraftMatches(d, text)
 		}
-		if !ok || prompt.WaitingOptions(raw) != nil || !matches || (io.InMode != nil && io.InMode()) || held(io) != "" {
+		if !matches {
 			return false
 		}
+		if seen {
+			return true
+		}
+		seen = true
 	}
-	return true
 }
