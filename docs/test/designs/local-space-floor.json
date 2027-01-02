@@ -1,0 +1,35 @@
+{
+  "id": "local-space-floor",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Exercise both sides of the binary GiB boundary without allocating disk space.",
+    "notes": "Check local simulator preflight, probe, actual execution and Mac release eligibility separately. Retain the hosted simulator reserve, Mac RAM and signing requirements."
+  },
+  "cases": [
+    {
+      "id": "LSF-001",
+      "layer": "L1",
+      "description": "Local iOS preparation and execution agree at 4 GiB",
+      "setup": "Stub simulator discovery, disk usage and launch. Put the home and result paths on different volumes.",
+      "action": "Run preflight, probe and an iOS journey at the boundary and one byte below. Repeat execution in Actions.",
+      "expected": "Local runs require 4 GiB on both relevant volumes before device creation. Actions execution retains 8 GiB on the output volume.",
+      "planned_files": [
+        "scripts/ci_test.py"
+      ]
+    },
+    {
+      "id": "LSF-002",
+      "layer": "L1",
+      "description": "Local Mac release eligibility separates disk and memory",
+      "setup": "Provide a Mac with the expected tooling and settings.",
+      "action": "Check 4 GiB and one byte below with sufficient RAM and then below the RAM floor.",
+      "expected": "Accept exactly 4 GiB free, reject less and still require 8 GiB RAM.",
+      "planned_files": [
+        "scripts/mac_fallback_test.py"
+      ]
+    }
+  ],
+  "seal": "4bc990aef22aa5c251bff92834ebfc5f414358f145b72b89adf9ca538abe2525"
+}
