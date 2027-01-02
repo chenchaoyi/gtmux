@@ -2,6 +2,7 @@ package app
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
@@ -164,32 +165,24 @@ func focus(args []string) (int, []any) {
 		}
 		return rc, attrs
 	}
+	var attached bool
 	if paneIDRe.MatchString(target) {
-		if tmux.Bin == "" || tmux.Display(target, "#{pane_id}") == "" {
-			i18n.Sae("Pane "+target+" no longer exists", "pane "+target+" 已不存在")
-			return 1, []any{"stage", "pane-missing"}
+		pane, _, _ := strings.Cut(target, ".")
+		session, live, ok := selectFocusPane(target, tmux.Run)
+		if !ok {
+			i18n.Sae("Could not select pane "+target, "无法选中窗格 "+target)
+			return 1, []any{"stage", "pane-select"}
 		}
-		// Focus is based on this exact live pane. A full agent scan here used
-		// seconds only to print an optional warning before any visible jump.
-		focusedPane := strings.SplitN(target, ".", 2)[0]
-		sess := tmux.Display(target, "#{session_name}")
-		win := tmux.Display(target, "#{window_id}")
-		if win != "" {
-			tmux.OK("select-window", "-t", win)
+		if state.IsPaneID(pane) {
+			_, _ = radar.AutoClearReviewFlag(pane)
 		}
-		tmux.OK("select-pane", "-t", target)
-		if state.IsPaneID(focusedPane) {
-			_, _ = radar.AutoClearReviewFlag(focusedPane)
+		target, attached = session, live
+	} else {
+		if tmux.Bin == "" || !tmux.OK("has-session", "-t", "="+target) {
+			i18n.Sae("Session '"+target+"' no longer exists", "session '"+target+"' 已不存在")
+			return 1, []any{"stage", "session-missing", "session", target}
 		}
-		target = sess // fall through to focus this session's Ghostty tab
-	}
-	if target == "" {
-		i18n.Sae("could not resolve a session", "无法解析 session")
-		return 1, []any{"stage", "session-resolve"}
-	}
-	if tmux.Bin == "" || !tmux.OK("has-session", "-t", "="+target) {
-		i18n.Sae("Session '"+target+"' no longer exists", "session '"+target+"' 已不存在")
-		return 1, []any{"stage", "session-missing", "session", target}
+		attached = panefocus.Attached(target)
 	}
 
 	// Resolve the terminal hosting THIS session, so focus lands on the right app
@@ -203,7 +196,7 @@ func focus(args []string) (int, []any) {
 	// make. (panefocus does this for the TUI/serve jump; the CLI has its own path and was
 	// fixed second, after `gtmux focus %30` on a real detached session still printed the
 	// old advice — the change had landed in one of the two places that jump.)
-	if !panefocus.Attached(target) {
+	if !attached {
 		if _, err := panefocus.BringForward(target); err != nil {
 			i18n.Sae("could not open a "+tn+" tab for '"+target+"': "+err.Error(),
 				"无法为 '"+target+"' 打开 "+tn+" 标签页："+err.Error())
@@ -233,4 +226,27 @@ func focus(args []string) (int, []any) {
 		i18n.Sae("Restore it with:  gtmux restore "+target, "接回它：  gtmux restore "+target)
 		return 1, attrs
 	}
+}
+
+// selectFocusPane resolves the original target once. Use server IDs in a
+// single command list, checking the active pane of that session on return.
+func selectFocusPane(target string, run func(...string) (string, error)) (session string, attached, ok bool) {
+	const format = "#{pane_id}\t#{window_id}\t#{session_id}\t#{session_attached}\t#{session_name}"
+	pane, _, _ := strings.Cut(target, ".")
+	before, err := run("display-message", "-p", "-t", target, format)
+	fields := strings.SplitN(before, "\t", 5)
+	if err != nil || len(fields) != 5 || fields[0] != pane || !state.IsPaneID(pane) || !strings.HasPrefix(fields[1], "@") || !strings.HasPrefix(fields[2], "$") || fields[4] == "" {
+		return "", false, false
+	}
+	window, sid := fields[1], fields[2]
+	after, err := run("select-window", "-t", sid+":"+window, ";", "select-pane", "-t", pane, ";", "display-message", "-p", "-t", sid+":", format)
+	selected := strings.SplitN(after, "\t", 5)
+	if err != nil || len(selected) != 5 || selected[0] != pane || selected[1] != window || selected[2] != sid || selected[4] != fields[4] {
+		return "", false, false
+	}
+	n, err := strconv.Atoi(selected[3])
+	if err != nil || n < 0 {
+		return "", false, false
+	}
+	return selected[4], n > 0, true
 }

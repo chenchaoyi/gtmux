@@ -12905,5 +12905,22 @@
       "test_loopback_must_reach_our_own_server_before_assignment",
       "test_ephemeral_emulator_profile_api_and_path"
     ]
+  },
+  "internal/app/focus_snapshot_test.go": {
+    "cases": [
+      "MTJF-001"
+    ],
+    "selectors": [
+      "TestFocusPaneSnapshot"
+    ]
+  },
+  "internal/ghostty/focus_test.go": {
+    "cases": [
+      "MTJF-002"
+    ],
+    "selectors": [
+      "TestFocusSessionCalls",
+      "TestFocusLiteralScriptParity"
+    ]
   }
 }

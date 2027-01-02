@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1930 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1932 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4701 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4704 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3256 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
@@ -24,6 +24,8 @@
 | ARP-001 | Pure release-prep diffs return confirmed_release_metadata_only=True and select ['mobile'] only (without ios-native or ANDROID_JOBS); any tampered blob, non-version pbxproj change, missing git ref, or product file returns False and fails closed to full native/emulator checks. |
 | ARP-002 | Returns go_gate='fast' only when an ancestor passed main CI test and ci.classify proves neither full nor test/cross-build is affected; all other cases fail closed to go_gate='full'. |
 | ARP-003 | release.yml wires needs.source.outputs.go_gate to full static/security/design/script gates under fast and full make check otherwise; ios-test-delivery.yml and ci.yml pin actions/cache by SHA for ~/Library/Caches/CocoaPods only (no DerivedData cache or prefix restore-keys), enable npm/bundler caches, and bound xcodebuild -jobs to <=4. |
+| MTJF-001 | One initial snapshot, checked selection and final identity check. A failure stops before terminal activation. |
+| MTJF-002 | One call on literal success, no replay on error, decorated names fall back to exact raw titles. |
 | FRIX-001 | Return stable counters and at most three tools per reported session, redact sensitive samples and omit nested evidence from coaching. |
 | FRIX-002 | No implicit send, full identity and sample on demand, explicit next step and verification without sample leakage. |
 | ASA-001 | Only explicit skill methods or recorded read targets under a skills directory supply skill identity; no filesystem reads, frontmatter execution, shell-text guessing or claim of skill application. Mixed ordinary/skill reads remain file reads. Raw input/ref/name/status/order/count remain. |
