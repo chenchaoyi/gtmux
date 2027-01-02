@@ -26,7 +26,7 @@ var (
 	quotaReset = regexp.MustCompile("^Wait until quota resets ([1-9]|1[0-2]):[0-5][0-9] (AM|PM)$")
 	quotaModel = regexp.MustCompile("^auto · (Gemini (Carbon|Neon)) · (low|medium|high)$")
 	quotaRule  = regexp.MustCompile("^─{10,}$")
-	quotaBusy  = regexp.MustCompile("(?i)esc (to )?(cancel|interrupt)|queued messages|alt\\+m|running in background|run this command[?]|allow once|permission required")
+	quotaBusy  = regexp.MustCompile(`(?i)esc (to )?(cancel|interrupt)|queued messages|alt\+m|running in background|run this command[?]|allow once|permission required`)
 )
 
 func quotaLines(frame string) []string {
