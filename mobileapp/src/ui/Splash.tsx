@@ -1,66 +1,74 @@
-// The native launch and RN startup view share their mark and appearance ground.
-// This view exits as soon as settings restore; it never delays app readiness.
+// Leave as soon as settings restore. Never hold the screen for a quote or animation.
 import React from 'react';
-import {ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {BrandLoader} from './BrandLoader';
+import type {Lang} from '../i18n';
+import {duneEpigraph} from './duneEpigraph';
 import {LaunchMark} from './LaunchMark';
-import {Lang} from '../i18n';
-import {Palette} from './theme';
+import {LoadingMark} from './LoadingMark';
+import type {Palette} from './theme';
 
 export function Splash({pal, lang}: {pal: Palette; lang: Lang}) {
   const insets = useSafeAreaInsets();
-  const [footerHeight, setFooterHeight] = React.useState(22);
-  const top = Math.max(24, insets.top + 16);
-  const footerSpace = footerHeight + insets.bottom + 40;
-  const loading = lang === 'zh' ? '正在准备…' : 'Getting ready…';
+  const {height, width, fontScale} = useWindowDimensions();
+  const zh = lang === 'zh';
+  const loading = zh ? '正在恢复设置…' : 'Restoring settings…';
+  // Match LaunchScreen.storyboard: the 112pt mark is centered 86pt above mid-screen.
+  const top = Math.max(insets.top + 24, height / 2 - 86 - 56);
+  const showQuote = height - insets.top - insets.bottom >= 560 &&
+    width - insets.left - insets.right >= 320 && fontScale <= 1.3;
   return (
-    <View style={[styles.root, {backgroundColor: pal.bg}]} testID="splash">
-      <ScrollView
-        style={{flex: 1, marginBottom: footerSpace}}
-        automaticallyAdjustContentInsets={false}
-        contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={[
-          styles.canvas,
-          {paddingTop: top, paddingBottom: Math.max(24, top + 48 - footerSpace)},
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.identity}>
-          <LaunchMark />
-          <Text accessibilityRole="header" allowFontScaling={false} style={[styles.word, {color: pal.fg}]}>
-            gtmux
-          </Text>
-          <Text style={[styles.slogan, {color: pal.fg}]}>
-            {lang === 'zh'
-              ? 'tmux 里的所有 agent，\n一眼看全。'
-              : 'Your agents across tmux,\nat a glance.'}
-          </Text>
-        </View>
-      </ScrollView>
-      <View
+    <ScrollView
+      testID="splash"
+      style={{backgroundColor: pal.bg}}
+      contentInsetAdjustmentBehavior="never"
+      automaticallyAdjustContentInsets={false}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[styles.canvas, {
+        paddingTop: top,
+        paddingLeft: insets.left + 24,
+        paddingRight: insets.right + 24,
+        paddingBottom: insets.bottom + (showQuote ? 48 : 24),
+      }]}>
+      <View style={styles.plate} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <LaunchMark />
+        <LoadingMark variant="launch" size={88} style={styles.panes} accessible={false} color="#A3A6AD" />
+      </View>
+      <Text accessibilityRole="header" allowFontScaling={false} style={[styles.word, {color: pal.fg}]}>
+        gtmux
+      </Text>
+      <Text
         accessible
         accessibilityRole="progressbar"
         accessibilityState={{busy: true}}
         accessibilityLabel={loading}
-        style={[styles.footer, {bottom: insets.bottom + 20}]}
-        onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}
-      >
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <BrandLoader size={18} neutral={pal.fg} />
+        style={[styles.loading, {color: pal.fg2}]}>
+        {loading}
+      </Text>
+      {showQuote && (
+        <View testID="splash-epigraph" style={styles.epigraph}>
+          <Text style={[styles.quote, zh ? styles.zh : styles.en, {color: pal.fg2}]}>
+            {zh ? duneEpigraph.zh : duneEpigraph.en}
+          </Text>
+          <Text style={[styles.credit, {color: pal.fg3}]}>
+            {zh ? '弗兰克·赫伯特《沙丘》' : 'Frank Herbert · Dune'}
+          </Text>
         </View>
-        <Text style={[styles.loading, {color: pal.fg}]}>{loading}</Text>
-      </View>
-    </View>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {flex: 1},
-  canvas: {flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32},
-  identity: {width: '100%', maxWidth: 312, alignItems: 'center'},
+  canvas: {flexGrow: 1, alignItems: 'center'},
+  plate: {alignItems: 'center', justifyContent: 'center'},
+  // Same canvas and ink as gen-launch-mark.swift, covering only the static pane area.
+  panes: {position: 'absolute', backgroundColor: '#1C1C1F', borderRadius: 16},
   word: {fontSize: 34, lineHeight: 42, fontWeight: '700', marginTop: 24},
-  slogan: {fontSize: 15, lineHeight: 22, marginTop: 12, textAlign: 'center', opacity: 0.72},
-  footer: {position: 'absolute', alignSelf: 'center', maxWidth: '86%', flexDirection: 'row', alignItems: 'center', gap: 9},
-  loading: {fontSize: 12, lineHeight: 18, opacity: 0.72, flexShrink: 1},
+  loading: {fontSize: 15, lineHeight: 22, marginTop: 12, textAlign: 'center'},
+  epigraph: {marginTop: 'auto', paddingTop: 48, maxWidth: 288, gap: 12, alignItems: 'center'},
+  quote: {fontSize: 16, lineHeight: 24, textAlign: 'center'},
+  zh: {fontFamily: Platform.OS === 'ios' ? 'Songti SC' : 'serif'},
+  en: {fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif'},
+  credit: {fontSize: 12, lineHeight: 18, textAlign: 'center'},
 });

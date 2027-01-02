@@ -43,7 +43,7 @@ import {SizeClass} from '../ui/layout';
 import {LoadingMark} from '../ui/LoadingMark';
 import {MODAL_ORIENTATIONS} from '../ui/modalOrientations';
 import {SIcon} from '../ui/SettingsIcons';
-import {BRAND, ERRORED_COLOR, MONO_FONT, Palette, StatusColor} from '../ui/theme';
+import {BRAND, ERRORED_COLOR, MONO_FONT, Palette} from '../ui/theme';
 
 const hit = {top: 8, bottom: 8, left: 8, right: 8};
 const TIMEFRAMES: Array<{days: number; en: string; zh: string}> = [
@@ -158,12 +158,6 @@ export function frictionReasonLabel(reason: string, zh: boolean): string {
     default:
       return raw.replace(/_/g, ' ');
   }
-}
-
-function reworkBarColor(rate: number): string {
-  if (rate >= 0.25) return StatusColor.waiting;
-  if (rate >= 0.12) return ERRORED_COLOR;
-  return StatusColor.idle;
 }
 
 function heatCellColor(count: number, maxCell: number, dark: boolean): string {
@@ -339,13 +333,11 @@ function PromptStyleSection({
   buckets,
   finding,
   pal,
-  dark,
   zh,
 }: {
   buckets: InsightsPromptBucket[];
   finding?: string;
   pal: Palette;
-  dark: boolean;
   zh: boolean;
 }) {
   const t = (en: string, cn: string) => (zh ? cn : en);
@@ -357,15 +349,11 @@ function PromptStyleSection({
       testID="insights-prompt-buckets"
       style={[styles.card, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
       <Text style={[styles.sectionTitle, {color: pal.fg}]}>
-        {t('Prompt Style vs Rework', 'Prompt 风格与返工率')}
+        {t('Prompt Style vs Rework', '提问方式与返工率')}
       </Text>
       {!!finding && (
         <View
-          testID="insights-prompt-finding"
-          style={[
-            styles.findingBanner,
-            dark ? styles.findingBannerDark : styles.findingBannerLight,
-          ]}>
+          testID="insights-prompt-finding">
           <Text style={[styles.findingText, {color: pal.fg}]}>{finding}</Text>
         </View>
       )}
@@ -396,7 +384,7 @@ function PromptStyleSection({
                       styles.barFill,
                       {
                         width: `${widthPct}%`,
-                        backgroundColor: reworkBarColor(b.correction_rate),
+                        backgroundColor: BRAND,
                       },
                     ]}
                   />
@@ -550,7 +538,7 @@ function ToolsSection({
       testID="insights-tools"
       style={[styles.card, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
       <Text style={[styles.sectionTitle, {color: pal.fg}]}>
-        {t('Tool Reliability & Friction', '工具可靠性与摩擦')}
+        {t('Tool failures and retries', '工具失败与重试')}
       </Text>
       {shown.length === 0 ? (
         <Text style={[styles.mutedEmpty, {color: pal.fg3}]}>
@@ -579,14 +567,7 @@ function ToolsSection({
                   <Text
                     style={[
                       styles.tdNum,
-                      {
-                        color:
-                          tl.failure_rate >= 0.2
-                            ? StatusColor.waiting
-                            : tl.failure_rate >= 0.08
-                            ? ERRORED_COLOR
-                            : pal.fg2,
-                      },
+                      {color: pal.fg2},
                     ]}>
                     {formatPct(tl.failure_rate, tl.failure_rate === 1 ? 0 : 1)}
                   </Text>
@@ -595,7 +576,7 @@ function ToolsSection({
                       styles.tdNum,
                       tl.loops > 0 ? styles.fontBold : styles.fontRegular,
                       {
-                        color: tl.loops > 0 ? StatusColor.waiting : pal.fg3,
+                        color: tl.loops > 0 ? pal.fg : pal.fg3,
                       },
                     ]}>
                     {tl.loops}
@@ -620,17 +601,17 @@ function ToolsSection({
 
 function FrictionSessionsSection({
   sessions,
+  total,
   scope,
   compact,
   pal,
-  dark,
   zh,
 }: {
   sessions: InsightsFrictionSession[];
+  total: number;
   scope: FrictionScope;
   compact: boolean;
   pal: Palette;
-  dark: boolean;
   zh: boolean;
 }) {
   const t = (en: string, cn: string) => (zh ? cn : en);
@@ -643,11 +624,14 @@ function FrictionSessionsSection({
       testID="insights-friction-sessions"
       style={[styles.card, {backgroundColor: pal.surface, borderColor: pal.divider}]}>
       <Text style={[styles.sectionTitle, {color: pal.fg}]}>
-        {t('High-Friction Sessions', '高摩擦会话')}
+        {t('Sessions to review', '值得回看的会话')}
+      </Text>
+      <Text style={[styles.sectionMeta, {color: pal.fg2}]}>
+        {t(`Ranked by score · Showing ${shown.length} of ${total}`, `按评分排序 · 显示 ${shown.length} / ${total}`)}
       </Text>
       {shown.length === 0 ? (
         <Text style={[styles.mutedEmpty, {color: pal.fg3}]}>
-          {t('No high-friction sessions in this window.', '当前窗口内暂无高摩擦会话。')}
+          {t('No sessions to review.', '暂无需要回看的会话。')}
         </Text>
       ) : (
         <View style={styles.listGap}>
@@ -658,25 +642,8 @@ function FrictionSessionsSection({
               style={[styles.frictionRow, {borderColor: pal.divider, backgroundColor: pal.raised}]}>
               <FrictionDetails item={fs} pal={pal} zh={zh} scope={scope}>
                 <View style={styles.frictionHead}>
-                  <View
-                    style={[
-                      styles.scoreBadge,
-                      {
-                        backgroundColor:
-                          fs.friction_score >= 50
-                            ? dark
-                              ? 'rgba(239,68,68,0.22)'
-                              : '#FEE2E2'
-                            : dark
-                            ? 'rgba(245,158,11,0.22)'
-                            : '#FEF3C7',
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.scoreText,
-                        {color: fs.friction_score >= 50 ? StatusColor.waiting : ERRORED_COLOR},
-                      ]}>
+                  <View style={[styles.scoreBadge, {backgroundColor: pal.surface}]}>
+                    <Text style={[styles.scoreText, {color: pal.fg}]}>
                       {fs.friction_score}
                     </Text>
                   </View>
@@ -723,7 +690,7 @@ function FrictionSessionsSection({
             </View>
           ))}
           {sessions.length > limit && <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: all}} onPress={() => setAll(v => !v)} style={styles.moreRows}>
-            <Text style={[styles.rowTitle, {color: pal.fg}]}>{all ? t('Show less', '收起') : t('Show all', '显示全部')}</Text>
+            <Text style={[styles.rowTitle, {color: pal.fg}]}>{all ? t('Show less', '收起') : t('Show more', '显示更多')}</Text>
           </TouchableOpacity>}
         </View>
       )}
@@ -733,16 +700,16 @@ function FrictionSessionsSection({
 
 function ReviewColumnItems({
   items,
-  tone,
+  category,
   emptyText,
   pal,
-  dark,
+  zh,
 }: {
   items: InsightsReviewItem[];
-  tone: 'positive' | 'improvement';
+  category: 'positive' | 'improvement';
   emptyText: string;
   pal: Palette;
-  dark: boolean;
+  zh: boolean;
 }) {
   if (items.length === 0) {
     return <Text style={[styles.mutedEmpty, {color: pal.fg3}]}>{emptyText}</Text>;
@@ -750,42 +717,26 @@ function ReviewColumnItems({
   return (
     <View style={styles.listGap}>
       {items.map((item, idx) => {
-        const high = tone === 'improvement' && item.severity === 'high';
-        const metricBg =
-          tone === 'positive'
-            ? dark
-              ? styles.badgePositiveDark
-              : styles.badgePositiveLight
-            : high
-            ? dark
-              ? styles.badgeDangerDark
-              : styles.badgeDangerLight
-            : dark
-            ? styles.badgeWarnDark
-            : styles.badgeWarnLight;
-        const metricColor =
-          tone === 'positive'
-            ? StatusColor.idle
-            : high
-            ? StatusColor.waiting
-            : ERRORED_COLOR;
+        const high = category === 'improvement' && item.severity === 'high';
         return (
           <View
             key={`${item.title}-${idx}`}
-            style={[
-              styles.coachingItem,
-              {backgroundColor: pal.raised, borderColor: pal.divider},
-            ]}>
+            style={styles.coachingItem}>
             <View style={styles.coachingItemHead}>
               <Text style={[styles.rowTitle, {color: pal.fg}]}>{item.title}</Text>
+              {high && (
+                <Text style={[styles.metricBadge, {color: pal.fg}]}>
+                  {zh ? '优先处理' : 'High priority'}
+                </Text>
+              )}
               {!!item.metric && (
-                <Text style={[styles.metricBadge, metricBg, {color: metricColor}]}>
+                <Text style={[styles.metricBadge, {color: pal.fg2}]}>
                   {item.metric}
                 </Text>
               )}
             </View>
             <Text style={[styles.coachingDetail, {color: pal.fg2}]}>{item.detail}</Text>
-            {!!item.evidence && (
+            {!!item.evidence && item.evidence.trim() !== item.metric?.trim() && (
               <Text style={[styles.rowSub, {color: pal.fg3}]}>{item.evidence}</Text>
             )}
           </View>
@@ -833,19 +784,14 @@ function CoachingReviewSection({
   const t = (en: string, cn: string) => (zh ? cn : en);
 
   const redactionLabel = review
-    ? review.redacted_hits > 0
-      ? t(
-          `Redacted · ${review.redacted_hits} masked`,
-          `已脱敏 · 遮蔽 ${review.redacted_hits} 处`,
-        )
-      : t('Redacted · 0 secrets', '已脱敏 · 0 处敏感词')
-    : t('Opt-in · Local redaction', '按需触发 · 本地脱敏');
+    ? t(`${review.redacted_hits} masked locally`, `本地已脱敏 ${review.redacted_hits} 处`)
+    : t('Local masking', '本地脱敏');
 
   const generateLabel = generating
     ? t('Generating…', '生成中…')
     : review
     ? t('Regenerate', '重新生成')
-    : t('Generate Review', '生成复盘');
+    : t('Generate review', '生成复盘');
 
   const generateDisabled = !canGenerate || generating;
 
@@ -856,19 +802,14 @@ function CoachingReviewSection({
       {/* Header with title, privacy/redaction badge, and opt-in generate control. */}
       <View style={styles.coachingHead}>
         <View style={styles.coachingTitleRow}>
-          <SIcon name="sparkle" size={18} color={BRAND} />
           <View style={styles.coachingTitleWrap}>
             <Text style={[styles.sectionTitle, {color: pal.fg}]}>
-              {t('Coaching Review', '深度复盘建议')}
+              {t('Session review', '会话复盘')}
             </Text>
             <View style={styles.coachingBadgeRow}>
               <Text
                 testID="insights-review-redaction-badge"
-                style={[
-                  styles.redactionBadge,
-                  dark ? styles.badgePositiveDark : styles.badgePositiveLight,
-                  {color: StatusColor.idle},
-                ]}>
+                style={[styles.sectionMeta, {color: pal.fg2}]}>
                 {redactionLabel}
               </Text>
               {review && review.generated_at > 0 && (
@@ -890,7 +831,7 @@ function CoachingReviewSection({
               hitSlop={hit}
               style={[
                 styles.generateBtn,
-                dark ? styles.generateBtnDark : styles.generateBtnLight,
+                {borderColor: pal.divider},
               ]}>
               <Text
                 style={[
@@ -911,7 +852,7 @@ function CoachingReviewSection({
             hitSlop={hit}
             style={[
               styles.generateBtn,
-              dark ? styles.generateBtnDark : styles.generateBtnLight,
+              {borderColor: pal.divider},
               generateDisabled && styles.dimmed,
             ]}>
             {generating && (
@@ -949,26 +890,18 @@ function CoachingReviewSection({
       )}
 
       {!review ? (
-        <View
-          testID="insights-review-empty"
-          style={[styles.coachingEmptyBox, {backgroundColor: pal.raised, borderColor: pal.divider}]}>
-          <Text style={[styles.coachingEmptyTitle, {color: pal.fg}]}>
-            {t(
-              'No coaching review generated yet',
-              '尚未生成深度复盘建议',
-            )}
-          </Text>
+        <View testID="insights-review-empty" style={styles.listGap}>
           <Text style={[styles.coachingDetail, {color: pal.fg2}]}>
             {t(
-              'On-demand coaching compares high-friction and smooth sessions after masking secrets and PII locally. Nothing runs automatically in the background.',
-              '按需深度复盘会在本地脱敏密钥与隐私信息后，对比高摩擦与高效会话并提炼可执行规则；不会在后台自动运行。',
+              'Find recurring problems across sessions. Logs stay on the host.',
+              '对比会话，找出反复出现的问题。原始记录留在主机。',
             )}
           </Text>
           {!canGenerate && (
             <Text style={[styles.rowSub, {color: pal.fg3}]}>
               {t(
-                'Connect to a host with owner access to generate a coaching review.',
-                '连接具备所有者权限的主机后即可生成深度复盘。',
+                'Only the host owner can generate a review.',
+                '仅主机所有者可生成复盘。',
               )}
             </Text>
           )}
@@ -977,52 +910,19 @@ function CoachingReviewSection({
         <View testID="insights-review-content" style={styles.sectionsGap}>
           {!!review.headline && (
             <View
-              testID="insights-review-headline"
-              style={[
-                styles.findingBanner,
-                dark ? styles.findingBannerDark : styles.findingBannerLight,
-              ]}>
+              testID="insights-review-headline">
               <Text style={[styles.findingText, {color: pal.fg}]}>{review.headline}</Text>
             </View>
           )}
 
-          <View style={styles.heatMetaRow}>
-            <Text
-              style={[
-                styles.metaChip,
-                {color: pal.fg2, backgroundColor: pal.raised, borderColor: pal.divider},
-              ]}>
-              {t(
-                `${review.sampled_sessions} sessions sampled`,
-                `抽样 ${review.sampled_sessions} 个会话`,
-              )}
-            </Text>
-            <Text
-              style={[
-                styles.metaChip,
-                {color: pal.fg2, backgroundColor: pal.raised, borderColor: pal.divider},
-              ]}>
-              {review.days === 0
-                ? t('All time', '全部时间')
-                : t(`Last ${review.days}d`, `近 ${review.days} 天`)}
-            </Text>
-            {!!review.agent && (
-              <Text
-                style={[
-                  styles.metaChip,
-                  {color: pal.fg2, backgroundColor: pal.raised, borderColor: pal.divider},
-                ]}>
-                {review.agent}
-              </Text>
-            )}
-            <Text
-              style={[
-                styles.metaChip,
-                {color: pal.fg3, backgroundColor: pal.raised, borderColor: pal.divider},
-              ]}>
-              {review.engine}
-            </Text>
-          </View>
+          <Text style={[styles.sectionMeta, {color: pal.fg2}]}>
+            {[
+              t(`${review.sampled_sessions} sessions sampled`, `抽样 ${review.sampled_sessions} 个会话`),
+              reviewScopeLabel(review, zh),
+              review.agent,
+              review.project,
+            ].filter(Boolean).join(' · ')}
+          </Text>
 
           <View
             testID={isWide ? 'insights-review-grid-wide' : 'insights-review-grid-compact'}
@@ -1036,8 +936,8 @@ function CoachingReviewSection({
                 {borderColor: pal.divider},
               ]}>
               <View style={styles.coachingColHead}>
-                <Text style={[styles.coachingColTitle, {color: StatusColor.idle}]}>
-                  {t('Strengths', '优势表现')}
+                <Text style={[styles.coachingColTitle, {color: pal.fg}]}>
+                  {t('What worked', '有效做法')}
                 </Text>
                 <Text style={[styles.sectionMeta, {color: pal.fg3}]}>
                   {review.strengths.length}
@@ -1045,10 +945,10 @@ function CoachingReviewSection({
               </View>
               <ReviewColumnItems
                 items={review.strengths}
-                tone="positive"
-                emptyText={t('No standout strengths recorded yet.', '暂无显著优势记录。')}
+                category="positive"
+                emptyText={t('No clear pattern yet.', '暂未发现规律。')}
                 pal={pal}
-                dark={dark}
+                zh={zh}
               />
             </View>
 
@@ -1061,8 +961,8 @@ function CoachingReviewSection({
                 {borderColor: pal.divider},
               ]}>
               <View style={styles.coachingColHead}>
-                <Text style={[styles.coachingColTitle, {color: ERRORED_COLOR}]}>
-                  {t('Friction & Improvements', '摩擦与改进')}
+                <Text style={[styles.coachingColTitle, {color: pal.fg}]}>
+                  {t('Problems', '遇到的问题')}
                 </Text>
                 <Text style={[styles.sectionMeta, {color: pal.fg3}]}>
                   {review.improvements.length}
@@ -1070,10 +970,10 @@ function CoachingReviewSection({
               </View>
               <ReviewColumnItems
                 items={review.improvements}
-                tone="improvement"
-                emptyText={t('No recurring friction detected.', '暂未发现明显摩擦项。')}
+                category="improvement"
+                emptyText={t('No recurring problems.', '暂无重复出现的问题。')}
                 pal={pal}
-                dark={dark}
+                zh={zh}
               />
             </View>
 
@@ -1086,8 +986,8 @@ function CoachingReviewSection({
                 {borderColor: pal.divider},
               ]}>
               <View style={styles.coachingColHead}>
-                <Text style={[styles.coachingColTitle, {color: BRAND}]}>
-                  {t('Actionable Recommendations', '可执行建议')}
+                <Text style={[styles.coachingColTitle, {color: pal.fg}]}>
+                  {t('Next steps', '下一步')}
                 </Text>
                 <Text style={[styles.sectionMeta, {color: pal.fg3}]}>
                   {review.recommendations.length}
@@ -1095,7 +995,7 @@ function CoachingReviewSection({
               </View>
               {review.recommendations.length === 0 ? (
                 <Text style={[styles.mutedEmpty, {color: pal.fg3}]}>
-                  {t('No recommendations for this window.', '当前窗口暂无可执行建议。')}
+                  {t('No suggestions yet.', '暂无建议。')}
                 </Text>
               ) : (
                 <View style={styles.listGap}>
@@ -1108,10 +1008,7 @@ function CoachingReviewSection({
                       <View
                         key={rec.id}
                         testID={`insights-rec-${rec.id}`}
-                        style={[
-                          styles.coachingItem,
-                          {backgroundColor: pal.raised, borderColor: pal.divider},
-                        ]}>
+                        style={styles.coachingItem}>
                         <Text style={[styles.rowTitle, {color: pal.fg}]}>{rec.title}</Text>
                         <View style={styles.pillWrap}>
                           <Text
@@ -1157,18 +1054,14 @@ function CoachingReviewSection({
                             hitSlop={hit}
                             style={[
                               styles.recActionBtn,
-                              saved
-                                ? dark
-                                  ? styles.recSavedBtnDark
-                                  : styles.recSavedBtnLight
-                                : {backgroundColor: pal.surface, borderColor: pal.divider},
+                              {backgroundColor: saved ? pal.raised : pal.surface, borderColor: pal.divider},
                               !saved && !canSaveKB && styles.dimmed,
                             ]}>
                             {saving && <LoadingMark size={14} color={pal.fg2} />}
                             <Text
                               style={[
                                 styles.recActionText,
-                                {color: saved ? StatusColor.idle : pal.fg},
+                                {color: saved ? pal.fg2 : pal.fg},
                               ]}>
                               {saved
                                 ? t('Saved ✓', '已存入 ✓')
@@ -1186,7 +1079,7 @@ function CoachingReviewSection({
                               hitSlop={hit}
                               style={[
                                 styles.recActionBtn,
-                                dark ? styles.generateBtnDark : styles.generateBtnLight,
+                                {borderColor: pal.divider},
                               ]}>
                               <Text
                                 style={[
@@ -1424,7 +1317,7 @@ export function InsightsSheet({
     ) {
       return;
     }
-    void runLoadRef.current(
+    runLoadRef.current(
       {days, ...(selectedAgent ? {agent: selectedAgent} : {})},
       false,
     );
@@ -1515,7 +1408,7 @@ export function InsightsSheet({
         setReviewError(
           zh
             ? '深度复盘仅对所有者设备开放。'
-            : 'Coaching Review requires an owner connection.',
+            : 'Session review requires an owner connection.',
         );
       } else if (
         err instanceof ApiError &&
@@ -1524,7 +1417,7 @@ export function InsightsSheet({
         setReviewError(
           zh
             ? '当前主机版本暂不支持深度复盘接口，请升级 gtmux。'
-            : 'Coaching Review is unavailable on this host version.',
+            : 'Session review is unavailable on this host version.',
         );
       } else {
         setReviewError(
@@ -1633,16 +1526,20 @@ export function InsightsSheet({
   const availableAgents = effectiveReport?.available_agents ?? [];
 
   const kpiCards = summary ? (
-    <View testID="insights-kpis" style={[styles.kpiGrid, isWide && styles.kpiGridWide]}>
+    <View testID="insights-kpis" style={[
+      styles.card,
+      styles.kpiGrid,
+      {backgroundColor: pal.surface, borderColor: pal.divider},
+      isWide && styles.kpiGridWide,
+    ]}>
       <View
         testID="insights-kpi-prompts"
         style={[
           styles.kpiCard,
           isWide ? styles.kpiWideItem : styles.kpiCompactItem,
-          {backgroundColor: pal.surface, borderColor: pal.divider},
         ]}>
         <Text style={[styles.kpiLabel, {color: pal.fg2}]}>
-          {t('Real Prompts', '真实 Prompt')}
+          {t('Prompts', '提问次数')}
         </Text>
         <Text style={[styles.kpiValue, {color: pal.fg}]}>
           {compactNumber(summary.prompts)}
@@ -1660,7 +1557,6 @@ export function InsightsSheet({
         style={[
           styles.kpiCard,
           isWide ? styles.kpiWideItem : styles.kpiCompactItem,
-          {backgroundColor: pal.surface, borderColor: pal.divider},
         ]}>
         <Text style={[styles.kpiLabel, {color: pal.fg2}]}>
           {t('Tokens & Cache', 'Token 与缓存')}
@@ -1681,15 +1577,14 @@ export function InsightsSheet({
         style={[
           styles.kpiCard,
           isWide ? styles.kpiWideItem : styles.kpiCompactItem,
-          {backgroundColor: pal.surface, borderColor: pal.divider},
         ]}>
         <Text style={[styles.kpiLabel, {color: pal.fg2}]}>
-          {t('Rework Rate', '纠偏返工率')}
+          {t('Rework Rate', '返工率')}
         </Text>
         <Text
           style={[
             styles.kpiValue,
-            {color: summary.correction_rate >= 0.2 ? ERRORED_COLOR : pal.fg},
+            {color: pal.fg},
           ]}>
           {formatPct(summary.correction_rate, 1)}
         </Text>
@@ -1706,15 +1601,14 @@ export function InsightsSheet({
         style={[
           styles.kpiCard,
           isWide ? styles.kpiWideItem : styles.kpiCompactItem,
-          {backgroundColor: pal.surface, borderColor: pal.divider},
         ]}>
         <Text style={[styles.kpiLabel, {color: pal.fg2}]}>
-          {t('High Friction', '高摩擦会话')}
+          {t('To review', '值得回看')}
         </Text>
         <Text
           style={[
             styles.kpiValue,
-            {color: summary.high_friction_count > 0 ? StatusColor.waiting : pal.fg},
+            {color: pal.fg},
           ]}>
           {summary.high_friction_count}
         </Text>
@@ -1959,33 +1853,6 @@ export function InsightsSheet({
 
                 {isWide ? (
                   <View testID="insights-wide-layout" style={styles.sectionsGap}>
-                    <HeatmapSection
-                      heatmap={effectiveReport.heatmap}
-                      pal={pal}
-                      dark={dark}
-                      zh={zh}
-                    />
-                    <View style={styles.twoColRow}>
-                      <View style={styles.colHalf}>
-                        <PromptStyleSection
-                          buckets={effectiveReport.prompt_buckets}
-                          finding={effectiveReport.prompt_finding}
-                          pal={pal}
-                          dark={dark}
-                          zh={zh}
-                        />
-                      </View>
-                      <View style={styles.colHalf}>
-                        <SkillsSection
-                          skills={effectiveReport.skills}
-                          dormantSkills={effectiveReport.dormant_skills}
-                          installedCount={effectiveReport.installed_skills_count}
-                          compact={false}
-                          pal={pal}
-                          zh={zh}
-                        />
-                      </View>
-                    </View>
                     <View style={styles.twoColRow}>
                       <View style={styles.colHalf}>
                         <ToolsSection
@@ -2000,9 +1867,35 @@ export function InsightsSheet({
                         <FrictionSessionsSection
                           scope={{days: effectiveReport.days, agent: effectiveReport.filter_agent, draft: onDiscussWithHQ}}
                           sessions={effectiveReport.friction_sessions}
+                          total={effectiveReport.summary.high_friction_count}
                           compact={false}
                           pal={pal}
-                          dark={dark}
+                          zh={zh}
+                        />
+                      </View>
+                    </View>
+                    <HeatmapSection
+                      heatmap={effectiveReport.heatmap}
+                      pal={pal}
+                      dark={dark}
+                      zh={zh}
+                    />
+                    <View style={styles.twoColRow}>
+                      <View style={styles.colHalf}>
+                        <PromptStyleSection
+                          buckets={effectiveReport.prompt_buckets}
+                          finding={effectiveReport.prompt_finding}
+                          pal={pal}
+                          zh={zh}
+                        />
+                      </View>
+                      <View style={styles.colHalf}>
+                        <SkillsSection
+                          skills={effectiveReport.skills}
+                          dormantSkills={effectiveReport.dormant_skills}
+                          installedCount={effectiveReport.installed_skills_count}
+                          compact={false}
+                          pal={pal}
                           zh={zh}
                         />
                       </View>
@@ -2011,17 +1904,10 @@ export function InsightsSheet({
                 ) : (
                   <View testID="insights-compact-layout" style={styles.sectionsGap}>
                     {/* Phone compact deliberately omits the dense 24x7 matrix. */}
-                    <PromptStyleSection
-                      buckets={effectiveReport.prompt_buckets}
-                      finding={effectiveReport.prompt_finding}
-                      pal={pal}
-                      dark={dark}
-                      zh={zh}
-                    />
-                    <SkillsSection
-                      skills={effectiveReport.skills}
-                      dormantSkills={effectiveReport.dormant_skills}
-                      installedCount={effectiveReport.installed_skills_count}
+                    <FrictionSessionsSection
+                      scope={{days: effectiveReport.days, agent: effectiveReport.filter_agent, draft: onDiscussWithHQ}}
+                      sessions={effectiveReport.friction_sessions}
+                      total={effectiveReport.summary.high_friction_count}
                       compact={true}
                       pal={pal}
                       zh={zh}
@@ -2033,12 +1919,18 @@ export function InsightsSheet({
                       pal={pal}
                       zh={zh}
                     />
-                    <FrictionSessionsSection
-                      scope={{days: effectiveReport.days, agent: effectiveReport.filter_agent, draft: onDiscussWithHQ}}
-                      sessions={effectiveReport.friction_sessions}
+                    <PromptStyleSection
+                      buckets={effectiveReport.prompt_buckets}
+                      finding={effectiveReport.prompt_finding}
+                      pal={pal}
+                      zh={zh}
+                    />
+                    <SkillsSection
+                      skills={effectiveReport.skills}
+                      dormantSkills={effectiveReport.dormant_skills}
+                      installedCount={effectiveReport.installed_skills_count}
                       compact={true}
                       pal={pal}
-                      dark={dark}
                       zh={zh}
                     />
                   </View>
@@ -2132,13 +2024,7 @@ const styles = StyleSheet.create({
 
   kpiGrid: {flexDirection: 'row', flexWrap: 'wrap', gap: 10},
   kpiGridWide: {flexWrap: 'nowrap', gap: 12},
-  kpiCard: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    gap: 4,
-    minWidth: 0,
-  },
+  kpiCard: {gap: 4, minWidth: 0},
   kpiCompactItem: {flexGrow: 1, flexBasis: '46%'},
   kpiWideItem: {flex: 1},
   kpiLabel: {fontSize: 12, fontWeight: '600'},
@@ -2189,20 +2075,6 @@ const styles = StyleSheet.create({
   legendText: {fontSize: 11},
   legendSwatch: {width: 11, height: 11, borderRadius: 2},
 
-  findingBanner: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  findingBannerDark: {
-    backgroundColor: 'rgba(6,182,212,0.12)',
-    borderColor: 'rgba(6,182,212,0.34)',
-  },
-  findingBannerLight: {
-    backgroundColor: 'rgba(8,145,178,0.08)',
-    borderColor: 'rgba(8,145,178,0.28)',
-  },
   findingText: {fontSize: 13, lineHeight: 19, fontWeight: '500'},
   fontRegular: {fontWeight: '400'},
   fontMedium: {fontWeight: '500'},
@@ -2220,7 +2092,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
-    minWidth: 200,
+    minWidth: 140,
     gap: 10,
   },
   coachingTitleWrap: {flex: 1, minWidth: 0, gap: 4},
@@ -2236,20 +2108,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  redactionBadge: {
-    fontSize: 11,
-    fontWeight: '600',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  badgePositiveDark: {backgroundColor: 'rgba(34,197,94,0.18)'},
-  badgePositiveLight: {backgroundColor: '#DCFCE7'},
-  badgeWarnDark: {backgroundColor: 'rgba(245,158,11,0.2)'},
-  badgeWarnLight: {backgroundColor: '#FEF3C7'},
-  badgeDangerDark: {backgroundColor: 'rgba(239,68,68,0.2)'},
-  badgeDangerLight: {backgroundColor: '#FEE2E2'},
   generateBtn: {
     minHeight: 44,
     paddingHorizontal: 14,
@@ -2260,24 +2118,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  generateBtnDark: {
-    backgroundColor: 'rgba(6,182,212,0.16)',
-    borderColor: 'rgba(6,182,212,0.45)',
-  },
-  generateBtnLight: {
-    backgroundColor: 'rgba(8,145,178,0.10)',
-    borderColor: 'rgba(8,145,178,0.38)',
-  },
   generateBtnText: {fontSize: 13.5, fontWeight: '700'},
   accentTextDark: {color: '#67E8F9'},
   accentTextLight: {color: '#0E7490'},
-  coachingEmptyBox: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-    gap: 6,
-  },
-  coachingEmptyTitle: {fontSize: 14, fontWeight: '600'},
   coachingThreeCol: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -2285,10 +2128,9 @@ const styles = StyleSheet.create({
   },
   coachingStack: {gap: 12},
   coachingCol: {
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 12,
-    gap: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 12,
+    gap: 12,
   },
   coachingColWide: {flex: 1, minWidth: 0},
   coachingColHead: {
@@ -2297,13 +2139,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  coachingColTitle: {fontSize: 13, fontWeight: '700'},
-  coachingItem: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 10,
-    gap: 6,
-  },
+  coachingColTitle: {flexShrink: 1, fontSize: 14, fontWeight: '700'},
+  coachingItem: {gap: 4},
   coachingItemHead: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -2311,15 +2148,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 6,
   },
-  metricBadge: {
-    fontSize: 11,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 5,
-    overflow: 'hidden',
-  },
+  metricBadge: {fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums']},
   coachingDetail: {fontSize: 12.5, lineHeight: 18},
   recActions: {
     flexDirection: 'row',
@@ -2336,14 +2165,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-  },
-  recSavedBtnDark: {
-    backgroundColor: 'rgba(34,197,94,0.16)',
-    borderColor: 'rgba(34,197,94,0.4)',
-  },
-  recSavedBtnLight: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#86EFAC',
   },
   recActionText: {fontSize: 12.5, fontWeight: '600'},
   listGap: {gap: 10},

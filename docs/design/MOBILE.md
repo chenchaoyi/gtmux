@@ -1573,12 +1573,14 @@ remain visible in both appearances; the top-right pane retains the brand cyan.
 `gen-launch-mark.swift` generates the 1×/2×/3× sRGB artwork used by both
 `LaunchScreen.storyboard` and RN's `LaunchMark`. App icons and agent artwork do not change.
 Native launch uses appearance-aware named background/foreground colours and a static
-mark/name. RN keeps that identity, then adds the short localised tagline and loading
-feedback. It imposes no minimum display time.
+mark/name. RN aligns one loading grid with the native plate, places the settings
+restore status below the name and exits immediately when ready. The launch grid
+uses the plate's opaque neutral color and a slower three-second focus cycle.
 
-The RN composition keeps the wordmark at its brand size; explanatory and loading
-text follows system text size. Scrollable content reserves top and bottom safe areas,
-including a larger loading footer, so landscape and large-text layouts remain reachable.
+On a tall screen the existing Dune opening excerpt and credit sit below the
+status. Omit the quote below 560pt usable height, 320pt usable width or above
+1.3× text scale. Only the wordmark stays fixed in size. Safe-area padding and
+normal scroll flow keep progress reachable even in landscape and at large sizes.
 The shared `LoadingMark` engine serves `BrandLoader`, page placeholders, inline/modal reads, buttons and pending-receipt indicators. It keeps the three pane shapes fixed and cycles a cyan focus through them with native-driven opacity transitions. Inverse buttons retain a contrasting highlight. The engine stays static until Reduce Motion is known to be off, pauses outside the foreground, and releases its observers/animation on unmount. The indeterminate
 loading announcement is one accessibility element; decorative panes are hidden.
 Pixel contrast tests cover the actual shipped mark and text checks cover both themes;

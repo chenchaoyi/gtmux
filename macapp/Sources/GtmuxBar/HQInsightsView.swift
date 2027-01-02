@@ -34,11 +34,11 @@ struct HQInsightsView: View {
                             } else {
                                 kpiSection(report.summary, p: p)
                                 coachingReviewSection(report, p: p)
+                                frictionSection(report, p: p)
+                                toolsSection(report, p: p)
                                 activitySection(report, p: p)
                                 promptStyleSection(report, p: p)
                                 skillsSection(report, p: p)
-                                toolsSection(report, p: p)
-                                frictionSection(report, p: p)
                             }
                         }
                         .padding(.horizontal, 20)
@@ -230,28 +230,16 @@ struct HQInsightsView: View {
 
     @ViewBuilder
     private func kpiSection(_ s: HQInsightsSummary, p: Theme.Palette) -> some View {
-        let reworkAccent: Color? = {
-            if s.correctionRate >= 0.30 { return Theme.Status.waiting }
-            if s.correctionRate >= 0.18 { return Theme.Status.errored }
-            return nil
-        }()
-        let frictionAccent: Color? = {
-            if s.highFrictionRate >= 0.25 { return Theme.Status.waiting }
-            if s.highFrictionCount > 0 { return Theme.Status.errored }
-            return nil
-        }()
         let avgTurnsStr = String(format: "%.1f", s.avgTurns)
 
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .topLeading), count: 4), spacing: 12) {
             kpiCard(
-                title: l10n.tr("Prompts", "真实 Prompt"),
+                title: l10n.tr("Prompts", "提问次数"),
                 value: Self.formatInt(s.prompts),
                 subtitle: l10n.tr(
                     "\(Self.formatInt(s.sessions)) sessions · \(avgTurnsStr) avg turns",
                     "\(Self.formatInt(s.sessions)) 会话 · 均 \(avgTurnsStr) 轮"
                 ),
-                symbol: "text.bubble",
-                accent: nil,
                 p: p
             )
             kpiCard(
@@ -261,33 +249,29 @@ struct HQInsightsView: View {
                     "\(Self.formatPct0(s.cacheHitRate)) cache hit",
                     "缓存命中 \(Self.formatPct0(s.cacheHitRate))"
                 ),
-                symbol: "bolt.horizontal.circle",
-                accent: nil,
                 p: p
             )
             kpiCard(
-                title: l10n.tr("Rework Rate", "纠偏返工率"),
+                title: l10n.tr("Rework rate", "返工率"),
                 value: Self.formatPct1(s.correctionRate),
                 subtitle: l10n.tr(
                     "\(Self.formatInt(s.correctionCount)) corrections",
                     "\(Self.formatInt(s.correctionCount)) 次纠偏"
                 ),
-                symbol: "arrow.uturn.backward.circle",
-                accent: reworkAccent,
                 p: p
             )
             kpiCard(
-                title: l10n.tr("High Friction", "高摩擦会话"),
+                title: l10n.tr("To review", "值得回看"),
                 value: Self.formatInt(s.highFrictionCount),
                 subtitle: l10n.tr(
                     "\(Self.formatPct1(s.highFrictionRate)) of sessions",
                     "占 \(Self.formatPct1(s.highFrictionRate)) 会话"
                 ),
-                symbol: "exclamationmark.triangle",
-                accent: frictionAccent,
                 p: p
             )
         }
+        .padding(16)
+        .background(cardSurface(p: p))
     }
 
     @ViewBuilder
@@ -295,44 +279,23 @@ struct HQInsightsView: View {
         title: String,
         value: String,
         subtitle: String,
-        symbol: String,
-        accent: Color?,
         p: Theme.Palette
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(accent ?? p.fg3)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(HQTypography.caption)
-                    .foregroundStyle(p.fg2)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-            }
+            Text(title)
+                .font(HQTypography.caption)
+                .foregroundStyle(p.fg2)
             Text(value)
                 .font(.system(size: 22, weight: .semibold).monospacedDigit())
-                .foregroundStyle(accent ?? p.fg)
+                .foregroundStyle(p.fg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(subtitle)
                 .font(HQTypography.caption)
                 .foregroundStyle(p.fg3)
-                .lineLimit(1)
-                .truncationMode(.tail)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(accent.map { $0.opacity(0.08) } ?? p.rowSelected.opacity(0.42))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(accent.map { $0.opacity(0.32) } ?? p.divider, lineWidth: 1)
-        )
     }
 
     // MARK: - Coaching Review (Opt-in Phase 2)
@@ -344,7 +307,7 @@ struct HQInsightsView: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
-                Label(l10n.tr("Coaching Review", "深度复盘建议"), systemImage: "wand.and.stars")
+                Text(l10n.tr("Session review", "会话复盘"))
                     .font(HQTypography.section)
                     .foregroundStyle(p.fg)
                     .lineLimit(1)
@@ -353,29 +316,16 @@ struct HQInsightsView: View {
 
                 Spacer(minLength: 8)
 
-                if review == nil {
-                    Button {
-                        store.generateInsightsReview()
-                    } label: {
-                        generateReviewButtonLabel(hasReview: false, generating: generating)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                    .disabled(generating)
-                    .help(l10n.tr("Generate an opt-in behavioral coaching review with local redaction", "本地脱敏后按需生成行为复盘建议"))
-                    .accessibilityIdentifier("hq-insights-review-generate")
-                } else {
-                    Button {
-                        store.generateInsightsReview()
-                    } label: {
-                        generateReviewButtonLabel(hasReview: true, generating: generating)
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .disabled(generating)
-                    .help(l10n.tr("Regenerate coaching review for the current filters", "按当前筛选条件重新生成深度复盘"))
-                    .accessibilityIdentifier("hq-insights-review-generate")
+                Button {
+                    store.generateInsightsReview()
+                } label: {
+                    generateReviewButtonLabel(hasReview: review != nil, generating: generating)
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(generating)
+                .help(l10n.tr("Review sessions matching the filters", "复盘当前筛选的会话"))
+                .accessibilityIdentifier("hq-insights-review-generate")
             }
 
             if let err = store.insightsReviewError ?? store.insightsKBError, !err.isEmpty {
@@ -423,10 +373,7 @@ struct HQInsightsView: View {
                 Text(l10n.tr("Generating…", "生成中…"))
                     .font(HQTypography.caption)
             } else {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 14, weight: .medium))
-                    .accessibilityHidden(true)
-                Text(hasReview ? l10n.tr("Regenerate", "重新生成") : l10n.tr("Generate Review", "生成深度复盘"))
+                Text(hasReview ? l10n.tr("Regenerate", "重新生成") : l10n.tr("Generate review", "生成复盘"))
                     .font(HQTypography.caption)
             }
         }
@@ -437,49 +384,25 @@ struct HQInsightsView: View {
         HStack(spacing: 4) {
             Image(systemName: "lock.shield")
                 .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Theme.Status.idle)
+                .foregroundStyle(p.fg2)
                 .accessibilityHidden(true)
             Text(Self.redactionBadgeText(review: review, l10n: l10n))
                 .font(HQTypography.caption.monospacedDigit())
                 .foregroundStyle(p.fg2)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(
-            Capsule()
-                .fill(Theme.Status.idle.opacity(0.10))
-        )
-        .overlay(
-            Capsule()
-                .strokeBorder(Theme.Status.idle.opacity(0.30), lineWidth: 1)
-        )
         .accessibilityIdentifier("hq-insights-review-redacted-badge")
     }
 
     @ViewBuilder
     private func coachingReviewEmptyOptIn(p: Theme.Palette) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(
-                l10n.tr(
-                    "On-demand behavioral review across sampled sessions. Secrets, tokens, emails, and PII are redacted locally before synthesis.",
-                    "按需对抽样会话生成行为复盘。所有密钥、令牌、邮箱与个人敏感信息均在本地完成脱敏后再合成建议。"
-                )
-            )
-            .font(HQTypography.body)
-            .foregroundStyle(p.fg2)
-            .fixedSize(horizontal: false, vertical: true)
-
-            HStack(spacing: 8) {
-                metaChip(l10n.tr("Opt-in only", "仅手动触发"), symbol: "hand.tap", p: p)
-                metaChip(l10n.tr("Zero background runs", "无后台自动运行"), symbol: "checkmark.shield", p: p)
-                Spacer(minLength: 0)
-            }
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.rowSelected.opacity(0.32)))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+        Text(l10n.tr(
+            "Find recurring problems across sessions. Logs stay on this computer.",
+            "对比会话，找出反复出现的问题。原始记录留在本机。"
+        ))
+        .font(HQTypography.body)
+        .foregroundStyle(p.fg2)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityIdentifier("hq-insights-review-empty")
     }
 
@@ -496,9 +419,8 @@ struct HQInsightsView: View {
             HStack(alignment: .center, spacing: 8) {
                 Text(reviewMetadataLine(review))
                     .font(HQTypography.caption.monospacedDigit())
-                    .foregroundStyle(p.fg3)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                    .foregroundStyle(p.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 Button {
                     triggerDiscussWithHQ(review: review, recommendation: nil)
@@ -523,51 +445,48 @@ struct HQInsightsView: View {
                 spacing: 12
             ) {
                 reviewColumnCard(
-                    title: l10n.tr("Strengths", "做得好的地方"),
+                    title: l10n.tr("What worked", "有效做法"),
                     symbol: "checkmark.seal",
-                    accent: Theme.Status.idle,
                     p: p
                 ) {
                     if review.strengths.isEmpty {
-                        Text(l10n.tr("No highlighted strengths in this window.", "当前窗口暂无突出亮点。"))
+                        Text(l10n.tr("No clear pattern yet.", "暂未发现规律。"))
                             .font(HQTypography.caption)
                             .foregroundStyle(p.fg3)
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(Array(review.strengths.enumerated()), id: \.offset) { _, item in
-                                reviewItemRow(item, fallbackAccent: Theme.Status.idle, p: p)
+                                reviewItemRow(item, p: p)
                             }
                         }
                     }
                 }
 
                 reviewColumnCard(
-                    title: l10n.tr("Friction & Improvements", "主要摩擦与改进点"),
+                    title: l10n.tr("Problems", "遇到的问题"),
                     symbol: "exclamationmark.triangle",
-                    accent: Theme.Status.waiting,
                     p: p
                 ) {
                     if review.improvements.isEmpty {
-                        Text(l10n.tr("No major friction signals detected.", "当前窗口未发现明显摩擦信号。"))
+                        Text(l10n.tr("No recurring problems.", "暂无重复出现的问题。"))
                             .font(HQTypography.caption)
                             .foregroundStyle(p.fg3)
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(Array(review.improvements.enumerated()), id: \.offset) { _, item in
-                                reviewItemRow(item, fallbackAccent: Theme.Status.errored, p: p)
+                                reviewItemRow(item, p: p)
                             }
                         }
                     }
                 }
 
                 reviewColumnCard(
-                    title: l10n.tr("Actionable Recommendations", "可执行沉淀建议"),
+                    title: l10n.tr("Next steps", "下一步"),
                     symbol: "lightbulb",
-                    accent: Theme.Status.working,
                     p: p
                 ) {
                     if review.recommendations.isEmpty {
-                        Text(l10n.tr("No recommendations generated yet.", "暂无可执行建议。"))
+                        Text(l10n.tr("No suggestions yet.", "暂无建议。"))
                             .font(HQTypography.caption)
                             .foregroundStyle(p.fg3)
                     } else {
@@ -586,7 +505,6 @@ struct HQInsightsView: View {
     private func reviewColumnCard<Content: View>(
         title: String,
         symbol: String,
-        accent: Color,
         p: Theme.Palette,
         @ViewBuilder content: () -> Content
     ) -> some View {
@@ -594,7 +512,7 @@ struct HQInsightsView: View {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(accent)
+                    .foregroundStyle(p.fg2)
                     .accessibilityHidden(true)
                 Text(title)
                     .font(HQTypography.rowTitle)
@@ -606,31 +524,31 @@ struct HQInsightsView: View {
             content()
             Spacer(minLength: 0)
         }
-        .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(p.rowSelected.opacity(0.32)))
-        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
+    }
+
+    static func visibleEvidence(_ item: InsightsReviewItem) -> String? {
+        let text = item.evidence.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty || text == item.metric.trimmingCharacters(in: .whitespacesAndNewlines) ? nil : text
     }
 
     @ViewBuilder
-    private func reviewItemRow(_ item: InsightsReviewItem, fallbackAccent: Color, p: Theme.Palette) -> some View {
-        let tint = reviewSeverityColor(item.severity, fallback: fallbackAccent)
+    private func reviewItemRow(_ item: InsightsReviewItem, p: Theme.Palette) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(item.title)
+            Text(item.title)
+                .font(HQTypography.caption.weight(.semibold))
+                .foregroundStyle(p.fg)
+                .fixedSize(horizontal: false, vertical: true)
+            if item.severity == "high" {
+                Text(l10n.tr("High priority", "优先处理"))
                     .font(HQTypography.caption.weight(.semibold))
-                    .foregroundStyle(p.fg)
+                    .foregroundStyle(p.fg2)
+            }
+            if !item.metric.isEmpty {
+                Text(item.metric)
+                    .font(HQTypography.caption.monospacedDigit())
+                    .foregroundStyle(p.fg2)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-                if !item.metric.isEmpty {
-                    Text(item.metric)
-                        .font(.system(size: 11, weight: .medium).monospacedDigit())
-                        .foregroundStyle(tint)
-                        .lineLimit(1)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(tint.opacity(0.14)))
-                }
             }
             if !item.detail.isEmpty {
                 Text(item.detail)
@@ -638,17 +556,14 @@ struct HQInsightsView: View {
                     .foregroundStyle(p.fg2)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if !item.evidence.isEmpty {
-                Text(item.evidence)
+            if let evidence = Self.visibleEvidence(item) {
+                Text(evidence)
                     .font(.system(size: 11))
                     .foregroundStyle(p.fg3)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(p.rowSelected.opacity(0.28)))
-        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
     }
 
     @ViewBuilder
@@ -678,11 +593,10 @@ struct HQInsightsView: View {
                 if !rec.kind.isEmpty {
                     Text(recommendationKindLabel(rec.kind))
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(Theme.Status.working)
+                        .foregroundStyle(p.fg2)
                         .lineLimit(1)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(Capsule().fill(Theme.Status.working.opacity(0.12)))
                 }
                 Spacer(minLength: 0)
             }
@@ -714,11 +628,11 @@ struct HQInsightsView: View {
                         } else if rec.savedToKB {
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(Theme.Status.idle)
+                                .foregroundStyle(p.fg2)
                                 .accessibilityHidden(true)
                             Text(l10n.tr("Saved", "已存 KB"))
                                 .font(HQTypography.caption)
-                                .foregroundStyle(Theme.Status.idle)
+                                .foregroundStyle(p.fg2)
                         } else {
                             Image(systemName: "square.and.arrow.down")
                                 .font(.system(size: 14, weight: .medium))
@@ -753,10 +667,7 @@ struct HQInsightsView: View {
             }
             .padding(.top, 2)
         }
-        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(p.rowSelected.opacity(0.28)))
-        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(p.divider, lineWidth: 1))
     }
 
     private func triggerDiscussWithHQ(review: InsightsReviewReport, recommendation: InsightsReviewRecommendation?) {
@@ -771,25 +682,16 @@ struct HQInsightsView: View {
 
     private func reviewMetadataLine(_ review: InsightsReviewReport) -> String {
         var parts: [String] = []
-        parts.append(l10n.tr("\(review.sampledSessions) sampled", "抽样 \(review.sampledSessions) 会话"))
-        if review.engine == "deterministic" {
-            parts.append(l10n.tr("Local deterministic", "本地规则引擎"))
-        } else if !review.engine.isEmpty {
-            parts.append(review.engine)
-        }
+        parts.append(l10n.tr("\(review.sampledSessions) sampled sessions", "抽样 \(review.sampledSessions) 个会话"))
+        parts.append(review.days > 0
+            ? l10n.tr("Last \(review.days)d", "近 \(review.days) 天")
+            : l10n.tr("All time", "全部时间"))
+        if !review.agent.isEmpty { parts.append(Self.agentDisplayName(review.agent)) }
+        if !review.project.isEmpty { parts.append(review.project) }
         if review.generatedAt > 0 {
             parts.append(Self.relativeTime(unixSeconds: review.generatedAt, zh: zh))
         }
         return parts.joined(separator: " · ")
-    }
-
-    private func reviewSeverityColor(_ severity: String, fallback: Color) -> Color {
-        switch severity.lowercased() {
-        case "high": return Theme.Status.waiting
-        case "medium": return Theme.Status.errored
-        case "positive": return Theme.Status.idle
-        default: return fallback
-        }
     }
 
     private func recommendationKindLabel(_ kind: String) -> String {
@@ -802,10 +704,10 @@ struct HQInsightsView: View {
     }
 
     static func redactionBadgeText(review: InsightsReviewReport?, l10n: L10n) -> String {
-        if let hits = review?.redactedHits, hits > 0 {
-            return l10n.tr("Local Redacted · \(hits) masked", "本地脱敏 · \(hits) 处脱敏")
+        if let hits = review?.redactedHits {
+            return l10n.tr("\(hits) masked locally", "本地已脱敏 \(hits) 处")
         }
-        return l10n.tr("Local Redacted", "本地脱敏")
+        return l10n.tr("Local masking", "本地脱敏")
     }
 
     static func discussWithHQPrompt(
@@ -989,44 +891,24 @@ struct HQInsightsView: View {
                     .foregroundStyle(p.fg3)
             }
 
-            GeometryReader { geo in
-                let total = max(agents.reduce(0.0) { $0 + max(0, $1.share) }, 0.0001)
-                HStack(spacing: 2) {
-                    ForEach(agents) { item in
-                        let fraction = max(0, item.share) / total
-                        if fraction > 0 {
-                            Rectangle()
-                                .fill(agentColor(item.agent))
-                                .frame(width: max(4, (geo.size.width - CGFloat(max(0, agents.count - 1)) * 2) * CGFloat(fraction)))
-                        }
-                    }
-                }
-                .clipShape(Capsule())
-            }
-            .frame(height: 10)
-            .background(Capsule().fill(p.divider))
-
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 8)], alignment: .leading, spacing: 8) {
-                ForEach(agents) { item in
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(agentColor(item.agent))
-                            .frame(width: 8, height: 8)
-                        Text(Self.agentDisplayName(item.agent))
-                            .font(HQTypography.caption.weight(.medium))
-                            .foregroundStyle(p.fg)
-                            .lineLimit(1)
-                        Text(Self.formatPct0(item.share))
-                            .font(HQTypography.caption.monospacedDigit())
-                            .foregroundStyle(p.fg2)
-                        Spacer(minLength: 0)
-                        Text(l10n.tr("\(item.prompts)p", "\(item.prompts)条"))
-                            .font(HQTypography.caption.monospacedDigit())
-                            .foregroundStyle(p.fg3)
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(p.rowSelected.opacity(0.32)))
+            ForEach(agents) { item in
+                HStack(spacing: 12) {
+                    Text(Self.agentDisplayName(item.agent))
+                        .font(HQTypography.caption.weight(.medium))
+                        .foregroundStyle(p.fg)
+                        .frame(width: 112, alignment: .leading)
+                    ProgressView(value: min(1, max(0, item.share)))
+                        .progressViewStyle(.linear)
+                        .tint(scheme == .dark ? Theme.Quota.blueDark : Theme.Quota.blueLight)
+                        .accessibilityHidden(true)
+                    Text(Self.formatPct0(item.share))
+                        .font(HQTypography.caption.monospacedDigit())
+                        .foregroundStyle(p.fg)
+                        .frame(width: 44, alignment: .trailing)
+                    Text(l10n.tr("\(item.prompts) prompts", "\(item.prompts) 条提问"))
+                        .font(HQTypography.caption.monospacedDigit())
+                        .foregroundStyle(p.fg2)
+                        .frame(minWidth: 84, alignment: .trailing)
                 }
             }
         }
@@ -1044,7 +926,7 @@ struct HQInsightsView: View {
 
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label(l10n.tr("Prompt Style vs Rework", "Prompt 风格与返工率"), systemImage: "text.alignleft")
+                Label(l10n.tr("Prompt Style vs Rework", "提问方式与返工率"), systemImage: "text.alignleft")
                     .font(HQTypography.section)
                     .foregroundStyle(p.fg)
                 Spacer()
@@ -1060,28 +942,10 @@ struct HQInsightsView: View {
             }
 
             if !report.promptFinding.isEmpty {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "lightbulb")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.Status.working)
-                        .padding(.top, 1)
-                        .accessibilityHidden(true)
-                    Text(report.promptFinding)
-                        .font(HQTypography.caption)
-                        .foregroundStyle(p.fg)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(Theme.Status.working.opacity(0.08))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(Theme.Status.working.opacity(0.28), lineWidth: 1)
-                )
+                Text(report.promptFinding)
+                    .font(HQTypography.caption)
+                    .foregroundStyle(p.fg2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(16)
@@ -1091,12 +955,7 @@ struct HQInsightsView: View {
 
     @ViewBuilder
     private func promptBucketRow(_ bucket: HQInsightsPromptBucket, p: Theme.Palette) -> some View {
-        let barColor: Color = {
-            if bucket.prompts == 0 { return p.fg3.opacity(0.3) }
-            if bucket.correctionRate >= 0.30 { return Theme.Status.waiting }
-            if bucket.correctionRate >= 0.18 { return Theme.Status.errored }
-            return Theme.Status.idle
-        }()
+        let barColor = scheme == .dark ? Theme.Quota.blueDark : Theme.Quota.blueLight
         let turnsStr = String(format: "%.1f", bucket.avgTurns)
 
         VStack(alignment: .leading, spacing: 4) {
@@ -1278,7 +1137,7 @@ struct HQInsightsView: View {
     private func toolsSection(_ report: HQInsightsReport, p: Theme.Palette) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(l10n.tr("Tools Reliability & Failure Loops", "工具可靠性与连续失败循环"), systemImage: "wrench.and.screwdriver")
+                Label(l10n.tr("Tool failures and retries", "工具失败与重试"), systemImage: "wrench.and.screwdriver")
                     .font(HQTypography.section)
                     .foregroundStyle(p.fg)
                 Spacer()
@@ -1326,12 +1185,6 @@ struct HQInsightsView: View {
 
     @ViewBuilder
     private func toolRow(_ tool: HQInsightsToolStat, p: Theme.Palette) -> some View {
-        let failColor: Color = {
-            if tool.failureRate >= 0.25 { return Theme.Status.waiting }
-            if tool.failureRate >= 0.10 { return Theme.Status.errored }
-            return p.fg2
-        }()
-
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
                 Text(tool.tool)
@@ -1345,16 +1198,16 @@ struct HQInsightsView: View {
                     .frame(width: 68, alignment: .trailing)
                 Text(Self.formatPct1(tool.failureRate))
                     .font(HQTypography.caption.monospacedDigit())
-                    .foregroundStyle(failColor)
+                    .foregroundStyle(p.fg2)
                     .frame(width: 72, alignment: .trailing)
                 Group {
                     if tool.loops > 0 {
                         Text("\(tool.loops)")
                             .font(HQTypography.caption.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(Theme.Status.waiting)
+                            .foregroundStyle(p.fg)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
-                            .background(Capsule().fill(Theme.Status.waiting.opacity(0.14)))
+                            .background(Capsule().fill(p.rowSelected.opacity(0.4)))
                     } else {
                         Text("0")
                             .font(HQTypography.caption.monospacedDigit())
@@ -1376,15 +1229,22 @@ struct HQInsightsView: View {
 
     // MARK: - High-Friction Sessions
 
+    static func rankingCaption(_ report: HQInsightsReport, zh: Bool) -> String {
+        let count = report.frictionSessions.count
+        let total = report.summary.highFrictionCount
+        return zh ? "按评分排序 · 显示 \(count) / \(total)" : "Ranked by score · Showing \(count) of \(total)"
+    }
+
+
     @ViewBuilder
     private func frictionSection(_ report: HQInsightsReport, p: Theme.Palette) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label(l10n.tr("High-Friction Sessions", "高摩擦会话"), systemImage: "flame")
+                Label(l10n.tr("Sessions to review", "值得回看的会话"), systemImage: "list.number")
                     .font(HQTypography.section)
                     .foregroundStyle(p.fg)
                 Spacer()
-                Text(l10n.tr("Score >= 25 · ranked by severity", "摩擦分 >= 25 · 按严重度排序"))
+                Text(Self.rankingCaption(report, zh: zh))
                     .font(HQTypography.caption)
                     .foregroundStyle(p.fg3)
             }
@@ -1393,9 +1253,9 @@ struct HQInsightsView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Theme.Status.idle)
+                        .foregroundStyle(p.fg2)
                         .accessibilityHidden(true)
-                    Text(l10n.tr("No high-friction sessions in this window.", "当前窗口内没有高摩擦会话。"))
+                    Text(l10n.tr("No sessions to review.", "暂无需要回看的会话。"))
                         .font(HQTypography.caption)
                         .foregroundStyle(p.fg2)
                 }
@@ -1415,17 +1275,16 @@ struct HQInsightsView: View {
 
     @ViewBuilder
     private func frictionSessionRow(_ session: HQInsightsFrictionSession, p: Theme.Palette) -> some View {
-        let severityColor = session.frictionScore >= 50 ? Theme.Status.waiting : Theme.Status.errored
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
                 Text("\(session.frictionScore)")
                     .font(HQTypography.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(severityColor)
+                    .foregroundStyle(p.fg2)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(Capsule().fill(severityColor.opacity(0.14)))
-                    .overlay(Capsule().strokeBorder(severityColor.opacity(0.35), lineWidth: 1))
+                    .background(Capsule().fill(p.rowSelected.opacity(0.42)))
+                    .overlay(Capsule().strokeBorder(p.divider, lineWidth: 1))
 
                 Text(Self.agentDisplayName(session.agent))
                     .font(HQTypography.caption.weight(.medium))
@@ -1478,13 +1337,13 @@ struct HQInsightsView: View {
                     ForEach(session.frictionReasons, id: \.self) { reason in
                         Text(formatFrictionReason(reason))
                             .font(HQTypography.caption)
-                            .foregroundStyle(severityColor)
+                            .foregroundStyle(p.fg2)
                             .lineLimit(1)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(
                                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                    .fill(severityColor.opacity(0.10))
+                                    .fill(p.rowSelected.opacity(0.32))
                             )
                     }
                 }
@@ -1545,20 +1404,6 @@ struct HQInsightsView: View {
         case 2: return base.opacity(0.46)
         case 3: return base.opacity(0.72)
         default: return base
-        }
-    }
-
-    private func agentColor(_ agent: String) -> Color {
-        switch agent.lowercased() {
-        case "claude": return Color(hex: 0xD97757)
-        case "codex": return scheme == .dark ? Theme.Quota.blueDark : Theme.Quota.blueLight
-        case "agy": return Theme.Status.working
-        case "kimi": return Color(hex: 0x8B5CF6)
-        case "opencode": return Theme.Status.idle
-        case "dsh": return Theme.Status.errored
-        case "cursor": return Color(hex: 0x10B981)
-        case "gemini": return Color(hex: 0x3B82F6)
-        default: return Theme.Status.none
         }
     }
 

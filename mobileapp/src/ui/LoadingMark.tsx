@@ -8,15 +8,17 @@ export interface LoadingMarkProps extends ViewProps {
   size?: number | 'small' | 'large';
   color?: string;
   highlightColor?: string;
+  variant?: 'default' | 'launch';
   animating?: boolean;
   hidesWhenStopped?: boolean;
 }
 const foreground = () => AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
 
 export function LoadingMark({size = 20, color = '#8E8E93', highlightColor = BRAND_CYAN,
-  style, animating = true, hidesWhenStopped = true, accessible = true,
+  style, variant = 'default', animating = true, hidesWhenStopped = true, accessible = true,
   accessibilityRole, accessibilityState, testID = 'loading-mark', ...props}: LoadingMarkProps) {
   const pixels = typeof size === 'number' ? size : size === 'large' ? 36 : 20;
+  const launch = variant === 'launch';
   const phase = useRef(new Animated.Value(0)).current;
   const [reduce, setReduce] = useState<boolean | null>(null);
   const [active, setActive] = useState(foreground);
@@ -39,19 +41,20 @@ export function LoadingMark({size = 20, color = '#8E8E93', highlightColor = BRAN
     phase.setValue(0);
     if (reduce !== false || !active || !animating) return;
     const loop = Animated.loop(Animated.timing(phase, {
-      toValue: 3, duration: 1800, easing: Easing.linear, useNativeDriver: true, isInteraction: false,
+      toValue: 3, duration: launch ? 3000 : 1800, easing: Easing.linear, useNativeDriver: true, isInteraction: false,
     }));
     loop.start();
     return () => loop.stop();
-  }, [phase, reduce, active, animating]);
+  }, [phase, reduce, active, animating, launch]);
   const highlights = useMemo(() => {
-    const inputRange = [0, 0.65, 1, 1.65, 2, 2.65, 3];
+    const hold = launch ? 0.2 : 0.65;
+    const inputRange = [0, hold, 1, 1 + hold, 2, 2 + hold, 3];
     return {
       'top-left': phase.interpolate({inputRange, outputRange: [0, 0, 0, 0, 1, 1, 0]}),
       'top-right': phase.interpolate({inputRange, outputRange: [1, 1, 0, 0, 0, 0, 1]}),
       bottom: phase.interpolate({inputRange, outputRange: [0, 0, 1, 1, 0, 0, 0]}),
     };
-  }, [phase]);
+  }, [phase, launch]);
   if (!animating && hidesWhenStopped) return null;
   return <View {...props} testID={testID} style={[styles.wrap, style]} accessible={accessible}
     accessibilityRole={accessible ? (accessibilityRole ?? 'progressbar') : undefined}
@@ -59,12 +62,16 @@ export function LoadingMark({size = 20, color = '#8E8E93', highlightColor = BRAN
     <View testID="loading-grid" style={{width: pixels, height: pixels}} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {BRAND_PANES.map(pane => {
         const radius = pixels * 9 / 100;
-        return <View key={pane.name} testID={'loading-pane-' + pane.name} style={{position: 'absolute', left: pixels * pane.x / 100, top: pixels * pane.y / 100, width: pixels * pane.width / 100, height: pixels * pane.height / 100, borderRadius: radius}}>
-          <View style={[StyleSheet.absoluteFill, {backgroundColor: color, opacity: 0.5, borderRadius: radius}]} />
+        return <View key={pane.name} testID={'loading-pane-' + pane.name} style={[styles.pane, {left: pixels * pane.x / 100, top: pixels * pane.y / 100, width: pixels * pane.width / 100, height: pixels * pane.height / 100, borderRadius: radius}]}>
+          <View style={[StyleSheet.absoluteFill, !launch && styles.muted, {backgroundColor: color, borderRadius: radius}]} />
           <Animated.View testID={'loading-highlight-' + pane.name} style={[StyleSheet.absoluteFill, {backgroundColor: highlightColor, opacity: highlights[pane.name], borderRadius: radius}]} />
         </View>;
       })}
     </View>
   </View>;
 }
-const styles = StyleSheet.create({wrap: {alignItems: 'center', justifyContent: 'center'}});
+const styles = StyleSheet.create({
+  wrap: {alignItems: 'center', justifyContent: 'center'},
+  pane: {position: 'absolute'},
+  muted: {opacity: 0.5},
+});
