@@ -7799,11 +7799,10 @@ LEG-0865ad794a4b,L2,RN / mobile harness,mobileapp/src/ui/ShareDeliverySheet.test
 LEG-10567eb7ccc9,L2,RN / mobile harness,mobileapp/src/ui/SnippetsPicker.test.tsx,23,test,SnippetsPicker sheet titles: Quick replies / 常用语,False,legacy-not-retrospectively-reviewed
 LEG-c34fd5ddf31e,L2,RN / mobile harness,mobileapp/src/ui/SnippetsPicker.test.tsx,29,test,SnippetsModal manage titles: Quick replies / 常用语,False,legacy-not-retrospectively-reviewed
 LEG-e93283990a46,L2,RN / mobile harness,mobileapp/src/ui/SnippetsPicker.test.tsx,37,test,SnippetsPicker tap-catchers are accessible={false},False,legacy-not-retrospectively-reviewed
-LEG-f54cabe2a331,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,27,test.each(),startup copy remains readable and reserves a larger loading footer (%s),True,legacy-not-retrospectively-reviewed
+LEG-f54cabe2a331,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,28,test.each(),one startup mark keeps progress and the attributed epigraph readable (%s),True,"BLP-002,BLP-005,STARTID-001"
 LEG-4c46e311242b,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,51,test,reduced motion never starts a breathing animation; changing the setting stops a live loop,False,legacy-not-retrospectively-reviewed
 LEG-3e028566a8ca,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,87,test,a live Reduce Motion change wins over a stale initial preference query,False,legacy-not-retrospectively-reviewed
 MAP-3d1235f0d306,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,64,reviewed-selector,reduced motion never starts the pane cycle; changing the setting stops a live loop,False,"BLP-002,BLP-005,STARTID-001"
-MAP-f9be3b215cfd,L2,RN / mobile harness,mobileapp/src/ui/Splash.test.tsx,28,reviewed-selector,one startup mark keeps progress and the attributed epigraph readable (%s),False,"BLP-002,BLP-005,STARTID-001"
 MAP-9547fed174a7,L1,mobile:jest,mobileapp/src/ui/StatusBadge.test.tsx,8,reviewed-selector,BG-SUB-005 idle+bg renders amber hourglass instead of green finished checkmark,False,BG-SUB-005
 LEG-e8ec3ad20de3,L2,RN / mobile harness,mobileapp/src/ui/TerminalKeyPanel.test.tsx,11,test,"compact keycaps send canonical keys, clear one-shot modifiers and keep function keys reachable",False,legacy-not-retrospectively-reviewed
 MAP-1b524ae89bc7,L1,RN / mobile harness,mobileapp/src/ui/TerminalKeyPanel.test.tsx,77,reviewed-selector,PKL-002 TerminalKeyPanel keeps steady height across tabs and pins modifiers and category tabs above ScrollView,False,"PKL-002,P1C-001"

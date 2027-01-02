@@ -59800,11 +59800,12 @@
       "cases": [
         {
           "id": "LEG-f54cabe2a331",
-          "line": 27,
+          "line": 28,
           "kind": "test.each()",
-          "name": "startup copy remains readable and reserves a larger loading footer (%s)",
+          "name": "one startup mark keeps progress and the attributed epigraph readable (%s)",
           "dynamic": true,
-          "layer": "L2"
+          "layer": "L2",
+          "design": "BLP-002,BLP-005,STARTID-001"
         },
         {
           "id": "LEG-4c46e311242b",
@@ -59827,15 +59828,6 @@
           "line": 64,
           "kind": "reviewed-selector",
           "name": "reduced motion never starts the pane cycle; changing the setting stops a live loop",
-          "dynamic": false,
-          "layer": "L2",
-          "design": "BLP-002,BLP-005,STARTID-001"
-        },
-        {
-          "id": "MAP-f9be3b215cfd",
-          "line": 28,
-          "kind": "reviewed-selector",
-          "name": "one startup mark keeps progress and the attributed epigraph readable (%s)",
           "dynamic": false,
           "layer": "L2",
           "design": "BLP-002,BLP-005,STARTID-001"
