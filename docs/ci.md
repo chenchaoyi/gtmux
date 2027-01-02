@@ -68,6 +68,24 @@ When Android is selected, both phone and tablet run two parallel shards (`Androi
 
 The Android job retries the system image download once if the SDK reports a corrupt ZIP. Other installation errors stop the job. Each session row receives one short tap. A long-press menu or missing Chat view fails the case.
 
+### Compare an Android shard on a local emulator
+
+This opt-in check can run while the hosted shard is queued. **Only hosted results count toward CI.** A comparison signs a new local run and checks each case against its hosted counterpart. Failed journeys never receive a pass receipt. No files are sent to GitHub.
+
+Use a clean, trusted checkout of the exact main push, with the locked mobile dependencies, Android SDK, Appium and its UiAutomator2 driver installed. Use a separate controller checkout for the script. The controller needs Python 3.11+, Node, OpenSSH and read access through `gh`. Never point it at unreviewed changes. Start a disposable `gtmux-qa-*` AVD with API 36 and the matching `pixel_7` or `pixel_tablet` profile. Export `ANDROID_AVD_HOME`, `ANDROID_SERIAL` and `ANDROID_HOME`. The journey clears the QA package's data. Start the emulator without inherited HTTP proxy variables if the loopback probe fails.
+
+Use a dedicated Ed25519 signing key outside the checkout and an independently pinned public key. Set the run, attempt and commit from the same main push. Keep the ledger private and separate from the output.
+
+```bash
+# Bash. Start as soon as the QA build has published its archive.
+args=(--run "$RUN" --attempt "$ATTEMPT" --source "$SHA" --checkout "$CHECKOUT"
+      --device tablet --shard 2 --output "$FRESH_DIR" --ledger "$PRIVATE_LEDGER")
+python3 scripts/android_shadow.py run "${args[@]}" --signing-key "$SIGNING_KEY"
+python3 scripts/android_shadow.py compare "${args[@]}" --public-key "$TRUSTED_PUBKEY"
+```
+
+The controller checks the GitHub archive digest even with `--cached-zip FILE`. Compare returns 2 while the hosted shard is pending. Repeat only the compare command. A match consumes the assignment once and records both ABIs, case names and timing. Errors return 1. Assignments expire after 24 hours. A retained success copied from an earlier attempt cannot serve as a fresh execution. Local logs, device IDs, screenshots and keys stay private. A local signature alone cannot prove machine isolation or authorize a release.
+
 ### Recover expired Android CI artifacts
 
 Phone and tablet shard coverage receipts are retained for 35 days, which covers GitHub's 30-day

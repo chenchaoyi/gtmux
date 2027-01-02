@@ -418,6 +418,13 @@ MAP-64f8f0c39654,G,reviewed implementation,scripts/android_ci_results_test.py,11
 MAP-676f6d60af7f,G,reviewed implementation,scripts/android_ci_results_test.py,156,reviewed-selector,test_partition_rejects_crossing_setup_groups_or_prerequisites,False,"ACS-002,ACS-003,WFH-003"
 MAP-7773ba2378e8,G,reviewed implementation,scripts/android_ci_results_test.py,144,reviewed-selector,test_full_phone_rejects_any_selection_or_missing_scenario,False,"ACS-002,ACS-003,WFH-003"
 MAP-b90545d8b845,G,reviewed implementation,scripts/android_ci_results_test.py,96,reviewed-selector,test_WFH_003_both_device_suites_verify_sharded_coverage_on_the_original_qa_package,False,"ACS-002,ACS-003,WFH-003"
+MAP-3a82d8f458c3,G,scripts:python,scripts/android_shadow_test.py,115,reviewed-selector,test_only_clean_pinned_main_runs,False,"ASIG-001,ASIG-002,ASIG-003,ASIG-004,ASIG-005,ASIG-006"
+MAP-d2e22b735ccd,G,scripts:python,scripts/android_shadow_test.py,126,reviewed-selector,test_artifact_provenance_and_bounds,False,"ASIG-001,ASIG-002,ASIG-003,ASIG-004,ASIG-005,ASIG-006"
+MAP-ab37a238d0cf,G,scripts:python,scripts/android_shadow_test.py,201,reviewed-selector,test_never_sign_partial_or_preexisting_results,False,"ASIG-001,ASIG-002,ASIG-003,ASIG-004,ASIG-005,ASIG-006"
+MAP-79faad9ac4c4,G,scripts:python,scripts/android_shadow_test.py,233,reviewed-selector,test_signature_challenge_and_single_use,False,"ASIG-001,ASIG-002,ASIG-003,ASIG-004,ASIG-005,ASIG-006"
+MAP-4ab0e9d216ec,G,scripts:python,scripts/android_shadow_test.py,262,reviewed-selector,test_pending_then_exact_hosted_agreement,False,"ASIG-001,ASIG-002,ASIG-003,ASIG-004,ASIG-005,ASIG-006"
+MAP-1d6d57574567,G,scripts:python,scripts/android_shadow_test.py,156,reviewed-selector,test_loopback_must_reach_our_own_server_before_assignment,False,"ASIG-001,ASIG-002,ASIG-003,ASIG-004,ASIG-005,ASIG-006"
+MAP-eb1e12a92c02,G,scripts:python,scripts/android_shadow_test.py,182,reviewed-selector,test_ephemeral_emulator_profile_api_and_path,False,"ASIG-001,ASIG-002,ASIG-003,ASIG-004,ASIG-005,ASIG-006"
 LEG-e408f7c2349a,G,CI / tooling,scripts/check_delivery_retention_test.py,19,unittest,test_valid_scope_and_no_payload_read_or_deletion,False,legacy-not-retrospectively-reviewed
 LEG-547bfb37ddbf,G,CI / tooling,scripts/check_delivery_retention_test.py,31,unittest,test_unknown_private_metadata_and_auto_delete_refused,False,legacy-not-retrospectively-reviewed
 LEG-ae9f8cf7bdd1,G,CI / tooling,scripts/check_delivery_retention_test.py,38,unittest,test_budget_failure_does_not_clean_data,False,legacy-not-retrospectively-reviewed

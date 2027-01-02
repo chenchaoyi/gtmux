@@ -12875,5 +12875,24 @@
       "TestInsightsToolAttribution",
       "TestInsightsHumanSignalsAndReview"
     ]
+  },
+  "scripts/android_shadow_test.py": {
+    "cases": [
+      "ASIG-001",
+      "ASIG-002",
+      "ASIG-003",
+      "ASIG-004",
+      "ASIG-005",
+      "ASIG-006"
+    ],
+    "selectors": [
+      "test_only_clean_pinned_main_runs",
+      "test_artifact_provenance_and_bounds",
+      "test_never_sign_partial_or_preexisting_results",
+      "test_signature_challenge_and_single_use",
+      "test_pending_then_exact_hosted_agreement",
+      "test_loopback_must_reach_our_own_server_before_assignment",
+      "test_ephemeral_emulator_profile_api_and_path"
+    ]
   }
 }

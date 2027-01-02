@@ -2,7 +2,7 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1929 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1930 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ The catalogue covers 1929 test/harness source files. Each CSV row lists stable I
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
-| G · Qualification guards | 569 | [G.csv](cases/G.csv) |
+| G · Qualification guards | 576 | [G.csv](cases/G.csv) |
 
 Numbers are not passes. The legacy 6,223 positions came from the 4fad6119 inventory (declarations, subtests, dynamic templates); explicit new cases, native oracles and reviewed selectors are indexed separately. Dynamic instances are not expanded. Harnesses without named cases retain their hashes. Legacy layers are structural triage; mixed boundaries need semantic review when touched, not fictional historical review/results. A reviewed-selector is not a framework-discovered declaration. Gates catch source/index/mapping drift; names cannot prove assertion quality.
 
@@ -100,6 +100,7 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | DTV-006 | One Back only; delayed close cannot finish before visibility is false; reverse wait has10s upper bound; stuck close and original transport errors reject, and the final false assertion cannot be replaced by a successful wait alone. Other journey assertions/setup/budgets stay unchanged. |
 | AJR-001 | Only a corrupt archive triggers a second install. Unrelated errors and a failed second attempt stop the job. The device checks still run once. |
 | AJR-002 | Send one input tap at integer coordinates inside the row. Reject invalid bounds before touching. A command failure propagates without another gesture. |
+| ASIG-006 | Only a response containing this probe's fresh value passes. Readiness retries are bounded and precede any UI case. A failed connection starts no journey and creates no signed result. |
 | ATR-001 | Search accepts text after rendering, opens the nested Python command and exposes the native file actions. Missing input fails within a bounded wait. |
 | APPFIX-BOOT-ISOLATION | Server starts and contains only the requested session; caller PATH reaches server, caller config marker does not; HOME/socket belong to fixture. Failure cleanup stays scoped to the test. |
 | APPFIX-NAME-STABILITY | No rename/options change for empty slug; regular slugs still include pane IDs and headless marker. No sleeps, retries or relaxed equality. |
@@ -982,6 +983,11 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | LRE-002 | A fresh folded control exposes only the current pane and remains open on subsequent association failures. |
 | LRE-003 | Confidence updates retain the reader; a new session starts closed and reopens at the default height. |
 | LRE-004 | Old rows disappear. The message distinguishes denied access, a missing pane and a successful empty read. |
+| ASIG-001 | Reject untrusted, stale or dirty inputs before invoking the journey. A successful earlier QA build can be reused in the same run. |
+| ASIG-002 | Only the selected intact archive and matching APK pass. No archive can write unexpected files. |
+| ASIG-003 | Run only the assigned subset once on the intended emulator. Fail closed on wrong identity or unsuccessful or partial evidence. Never sign a retrospective run. |
+| ASIG-004 | Authentic evidence verifies once. Invalid signatures, mismatched, stale or replayed evidence cannot yield agreement. No local paths, serials or logs in the comparison. |
+| ASIG-005 | Pending can be resumed. Only complete matching records produce an advisory comparison with both architectures. Hosted failures remain failures and the required gate is unchanged. |
 | LAP-007 | Only a verified local service yields an HTTP address. The published App reference survives unavailable service and the CLI reports how to retry. An explicit port cannot send a credential or select a foreign host. |
 | LAP-001 | Exact registered metadata and original scope are returned after byte/hash checks; source changes do not replace the snapshot. Missing/revoked/corrupt fail without source fallback or scanning. |
 | LAP-002 | Both App reference and local HTTP link name the registered bytes. The link contains only the original document/session/home and the browser must pair independently. |

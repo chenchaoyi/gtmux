@@ -64,6 +64,25 @@ GitHub 的凭据扫描仍独立保留。
 
 Android 系统镜像压缩包损坏时，CI 在启动模拟器前重试下载一次。其他安装错误直接报错。打开会话时只点一次，弹出长按菜单或未进入聊天都算失败。
 
+### 在本机对照 Android 分片
+
+托管分片排队时，本机可以先跑。**CI 仍以托管结果为准。** 本机只给新分配且完整通过的测试签名，再逐项对照托管结果。脚本不会向 GitHub 上传文件。
+
+使用两个工作区。一个运行核验脚本，需要 Python 3.11 及以上版本、Node、OpenSSH 和已登录的只读 GitHub CLI。另一个检出本仓主线推送的准确提交，保持干净，按锁文件装好移动端依赖，准备 Android SDK、Appium 和 UiAutomator2。不要在开发机上运行未经审核的代码。
+
+启动名称以 `gtmux-qa-` 开头的临时 Android 36 模拟器。手机选 `pixel_7`，平板选 `pixel_tablet`。导出 `ANDROID_AVD_HOME`、`ANDROID_SERIAL` 和 `ANDROID_HOME`。测试会清空 QA 包的数据。若连接探测失败，检查模拟器是否继承了 HTTP 代理。
+
+在仓库外准备专用 Ed25519 密钥，核验端独立指定可信公钥。运行编号、轮次和提交取自同一次主线推送。任务台账和每次新建的输出目录分开保存。QA 包上传完成即可执行。
+
+```bash
+args=(--run "$RUN" --attempt "$ATTEMPT" --source "$SHA" --checkout "$CHECKOUT"
+      --device tablet --shard 2 --output "$FRESH_DIR" --ledger "$PRIVATE_LEDGER")
+python3 scripts/android_shadow.py run "${args[@]}" --signing-key "$SIGNING_KEY"
+python3 scripts/android_shadow.py compare "${args[@]}" --public-key "$TRUSTED_PUBKEY"
+```
+
+用 `--cached-zip FILE` 复用本机压缩包也会核对 GitHub 摘要。托管分片未结束时，核验返回 2，稍后只需再跑 `compare`。一致时记录两端架构、用例名和起止时间，同一任务只接收一次。核验失败返回 1。任务 24 小时后失效，沿用前一轮的成功记录不算重新执行。日志、设备标识、截图和密钥留在本机。签名只能确认签署者，不能证明机器隔离，也不授予放行权限。
+
 ### Android CI 工件过期后恢复
 
 手机和平板分片覆盖回执均保留 35 天，覆盖 GitHub 的 30 天重跑窗口。较大的 QA APK 和原始诊断仍
