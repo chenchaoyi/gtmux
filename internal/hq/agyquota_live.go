@@ -185,10 +185,12 @@ func (a quotaAction) run() string {
 	return "started"
 }
 
-func (p quotaPlan) deliver() dispatch.Result {
+func (p quotaPlan) deliver(receipt *quotaReceipt) dispatch.Result {
 	io := dispatchbridge.DispatchIO(p.Pane, "agy")
 	opts := dispatchbridge.DeliverOpts(p.Pane, "agy", false, dispatch.LoadTuning())
-	r := guardedQuotaDelivery(io, opts, p.Model, p.context, func() string { return quotaFrame(p.Pane) })
+	frame := func() string { return quotaFrame(p.Pane) }
+	io = receipt.track(io, func(pasted bool) bool { return p.context() == "" && quotaComposer(frame(), p.Model, pasted) }, quotaReceipt.save)
+	r := guardedQuotaDelivery(io, opts, p.Model, p.context, frame)
 	if !r.Submitted() {
 		events.AuditSendFailure(p.Pane, string(r.State), quotaContinue, time.Now().Unix(), string(r.FailureCode), string(r.Submission))
 	} else {
@@ -298,7 +300,7 @@ func AgyQuotaRecovery(pane, sid string, seq int64, token string) (string, bool) 
 	if v.Yield {
 		return v.Reason, false
 	}
-	var submitted int64
+	receipt := quotaReceipt{Plan: p}
 	a := quotaAction{
 		guard: p.sheetGuard,
 		claim: func() error {
@@ -313,18 +315,15 @@ func AgyQuotaRecovery(pane, sid string, seq int64, token string) (string, bool) 
 			io := dispatchbridge.DispatchIO(pane, "agy")
 			return dispatch.BoxEmpty(io) && quotaComposer(quotaFrame(pane), p.Model, false)
 		},
-		deliver: func() dispatch.Result { submitted = time.Now().Unix(); return p.deliver() },
+		deliver: func() dispatch.Result { receipt.Submitted = time.Now().Unix(); return p.deliver(&receipt) },
 		started: func() bool {
 			steps, ok := quotaWorkEvidence(p)
-			return ok && quotaStarted(steps, p.Step, submitted)
+			return ok && quotaStarted(steps, p.Step, receipt.Submitted)
 		},
 	}
 	result := a.run()
-	if result == "work-unconfirmed" {
-		receipt := quotaReceipt{Plan: p, Submitted: submitted}
-		if receipt.save() == nil {
-			result = "landed-work-pending"
-		}
+	if receipt.Stage != "" {
+		result = receipt.finish(result, quotaWorkEvidence, notifyQuotaPending)
 	}
 	events.Append(events.Record{Ts: time.Now().Unix(), Event: "gtmux:audit:agy-quota", Pane: pane, AgentSession: sid, Summary: fmt.Sprintf("failure=%d %s", seq, result)})
 	return result, result == "started"

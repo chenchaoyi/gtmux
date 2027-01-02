@@ -26,7 +26,7 @@ On `crash` (`StopFailure`), inspect the pane with `tmux capture-pane -e` and ver
 
 `Individual quota reached` (even HTTP 429) is exhaustion. On agy Gemini recovery (`limits·warn`), verify live SID, latest StopFailure SEQ, open execution matter, unfinished authority and actual transcript user step (hooks replay). Hold on edits, pauses, other work or doubt.
 
-Automatically run `gtmux send %N --agy-quota-check SID SEQ`, review and confirm within 30s via `gtmux send %N --resume-agy-quota SID SEQ --authorized-unfinished PLAN`. Only this path may close the exact `esc close` sheet and continue. Never send keys, pay, switch, approve or retry. Keep alerts until `started`. Slow tick checks `landed-work-pending` for five minutes. Report gaps and verify results separately.
+Automatically run `gtmux send %N --agy-quota-check SID SEQ`, review and confirm within 30s via `gtmux send %N --resume-agy-quota SID SEQ --authorized-unfinished PLAN`. Only this path may close the exact `esc close` sheet and continue. Never send keys, pay, switch, approve or retry. Hold on handoff even if the old association remains. Keep alerts until `started`. Act on paste, submission and `landed-work-pending` alerts immediately. Preserve drafts. Slow tick verifies the original attempt for up to five minutes without input. Report gaps and verify results separately.
 
 ## Resource limits and reclaim
 

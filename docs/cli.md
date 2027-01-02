@@ -1921,9 +1921,12 @@ returned plan within 30 seconds using
 Only the recognized Gemini Carbon or Neon quota sheet with empty input and
 `esc close` can receive Escape. The command checks the normal composer again
 and sends one continuation. It cannot select an option or change the model.
-`started` requires a new matching input and model step. For `landed-work-pending`, the existing slow tick checks for
-that evidence for up to five minutes without sending more input. If blocked or uncertain,
-keep the alert and inspect the conversation before taking further action.
+`started` requires a new matching input and model step. A handoff blocks recovery in the old session even if its association remains open.
+The sender records each boundary before writing. HQ gets an alert for an uncertain paste
+(`paste-unknown`), a paste without submission (`pasted-not-submitted`), an uncertain Enter
+(`submission-unknown`) or confirmed input awaiting work (`landed-work-pending`).
+The existing slow tick follows the original attempt for up to five minutes without sending
+more input. Preserve any draft and keep the alert open until work is verified.
 
 `gtmux send <pane> <text>` uses the same land-verification by default (it returns as
 soon as it confirms); `--no-verify` opts out, `--force` overrides the interlock, and

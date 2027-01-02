@@ -50,7 +50,7 @@ const hqPlaybookVersion = 89
 // edit that forgets to bump the number fails instead of shipping to nobody (see
 // playbook_version_test.go for why the floors above cannot catch that).
 var playbookFingerprints = map[int]string{
-	89: "b18cd0c1fa3fb274",
+	89: "cfcbb1716457f95f",
 	88: "34c7ab924ad562c3",
 	87: "252f4026a9e3be5c",
 	86: "817e9bb9d1ba7ad0",

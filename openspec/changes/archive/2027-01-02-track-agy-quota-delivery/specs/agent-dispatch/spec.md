@@ -11,3 +11,7 @@ The quota recovery sender SHALL persist the delivery boundary before paste and b
 - **WHEN** submission is possible but receipt is unknown
 - **THEN** a matching new explicit input can advance the alert to received, and only subsequent real model progress can confirm work
 - **AND** timeout or lost scope keeps the outcome unconfirmed without replay
+
+#### Scenario: Execution handoff
+- **WHEN** a replacement joins the matter after exhaustion, receives a new assignment or becomes the next action target
+- **THEN** the previous worker cannot resume that interruption, even if its execution association is still open

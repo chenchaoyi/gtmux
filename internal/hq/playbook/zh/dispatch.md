@@ -26,7 +26,7 @@
 
 遇到 `Individual quota reached`，即使外层是 HTTP 429，也按额度耗尽处理，保留告警。收到 agy Gemini 的 `limits·warn` 恢复提醒后，核对最新 `StopFailure` 序号、当前会话 ID 和仍开放的执行事项。确认工作未完、原授权仍覆盖下一步。压缩可能重放旧输入，按会话记录中真实的用户步骤核对指令。有新输入、暂停、其他执行者接手、用户正在操作、排队或后台任务、草稿、待审批或任何疑点就停。不要循环强刷额度。
 
-条件齐全时自动执行 `gtmux send %N --agy-quota-check SID FAILURE_SEQ`，核对结果后在 30 秒内执行 `gtmux send %N --resume-agy-quota SID FAILURE_SEQ --authorized-unfinished PLAN`。仅此入口能关闭明确标有 `esc close` 的指定额度弹窗，并会自行发送续跑指令。严禁另发通用按键、付费、切模型、代审批、强发或重发。收到 `landed-work-pending` 时保留告警，由慢周期继续核查原回执，最长五分钟。只有 `started` 表示已开工。被拦截或结果不明时保留告警，核查原尝试并报告缺口。任务结果另行验收。
+条件齐全时自动执行 `gtmux send %N --agy-quota-check SID FAILURE_SEQ`，核对结果后在 30 秒内执行 `gtmux send %N --resume-agy-quota SID FAILURE_SEQ --authorized-unfinished PLAN`。仅此入口能关闭明确标有 `esc close` 的指定额度弹窗，并会自行发送续跑指令。严禁另发通用按键、付费、切模型、代审批、强发或重发。已转交就停止原窗续跑，即使旧关联仍在。粘贴未提交、提交不明或已接收未开工（`landed-work-pending`）都要立即跟进，保留草稿，不补回车。慢周期只读复核原尝试，最长五分钟。只有 `started` 表示已开工。被拦截或结果不明时保留告警，核查原尝试并报告缺口。任务结果另行验收。
 
 ## 资源与回收
 

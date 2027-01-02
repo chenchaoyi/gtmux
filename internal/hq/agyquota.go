@@ -105,8 +105,21 @@ func quotaScope(db hqworkspace.Database, sid string, failed int64) string {
 				m.Responsibility != nil && m.Responsibility.ReviewRequired {
 				return ""
 			}
+			// A replacement can take over before the original association
+			// is retired. Its later removal does not rearm the old failure.
+			if x := m.Responsibility; x != nil && x.Intent != nil && !a.Conversation.Same(x.Intent.Target) {
+				return ""
+			}
+			for _, other := range m.Participants {
+				if other.Role == "execution" && other.From >= failed && !a.Conversation.Same(other.Conversation) {
+					return ""
+				}
+			}
 			for _, msg := range db.Messages {
-				if msg.Speaker == "user" && msg.MatterID == m.ID && msg.At >= failed {
+				if msg.MatterID != m.ID || msg.At < failed {
+					continue
+				}
+				if msg.Speaker == "user" || msg.Target.SessionID != "" && !a.Conversation.Same(msg.Target) {
 					return ""
 				}
 			}
@@ -198,29 +211,33 @@ func quotaBoundary(steps []quotaStep) (int64, bool) {
 }
 
 func quotaStarted(steps []quotaStep, anchor, submitted int64) bool {
-	received, worked := false, false
+	_, worked := quotaProgress(steps, anchor, submitted)
+	return worked
+}
+
+func quotaProgress(steps []quotaStep, anchor, submitted int64) (received, worked bool) {
 	for _, s := range steps {
 		if *s.Index <= anchor {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339Nano, s.At)
 		if err != nil || at.Unix() < submitted || s.Type == "ERROR_MESSAGE" || s.Status == "ERROR" {
-			return false
+			return false, false
 		}
 		switch s.Type {
 		case "USER_INPUT":
 			if received || s.Source != "USER_EXPLICIT" || transcript.CleanAgyUserContent(s.Content) != quotaContinue {
-				return false
+				return false, false
 			}
 			received = true
 		case "PLANNER_RESPONSE":
 			if !received || s.Source != "MODEL" {
-				return false
+				return false, false
 			}
 			worked = worked || s.Status == "DONE"
 		}
 	}
-	return worked
+	return received, worked
 }
 
 func quotaHash(v any) string {

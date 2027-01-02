@@ -2,12 +2,12 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1936 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1937 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
 | L1 · 单元/纯逻辑 | 4713 | [L1.csv](cases/L1.csv) |
-| L2 · 组件/契约 | 3258 | [L2.csv](cases/L2.csv) |
+| L2 · 组件/契约 | 3260 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
 | M · 人工/设备 | 13 | [M.csv](cases/M.csv) |
@@ -77,6 +77,8 @@
 | AQM-001 | Extracts clean prompt text stripped of ▸ and (alt+m to send immediately), handles multi-line wrapping and multiple queued prompts, and returns nil on non-queued frames. |
 | AQM-002 | Queued prompts render visibly as user bubbles with Queued badge in EN/ZH; when local pendingPrompt matches a queued prompt's prefix, it is not rendered twice. |
 | AQM-003 | Queued user messages render with .chat-queued / Queued status label and never duplicate matching local pendingPrompts. |
+| AGYQR-007 | Persist intent before each operation and abort on journal failure. Distinguish an unsubmitted paste, uncertain submission and receipt without work. Notify HQ on a stall and each new outcome, bounded by expiry, with no additional keys. |
+| AGYQR-008 | The old session cannot recover after reassignment, even with the original sheet still present. A reference alone is not a reassignment. |
 | AGYQR-006 | Report a matching late start once. Keep receipt-only, changed identity, withdrawn scope, supersession and expired evidence from becoming success. Never submit again. |
 | AGY-LMT-001 | Emits week-model and session-model windows for agy with accurate pct_used (clamping 0.2% remaining to 99%), omits epoch-zero reset_at/reset_unix, skips disabled buckets, refreshes agy despite Claude backoff, preserves last-good agy cache on transient failure, honors limitsCommand='', and reports account='quota' in usageSources. |
 | AGY-LMT-002 | session-model windows format as '5h (Gemini)' / '5 小时（Gemini）' (and 'Gemini · 5h limit' / 'Gemini · 5 小时额度' in widgets), compute 5-hour pace ticks, keep unstarted 0% windows in widget snapshots, and do not displace weekly windows as the primary weekly cap. |

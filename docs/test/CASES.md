@@ -2,12 +2,12 @@
 
 [中文](CASES.zh.md) · [Test system](TEST-PLAN.md) · [Complete CSV](CASES.csv)
 
-The catalogue covers 1936 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
+The catalogue covers 1937 test/harness source files. Each CSV row lists stable ID, layer, stack, source/line, original description, dynamic flag and design origin. Layer links contain the complete lists for filtering/spreadsheets; names remain verbatim for source lookup.
 
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4713 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3258 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3260 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -77,6 +77,8 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | AQM-001 | Extracts clean prompt text stripped of ▸ and (alt+m to send immediately), handles multi-line wrapping and multiple queued prompts, and returns nil on non-queued frames. |
 | AQM-002 | Queued prompts render visibly as user bubbles with Queued badge in EN/ZH; when local pendingPrompt matches a queued prompt's prefix, it is not rendered twice. |
 | AQM-003 | Queued user messages render with .chat-queued / Queued status label and never duplicate matching local pendingPrompts. |
+| AGYQR-007 | Persist intent before each operation and abort on journal failure. Distinguish an unsubmitted paste, uncertain submission and receipt without work. Notify HQ on a stall and each new outcome, bounded by expiry, with no additional keys. |
+| AGYQR-008 | The old session cannot recover after reassignment, even with the original sheet still present. A reference alone is not a reassignment. |
 | AGYQR-006 | Report a matching late start once. Keep receipt-only, changed identity, withdrawn scope, supersession and expired evidence from becoming success. Never submit again. |
 | AGY-LMT-001 | Emits week-model and session-model windows for agy with accurate pct_used (clamping 0.2% remaining to 99%), omits epoch-zero reset_at/reset_unix, skips disabled buckets, refreshes agy despite Claude backoff, preserves last-good agy cache on transient failure, honors limitsCommand='', and reports account='quota' in usageSources. |
 | AGY-LMT-002 | session-model windows format as '5h (Gemini)' / '5 小时（Gemini）' (and 'Gemini · 5h limit' / 'Gemini · 5 小时额度' in widgets), compute 5-hour pace ticks, keep unstarted 0% windows in widget snapshots, and do not displace weekly windows as the primary weekly cap. |

@@ -1943,6 +1943,8 @@ LEG-abe665dd20ef,L1,Go core / CLI / server,internal/hostinfo/hostinfo_test.go,60
 MAP-00ea30fa95ff,L2,go:internal,internal/hq/actionlock_test.go,10,reviewed-selector,TestPHP2002_ActionLeaseMutualExclusionAndYieldIntegration,False,"PHP2-002,R3H-006"
 MAP-f017ad5ebdda,L1,go:internal,internal/hq/agy_dsh_rotation_test.go,21,reviewed-selector,TestHQAD002AgyAndDSHSelfRotationAndUnsupportedKnockSuppression,False,"AHR-002,HQ-AD-002,GTS-005"
 MAP-47bacefb56f4,L2,go:internal,internal/hq/agy_dsh_rotation_test.go,204,reviewed-selector,TestAHR002_AgyHQSessionEvidenceRejectsMissingProofAndAcceptsVerifiedWitness,False,"AHR-002,HQ-AD-002,GTS-005"
+MAP-3941ea817532,L2,go:internal,internal/hq/agyquota_boundary_test.go,13,reviewed-selector,TestAgyQuotaJournal,False,"AGYQR-007,AGYQR-008"
+MAP-a73810bd109b,L2,go:internal,internal/hq/agyquota_boundary_test.go,107,reviewed-selector,TestAgyQuotaHandoff,False,"AGYQR-007,AGYQR-008"
 MAP-037d61ce23da,L1,go:internal,internal/hq/agyquota_test.go,34,reviewed-selector,TestAgyQuotaSheet,False,"AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
 MAP-10ee797bf556,L1,go:internal,internal/hq/agyquota_test.go,56,reviewed-selector,TestAgyQuotaEvidence,False,"AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
 MAP-ebedc7ddf90e,L1,go:internal,internal/hq/agyquota_test.go,89,reviewed-selector,TestAgyQuotaScopeAndEpisode,False,"AGYQR-001,AGYQR-002,AGYQR-003,AGYQR-005,AGYQR-006"
