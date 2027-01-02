@@ -86330,93 +86330,93 @@
       "cases": [
         {
           "id": "MAP-be4d6e548f26",
-          "line": 297,
+          "line": 320,
           "kind": "reviewed-selector",
           "name": "test_RAE_001_exact",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-6095f3d6c044",
-          "line": 308,
+          "line": 331,
           "kind": "reviewed-selector",
           "name": "test_RAE_002_fail_closed",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-2990320c634f",
-          "line": 327,
+          "line": 350,
           "kind": "reviewed-selector",
           "name": "test_RAE_003_outputs",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-df0de7ee38cd",
-          "line": 357,
+          "line": 380,
           "kind": "reviewed-selector",
           "name": "test_RAE_004_assets",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-3998f9789cc9",
-          "line": 343,
+          "line": 366,
           "kind": "reviewed-selector",
           "name": "test_RAE_005_reused_run",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-5e5e90206abd",
-          "line": 260,
+          "line": 283,
           "kind": "reviewed-selector",
           "name": "test_RRC_001_carried_job_uses_original_archive",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-305438276d81",
-          "line": 283,
+          "line": 306,
           "kind": "reviewed-selector",
           "name": "test_RRC_002_do_not_guess_reused_evidence",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-bd10ecc2bbcc",
-          "line": 155,
+          "line": 178,
           "kind": "reviewed-selector",
           "name": "test_VRJ_003_journeys_and_comparison",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-900158b80011",
-          "line": 127,
+          "line": 150,
           "kind": "reviewed-selector",
           "name": "test_SIR_001_simulator_install_read",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-71ec9d8c6b8a",
-          "line": 228,
+          "line": 251,
           "kind": "reviewed-selector",
           "name": "test_PJH_001_job_pages",
           "dynamic": false,
           "layer": "L1",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-85b703422590",
@@ -86425,16 +86425,16 @@
           "name": "test_REC_002_native",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-b4a904b3d819",
-          "line": 121,
+          "line": 144,
           "kind": "reviewed-selector",
           "name": "test_REC_003_review",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-435c30541a37",
@@ -86443,7 +86443,7 @@
           "name": "test_XTM_001_parallel_and_retry",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-0c6404b677dc",
@@ -86452,7 +86452,7 @@
           "name": "test_XTM_002_missing_intervals",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-99aafae13e49",
@@ -86461,7 +86461,7 @@
           "name": "test_XTM_003_legacy_and_redaction",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-de0c5a8fcdcc",
@@ -86470,7 +86470,7 @@
           "name": "test_XTM_004_reused_and_skipped_cases",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-55373bf322ee",
@@ -86479,7 +86479,7 @@
           "name": "test_XTM_005_timeline",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-30076dd17155",
@@ -86488,7 +86488,7 @@
           "name": "test_XTM_006_local_ui",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         },
         {
           "id": "MAP-fa4b9e14faa9",
@@ -86497,10 +86497,19 @@
           "name": "test_XTM_007_mac_clock",
           "dynamic": false,
           "layer": "G",
-          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007"
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
+        },
+        {
+          "id": "MAP-4a1960e292d8",
+          "line": 121,
+          "kind": "reviewed-selector",
+          "name": "test_DGE_002_native_go_evidence",
+          "dynamic": false,
+          "layer": "G",
+          "design": "RAE-001,RAE-002,RAE-003,RAE-004,RAE-005,RRC-001,RRC-002,VRJ-003,SIR-001,PJH-001,REC-002,REC-003,IPDIS-003,VSR-005,XTM-001,XTM-002,XTM-003,XTM-004,XTM-005,XTM-006,XTM-007,DGE-002"
         }
       ],
-      "sha256": "405570c00ff416e886349b8f8a77a0e85ac191d3b51d74ff78cc0ee2c16b737f"
+      "sha256": "cc6a039756d25601069108f75d36bf6d8acda0ec4f691d16d1df6172a9bb50aa"
     },
     "scripts/mac_fallback_test.py": {
       "layer": "L1",
@@ -87282,24 +87291,15 @@
       "cases": [
         {
           "id": "MAP-5012aadbbce0",
-          "line": 10,
+          "line": 8,
           "kind": "reviewed-selector",
           "name": "TestFocusSessionCalls",
           "dynamic": false,
           "layer": "L1",
-          "design": "MTJF-002"
-        },
-        {
-          "id": "MAP-ee29a7cd8a31",
-          "line": 41,
-          "kind": "reviewed-selector",
-          "name": "TestFocusLiteralScriptParity",
-          "dynamic": false,
-          "layer": "L1",
-          "design": "MTJF-002"
+          "design": "MTJF-002,DGE-001"
         }
       ],
-      "sha256": "df6c7c555d9d2f7bb744addaf94c83ccd4da59298ee83def7377d610b11cd4a1"
+      "sha256": "e376af2d9f1242d02bf353e2ee5c8a9803fcb3c47c6102414167d299fb727953"
     },
     "internal/hq/rotation_render_test.go": {
       "layer": "L1",
@@ -87468,6 +87468,22 @@
         }
       ],
       "sha256": "ca6d095e673e73fd5d6ae28e8ab98aeb005d98c36637c2ad26a5db3cb3da479c"
+    },
+    "internal/ghostty/focus_darwin_test.go": {
+      "layer": "L1",
+      "stack": "go:internal",
+      "cases": [
+        {
+          "id": "MAP-e647308d4e4c",
+          "line": 8,
+          "kind": "reviewed-selector",
+          "name": "TestFocusLiteralScriptParity",
+          "dynamic": false,
+          "layer": "L1",
+          "design": "DGE-001"
+        }
+      ],
+      "sha256": "7765b08b2465b8e0e3ecb575606a9ad927723b4280fa8b947b3b41270c0a8a78"
     }
   },
   "legacy_inventory_source": "4fad611907cb740412d05cc48376de0801dce1c2",

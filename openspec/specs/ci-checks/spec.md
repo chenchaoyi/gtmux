@@ -470,6 +470,10 @@ Release checks SHALL distinguish supporting selectors from executable cases and 
 - **WHEN** a required test has no attributable passing result
 - **THEN** release verification fails and identifies the affected source entry
 
+#### Scenario: Darwin-only Go tests
+- **WHEN** a Go test is declared in a Darwin-only test file
+- **THEN** the native Mac suite must register it before device checks start, and its receipt requires one passing event for the exact package and test name
+
 ### Requirement: Preserve runner and device boundaries
 Release reports SHALL distinguish exact instance results from contextual evidence and keep Android emulator outcomes separate from device-only tests.
 #### Scenario: Partial evidence

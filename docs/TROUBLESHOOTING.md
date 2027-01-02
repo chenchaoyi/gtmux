@@ -3043,3 +3043,14 @@ in history cannot identify a live menu. A refused send can also mean the first
 Enter was unconfirmed. Never infer permission to press Enter from matching
 draft text or replayed prompt hooks. Keep the draft intact. A landed send
 may need the next slow tick to show a model step.
+
+### Green main CI but release evidence reports a skipped AppleScript test
+
+A portable Go test file can compile on Linux and call t.Skip for macOS-only
+behavior. The Linux job then exports a skip, even if the test passed on a
+developer Mac. Check the failing selector in the release inventory and the
+actual native artifact. Move only the Darwin test into a *_darwin_test.go file,
+register it in scripts/native_acceptance.py and verify the exact package and
+test result from the Mac job. Keep the portable checks on Linux. Run the
+binding check before merging and release_acceptance.py --verify on the
+resulting main revision before tagging.
