@@ -1,0 +1,3 @@
+- The Keys panel shows icons and names for common shortcuts. Preview a combination, then see which keys reached the terminal.
+- If a key is unconfirmed, check the terminal before choosing whether to retry.
+- In Chat and Terminal, the page follows your finger as you swipe back. On iOS 26 and later, you can also start in the middle of the screen.
