@@ -1,0 +1,35 @@
+{
+  "id": "accelerate-terminal-focus",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex implementation owner, self-review before implementation",
+    "date": "2027-01-02",
+    "decision": "Verify routing and lookup counts independently of desktop activation.",
+    "notes": "Preserve existing decoration tests. Exercise selection using isolated state and platform script checks. Wall-clock timings are observations, not flaky thresholds."
+  },
+  "cases": [
+    {
+      "id": "MTJF-001",
+      "layer": "L1",
+      "description": "Jump to the selected pane",
+      "setup": "Pane in a named session, plus missing, changed and failed selection cases.",
+      "action": "Resolve, select and verify the requested pane.",
+      "expected": "One initial snapshot, checked selection and final identity check. A failure stops before terminal activation.",
+      "planned_files": [
+        "internal/app/focus_snapshot_test.go"
+      ]
+    },
+    {
+      "id": "MTJF-002",
+      "layer": "L1",
+      "description": "Avoid duplicate Ghostty traversals",
+      "setup": "Literal titles, marks, similar prefixes and an unavailable terminal.",
+      "action": "Run the focus bridge with controlled results and compare literal matching on macOS.",
+      "expected": "One call on literal success, no replay on error, decorated names fall back to exact raw titles.",
+      "planned_files": [
+        "internal/ghostty/focus_test.go"
+      ]
+    }
+  ],
+  "seal": "b4f60389301506b88c95d140e21979b60760a1f8721922e7ecc0df6e75e49b26"
+}

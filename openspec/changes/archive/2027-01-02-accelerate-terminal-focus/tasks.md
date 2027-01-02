@@ -1,0 +1,3 @@
+- [x] Record lookup timing and regression cases.
+- [x] Implement verified pane selection and single-pass literal matching.
+- [x] Check fallback and failure behavior, run gates and record remaining manual verification.

@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1931 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1935 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4702 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4709 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3257 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
@@ -24,6 +24,8 @@
 | ARP-001 | Pure release-prep diffs return confirmed_release_metadata_only=True and select ['mobile'] only (without ios-native or ANDROID_JOBS); any tampered blob, non-version pbxproj change, missing git ref, or product file returns False and fails closed to full native/emulator checks. |
 | ARP-002 | Returns go_gate='fast' only when an ancestor passed main CI test and ci.classify proves neither full nor test/cross-build is affected; all other cases fail closed to go_gate='full'. |
 | ARP-003 | release.yml wires needs.source.outputs.go_gate to full static/security/design/script gates under fast and full make check otherwise; ios-test-delivery.yml and ci.yml pin actions/cache by SHA for ~/Library/Caches/CocoaPods only (no DerivedData cache or prefix restore-keys), enable npm/bundler caches, and bound xcodebuild -jobs to <=4. |
+| MTJF-001 | One initial snapshot, checked selection and final identity check. A failure stops before terminal activation. |
+| MTJF-002 | One call on literal success, no replay on error, decorated names fall back to exact raw titles. |
 | FRIX-001 | Return stable counters and at most three tools per reported session, redact sensitive samples and omit nested evidence from coaching. |
 | FRIX-002 | No implicit send, full identity and sample on demand, explicit next step and verification without sample leakage. |
 | ASA-001 | Only explicit skill methods or recorded read targets under a skills directory supply skill identity; no filesystem reads, frontmatter execution, shell-text guessing or claim of skill application. Mixed ordinary/skill reads remain file reads. Raw input/ref/name/status/order/count remain. |
@@ -1240,6 +1242,12 @@
 | XCP-002 | Both use the qualified ARM runner and matching compiler before signing. |
 | XCP-003 | Only a confirmed unassigned job on the qualified image is eligible. |
 | MACON-009 | Reinstallation preserves the disabled policy required by agent-integration. Once the user enables the group, doctor finds all expected bindings including the repaired matcher. |
+| HQWD-001 | Keep the relay opportunity, honor the byte limit including the trailer, and deliver each complete notice once. |
+| HQWD-002 | Only verified prefixes permit continuation. Never split UTF-8, truncate, replay or submit a partial message. |
+| HQWD-003 | Only the persistent obstruction is reported. Never submit a count-only chip. Clear the notice after settlement. |
+| HQWD-004 | Settle without another Enter or another paste. |
+| HQWD-005 | Accept two stable exact frames after a bounded delay. Refuse changed commands or loss of ownership and never replay a key. |
+| HQWD-006 | The next batch stays queued during recovery and while busy, then completes once on a fresh idle check. |
 | PHQ-001 | HQ consult returns the matching preference card within budget; generic worker consult excludes unscoped HQ preference entries. |
 | PHQ-002 | Only the noisy category (>=5 decided and <30% taken rate) sets ShouldThrottle=true; healthy and small-sample categories report ShouldThrottle=false; OpenOlderThan returns only open entries older than cutoff. |
 | PHQ-003 | Timestamps inside quiet hours or enabled weekend quiet resolve to critical; timestamps outside resolve to normal; explicit env overrides take precedence. |

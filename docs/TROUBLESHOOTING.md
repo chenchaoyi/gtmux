@@ -3017,3 +3017,19 @@ next comparison. Keep the failed tag and advance the candidate version.
 - If the SDK reports `Error on ZipFile unknown archive`, check the system image package name in the installer log. No UI case has run yet. Retry the same package once, then surface the error.
 - If the local emulator cannot reach the synthetic server at `10.0.2.2`, check whether it inherited an HTTP proxy. Start just the disposable emulator with `env -u http_proxy -u HTTP_PROXY emulator …` and verify the connection. Leave the host proxy unchanged.
 - If the failure image shows the session menu, inspect the view tree for `agent-sheet` and `detail-mode-chat`. A delayed press can open the long-press menu. Use one device-scoped `input tap` at the visible row center and keep both navigation checks.
+
+### HQ shows a pasted character count but never starts
+
+Compare the batch IDs in the paste, Enter and delivery diagnostics. An older
+sender checked size before adding the last notice and could exceed the fold
+threshold. A count alone cannot distinguish that batch from an operator draft.
+Check the actual composer and receipt before intervening. A late receipt settles
+the recorded attempt. Leave the queue intact. For a second paste immediately
+after recovery, compare the busy hook time with the previous recovery Enter.
+
+### TestOnlyTheTempTreeCounts fails in a nested temporary workspace
+
+If TMPDIR points below an already accepted temporary root, a sibling of
+TMPDIR is still a disposable path under that parent. Use the system temporary
+root for TMPDIR and point GOTMPDIR at the isolated build directory. Keep the
+HOME guard enabled and rerun the state tests.

@@ -490,14 +490,14 @@ MAP-01e0f0d2a0d2,L2,reviewed implementation,internal/hqnudge/hardening_test.go,6
 MAP-12d087a72139,L2,reviewed implementation,internal/hqnudge/hardening_test.go,160,reviewed-selector,TestCHH001_DraftAndQuestionRefusalsHoldWithoutExhausting,False,CHH-001
 MAP-3a6d50de11bc,L2,go:internal,internal/hqnudge/historical_entry_test.go,17,reviewed-selector,TestHDW002LiveIdentityAcrossCommandRename,False,"HDW-002,HDW-003"
 MAP-64f32e5c1143,L2,go:internal,internal/hqnudge/historical_entry_test.go,54,reviewed-selector,TestHDW003DrainRetiresOnlyAfterExpiry,False,"HDW-002,HDW-003"
-MAP-c04e11139e42,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,345,reviewed-selector,TestDrain_PasteErrorRetainsUnknownWithoutReplay,False,"HWA-007,DCC-003,ERB-004"
-MAP-fa9443bacf5a,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,356,reviewed-selector,TestDrain_EnterErrorKeepsExactDraftForRepair,False,"HWA-007,DCC-003,ERB-004"
-MAP-975da3db68ae,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,397,reviewed-selector,TestDrain_UnconfirmedAckNeverRepastes,False,"HWA-007,DCC-003,ERB-004"
-MAP-e7ca4c936963,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,410,reviewed-selector,TestDrain_UnconfirmedEntryPreservesItsHealthEvidence,False,"HWA-007,DCC-003,ERB-004"
-MAP-3176df767224,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,423,reviewed-selector,TestDrain_SendErrorDoesNotBlockUnrelatedWork,False,"HWA-007,DCC-003,ERB-004"
-MAP-db9ce206f907,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,530,reviewed-selector,TestReclaim_StrandedClaimHoldsWithoutReplaying,False,"HWA-007,DCC-003,ERB-004"
-MAP-71a6c19d9a3d,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,953,reviewed-selector,TestUnackableClaimIsRetainedWithoutFalseAudit,False,"HWA-007,DCC-003,ERB-004"
-MAP-ac4800759c12,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1183,reviewed-selector,TestDrain_NewWakeDoesNotReplayUnconfirmedOldEntry,False,"HWA-007,DCC-003,ERB-004"
+MAP-c04e11139e42,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,345,reviewed-selector,TestDrain_PasteErrorRetainsUnknownWithoutReplay,False,"HWA-007,DCC-003,ERB-004,HQWD-001"
+MAP-fa9443bacf5a,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,356,reviewed-selector,TestDrain_EnterErrorKeepsExactDraftForRepair,False,"HWA-007,DCC-003,ERB-004,HQWD-001"
+MAP-975da3db68ae,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,397,reviewed-selector,TestDrain_UnconfirmedAckNeverRepastes,False,"HWA-007,DCC-003,ERB-004,HQWD-001"
+MAP-e7ca4c936963,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,410,reviewed-selector,TestDrain_UnconfirmedEntryPreservesItsHealthEvidence,False,"HWA-007,DCC-003,ERB-004,HQWD-001"
+MAP-3176df767224,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,423,reviewed-selector,TestDrain_SendErrorDoesNotBlockUnrelatedWork,False,"HWA-007,DCC-003,ERB-004,HQWD-001"
+MAP-db9ce206f907,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,559,reviewed-selector,TestReclaim_StrandedClaimHoldsWithoutReplaying,False,"HWA-007,DCC-003,ERB-004,HQWD-001"
+MAP-71a6c19d9a3d,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,982,reviewed-selector,TestUnackableClaimIsRetainedWithoutFalseAudit,False,"HWA-007,DCC-003,ERB-004,HQWD-001"
+MAP-ac4800759c12,L2,Go core / CLI / server,internal/hqnudge/hqnudge_test.go,1212,reviewed-selector,TestDrain_NewWakeDoesNotReplayUnconfirmedOldEntry,False,"HWA-007,DCC-003,ERB-004,HQWD-001"
 MAP-e935b38f669b,L2,reviewed implementation,internal/hqnudge/native_generation_test.go,12,reviewed-selector,TestHRW014GenerationChangeWithSameInodeBodyAndMtimeCannotBeDeleted,False,HRW-014
 MAP-19d11525d239,L2,reviewed implementation,internal/hqnudge/native_generation_test.go,85,reviewed-selector,TestHRW014UncertainPublicationOnlyRetiresItsExactOwnedLink,False,HRW-014
 MAP-2cb4bfc00acc,L2,reviewed implementation,internal/hqnudge/native_pin_test.go,36,reviewed-selector,TestHRW015NativeIntentKeepsOriginalIncarnationAlive,False,HRW-015

@@ -97,19 +97,19 @@
   time). The ack is three layers (agent-drivers P2): the DRIVER RECEIPT
   first — the HQ session's own `UserPromptSubmit` carrying the batch `#id` (the hook
   records a wake batch's id as its event Summary; `hqwake.BatchID`) — then the screen
-  read (id in history, not draft); an id still in the DRAFT is the precise
-  swallowed-Enter verdict: the claim parks as `.stuck` and the next drain re-sends
-  ONLY Enter (draft must be exactly the batch — whitespace and the row-edge chrome glyphs the draft extraction strips aside; text typed around it hands the batch back instead; bounded, never a re-paste, same
-  id). Any error or missed ack requeues — and each unconfirmed attempt is recorded
-  (`hq-nudge-attempts/`) so the next drain asks about THAT attempt's id (receipt, then
-  screen) and closes just its entries if it arrived, even when they would go out next in
-  a different batch; a wake a busy Codex HQ submitted late is closed, not re-pasted — a
-  claim stranded >60s by a dead drainer is
-  reclaimed, 3 unconfirmed deliveries raise a CRITICAL `wake-degraded` (control
-  record + desktop notification — the alarm can't ride the broken channel). Delivery is therefore at-least-once: each
-  batch ends with `#<id>`, stable across a re-send, and playbook v3 tells HQ to ignore
-  a repeated id. The queue drains by class priority (decision > outcome > standing),
-  caps at 8 lines per batch + 200 entries, and is flushed by a 3s serve fast tick
+  read (new occurrence in recognized history). Terminal sends budget 800 bytes
+  per paste including the queue count and batch ID. A protected relay keeps its
+  slot. An oversized singleton continues only after two matching frames of each
+  accumulated prefix in the same idle pane. A count-only chip cannot prove ownership.
+  The exact stranded draft parks for two quick Enter-only repairs. An uncertain
+  attempt retains its original claims for late evidence, with up to four backed-off
+  Enter-only rescues on verified input. Never paste a possible submission again.
+  After a recovery key, yield until a later idle check to allow the busy hook to
+  arrive. A stable matching folded chip can trigger an independent desktop alert.
+  Check the full text and receipt before intervening. A delayed reset allows four
+  initial blank frames, never a replay after an ambiguous Enter.
+  The queue drains by class priority (decision > outcome > standing),
+  caps at 8 ordinary lines per batch plus a protected relay, and uses the 3s tick
   (`OnFastTick`), not the 20s sampler. The HQ pane itself resolves via
   `internal/hqpane` — the `@gtmux_hq_home` pane option, then symlink-NORMALIZED
   cwd/start-path (a symlinked `~/.config` silently ate every wake before this); an

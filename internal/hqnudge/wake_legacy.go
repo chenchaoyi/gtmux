@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/chenchaoyi/gtmux/internal/diag"
 	"github.com/chenchaoyi/gtmux/internal/dispatch"
@@ -221,13 +222,34 @@ func prePasteBoxEmpty(x io, pane string, precheckedEmpty bool) bool {
 	return boxEmpty(x, pane)
 }
 
+// A singleton can exceed the batch budget. Keep one journal entry and one
+// submission, proving the entire accumulated prefix before every append.
+func pasteWake(x io, pane string, r attemptRecord) bool {
+	text := r.Payload
+	for start := 0; start < len(text); {
+		end := min(start+maxBatchChars, len(text))
+		for end < len(text) && end > start && !utf8.RuneStart(text[end]) {
+			end--
+		}
+		if end <= start || x.paste(pane, text[start:end]) != nil {
+			return false
+		}
+		if end < len(text) && !waitExactWakeDraft(x, pane, r.Target, text[:end], pasteSettlePolls) {
+			recordIssue(issueBlockedDraft, x.nowNano())
+			return false
+		}
+		start = end
+	}
+	return true
+}
+
 func deliverPayloadWithPrecheck(x io, pane string, r attemptRecord, precheckedEmpty bool) outcome {
 	target, payload, id := r.Target, r.Payload, r.ID
 	if !readyLegacyTarget(x, pane, target) || !prePasteBoxEmpty(x, pane, precheckedEmpty) ||
 		!readyLegacyTarget(x, pane, target) {
 		return notAttempted
 	}
-	if x.paste(pane, payload) != nil {
+	if !pasteWake(x, pane, r) {
 		return unacked
 	}
 	diag.For("hq").Act("act.wake.pasted", "system", pane, diag.OK, "Terminal paste returned success", "batch", id)
@@ -318,6 +340,27 @@ func waitAckConfirmed(x io, pane, target, payload, id string, since int64, maxPo
 		if poll+1 < maxPolls {
 			x.sleep()
 		}
+	}
+	return false
+}
+
+// foldedWakeDraft is for health reporting only.
+func foldedWakeDraft(x io, pane string, r attemptRecord) bool {
+	capture := legacyCaptureColor(x)
+	var prev string
+	for i := 0; i < 2; i++ {
+		if !readyLegacyTarget(x, pane, r.Target) {
+			return false
+		}
+		draft, ok := dispatch.DraftOfColored(capture(pane))
+		if !ok || !dispatch.FoldedPasteMatches(draft, r.Payload) {
+			return false
+		}
+		if i == 1 {
+			return draft == prev && readyLegacyTarget(x, pane, r.Target)
+		}
+		prev = draft
+		x.sleep()
 	}
 	return false
 }
@@ -426,7 +469,7 @@ func repairClaims(m repairState) []string {
 	return paths
 }
 
-func repairStranded(x io, pane string) {
+func repairStranded(x io, pane string) (entered bool) {
 	m, ok := readRepair()
 	if !ok {
 		return
@@ -465,6 +508,11 @@ func repairStranded(x io, pane string) {
 				return
 			}
 			if exactWakeDraft(x, pane, m.Target, m.Payload) {
+				if receiptConfirmed(m.fenced(x), pane, m.ID, m.Since) {
+					settleConfirmed()
+					return
+				}
+				entered = true
 				_ = x.enter(pane)
 				x.sleep()
 				if waitAckConfirmed(m.fenced(x), pane, m.Target, m.Payload, m.ID, m.Since, ackSettlePolls) {
@@ -493,6 +541,7 @@ func repairStranded(x io, pane string) {
 	}
 	holdLegacyWake(x, m.attemptRecord, claims)
 	diag.ReportStoreFailure("hq-wake-attempt", ignoreNativeMissing(os.Remove(repairPath())))
+	return
 }
 
 // rescueStrandedLegacyAttempts runs before boxEmpty so a previously parked
@@ -501,7 +550,7 @@ func repairStranded(x io, pane string) {
 // its own unsubmitted text. It settles already-confirmed attempts without input
 // and performs strictly bounded, backed-off Enter-only rescue only when the same
 // verified target holds the exact unedited payload across two agreeing frames.
-func rescueStrandedLegacyAttempts(x io, pane string) {
+func rescueStrandedLegacyAttempts(x io, pane string) (entered bool) {
 	if _, activeRepair := readRepair(); activeRepair {
 		return
 	}
@@ -611,6 +660,9 @@ func rescueStrandedLegacyAttempts(x io, pane string) {
 			return
 		}
 		if !exactWakeDraft(x, pane, r.Target, r.Payload) {
+			if foldedWakeDraft(x, pane, r) {
+				recordIssue(issueBlockedDraft, nowNano)
+			}
 			continue
 		}
 		r.RescueAttempts++
@@ -623,19 +675,28 @@ func rescueStrandedLegacyAttempts(x io, pane string) {
 		if !exactWakeDraft(x, pane, r.Target, r.Payload) {
 			return
 		}
+		if receiptConfirmed(r.fenced(x), pane, r.ID, r.Since) {
+			settleMembers(r, p, members)
+			continue
+		}
 		diag.For("hq").Act("act.wake.rescued", "system", pane, diag.OK, "Retrying Enter on stranded exact wake draft",
 			"batch", r.ID, "attempt", r.RescueAttempts)
+		entered = true
 		_ = x.enter(pane)
 		x.sleep()
 		if waitAckConfirmed(r.fenced(x), pane, r.Target, r.Payload, r.ID, r.Since, ackSettlePolls) {
 			settleMembers(r, p, members)
 		} else if r.RescueAttempts >= legacyRescueMaxAttempts {
+			if exactWakeDraft(x, pane, r.Target, r.Payload) {
+				recordIssue(issueBlockedDraft, x.nowNano())
+			}
 			for _, m := range members {
 				wakeStage("act.wake.outcome.unknown", strings.TrimSuffix(m, legacyUncertainSuffix), r.ID, diag.Failed, "rescue-exhausted")
 			}
 		}
 		return
 	}
+	return
 }
 
 // Late receipts can close only their original entries. The legacy same-name
