@@ -81,6 +81,12 @@ Full flags: [`gtmux pair`](cli.md#gtmux-pair-enroll-your-own-devices-full-contro
 
 After sending, the temporary chat bubble distinguishes Sending from Sent to terminal. The latter confirms terminal delivery, not that the agent has read or finished it. The bubble is removed when a new matching prompt reaches the transcript, even if later turns arrive in the same refresh; it does not reappear as the conversation advances.
 
+### Send a terminal shortcut
+
+Tap **Keys** above the message box. Check the pane number, then tap **Interrupt** to send **Ctrl+C**. The four shortcuts always send the combination printed on them. To build your own, select **Ctrl**, **Alt** or **Shift** and tap a key. The modifiers reset after one use. Your draft stays in place.
+
+The top strip shows the combination and its status. **Sent** confirms delivery to the terminal. If the result is unconfirmed, check the terminal before retrying. If the key already took effect, choose **Continue without retry**.
+
 ### Send a screen recording
 
 Tap **+ → Video** and choose one clip from your library (up to 30 MB). Add a caption or photos, then tap **Send**. To remove the clip before sending, tap ×. If the upload fails, the draft stays in place for retry.

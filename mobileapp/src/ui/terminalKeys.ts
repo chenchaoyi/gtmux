@@ -27,12 +27,14 @@ export function useTerminalKeys(
   const [uncertain, setUncertain] = useState(false);
   const [message, setMessage] = useState('');
   const [lastKey, setLastKey] = useState('');
+  // React can batch a fast identical send and its reply into a single render.
+  const [confirmation, setConfirmation] = useState(0);
   // Only a confirmed key gets a transient receipt. Keep uncertain sends actionable.
   useEffect(() => {
     if (message !== 'sent' || busy) return;
     const timeout = setTimeout(() => setMessage(previous => previous === 'sent' ? '' : previous), 1800);
     return () => clearTimeout(timeout);
-  }, [message, busy, lastKey, target]);
+  }, [message, busy, confirmation, target]);
   const cache = useRef<InputCapabilities | null>(null);
   const active = useRef(0);
   const flight = useRef(false);
@@ -80,6 +82,7 @@ export function useTerminalKeys(
     setBusy(false);
     setUncertain(false);
     setMessage('');
+    setLastKey('');
     if (!target || !load) return;
     refresh();
     const timer = setInterval(() => {
@@ -111,6 +114,7 @@ export function useTerminalKeys(
           pending.current = null;
           blocked.current = false;
           setUncertain(false);
+          setConfirmation(n => n + 1);
           setMessage('sent');
         } else {
           const unknown =
@@ -157,7 +161,9 @@ export function useTerminalKeys(
         !send
       )
         return;
+      const label = keyEventLabel(event);
       if (c.context.expires_at <= serverNowSec()) {
+        setLastKey(label);
         setMessage('stale');
         refresh();
         return;
@@ -172,7 +178,7 @@ export function useTerminalKeys(
           ? {action: {id: action.id, revision: action.revision}}
           : {key_event: event}),
       };
-      return dispatch(payload, keyEventLabel(event));
+      return dispatch(payload, label);
     },
     [enabled, send, dispatch, refresh],
   );

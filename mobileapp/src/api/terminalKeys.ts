@@ -47,7 +47,7 @@ export const keyEventLabel = (e: TerminalKeyEvent) =>
     ...sortedModifiers(e.modifiers).map(m =>
       m === 'control' ? 'Ctrl' : m === 'alt' ? 'Alt' : 'Shift',
     ),
-    e.key,
+    e.modifiers.length && /^[a-z]$/.test(e.key) ? e.key.toUpperCase() : e.key,
   ].join(' + ');
 
 // An incompatible/malformed host response cannot invent enabled keys or crash the panel.

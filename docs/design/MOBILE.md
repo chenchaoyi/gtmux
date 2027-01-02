@@ -1600,6 +1600,8 @@ Activity groups are needs-you → errored (when present) → working → idle. N
 
 ## Terminal Keys panel (2026-10-19)
 
+The header pairs the panel title with a short pane locator. A reserved strip outside the scrolling grid previews one-shot modifiers and identifies the attempted chord while sending, on acknowledgement and during recovery. Only a confirmed send expires automatically. Another confirmation renews the interval even for the same chord. The iOS selection tick acknowledges local touch only. Ctrl+C/D/L/R pair an icon, usual purpose and fixed chord. Keep the controls and tabs pinned when space permits. In short or narrow layouts they scroll with the grid while Close and recovery stay accessible.
+
 The terminal composer has one visible **Keys** entry beside the keyboard toggle, with
 Navigation, Function (F1–F12) and Characters. Existing frequent controls retain their
 order and use the shared server catalog when available. Ctrl/Alt/Shift affect the next
@@ -1610,16 +1612,11 @@ Return or Ctrl+M deliberately sends Return; the Characters panel explains aliase
 
 The phone and iPad use the same component, with a 480pt cap, safe-area/height limits,
 scrolling and at least 44pt buttons. It takes no global hardware shortcuts or IME input.
-The title and secondary pane identifier have separate lines, with a 44pt Close button.
-Neutral segmented categories and inverted modifier toggles distinguish selection
-without status colours. Keycaps use standard keyboard glyphs and PgUp/PgDn; spoken
-labels and sent events retain the full canonical key names. The grid reduces its
-column count with available width and text size. At large text sizes, modifiers and
-categories stack; all controls and feedback scroll below the persistent header so
-they remain reachable in landscape. Printed symbols keep their glyph size, as in the
-frequent-key row; text labels follow system text size.
-The fixed title/target use the shared chrome text cap; changing Dynamic Type rebuilds
-the panel layout so native text cannot retain heights measured at the previous size.
+Close has a 44pt target. Selected modifiers use a solid fill. Navigation keys pair
+vector symbols with short legends such as PgUp/PgDn. Spoken labels retain the full
+names, and the terminal receives the original key IDs. Narrow and large-text layouts
+reduce grid columns and wrap the shortcuts into pairs. The title, locator and key
+labels follow the shared chrome text cap. Dynamic Type changes rebuild the layout.
 While the software keyboard is visible in Detail, the session header, neighbours and
 Chat/Terminal controls slide out together using its native animation duration. They
 leave the accessibility tree while hidden. Dismissing the keyboard restores the

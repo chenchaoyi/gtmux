@@ -13,9 +13,9 @@ Give the mobile key panel recognizable keycaps, common shortcut names and a stat
 
 ## Surfaces
 
-- Terminal — unchanged tmux events, no extra Return.
-- Menubar — no mobile key panel.
-- Phone — shared iOS and Android panel in session and HQ composers.
+- terminal — unchanged tmux events, no extra Return.
+- menubar — no mobile key panel.
+- phone — shared iOS and Android panel in session and HQ composers.
 - iPad — same controls in bounded trailing sheet and compact splits.
 - Web — separate renderer, no API or catalog change.
 

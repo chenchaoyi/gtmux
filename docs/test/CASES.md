@@ -7,7 +7,7 @@ The catalogue covers 1938 test/harness source files. Each CSV row lists stable I
 | Layer | Static index entries | Complete case list |
 | --- | --- | --- |
 | L1 · Unit / pure logic | 4714 | [L1.csv](cases/L1.csv) |
-| L2 · Component / contract | 3261 | [L2.csv](cases/L2.csv) |
+| L2 · Component / contract | 3264 | [L2.csv](cases/L2.csv) |
 | L3 · Runtime integration | 177 | [L3.csv](cases/L3.csv) |
 | L4 · Application journeys | 154 | [L4.csv](cases/L4.csv) |
 | M · Manual / device | 13 | [M.csv](cases/M.csv) |
@@ -1669,6 +1669,9 @@ Refresh with `python3 scripts/test_design.py --refresh`; only reviewed/mapped ch
 | MER-002 | route emits accurate preset listings and structured resolution JSON with quota/fallback reasons; spawn and oneshot apply translated effort flags and record preset/effort on dispatch.Task; unsupported explicit effort exits non-zero before creating any session; bare spawn retains prior default behavior. |
 | MER-003 | Context-only rotation keeps /new or /clear; gear-shift rotation refuses to send /exit over a draft, sends /exit once on empty box, waits for shell return with matching TargetStamp, relaunches once with resolved command, confirms successor, commits hq-gear-state.json, auto-reverts --temporary on next plain rotation, and dreamCLIArgs shares routing effort formatting. |
 | MER-004 | Playbook version and fingerprint tests pass for both languages and teach cruise gear, --preset/--effort dispatch, temporary HQ rotation, and cascade escalation. |
+| TKP-001 | The preview, sending and success states share a fixed area outside the key scroll. A tap triggers local feedback, never premature success. The quick shortcut sends its own chord once. A new selection replaces the old success. |
+| TKP-002 | Close and recovery remain outside the scrolling controls. Targets keep at least 44 points. The warning names the chord, prevents further sends and clears without replay on resume. |
+| TKP-003 | The second confirmation lasts its own interval, then disappears. The expired attempt identifies its own key without dispatch. A new pane has no prior label. |
 | USG-CMP-001 | Kimi sessions report accurate input/output deltas, context window fraction, and tokens:true in sources; Activity.Series carries per-agent daily outputs; and FilterUsageReport / gtmux usage --agent scopes windows, balances, sessions, 7d totals, and 366-day activity metrics strictly to the requested agents. |
 | USG-CMP-002 | Unchecking or focusing agents updates the lead card, limit cards, 7d/366d activity figures, comparative share percentages, and session list to the active agent set, persists hidden agents via storage, and offers Reset/All recovery. |
 | USG-CMP-003 | Quota cards show plan badges, % used/% left headroom, and factual elapsed-vs-used pace; wallet balances keep exact currency strings unsummed; context-tracked agents surface peak session context and burn rate with an explicit no-local-quota label; and stale quota bars remain separated under History & sources. |
