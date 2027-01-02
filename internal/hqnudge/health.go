@@ -20,6 +20,7 @@ const (
 	issueUnknownInput       = "submission-unknown"
 	issueUnknownLegacyInput = "terminal-submission-unknown"
 	issueInputRefused       = "input-refused"
+	issueBlockedDraft       = "terminal-draft-blocked"
 	issueRetryExhausted     = "retry-exhausted"
 	issueTargetUnavailable  = "target-unavailable"
 	issueAcceptedUnverified = "accepted-unverified"
@@ -27,7 +28,7 @@ const (
 )
 
 var issueCodes = []string{
-	issueClaimConflict, issueRecoveryUnsafe, issueQueuePressure, issueQueueIO, issueUnknownInput, issueUnknownLegacyInput, issueInputRefused, issueRetryExhausted, issueTargetUnavailable, issueProofArchived,
+	issueClaimConflict, issueRecoveryUnsafe, issueQueuePressure, issueQueueIO, issueUnknownInput, issueUnknownLegacyInput, issueBlockedDraft, issueInputRefused, issueRetryExhausted, issueTargetUnavailable, issueProofArchived,
 }
 
 type WakeIssue struct {
@@ -82,6 +83,9 @@ func recordIssue(reason string, nowNano int64) {
 			return
 		}
 		issue = WakeIssue{Reason: reason, FirstAt: now}
+	}
+	if reason == issueBlockedDraft && now-issue.LastAt > 90 {
+		issue.FirstAt = now
 	}
 	issue.LastAt = now
 	data, err := json.Marshal(issue)
@@ -205,6 +209,8 @@ func ReadHealth(now int64) Health {
 			clear = clear && queueErr == nil
 		case issueInputRefused, issueRetryExhausted:
 			clear = clear && out.Refused == 0
+		case issueBlockedDraft:
+			clear = legacyUncertain == 0 || now-i.LastAt > 90
 		case issueUnknownLegacyInput:
 			clear = (clear || legacyUnknownSettled > i.LastAt) && legacyUncertain == 0
 		case issueProofArchived:

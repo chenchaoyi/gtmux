@@ -3847,7 +3847,8 @@
     "cases": [
       "HWA-007",
       "DCC-003",
-      "ERB-004"
+      "ERB-004",
+      "HQWD-001"
     ],
     "selectors": [
       "TestDrain_PasteErrorRetainsUnknownWithoutReplay",
@@ -3863,7 +3864,8 @@
       "TestDegraded_AfterConsecutiveFailures",
       "TestDegraded_OnAStuckQueue",
       "TestDegraded_UndueEntryIsNotStuck",
-      "TestEvict_DropsTheLowestPriorityOldest"
+      "TestEvict_DropsTheLowestPriorityOldest",
+      "TestDrain_BatchCapsOnPayloadSize"
     ]
   },
   "internal/hqnudge/native_generation_test.go": {
@@ -4111,7 +4113,8 @@
       "CHQ-003",
       "C2HQ-004",
       "HQWTTL-001",
-      "SAC-002"
+      "SAC-002",
+      "HQWD-006"
     ],
     "selectors": [
       "TestHWR001_PrePasteGuardRaceReturnsClaimCleanly",
@@ -12904,6 +12907,26 @@
       "test_pending_then_exact_hosted_agreement",
       "test_loopback_must_reach_our_own_server_before_assignment",
       "test_ephemeral_emulator_profile_api_and_path"
+    ]
+  },
+  "internal/hq/rotation_render_test.go": {
+    "cases": [
+      "HQWD-005"
+    ],
+    "selectors": [
+      "TestRotationInitialRender"
+    ]
+  },
+  "internal/hqnudge/wake_wire_test.go": {
+    "cases": [
+      "HQWD-002",
+      "HQWD-003",
+      "HQWD-004"
+    ],
+    "selectors": [
+      "TestWakeSegmentOwnership",
+      "TestWakeFoldedHealth",
+      "TestWakeRepairLateReceipt"
     ]
   }
 }

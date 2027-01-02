@@ -2,11 +2,11 @@
 
 [English](CASES.md) · [测试体系](TEST-PLAN.zh.md) · [完整 CSV](CASES.csv)
 
-目录覆盖 1930 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
+目录覆盖 1932 份测试/辅助源码。CSV 每行列出稳定 ID、层次、技术栈、源码/行、原始测试描述、动态标记与设计来源。下表链接分别是各层完整列表，可筛选或导入表格；英文测试名保持源码原文，便于定位。
 
 | 层次 | 静态目录条目 | 完整用例列表 |
 | --- | --- | --- |
-| L1 · 单元/纯逻辑 | 4701 | [L1.csv](cases/L1.csv) |
+| L1 · 单元/纯逻辑 | 4705 | [L1.csv](cases/L1.csv) |
 | L2 · 组件/契约 | 3256 | [L2.csv](cases/L2.csv) |
 | L3 · 运行时集成 | 177 | [L3.csv](cases/L3.csv) |
 | L4 · 应用操作流程 | 154 | [L4.csv](cases/L4.csv) |
@@ -1238,6 +1238,12 @@
 | XCP-002 | Both use the qualified ARM runner and matching compiler before signing. |
 | XCP-003 | Only a confirmed unassigned job on the qualified image is eligible. |
 | MACON-009 | Reinstallation preserves the disabled policy required by agent-integration. Once the user enables the group, doctor finds all expected bindings including the repaired matcher. |
+| HQWD-001 | Keep the relay opportunity, honor the byte limit including the trailer, and deliver each complete notice once. |
+| HQWD-002 | Only verified prefixes permit continuation. Never split UTF-8, truncate, replay or submit a partial message. |
+| HQWD-003 | Only the persistent obstruction is reported. Never submit a count-only chip. Clear the notice after settlement. |
+| HQWD-004 | Settle without another Enter or another paste. |
+| HQWD-005 | Accept two stable exact frames after a bounded delay. Refuse changed commands or loss of ownership and never replay a key. |
+| HQWD-006 | The next batch stays queued during recovery and while busy, then completes once on a fresh idle check. |
 | PHQ-001 | HQ consult returns the matching preference card within budget; generic worker consult excludes unscoped HQ preference entries. |
 | PHQ-002 | Only the noisy category (>=5 decided and <30% taken rate) sets ShouldThrottle=true; healthy and small-sample categories report ShouldThrottle=false; OpenOlderThan returns only open entries older than cutoff. |
 | PHQ-003 | Timestamps inside quiet hours or enabled weekend quiet resolve to critical; timestamps outside resolve to normal; explicit env overrides take precedence. |
