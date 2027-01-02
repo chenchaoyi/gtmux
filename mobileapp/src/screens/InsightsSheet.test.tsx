@@ -20,7 +20,10 @@ function texts(tree: renderer.ReactTestRenderer): string[] {
   const out: string[] = [];
   const walk = (n: Json) => {
     if (n == null) return;
-    if (typeof n === 'string') return void out.push(n);
+    if (typeof n === 'string') {
+      out.push(n);
+      return;
+    }
     (n.children ?? []).forEach(walk);
   };
   walk(tree.toJSON() as Json);
@@ -170,6 +173,7 @@ describe('INS-004 InsightsSheet adaptive Mobile & iPad views', () => {
     expect(tree.root.findAllByProps({testID: 'insights-heatmap'})).toHaveLength(0);
     expect(tree.root.findAllByProps({testID: 'insights-kpis'}).length).toBeGreaterThan(0);
     expect(tree.root.findAllByProps({testID: 'insights-prompt-finding'}).length).toBeGreaterThan(0);
+    expect(out).toContain('Showing 1 of 2');
     expect(out).toContain('164');
     expect(out).toContain('4.5M');
     expect(out).toContain('14.0%');
@@ -219,8 +223,9 @@ describe('INS-004 InsightsSheet adaptive Mobile & iPad views', () => {
     expect(out).toContain('有上下文依据');
     expect(out).toContain('2 个沉睡已装 Skill');
     expect(out).toContain('legacy-migrator');
-    expect(out).toContain('工具可靠性与摩擦');
-    expect(out).toContain('高摩擦会话');
+    expect(out).toContain('工具失败与重试');
+    expect(out).toContain('值得回看的会话');
+    expect(out).toContain('显示 1 / 2');
     expect(out).toContain('原日志已清理');
     expect(out).toContain('高返工');
 
@@ -428,8 +433,8 @@ function makeFixtureReview(overrides: Partial<InsightsReviewReport> = {}): Insig
       {
         title: 'Strong prompt cache reuse',
         detail: 'Long-lived context stays warm across turns.',
-        evidence: '18 sessions · 70% cache hit rate',
-        metric: '70% cache',
+        evidence: ' 71% cache ',
+        metric: '71% cache',
         severity: 'positive',
       },
     ],
@@ -506,9 +511,9 @@ describe('INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)', () => 
     expect(tree.root.findAllByProps({testID: 'insights-review-empty'}).length).toBeGreaterThan(0);
     expect(tree.root.findAllByProps({testID: 'insights-review-content'})).toHaveLength(0);
     const emptyOut = texts(tree).join(' ');
-    expect(emptyOut).toContain('Coaching Review');
-    expect(emptyOut).toContain('Opt-in · Local redaction');
-    expect(emptyOut).toContain('Generate Review');
+    expect(emptyOut).toContain('Session review');
+    expect(emptyOut).toContain('Local masking');
+    expect(emptyOut).toContain('Generate review');
 
     // Trigger Generate Review and verify in-flight loading state.
     act(() => {
@@ -531,7 +536,11 @@ describe('INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)', () => 
     expect(tree.root.findAllByProps({testID: 'insights-review-recommendations'}).length).toBeGreaterThan(0);
 
     const populatedOut = texts(tree).join(' ');
-    expect(populatedOut).toContain('Redacted · 4 masked');
+    expect(populatedOut).toContain('4 masked locally');
+    expect(populatedOut).toContain('5 sessions sampled');
+    expect(populatedOut).not.toContain('deterministic');
+    expect(populatedOut.match(/71% cache/g)).toHaveLength(1);
+    expect(populatedOut).toContain('exec_command: 15.0% fail · 3 loops');
     expect(populatedOut).toContain('Strong prompt cache reuse');
     expect(populatedOut).toContain('Break exec_command retry loops early');
     expect(populatedOut).toContain('Attach file paths and error excerpts upfront');
@@ -602,11 +611,13 @@ describe('INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)', () => 
     expect(tree.root.findAllByProps({testID: 'insights-review-grid-wide'}).length).toBeGreaterThan(0);
 
     const out = texts(tree).join(' ');
-    expect(out).toContain('深度复盘建议');
-    expect(out).toContain('已脱敏 · 遮蔽 4 处');
-    expect(out).toContain('优势表现');
-    expect(out).toContain('摩擦与改进');
-    expect(out).toContain('可执行建议');
+    expect(out).toContain('会话复盘');
+    expect(out).toContain('本地已脱敏 4 处');
+    expect(out).toContain('抽样 5 个会话');
+    expect(out).not.toContain('deterministic');
+    expect(out).toContain('有效做法');
+    expect(out).toContain('遇到的问题');
+    expect(out).toContain('下一步');
     expect(out).toContain('存入 KB');
     expect(out).toContain('已存入 ✓');
     expect(out).toContain('和 HQ 讨论');

@@ -1,0 +1,24 @@
+{
+  "id": "insights-mac-readability",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Extend the Mac review fixture for concise masking and evidence. Preserve the existing appearance and overflow matrix.",
+    "notes": "Validate strings and deduplication without a second UI automation journey. Review colors in rendered light and dark previews."
+  },
+  "cases": [
+    {
+      "id": "INREAD-003",
+      "layer": "L2",
+      "description": "Mac review preserves masking and avoids repeating a metric as evidence",
+      "setup": "Decode a populated review and use both localizations, a repeated metric and separate evidence.",
+      "action": "Inspect the privacy labels and visible evidence, then render the existing wide and narrow layouts.",
+      "expected": "Keep local masking and count visible, show distinct evidence, suppress an exact trimmed duplicate, and keep the content within the panel.",
+      "planned_files": [
+        "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift"
+      ]
+    }
+  ],
+  "seal": "e3a9c2c21c060a1eda7319c65d434ffad63c86a4974fe57534267bcedd90c77b"
+}

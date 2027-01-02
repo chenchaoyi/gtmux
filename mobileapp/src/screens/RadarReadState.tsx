@@ -7,8 +7,7 @@ import {BrandLoader} from '../ui/BrandLoader';
 import {BrandMark} from '../ui/BrandMark';
 import {NewSessionAction} from '../ui/NewSessionAction';
 import type {Palette} from '../ui/theme';
-
-const SOURCE = 'https://sites.prh.com/dune/read-an-excerpt';
+import {duneEpigraph, duneExcerptURL} from '../ui/duneEpigraph';
 
 /** Empty is a successful data state, never an interpretation of an open stream. */
 export function RadarReadState({read, conn, isGuest, staleShare, filtered, lang, pal, demo, hasSessions = false, showQuote = true, onRetry, onConnections, onShowAll}: {
@@ -50,8 +49,8 @@ export function RadarReadState({read, conn, isGuest, staleShare, filtered, lang,
     <Text style={[styles.title, {color: pal.fg}]}>{isGuest ? t('No shared agents to view yet.', '还没有可查看的共享 agent。') : t('Start with a session', '从一个会话开始')}</Text>
     {!demo && <NewSessionAction labelled />}
     {showQuote && <View testID="radar-empty-quote" style={[styles.quote, {borderTopColor: pal.divider}]}>
-      <Text style={[styles.quotation, {color: pal.fg2}]}>{t('“A beginning is the time for taking the most delicate care…”', '“初始之际，尤须审慎……”')}</Text>
-      <TouchableOpacity accessibilityRole="link" accessibilityLabel={t('Read the Dune excerpt', '阅读《沙丘》摘录')} onPress={() => {void Linking.openURL(SOURCE);}} style={styles.source}>
+      <Text style={[styles.quotation, {color: pal.fg2}]}>{t(duneEpigraph.en, duneEpigraph.zh)}</Text>
+      <TouchableOpacity accessibilityRole="link" accessibilityLabel={t('Read the Dune excerpt', '阅读《沙丘》摘录')} onPress={() => {Linking.openURL(duneExcerptURL).catch(() => {});}} style={styles.source}>
         <Text style={[styles.attribution, {color: pal.fg3}]}>{t('Frank Herbert · Dune · opening epigraph (excerpt)', '弗兰克·赫伯特 ·《沙丘》开篇题记（节译）')}</Text>
       </TouchableOpacity>
     </View>}

@@ -6643,7 +6643,9 @@
       "INS-004",
       "INS2-004",
       "HPX-002",
-      "IAQ-005"
+      "IAQ-005",
+      "INREAD-001",
+      "INREAD-004"
     ],
     "selectors": [
       "INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",
@@ -7690,7 +7692,9 @@
       "INS2-004",
       "HPX-001",
       "R1WM-010",
-      "IAQ-005"
+      "IAQ-005",
+      "INREAD-003",
+      "INREAD-004"
     ],
     "selectors": [
       "testINS004_InsightsDecodeAndResourcePageMetadata",
@@ -9821,7 +9825,9 @@
       "SUH-006",
       "R3H-002",
       "FRIX-002",
-      "IAQ-005"
+      "IAQ-005",
+      "INREAD-002",
+      "INREAD-004"
     ],
     "selectors": [
       "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
@@ -11317,10 +11323,11 @@
   "mobileapp/src/ui/Splash.test.tsx": {
     "cases": [
       "BLP-002",
-      "BLP-005"
+      "BLP-005",
+      "STARTID-001"
     ],
     "selectors": [
-      "startup copy remains readable and reserves a larger loading footer (%s)",
+      "one startup mark keeps progress and the attributed epigraph readable (%s)",
       "reduced motion never starts the pane cycle; changing the setting stops a live loop",
       "a live Reduce Motion change wins over a stale initial preference query"
     ]

@@ -835,6 +835,10 @@
 | IAQ-003 | Reject unmatched errors, clear streak on success, count one loop per run. Preserve correct failure samples and denominator. |
 | IAQ-004 | Only human events affect heatmap and buckets, no built-in skill, git root used, no unsupported causal or tiny-sample claim. |
 | IAQ-005 | CLI and clients show missing status for flagged summaries only. Legacy data remains readable. |
+| INREAD-003 | Keep local masking and count visible, show distinct evidence, suppress an exact trimmed duplicate, and keep the content within the panel. |
+| INREAD-004 | The visible count and total are clear without a second query. Retain the existing filtering and disclosure controls. |
+| INREAD-001 | No internal engine code or duplicate evidence. The user can identify masking and sample scope. Existing save and discuss actions remain reachable. |
+| INREAD-002 | Keep local processing, masking and distinct evidence visible. Suppress engine names and repeated evidence. Preserve opt-in, save and HQ actions. |
 | IAC-001 | Only the configured registration is selected, preview leaves files intact, unrelated settings survive and missing files are not created. |
 | IAC-002 | Custom metadata, foreign hook entries and non-gtmux groups survive unchanged. |
 | IAC-003 | Read-only reports actual role without enabling HQ messages, session names and body text stay out of aggregates. |
@@ -1149,6 +1153,7 @@
 | SPC-004 | client.pane is not polled every 1.5s while idle in Chat with Live View closed; StatusBadge keeps a stable AnimatedInterpolation across re-renders. |
 | SPC-005 | Fallback UI renders without throwing out of React, and tapping Reload re-mounts the child cleanly. |
 | SPC-006 | AlertBanner renders without throwing when SafeAreaInsetsContext is null; App.tsx mounts WorkspaceAlertBanner inside WorkspaceSurface children (inside SafeAreaProvider) rather than inside background WorkspacePushConsumer; AgentRow keeps the same AnimatedInterpolation reference across re-renders. |
+| STARTID-001 | One loading grid and readable label, safe scroll padding, attributed copy only where there is space. Preserve shared native artwork. |
 | MSB-001 | Returns false for non-foldable compact phone so native edge-swipe back works natively; returns true for regular canvas, iPad, or foldable hinge devices. |
 | MSB-002 | Only a horizontal rightward swipe starting near the left edge (x0 <= 28) while not fullscreen triggers back to the Radar list; mid-screen and vertical swipes are ignored. |
 | PFR-001 | No duplicate same-intent network writes or busy flicker; pending work remains authoritative through unrelated edits; successful current result remains synced until bounded refresh is due. Old provider fails call/state assertions semantically. |

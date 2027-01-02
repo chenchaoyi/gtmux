@@ -211,6 +211,7 @@ test('INS-004 Web HQ Insights renders populated report, filters, SVG dormant tog
   // Friction session renders project, agent, score badge, and formatted reasons.
   const frictionRows = nodes.filter(n => n.attrs['data-testid'] === 'hq-ins-friction-row');
   assert.equal(frictionRows.length, 1);
+  assert.match(allText(nodes.find(n => n.attrs['data-testid'] === 'hq-ins-friction-card')), /Showing 1 of 3/);
   assert.match(allText(frictionRows[0]), /Original log removed/);
   assert.match(allText(frictionRows[0]), /Score 82/);
   assert.match(allText(frictionRows[0]), /Tool loop ×2/);
@@ -284,7 +285,7 @@ test('INS-004 Web HQ Insights renders localized ZH labels, loading, error retry,
   const zhText = allText(container);
   assert.match(zhText, /原日志已清理/);
   assert.match(zhText, /沉睡 Skills（2）/);
-  assert.match(zhText, /摩擦分 82/);
+  assert.match(zhText, /评分 82/);
   assert.match(zhText, /工具循环 ×2/);
   assert.doesNotMatch(zhText, /[▸▾▴◂]/);
 });
@@ -332,7 +333,7 @@ function sampleReview() {
         title: 'Strong context grounding',
         detail: 'Prompts that attach files, logs, or screenshots complete with 9.3% rework.',
         evidence: '54 grounded prompts across 10 sessions',
-        metric: '9.3% rework',
+        metric: '54 grounded prompts across 10 sessions',
         severity: 'positive',
       },
     ],
@@ -387,20 +388,20 @@ test('INS2-004 Web HQ Insights renders empty opt-in Coaching Review callout and 
 
   const pill = collect(coaching).find(n => n.attrs['data-testid'] === 'hq-ins-privacy-pill');
   assert.ok(pill);
-  assert.match(allText(pill), /Local Redacted/);
+  assert.match(allText(pill), /Local masking/);
 
   const emptyCallout = collect(coaching).find(n => n.attrs['data-testid'] === 'hq-ins-coaching-empty');
   assert.ok(emptyCallout);
-  assert.match(allText(emptyCallout), /Raw session logs stay local/);
+  assert.match(allText(emptyCallout), /Logs stay on this computer/);
 
   const genBtn = collect(coaching).find(n => n.attrs['data-ins-action'] === 'generate-review');
   assert.ok(genBtn);
   assert.equal(genBtn.disabled, false);
-  assert.match(allText(genBtn), /Generate Review/);
+  assert.match(allText(genBtn), /Generate review/);
   genBtn.onclick();
   assert.equal(generated, 1);
 
-  // Loading state disables Generate Review and switches copy (ZH).
+  // Loading state disables Generate review and switches copy (ZH).
   const rootLoading = hqInsights.renderInsightsView(container, {
     data: sampleReport(),
     days: 30,
@@ -413,7 +414,7 @@ test('INS2-004 Web HQ Insights renders empty opt-in Coaching Review callout and 
   const loadingBtn = collect(loadingCoaching).find(n => n.attrs['data-ins-action'] === 'generate-review');
   assert.equal(loadingBtn.disabled, true);
   assert.match(allText(loadingBtn), /正在生成…/);
-  assert.match(allText(loadingCoaching), /深度复盘建议/);
+  assert.match(allText(loadingCoaching), /会话复盘/);
   assert.match(allText(loadingCoaching), /本地脱敏/);
   loadingBtn.onclick();
   assert.equal(generated, 1, 'disabled button must not fire onGenerateReview');
@@ -442,7 +443,7 @@ test('INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB tran
 
   // Privacy pill shows masked count and button flips to Regenerate.
   const pill = collect(coaching).find(n => n.attrs['data-testid'] === 'hq-ins-privacy-pill');
-  assert.match(allText(pill), /Local Redacted · 7 masked/);
+  assert.match(allText(pill), /7 masked locally/);
   const regenBtn = collect(coaching).find(n => n.attrs['data-ins-action'] === 'generate-review');
   assert.match(allText(regenBtn), /Regenerate/);
 
@@ -456,6 +457,11 @@ test('INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB tran
   const colImprovements = collect(grid).find(n => n.attrs['data-testid'] === 'hq-ins-col-improvements');
   const colRecs = collect(grid).find(n => n.attrs['data-testid'] === 'hq-ins-col-recommendations');
   assert.ok(colStrengths && colImprovements && colRecs);
+  assert.doesNotMatch(allText(coaching), /deterministic-v1/);
+  assert.match(allText(coaching), /12 sampled sessions/);
+  assert.equal(allText(colStrengths).split('54 grounded prompts').length, 2);
+  assert.match(allText(colImprovements), /exit status 1: test failed/);
+  assert.match(allText(colImprovements), /High priority/);
   assert.match(allText(colStrengths), /Strong context grounding/);
   assert.match(allText(colImprovements), /Consecutive Bash retry loops/);
   assert.match(allText(colRecs), /Attach failing test output/);
@@ -518,11 +524,11 @@ test('INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB tran
   });
   const zhCoaching = collect(zhRoot).find(n => n.attrs['data-testid'] === 'hq-ins-coaching');
   const zhText = allText(zhCoaching);
-  assert.match(zhText, /本地脱敏 · 已脱敏 7 处/);
+  assert.match(zhText, /本地已脱敏 7 处/);
   assert.match(zhText, /重新生成/);
-  assert.match(zhText, /优势保持/);
-  assert.match(zhText, /摩擦与改进/);
-  assert.match(zhText, /可执行建议/);
+  assert.match(zhText, /有效做法/);
+  assert.match(zhText, /遇到的问题/);
+  assert.match(zhText, /下一步/);
   assert.match(zhText, /已存入 KB/);
   assert.match(zhText, /与 HQ 讨论/);
   assert.match(zhText, /暂时无法生成深度复盘建议/);
@@ -548,7 +554,8 @@ test('INS2-004 Web HQ Insights Phase 2 API wiring, Discuss handoff, and responsi
   assert.match(appSrc, /api\('\/api\/insights\/kb'/);
   assert.match(appSrc, /onDiscussHQ:\s*function\s*\(promptText\)\s*\{[^}]*sheet\.el\.close\(\);[^}]*prefillHQComposer\(promptText\)/);
 
-  // CSS defines responsive overflow-safe 3-column review grid collapsing to 1 column at <= 720px.
-  assert.match(cssSrc, /\.hq-ins-review-grid\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)[^}]*max-width:\s*100%[^}]*overflow:\s*hidden/s);
+  // Columns must fit narrow panels without clipping text or focus rings.
+  assert.match(cssSrc, /\.hq-ins-review-grid\s*\{[^}]*repeat\(auto-fit,\s*minmax\(min\(100%,\s*\d+px\),\s*1fr\)\)/s);
+  assert.match(cssSrc, /\.hq-ins-review-metric\s*\{[^}]*overflow-wrap:\s*anywhere/s);
   assert.match(cssSrc, /@media\s*\(max-width:\s*720px\)\s*\{[^}]*\.hq-ins-review-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
 });

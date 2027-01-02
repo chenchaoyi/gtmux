@@ -1,0 +1,26 @@
+{
+  "id": "insights-ranked-counts",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Use the existing partial-list fixtures to verify the count rather than introducing another end-to-end flow.",
+    "notes": "The summary includes all qualifying sessions, the server returns up to ten and the compact list starts with five."
+  },
+  "cases": [
+    {
+      "id": "INREAD-004",
+      "layer": "L2",
+      "description": "Ranked session lists distinguish visible rows from total qualifying sessions",
+      "setup": "Render reports whose total count exceeds the returned list length.",
+      "action": "Read the list heading in Web, phone, tablet and Mac views.",
+      "expected": "The visible count and total are clear without a second query. Retain the existing filtering and disclosure controls.",
+      "planned_files": [
+        "internal/server/web/hq-insights.test.cjs",
+        "mobileapp/src/screens/InsightsSheet.test.tsx",
+        "macapp/Tests/GtmuxBarTests/HQInsightsTests.swift"
+      ]
+    }
+  ],
+  "seal": "b6d2659b47dc55f584c2d3a36d98fda18b8f5fad46f88f1110c01fee6756648d"
+}

@@ -113,12 +113,6 @@
     });
   }
 
-  function makeSparkleSvg(doc, size) {
-    var svg = makeStrokeSvg(doc, 'hq-ins-icon', size || 15);
-    svg.appendChild(makeSvgEl(doc, 'path', {d: 'M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1L12 3z'}));
-    return svg;
-  }
-
   function makeShieldSvg(doc) {
     var svg = makeStrokeSvg(doc, 'hq-ins-icon', 14);
     svg.appendChild(makeSvgEl(doc, 'path', {d: 'M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z'}));
@@ -256,13 +250,6 @@
     return 4;
   }
 
-  function rateTone(rate, amberAt, redAt) {
-    var r = Number(rate) || 0;
-    if (r >= redAt) return 'red';
-    if (r >= amberAt) return 'amber';
-    return 'ok';
-  }
-
   function normalizeIdMap(input) {
     var out = Object.create(null);
     if (!input) return out;
@@ -374,7 +361,7 @@
     return structuredPrompt(header, lines, zh ? '我的想法 / 问题：' : 'My thoughts / question: ');
   }
 
-  function buildReviewItemList(doc, items, emptyText, isImprovements) {
+  function buildReviewItemList(doc, items, emptyText, isImprovements, zh) {
     var list = makeEl(doc, 'div', 'hq-ins-review-list');
     if (!items.length) {
       list.appendChild(makeEl(doc, 'p', 'hq-ins-empty-inline', emptyText));
@@ -383,21 +370,23 @@
     items.forEach(function (item) {
       if (!item) return;
       var sev = String(item.severity || '').trim();
-      var box = makeEl(doc, 'article', 'hq-ins-review-item' + (isImprovements && sev === 'high' ? ' is-high' : ''));
+      var box = makeEl(doc, 'article', 'hq-ins-review-item');
       box.setAttribute('data-testid', isImprovements ? 'hq-ins-improvement-item' : 'hq-ins-strength-item');
 
       var top = makeEl(doc, 'div', 'hq-ins-review-item-head');
       top.appendChild(makeEl(doc, 'div', 'hq-ins-review-item-title', item.title || ''));
+      if (isImprovements && sev === 'high') {
+        top.appendChild(makeEl(doc, 'strong', 'hq-ins-review-metric', t(zh, 'High priority', '优先处理')));
+      }
       if (item.metric) {
-        var tone = isImprovements && sev === 'high' ? ' is-high' : (isImprovements ? ' is-amber' : ' is-positive');
-        top.appendChild(makeEl(doc, 'span', 'hq-ins-review-metric' + tone, item.metric));
+        top.appendChild(makeEl(doc, 'span', 'hq-ins-review-metric', item.metric));
       }
       box.appendChild(top);
 
       if (item.detail) {
         box.appendChild(makeEl(doc, 'p', 'hq-ins-review-detail', item.detail));
       }
-      if (item.evidence) {
+      if (item.evidence && String(item.evidence).trim() !== String(item.metric || '').trim()) {
         box.appendChild(makeEl(doc, 'div', 'hq-ins-review-evidence', item.evidence));
       }
       list.appendChild(box);
@@ -412,13 +401,12 @@
 
     var head = makeEl(doc, 'div', 'hq-ins-coaching-head');
     var titleWrap = makeEl(doc, 'div', 'hq-ins-coaching-title-wrap');
-    titleWrap.appendChild(makeSparkleSvg(doc, 15));
-    titleWrap.appendChild(makeEl(doc, 'h4', 'hq-ins-card-title', t(zh, 'Coaching Review', '深度复盘建议')));
+    titleWrap.appendChild(makeEl(doc, 'h4', 'hq-ins-card-title', t(zh, 'Session review', '会话复盘')));
 
     var redactedHits = review ? Math.max(0, Math.round(Number(review.redacted_hits) || 0)) : 0;
     var privacyLabel = review
-      ? (zh ? '本地脱敏 · 已脱敏 ' + formatCount(redactedHits) + ' 处' : 'Local Redacted · ' + formatCount(redactedHits) + ' masked')
-      : t(zh, 'Local Redacted', '本地脱敏');
+      ? (zh ? '本地已脱敏 ' + formatCount(redactedHits) + ' 处' : '' + formatCount(redactedHits) + ' masked locally')
+      : t(zh, 'Local masking', '本地脱敏');
     var privacyPill = makeEl(doc, 'span', 'hq-ins-privacy-pill');
     privacyPill.setAttribute('data-testid', 'hq-ins-privacy-pill');
     privacyPill.appendChild(makeShieldSvg(doc));
@@ -444,10 +432,10 @@
     genBtn.disabled = st.reviewLoading;
     genBtn.setAttribute('data-ins-action', 'generate-review');
     genBtn.setAttribute('data-testid', 'hq-ins-generate-review');
-    genBtn.appendChild(review ? makeRefreshSvg(doc) : makeSparkleSvg(doc, 14));
+    if (review) genBtn.appendChild(makeRefreshSvg(doc));
     var btnLabel = st.reviewLoading
       ? t(zh, 'Generating…', '正在生成…')
-      : (review ? t(zh, 'Regenerate', '重新生成') : t(zh, 'Generate Review', '生成复盘'));
+      : (review ? t(zh, 'Regenerate', '重新生成') : t(zh, 'Generate review', '生成复盘'));
     genBtn.appendChild(makeEl(doc, 'span', '', btnLabel));
     genBtn.onclick = function () {
       if (genBtn.disabled) return;
@@ -474,8 +462,8 @@
         'hq-ins-coaching-empty-text',
         t(
           zh,
-          'Raw session logs stay local on this Mac. Sensitive tokens, API keys, and PII are masked before analysis. Click Generate Review to build a 3-column coaching review covering strengths, friction points, and actionable recommendations.',
-          '原始会话日志仅留在本地 Mac。分析前会自动对密钥、令牌与个人隐私信息进行本地脱敏。点击「生成复盘」即可生成包含优势保持、摩擦改进与可执行建议的三栏深度复盘。'
+          'Find recurring problems across sessions. Logs stay on this computer.',
+          '对比会话，找出反复出现的问题。原始记录留在本机。'
         )
       ));
       card.appendChild(emptyWrap);
@@ -498,7 +486,6 @@
     }
     if (review.agent) metaBits.push(review.agent);
     if (review.project) metaBits.push(review.project);
-    if (review.engine) metaBits.push(review.engine);
     if (metaBits.length > 0) {
       var metaEl = makeEl(doc, 'div', 'hq-ins-coaching-meta', metaBits.join(' · '));
       metaEl.setAttribute('data-testid', 'hq-ins-coaching-meta');
@@ -514,53 +501,50 @@
     var grid = makeEl(doc, 'div', 'hq-ins-review-grid');
     grid.setAttribute('data-testid', 'hq-ins-review-grid');
 
-    // Column 1: Strengths (emerald accent).
     var strengths = Array.isArray(review.strengths) ? review.strengths : [];
     var colStrengths = makeEl(doc, 'section', 'hq-ins-review-col is-strengths');
     colStrengths.setAttribute('data-testid', 'hq-ins-col-strengths');
     var sHead = makeEl(doc, 'div', 'hq-ins-review-col-head');
     sHead.appendChild(makeCheckCircleSvg(doc));
-    sHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'Strengths', '优势保持')));
+    sHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'What worked', '有效做法')));
     sHead.appendChild(makeEl(doc, 'span', 'hq-ins-review-col-count', String(strengths.length)));
     colStrengths.appendChild(sHead);
     colStrengths.appendChild(buildReviewItemList(
       doc,
       strengths,
-      t(zh, 'No strengths captured in this review.', '本次复盘暂未提取到显著优势项。'),
-      false
+      t(zh, 'No clear pattern yet.', '暂未发现规律。'),
+      false, zh
     ));
     grid.appendChild(colStrengths);
 
-    // Column 2: Friction & Improvements (amber/coral accent).
     var improvements = Array.isArray(review.improvements) ? review.improvements : [];
     var colImprovements = makeEl(doc, 'section', 'hq-ins-review-col is-improvements');
     colImprovements.setAttribute('data-testid', 'hq-ins-col-improvements');
     var iHead = makeEl(doc, 'div', 'hq-ins-review-col-head');
     iHead.appendChild(makeAlertSvg(doc));
-    iHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'Friction & Improvements', '摩擦与改进')));
+    iHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'Problems', '遇到的问题')));
     iHead.appendChild(makeEl(doc, 'span', 'hq-ins-review-col-count', String(improvements.length)));
     colImprovements.appendChild(iHead);
     colImprovements.appendChild(buildReviewItemList(
       doc,
       improvements,
-      t(zh, 'No major friction patterns detected.', '本次复盘未发现显著摩擦模式。'),
-      true
+      t(zh, 'No recurring problems.', '暂无重复出现的问题。'),
+      true, zh
     ));
     grid.appendChild(colImprovements);
 
-    // Column 3: Actionable Recommendations (cyan/teal accent).
     var recs = Array.isArray(review.recommendations) ? review.recommendations : [];
     var colRecs = makeEl(doc, 'section', 'hq-ins-review-col is-recommendations');
     colRecs.setAttribute('data-testid', 'hq-ins-col-recommendations');
     var rHead = makeEl(doc, 'div', 'hq-ins-review-col-head');
     rHead.appendChild(makeCompassSvg(doc));
-    rHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'Actionable Recommendations', '可执行建议')));
+    rHead.appendChild(makeEl(doc, 'h5', 'hq-ins-review-col-title', t(zh, 'Next steps', '下一步')));
     rHead.appendChild(makeEl(doc, 'span', 'hq-ins-review-col-count', String(recs.length)));
     colRecs.appendChild(rHead);
 
     var recList = makeEl(doc, 'div', 'hq-ins-review-list');
     if (recs.length === 0) {
-      recList.appendChild(makeEl(doc, 'p', 'hq-ins-empty-inline', t(zh, 'No actionable recommendations in this snapshot.', '本次复盘暂无可执行建议。')));
+      recList.appendChild(makeEl(doc, 'p', 'hq-ins-empty-inline', t(zh, 'No suggestions yet.', '暂无建议。')));
     } else {
       recs.forEach(function (rec) {
         if (!rec) return;
@@ -729,20 +713,14 @@
     var grid = makeEl(doc, 'div', 'hq-ins-kpis');
     grid.setAttribute('data-testid', 'hq-ins-kpis');
 
-    var reworkTone = rateTone(summary.correction_rate, 0.15, 0.30);
-    var frictionTone = (Number(summary.high_friction_rate) || 0) >= 0.30
-      ? 'red'
-      : (Number(summary.high_friction_count) || 0) > 0 ? 'amber' : 'ok';
-
     var cards = [
       {
         id: 'prompts',
-        label: t(zh, 'Prompts & sessions', '提示与会话'),
+        label: t(zh, 'Prompts', '提问次数'),
         value: formatCount(summary.prompts),
         detail: zh
           ? formatCount(summary.sessions) + ' 个会话 · 均 ' + formatDecimal(summary.avg_turns) + ' 轮'
           : formatCount(summary.sessions) + ' sessions · ' + formatDecimal(summary.avg_turns) + ' avg turns',
-        tone: 'ok',
       },
       {
         id: 'tokens',
@@ -751,7 +729,6 @@
         detail: zh
           ? '缓存命中 ' + formatPct(summary.cache_hit_rate)
           : 'Cache hit ' + formatPct(summary.cache_hit_rate),
-        tone: 'ok',
       },
       {
         id: 'rework',
@@ -760,21 +737,19 @@
         detail: zh
           ? formatCount(summary.correction_count) + ' 次纠正'
           : formatCount(summary.correction_count) + ' corrections',
-        tone: reworkTone,
       },
       {
         id: 'friction',
-        label: t(zh, 'High-friction', '高摩擦会话'),
+        label: t(zh, 'To review', '值得回看'),
         value: formatCount(summary.high_friction_count),
         detail: zh
           ? '占会话 ' + formatPct(summary.high_friction_rate)
           : formatPct(summary.high_friction_rate) + ' of sessions',
-        tone: frictionTone,
       },
     ];
 
     cards.forEach(function (card) {
-      var box = makeEl(doc, 'section', 'hq-ins-kpi is-' + card.tone);
+      var box = makeEl(doc, 'section', 'hq-ins-kpi');
       box.setAttribute('data-testid', 'hq-ins-kpi-' + card.id);
       box.appendChild(makeEl(doc, 'div', 'hq-ins-kpi-label', card.label));
       box.appendChild(makeEl(doc, 'div', 'hq-ins-kpi-value', card.value));
@@ -931,17 +906,16 @@
       var list = makeEl(doc, 'div', 'hq-ins-buckets');
       ordered.forEach(function (b) {
         var rate = Number(b.correction_rate) || 0;
-        var tone = rateTone(rate, 0.15, 0.30);
         var row = makeEl(doc, 'div', 'hq-ins-bucket');
         row.setAttribute('data-testid', 'hq-ins-bucket-' + b.id);
 
         var top = makeEl(doc, 'div', 'hq-ins-bucket-head');
         top.appendChild(makeEl(doc, 'span', 'hq-ins-bucket-label', bucketLabel(b.id, zh)));
-        top.appendChild(makeEl(doc, 'span', 'hq-ins-bucket-rate is-' + tone, formatPct(rate)));
+        top.appendChild(makeEl(doc, 'span', 'hq-ins-bucket-rate', formatPct(rate)));
         row.appendChild(top);
 
         var track = makeEl(doc, 'div', 'hq-ins-bar-track');
-        var fill = makeEl(doc, 'div', 'hq-ins-bar-fill is-' + tone);
+        var fill = makeEl(doc, 'div', 'hq-ins-bar-fill');
         var pctW = rate > 0 ? Math.max(4, Math.min(100, rate * 100)) : 0;
         if (fill.style) fill.style.width = pctW.toFixed(1) + '%';
         track.appendChild(fill);
@@ -1071,7 +1045,7 @@
     card.setAttribute('data-testid', 'hq-ins-tools-card');
 
     var head = makeEl(doc, 'div', 'hq-ins-card-head');
-    head.appendChild(makeEl(doc, 'h4', 'hq-ins-card-title', t(zh, 'Tools reliability & loops', '工具可靠性与失败循环')));
+    head.appendChild(makeEl(doc, 'h4', 'hq-ins-card-title', t(zh, 'Tool failures and retries', '工具失败与重试')));
     head.appendChild(makeEl(doc, 'span', 'hq-hub-meta', zh ? tools.length + ' 类工具' : tools.length + ' tools'));
     card.appendChild(head);
 
@@ -1109,8 +1083,7 @@
 
       tr.appendChild(makeEl(doc, 'td', 'is-num', formatCount(tool.calls)));
 
-      var failTone = rateTone(tool.failure_rate, 0.10, 0.25);
-      var failTd = makeEl(doc, 'td', 'is-num hq-ins-tone-' + failTone);
+      var failTd = makeEl(doc, 'td', 'is-num');
       failTd.textContent = formatPct(tool.failure_rate) + ' (' + formatCount(tool.errors) + ')';
       tr.appendChild(failTd);
 
@@ -1139,17 +1112,18 @@
     card.setAttribute('data-testid', 'hq-ins-friction-card');
 
     var head = makeEl(doc, 'div', 'hq-ins-card-head');
-    head.appendChild(makeEl(doc, 'h4', 'hq-ins-card-title', t(zh, 'High-friction sessions', '高摩擦会话')));
+    head.appendChild(makeEl(doc, 'h4', 'hq-ins-card-title', t(zh, 'Sessions to review', '值得回看的会话')));
     head.appendChild(makeEl(
       doc,
       'span',
       'hq-hub-meta',
-      zh ? sessions.length + ' 个会话' : sessions.length + ' sessions'
+      zh ? '按评分排序 · 显示 ' + sessions.length + ' / ' + formatCount(data.summary.high_friction_count)
+        : 'Ranked by score · Showing ' + sessions.length + ' of ' + formatCount(data.summary.high_friction_count)
     ));
     card.appendChild(head);
 
     if (sessions.length === 0) {
-      card.appendChild(makeEl(doc, 'p', 'hq-ins-empty-inline', t(zh, 'No high-friction sessions detected in this window.', '当前时间窗口内未检测到高摩擦会话。')));
+      card.appendChild(makeEl(doc, 'p', 'hq-ins-empty-inline', t(zh, 'No sessions to review.', '暂无需要回看的会话。')));
       return card;
     }
 
@@ -1180,12 +1154,11 @@
       top.appendChild(identity);
 
       var score = Math.max(0, Math.round(Number(fs.friction_score) || 0));
-      var scoreTone = score >= 60 ? 'red' : 'amber';
       var scoreBadge = makeEl(
         doc,
         'span',
-        'hq-ins-score-badge is-' + scoreTone,
-        zh ? '摩擦分 ' + score : 'Score ' + score
+        'hq-ins-score-badge',
+        zh ? '评分 ' + score : 'Score ' + score
       );
       scoreBadge.setAttribute('data-testid', 'hq-ins-friction-score');
       top.appendChild(scoreBadge);
@@ -1277,12 +1250,14 @@
           'hq-ins-empty-hint',
           hasFilter
             ? t(zh, 'Try widening the timeframe or clearing the agent and project filters.', '可以尝试扩大时间范围，或清空 Agent 与项目筛选条件。')
-            : t(zh, 'gtmux indexes local Claude, Codex, Antigravity, Kimi, OpenCode, and DSH transcripts automatically without spending LLM tokens.', 'gtmux 会自动在本地增量索引 Claude、Codex、Antigravity、Kimi、OpenCode 与 DSH 会话日志，零 LLM Token 消耗。')
+            : t(zh, 'New sessions will appear here automatically.', '新会话会自动显示在这里。')
         ));
         root.appendChild(emptyBox);
       } else {
         root.appendChild(buildKPIs(doc, summary, zh));
         root.appendChild(buildCoachingCard(doc, st, zh, opts));
+
+        root.appendChild(buildFrictionCard(doc, data, zh));
 
         var row1 = makeEl(doc, 'div', 'hq-ins-grid-2');
         row1.appendChild(buildHeatmapCard(doc, data, zh));
@@ -1294,7 +1269,6 @@
         row2.appendChild(buildToolsCard(doc, data, zh));
         root.appendChild(row2);
 
-        root.appendChild(buildFrictionCard(doc, data, zh));
       }
     }
 

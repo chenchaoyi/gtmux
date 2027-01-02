@@ -59794,17 +59794,18 @@
       ]
     },
     "mobileapp/src/ui/Splash.test.tsx": {
-      "sha256": "6743f4b3bc780a54003a469425b37d4621009af41709cb31c773ce50a80f21a3",
+      "sha256": "c352adc681818f580fb1dc7981c1caab078cc2cc337c5f29d4d1a89adb4b217c",
       "layer": "L2",
       "stack": "RN / mobile harness",
       "cases": [
         {
           "id": "LEG-f54cabe2a331",
-          "line": 27,
+          "line": 28,
           "kind": "test.each()",
-          "name": "startup copy remains readable and reserves a larger loading footer (%s)",
+          "name": "one startup mark keeps progress and the attributed epigraph readable (%s)",
           "dynamic": true,
-          "layer": "L2"
+          "layer": "L2",
+          "design": "BLP-002,BLP-005,STARTID-001"
         },
         {
           "id": "LEG-4c46e311242b",
@@ -59816,7 +59817,7 @@
         },
         {
           "id": "LEG-3e028566a8ca",
-          "line": 74,
+          "line": 87,
           "kind": "test",
           "name": "a live Reduce Motion change wins over a stale initial preference query",
           "dynamic": false,
@@ -59824,12 +59825,12 @@
         },
         {
           "id": "MAP-3d1235f0d306",
-          "line": 51,
+          "line": 64,
           "kind": "reviewed-selector",
           "name": "reduced motion never starts the pane cycle; changing the setting stops a live loop",
           "dynamic": false,
           "layer": "L2",
-          "design": "BLP-002,BLP-005"
+          "design": "BLP-002,BLP-005,STARTID-001"
         }
       ]
     },
@@ -83198,55 +83199,55 @@
           "name": "INS-004 Web HQ Insights renders populated report, filters, SVG dormant toggle, and friction sessions",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005,INREAD-001,INREAD-004"
         },
         {
           "id": "MAP-21b851923c11",
-          "line": 241,
+          "line": 242,
           "kind": "reviewed-selector",
           "name": "INS-004 Web HQ Insights renders localized ZH labels, loading, error retry, and empty states",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005,INREAD-001,INREAD-004"
         },
         {
           "id": "MAP-2c34fbd3faac",
-          "line": 292,
+          "line": 293,
           "kind": "reviewed-selector",
           "name": "INS-004 Web HQ Insights wiring, UI Craft compliance, and zero bare Unicode triangles",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005,INREAD-001,INREAD-004"
         },
         {
           "id": "MAP-13ab98ea8d42",
-          "line": 371,
+          "line": 372,
           "kind": "reviewed-selector",
           "name": "INS2-004 Web HQ Insights renders empty opt-in Coaching Review callout and loading state",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005,INREAD-001,INREAD-004"
         },
         {
           "id": "MAP-ead7e23e7a04",
-          "line": 422,
+          "line": 423,
           "kind": "reviewed-selector",
           "name": "INS2-004 Web HQ Insights renders 3-column Coaching Review, Save to KB transition, and Discuss with HQ callback",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005,INREAD-001,INREAD-004"
         },
         {
           "id": "MAP-4ffa15f76a22",
-          "line": 538,
+          "line": 544,
           "kind": "reviewed-selector",
           "name": "INS2-004 Web HQ Insights Phase 2 API wiring, Discuss handoff, and responsive CSS craft",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-002,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-002,IAQ-005,INREAD-001,INREAD-004"
         }
       ],
-      "sha256": "661cef2e2b1710e4ecf112aad1d790dec6df13e9ab317b1e7a239ca773c92fdc"
+      "sha256": "7da6c673d4f2677b011fa5c3ae1d44e41d8e056e5a2f0b0c1d540c6150efadb5"
     },
     "internal/usage/prune_test.go": {
       "layer": "L1",
@@ -83275,46 +83276,46 @@
           "name": "testINS004_InsightsDecodeAndResourcePageMetadata",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005,INREAD-003,INREAD-004"
         },
         {
           "id": "MAP-fd69b631cccb",
-          "line": 214,
+          "line": 216,
           "kind": "reviewed-selector",
           "name": "testINS004_HQInsightsViewRendersPopulatedAndEmptyStates",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005,INREAD-003,INREAD-004"
         },
         {
           "id": "MAP-3b682aa977fd",
-          "line": 312,
+          "line": 314,
           "kind": "reviewed-selector",
           "name": "testINS2004_CoachingReviewDecodeBackwardCompatAndCopy",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005,INREAD-003,INREAD-004"
         },
         {
           "id": "MAP-5babacea25aa",
-          "line": 393,
+          "line": 398,
           "kind": "reviewed-selector",
           "name": "testINS2004_CoachingReviewRendersOptInAndPopulatedColumnsWithoutOverflow",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005,INREAD-003,INREAD-004"
         },
         {
           "id": "MAP-04c00ba11ff0",
-          "line": 449,
+          "line": 461,
           "kind": "reviewed-selector",
           "name": "testR1WM010_HQInsightsViewUses960pxReadingColumnWidth",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005"
+          "design": "INS-004,INS2-004,HPX-001,R1WM-010,IAQ-005,INREAD-003,INREAD-004"
         }
       ],
-      "sha256": "d705a2a455370d9101f083212f3336ee2dae2ec8646882cb9298711156e4297b"
+      "sha256": "938d051a1ce78ba5c7f207d5c1d7bdc3fc004c9438efce706361066a5accf6df"
     },
     "mobileapp/src/screens/InsightsSheet.test.tsx": {
       "layer": "L1",
@@ -83322,78 +83323,78 @@
       "cases": [
         {
           "id": "MAP-7aef45d086ac",
-          "line": 152,
+          "line": 155,
           "kind": "reviewed-selector",
           "name": "Phone compact hides dense 24x7 heatmap while showing KPIs, prompt finding, skills/dormant, tools, and high-friction sessions",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005,INREAD-002,INREAD-004"
         },
         {
           "id": "MAP-683fab9dda8e",
-          "line": 196,
+          "line": 200,
           "kind": "reviewed-selector",
           "name": "iPad wide renders 24x7 heatmap and 2-column layout in Chinese localization",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005,INREAD-002,INREAD-004"
         },
         {
           "id": "MAP-33a28609bb92",
-          "line": 230,
+          "line": 235,
           "kind": "reviewed-selector",
           "name": "renders clean empty state, unsupported state, and handles timeframe switch and refresh",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005,INREAD-002,INREAD-004"
         },
         {
           "id": "MAP-b8274e499a84",
-          "line": 294,
+          "line": 299,
           "kind": "reviewed-selector",
           "name": "HQResourceCards renders Insights summary card with prompts, rework %, high-friction count and opens insights",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005,INREAD-002,INREAD-004"
         },
         {
           "id": "MAP-14a910e98b52",
-          "line": 469,
+          "line": 474,
           "kind": "reviewed-selector",
           "name": "INS2-004 InsightsSheet Opt-in Coaching Review (Mobile & iPad)",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005,INREAD-002,INREAD-004"
         },
         {
           "id": "MAP-3647bba21d56",
-          "line": 673,
+          "line": 684,
           "kind": "reviewed-selector",
           "name": "SUH-006 InsightsSheet fetches once per (days, agent) query without infinite refetch loop and wires Review-level Discuss with HQ",
           "dynamic": false,
           "layer": "L1",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005,INREAD-002,INREAD-004"
         },
         {
           "id": "MAP-0fff09a4adc6",
-          "line": 360,
+          "line": 365,
           "kind": "reviewed-selector",
           "name": "R3H-002 frictionReasonLabel formats long_rework_session and key:val friction tokens in EN and ZH",
           "dynamic": false,
           "layer": "L2",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005,INREAD-002,INREAD-004"
         },
         {
           "id": "MAP-cadf0c446183",
-          "line": 762,
+          "line": 773,
           "kind": "reviewed-selector",
           "name": "friction rows expand into evidence and scoped tasks without copying error text to HQ",
           "dynamic": false,
           "layer": "L2",
-          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005"
+          "design": "INS-004,INS2-004,SUH-006,R3H-002,FRIX-002,IAQ-005,INREAD-002,INREAD-004"
         }
       ],
-      "sha256": "8e6dde5b0b0ba3328bd2e0d02c2e08cdddd6a77585dc1efb7421150876639dfb"
+      "sha256": "aff1c71ca0e6bef7e2403eb972b2603ceeff1a3224db52b88d669bf48d1b7590"
     },
     "internal/server/web/web-ui-craft-hardening.test.cjs": {
       "layer": "L1",

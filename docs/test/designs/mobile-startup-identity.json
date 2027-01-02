@@ -1,0 +1,24 @@
+{
+  "id": "mobile-startup-identity",
+  "status": "reviewed",
+  "review": {
+    "reviewer": "Codex (implementation owner, self-review)",
+    "date": "2027-01-02",
+    "decision": "Replace obsolete footer positioning assertions. Preserve both contrast cases, the stale preference race, motion lifecycle and native image checks.",
+    "notes": "Use the existing React renderer and test manual device handoff separately. No minimum launch delay is acceptable."
+  },
+  "cases": [
+    {
+      "id": "STARTID-001",
+      "layer": "L2",
+      "description": "One accessible busy identity with enough space for the opening epigraph",
+      "setup": "Use both palettes, English and Chinese, portrait and constrained screens, and reduced motion.",
+      "action": "Render the startup composition, resize and increase the text scale.",
+      "expected": "One loading grid and readable label, safe scroll padding, attributed copy only where there is space. Preserve shared native artwork.",
+      "planned_files": [
+        "mobileapp/src/ui/Splash.test.tsx"
+      ]
+    }
+  ],
+  "seal": "8a48087ba0ae65200be911b2ebbb75f9248db2a1631c8268dd0851d12562f9e9"
+}

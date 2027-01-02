@@ -2,6 +2,7 @@ import React from 'react';
 import {AccessibilityInfo, Animated, ScrollView, StyleSheet, Text} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
 import {Splash} from './Splash';
+import {LoadingMark} from './LoadingMark';
 import {BrandLoader} from './BrandLoader';
 import {paletteFor} from './theme';
 
@@ -24,8 +25,10 @@ function contrast(foreground: string, background: string, opacity: number) {
   return (Math.max(f, b) + 0.05) / (Math.min(f, b) + 0.05);
 }
 
-test.each(['light', 'dark'])('startup copy remains readable and reserves a larger loading footer (%s)', async appearance => {
+test.each(['light', 'dark'])('one startup mark keeps progress and the attributed epigraph readable (%s)', async appearance => {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  const viewport = {width: 430, height: 932, scale: 3, fontScale: 1};
+  const size = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue(viewport);
   const pal = paletteFor(appearance);
   let tree: renderer.ReactTestRenderer;
   await act(async () => {tree = renderer.create(<Splash pal={pal} lang="en" />);});
@@ -33,17 +36,27 @@ test.each(['light', 'dark'])('startup copy remains readable and reserves a large
     const style = StyleSheet.flatten(text.props.style);
     expect(contrast(style.color, pal.bg, style.opacity ?? 1)).toBeGreaterThanOrEqual(4.5);
   }
-  const feedback = tree!.root.findByProps({accessibilityRole: 'progressbar'});
-  expect(feedback.props.accessibilityLabel).toBe('Getting ready…');
-  act(() => {feedback.props.onLayout({nativeEvent: {layout: {height: 90}}});});
-  const scroll = tree!.root.findByType(ScrollView);
-  const canvas = StyleSheet.flatten(scroll.props.contentContainerStyle);
-  expect(canvas.paddingTop).toBeGreaterThanOrEqual(59 + 16);
-  // Padding alone lets scrolling content pass behind an absolute footer. Reserve
-  // its space outside the scroll viewport, including a gap above the feedback.
-  expect(StyleSheet.flatten(scroll.props.style).marginBottom).toBeGreaterThanOrEqual(90 + 34 + 40);
-  expect(canvas.paddingBottom).toBeGreaterThanOrEqual(24);
+  expect(tree!.root.findAllByType(LoadingMark)).toHaveLength(1);
   expect(tree!.root.findByProps({testID: 'launch-mark'}).props.resizeMode).toBe('contain');
+  const progress = () => tree!.root.findByProps({accessibilityRole: 'progressbar'});
+  expect(progress().props.accessibilityLabel).toBe('Restoring settings…');
+  expect(progress().props.accessibilityState.busy).toBe(true);
+  const copy = () => tree!.root.findAllByType(Text).map(t => t.props.children).join(' ');
+  expect(copy()).toContain('A beginning');
+  expect(copy()).toContain('Frank Herbert · Dune');
+  const canvas = () => StyleSheet.flatten(tree!.root.findByType(ScrollView).props.contentContainerStyle);
+  expect(canvas().paddingTop + 56).toBe(viewport.height / 2 - 86);
+  expect(canvas().paddingBottom).toBeGreaterThanOrEqual(34 + 24);
+  await act(async () => tree!.update(<Splash pal={pal} lang="zh" />));
+  expect(copy()).toContain('初始之际');
+  expect(copy()).toContain('《沙丘》');
+  for (const change of [{width: 932, height: 430}, {fontScale: 2}, {width: 280}]) {
+    size.mockReturnValue({...viewport, ...change});
+    await act(async () => tree!.update(<Splash pal={pal} lang="zh" />));
+    expect(progress().props.accessibilityLabel).toBe('正在恢复设置…');
+    expect(tree!.root.findAllByProps({testID: 'splash-epigraph'})).toHaveLength(0);
+    expect(canvas().paddingTop).toBeGreaterThanOrEqual(59 + 16);
+  }
   await act(async () => tree!.unmount());
   jest.restoreAllMocks();
 });

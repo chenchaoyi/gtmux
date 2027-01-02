@@ -158,6 +158,8 @@ final class HQInsightsTests: XCTestCase {
         XCTAssertEqual(report.summary.totalTokens, 11_200_000)
         XCTAssertEqual(report.summary.cacheHitRate, 0.76, accuracy: 0.0001)
         XCTAssertEqual(report.summary.highFrictionCount, 2)
+        XCTAssertEqual(HQInsightsView.rankingCaption(report, zh: false), "Ranked by score · Showing 1 of 2")
+        XCTAssertEqual(HQInsightsView.rankingCaption(report, zh: true), "按评分排序 · 显示 1 / 2")
         XCTAssertEqual(report.heatmap.maxCell, 9)
         XCTAssertEqual(report.heatmap.count(day: 0, hour: 14), 9)
         XCTAssertEqual(report.heatmap.peakHourStart, 14)
@@ -350,10 +352,13 @@ final class HQInsightsTests: XCTestCase {
         XCTAssertTrue(emptyReview.improvements.isEmpty)
         XCTAssertTrue(emptyReview.recommendations.isEmpty)
 
+        XCTAssertNil(HQInsightsView.visibleEvidence(InsightsReviewItem(title: "Retries", evidence: " 2 loops ", metric: "2 loops")))
+        XCTAssertEqual(HQInsightsView.visibleEvidence(InsightsReviewItem(title: "Retries", evidence: "build failed", metric: "2 loops")), "build failed")
+
         // Verify bilingual redaction badge text and Discuss with HQ prompts (using HQ, never Supervisor).
         L10n.shared.mode = .en
-        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: nil, l10n: .shared), "Local Redacted")
-        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: review, l10n: .shared), "Local Redacted · 4 masked")
+        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: nil, l10n: .shared), "Local masking")
+        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: review, l10n: .shared), "4 masked locally")
         let enPrompt = HQInsightsView.discussWithHQPrompt(review: review, l10n: .shared)
         XCTAssertTrue(enPrompt.contains("rev-9f8e7d6c"))
         XCTAssertTrue(enPrompt.contains("Lead prompts with target file paths"))
@@ -368,7 +373,7 @@ final class HQInsightsTests: XCTestCase {
 
         L10n.shared.mode = .zh
         XCTAssertEqual(HQInsightsView.redactionBadgeText(review: nil, l10n: .shared), "本地脱敏")
-        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: review, l10n: .shared), "本地脱敏 · 4 处脱敏")
+        XCTAssertEqual(HQInsightsView.redactionBadgeText(review: review, l10n: .shared), "本地已脱敏 4 处")
         let zhPrompt = HQInsightsView.discussWithHQPrompt(review: review, l10n: .shared)
         XCTAssertTrue(zhPrompt.hasPrefix("> **【会话洞察 · 深度复盘】**"))
         XCTAssertTrue(zhPrompt.contains("\n\n我的想法 / 问题："))
@@ -433,6 +438,13 @@ final class HQInsightsTests: XCTestCase {
                     for width in [CGFloat(660), 1040] {
                         host.frame = NSRect(x: 0, y: 0, width: width, height: 820)
                         host.layoutSubtreeIfNeeded()
+                        if let directory = ProcessInfo.processInfo.environment["GTMUX_UI_EVIDENCE_DIR"] {
+                            let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+                            host.cacheDisplay(in: host.bounds, to: bitmap)
+                            let name = "insights-\(label)-\(mode.rawValue)-\(scheme)-\(Int(width)).png"
+                            try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                                .write(to: URL(fileURLWithPath: directory).appendingPathComponent(name))
+                        }
                         XCTAssertLessThanOrEqual(
                             host.fittingSize.width,
                             width + 1,
